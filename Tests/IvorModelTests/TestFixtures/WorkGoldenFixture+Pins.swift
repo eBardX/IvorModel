@@ -78,7 +78,8 @@ extension WorkGoldenFixture {
                       440
                       ()
                       ((arpeggio
-                        ((direction up) (group 1))))))))))))
+                        ((direction up) (group 1)))))))))
+                 (balance 0))))
               (dynamicMap
                ((entries
                  ((0 2/5)
@@ -193,7 +194,8 @@ extension WorkGoldenFixture {
                       440
                       ()
                       ((arpeggio
-                        ((direction up) (group 1))))))))))))
+                        ((direction up) (group 1)))))))))
+                 (balance 0))))
               (dynamicMap
                ((entries
                  ((0 2/5)
@@ -291,7 +293,8 @@ extension WorkGoldenFixture {
                       67
                       ()
                       ((arpeggio
-                        ((direction up) (group 1))))))))))))
+                        ((direction up) (group 1)))))))))
+                 (balance 0))))
               (dynamicMap
                ((entries
                  ((0 2/5)
@@ -406,7 +409,8 @@ extension WorkGoldenFixture {
                       67
                       ()
                       ((arpeggio
-                        ((direction up) (group 1))))))))))))
+                        ((direction up) (group 1)))))))))
+                 (balance 0))))
               (dynamicMap
                ((entries
                  ((0 2/5)
@@ -523,7 +527,8 @@ extension WorkGoldenFixture {
                        (ornament
                         ((sign ((trill #t)))
                          (partner ((step ((side above)))))
-                         (execution ((rate ((noteValue 1/32))))))))))))))))
+                         (execution ((rate ((noteValue 1/32)))))))))))))
+                 (balance 0))))
               (dynamicMap
                ((entries
                  ((0 2/5)
@@ -638,7 +643,8 @@ extension WorkGoldenFixture {
                       "G♮4"
                       ()
                       ((arpeggio
-                        ((direction up) (group 1))))))))))))
+                        ((direction up) (group 1)))))))))
+                 (balance 0))))
               (dynamicMap
                ((entries
                  ((0 2/5)

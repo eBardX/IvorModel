@@ -15,7 +15,8 @@ Project
 │  │     ├─ strands:         [Strand]    // one line each, in score order
 │  │     │  ├─ noteTable:       NoteTable
 │  │     │  ├─ dynamicMap:      DynamicMap?        // its own, in place of the part’s
-│  │     │  └─ instrumentTable: InstrumentTable?   // its own, in place of the part’s
+│  │     │  ├─ instrumentTable: InstrumentTable?   // its own, in place of the part’s
+│  │     │  └─ balance:         Int                // dB over the dynamics it follows
 │  │     ├─ dynamicMap:      DynamicMap
 │  │     ├─ instrumentTable: InstrumentTable
 │  │     ├─ panMap:          PanMap
@@ -111,16 +112,19 @@ table, and key table.
 
 A part’s notes are in its ``Strand``s: one line each, such as a piano’s two
 hands, listed in score order (top to bottom). A part always has at least one.
-A strand has a ``StrandID``, a name, a note table, and extras, and may have its
-own instrument table or dynamic map in place of the part’s. Its notes keep
-their IDs as they move between strands.
+A strand has a ``StrandID``, a name, a note table, a balance, and extras, and
+may have its own instrument table or dynamic map in place of the part’s. Its
+``Strand/balance`` is a gain in decibels over whichever dynamic map it follows,
+so one hand of a piano can stand out while both hands share the part’s
+hairpins. Its notes keep their IDs as they move between strands.
 
 The work edits strands, and every edit fails on a locked work and throws for
 an ID it doesn’t have:
 
 - **Strands:** ``Work/addStrand(named:to:)``, ``Work/removeStrand(_:)`` (never
   a part’s last), ``Work/renameStrand(_:to:)``, ``Work/shiftStrand(_:to:)``,
-  ``Work/setExtras(_:ofStrand:)``, and ``Work/removeEmptyStrands(scope:)``.
+  ``Work/setBalance(_:ofStrand:)``, ``Work/setExtras(_:ofStrand:)``, and
+  ``Work/removeEmptyStrands(scope:)``.
 - **Own tables:** ``Work/giveOwnDynamicMap(to:)`` and
   ``Work/giveOwnInstrumentTable(to:)`` start a strand’s own as a copy of the
   part’s; ``Work/removeOwnDynamicMap(from:)`` and

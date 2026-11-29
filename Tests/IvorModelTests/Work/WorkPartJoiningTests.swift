@@ -25,6 +25,8 @@ extension WorkPartJoiningTests {
 
         work.modifyRealization(realizationID) { $0[pianoID][Fixtures.oboe] = assignment }
 
+        try work.setBalance(-4, ofStrand: leftHand)
+
         let newID = try work.extractStrand(leftHand)
         let extracted = try #require(work.part(newID, as: Part<BeatTime, Pitch>.self))
 
@@ -34,6 +36,7 @@ extension WorkPartJoiningTests {
         #expect(extracted.strandIDs == [leftHand])
         #expect(extracted.strands[0].noteTable.map(\.noteID) == leftNotes)
         #expect(extracted.strands[0].dynamicMap == nil)
+        #expect(extracted.strands[0].balance == -4)
         #expect(extracted.dynamicMap.map(\.dynamic) == [.f])
         #expect(extracted.instrumentTable.map(\.instrument) == [Fixtures.oboe])
         #expect(extracted.pedals[.sustain]?.map(\.time) == [0, 2])

@@ -38,6 +38,7 @@ extension StrandTests {
                             noteTable: notes,
                             instrumentTable: instruments,
                             dynamicMap: dynamics,
+                            balance: -3,
                             extras: sampleExtras("strand"))
         let decoded = try JSONDecoder().decode(Strand<BeatTime, Pitch>.self, from: JSONEncoder().encode(strand))
 
@@ -46,7 +47,38 @@ extension StrandTests {
         #expect(decoded.noteTable.count == 1)
         #expect(decoded.instrumentTable?.map(\.instrument) == [Fixtures.oboe])
         #expect(decoded.dynamicMap?.map(\.dynamic) == [.f])
+        #expect(decoded.balance == -3)
         #expect(decoded.extras == sampleExtras("strand"))
+    }
+
+    @Test
+    func codable_writesBalanceAlways() throws {
+        let strand = Strand<BeatTime, Pitch>(name: "RH")
+        let object = try #require(JSONSerialization.jsonObject(with: JSONEncoder().encode(strand)) as? [String: Any])
+
+        #expect(object["balance"] as? Int == 0)
+    }
+
+    @Test
+    func duplicated_keepsBalance() {
+        let strand = Strand<BeatTime, Pitch>(name: "RH", balance: 4)
+
+        #expect(strand.duplicated().balance == 4)
+    }
+
+    @Test
+    func init_clampsBalance() {
+        var strand = Strand<BeatTime, Pitch>(balance: 99)
+
+        #expect(strand.balance == 12)
+
+        strand.balance = -99
+
+        #expect(strand.balance == -12)
+
+        strand.balance = 5
+
+        #expect(strand.balance == 5)
     }
 
     @Test
@@ -72,6 +104,7 @@ extension StrandTests {
         #expect(strand.noteTable.isEmpty)
         #expect(strand.instrumentTable == nil)
         #expect(strand.dynamicMap == nil)
+        #expect(strand.balance == 0)
         #expect(strand.extras == nil)
     }
 

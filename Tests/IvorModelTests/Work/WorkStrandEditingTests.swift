@@ -138,6 +138,24 @@ extension WorkStrandEditingTests {
     }
 
     @Test
+    func setBalance_setsAndClamps() throws {
+        var work = StrandFixture.work()
+        let (rightHand, leftHand) = StrandFixture.hands(work)
+
+        try work.setBalance(3, ofStrand: rightHand)
+        try work.setBalance(-40, ofStrand: leftHand)
+
+        let piano = StrandFixture.piano(work)
+
+        #expect(piano.strands[0].balance == 3)
+        #expect(piano.strands[1].balance == -12)
+
+        let unknownID = StrandID()
+
+        #expect(throws: Work.Error.unknownStrandID(unknownID)) { try work.setBalance(1, ofStrand: unknownID) }
+    }
+
+    @Test
     func strandEdits_lockedWork_throw() {
         var work = StrandFixture.work()
         let (rightHand, _) = StrandFixture.hands(work)
@@ -146,5 +164,6 @@ extension WorkStrandEditingTests {
 
         #expect(throws: Work.Error.workIsLocked) { try work.renameStrand(rightHand, to: "R") }
         #expect(throws: Work.Error.workIsLocked) { try work.removeEmptyStrands() }
+        #expect(throws: Work.Error.workIsLocked) { try work.setBalance(2, ofStrand: rightHand) }
     }
 }

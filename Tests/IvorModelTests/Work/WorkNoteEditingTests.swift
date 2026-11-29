@@ -129,6 +129,7 @@ extension WorkNoteEditingTests {
         let extras = Extras(elements: [Extra(name: Extra.exportStaff.name, values: [.int(2)])])
 
         try work.setExtras(extras, ofStrand: leftHand)
+        try work.setBalance(-2, ofStrand: leftHand)
 
         let lower = try work.scope(matching: Work.Scope.Criteria<BeatTime, Pitch>(timeRange: beatTime(0)...beatTime(0)),
                                    within: Work.Scope(strands: [leftHand]))
@@ -139,6 +140,7 @@ extension WorkNoteEditingTests {
         #expect(piano.strands[2].noteTable.map(\.startPitch) == [.c3])
         #expect(piano.strands[2].dynamicMap?.map(\.dynamic) == [.f])
         #expect(piano.strands[2].extras == extras)
+        #expect(piano.strands[2].balance == -2)
         #expect(piano.strands[1].noteTable.isEmpty)
     }
 

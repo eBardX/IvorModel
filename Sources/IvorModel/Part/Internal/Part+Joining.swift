@@ -14,9 +14,9 @@ extension Part {
     //
     // This part with the strand at `index` taken out, and a new part holding it: a copy of this
     // part's tables, rules and extras, with the strand's own instrument table and dynamic map,
-    // if any, as its own. The strand keeps its ID, and its notes theirs; its arpeggio groups
-    // are renumbered from 1. The new part takes the strand's name, or this part's when the
-    // strand has none.
+    // if any, as its own. The strand keeps its ID and balance, and its notes their IDs; its
+    // arpeggio groups are renumbered from 1. The new part takes the strand's name, or this
+    // part's when the strand has none.
     //
     internal func extractingStrand(at index: Int) -> (remaining: Self, extracted: Self) {
         var remaining = self
@@ -28,6 +28,7 @@ extension Part {
                                               noteTable: strand.noteTable,
                                               instrumentTable: nil,
                                               dynamicMap: nil,
+                                              balance: strand.balance,
                                               extras: strand.extras)],
                              dynamicMap: strand.dynamicMap ?? dynamicMap,
                              instrumentTable: strand.instrumentTable ?? instrumentTable,

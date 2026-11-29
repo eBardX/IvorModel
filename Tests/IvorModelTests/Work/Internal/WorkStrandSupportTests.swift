@@ -19,7 +19,7 @@ extension WorkStrandSupportTests {
 
         #expect(throws: Work.Error.partHasNoStrands(StrandFixture.pianoID(work))) {
             try work.editingContent { content throws(Work.Error) in
-                guard case var .standardBeat(parts, tempoMap, meterTable, keyTable) = content.cases
+                guard case .standardBeat(var parts, let tempoMap, let meterTable, let keyTable) = content.cases
                 else { return }
 
                 parts[0].strands = []
@@ -47,7 +47,7 @@ extension WorkStrandSupportTests {
         var work = StrandFixture.work()
 
         let result = try work.editingContent { content throws(Work.Error) -> Int in
-            guard case var .standardBeat(parts, tempoMap, meterTable, keyTable) = content.cases
+            guard case .standardBeat(var parts, let tempoMap, let meterTable, let keyTable) = content.cases
             else { return 0 }
 
             parts.removeLast()

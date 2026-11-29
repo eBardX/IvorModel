@@ -10,9 +10,18 @@ public import XestiTools
 /// A part is what one performer (or one unison section) plays; its strands divide its notes,
 /// and say nothing about how they are written down. A strand uses its part’s instrument table
 /// and dynamic map unless it has its own, in which case its own replaces the part’s for its
-/// notes. Everything else a performer controls as a whole — pan, pedals, marks — belongs to the
-/// part.
+/// notes. A strand’s ``balance`` raises or lowers all its notes by a fixed gain, whichever
+/// dynamic map they follow, so that a melody can stand out over its accompaniment while both
+/// follow one map. Everything else a performer controls as a whole — pan, pedals, marks —
+/// belongs to the part.
 public struct Strand<TimeType: TimeProtocol, PitchType: PitchProtocol> {
+
+    // MARK: Public Type Properties
+
+    /// The range of a strand’s ``balance``, in decibels.
+    public static var balanceRange: ClosedRange<Int> {
+        -12...12
+    }
 
     // MARK: Public Initializers
 
@@ -26,18 +35,22 @@ public struct Strand<TimeType: TimeProtocol, PitchType: PitchProtocol> {
     ///                                 part’s. Defaults to `nil`.
     /// - Parameter dynamicMap:         The strand’s own dynamic map, or `nil` to use its part’s.
     ///                                 Defaults to `nil`.
+    /// - Parameter balance:            The strand’s balance, in decibels, clamped to
+    ///                                 ``balanceRange``. Defaults to `0`.
     /// - Parameter extras:             Extra data for the strand. Defaults to `nil`; empty extras
     ///                                 are stored as `nil`.
     public init(name: String = "",
                 noteTable: NoteTable<TimeType, PitchType> = NoteTable(),
                 instrumentTable: InstrumentTable<TimeType>? = nil,
                 dynamicMap: DynamicMap<TimeType>? = nil,
+                balance: Int = 0,
                 extras: Extras? = nil) {
         self.init(strandID: StrandID(),
                   name: name,
                   noteTable: noteTable,
                   instrumentTable: instrumentTable,
                   dynamicMap: dynamicMap,
+                  balance: balance,
                   extras: extras)
     }
 
@@ -45,6 +58,16 @@ public struct Strand<TimeType: TimeProtocol, PitchType: PitchProtocol> {
 
     /// The unique ID of this strand.
     public let strandID: StrandID
+
+    /// The gain, in decibels, that all the strand’s notes play at, over the level of the dynamic
+    /// map they follow: positive to bring the strand out, negative to set it back, and `0` for
+    /// none. It is clamped to ``balanceRange``.
+    ///
+    /// It is a gain on the notes’ velocities, not on their channel, so strands that share a
+    /// channel can have different balances.
+    public var balance: Int {
+        didSet { balance = Self._clamped(balance) }
+    }
 
     /// The strand’s own dynamic map, which replaces its part’s for its notes, or `nil` if it uses
     /// its part’s.
@@ -79,7 +102,9 @@ public struct Strand<TimeType: TimeProtocol, PitchType: PitchProtocol> {
                   noteTable: NoteTable<TimeType, PitchType>,
                   instrumentTable: InstrumentTable<TimeType>?,
                   dynamicMap: DynamicMap<TimeType>?,
+                  balance: Int,
                   extras: Extras?) {
+        self.balance = Self._clamped(balance)
         self.dynamicMap = dynamicMap
         self.extras = Self._normalized(extras)
         self.instrumentTable = instrumentTable
@@ -105,13 +130,14 @@ extension Strand {
              noteTable: noteTable.renewingNoteIDs(),
              instrumentTable: instrumentTable,
              dynamicMap: dynamicMap,
+             balance: balance,
              extras: extras)
     }
 
     // MARK: Internal Instance Methods
 
     //
-    // This strand, keeping its identity, name, own tables and extras, with `noteTable` in place
+    // This strand, keeping its identity, name, own tables, balance and extras, with `noteTable` in place
     // of its notes.
     //
     internal func replacingNoteTable<NewTime, NewPitch>(with noteTable: NoteTable<NewTime, NewPitch>,
@@ -122,10 +148,15 @@ extension Strand {
                                   noteTable: noteTable,
                                   instrumentTable: instrumentTable,
                                   dynamicMap: dynamicMap,
+                                  balance: balance,
                                   extras: extras)
     }
 
     // MARK: Private Type Methods
+
+    private static func _clamped(_ balance: Int) -> Int {
+        min(max(balance, balanceRange.lowerBound), balanceRange.upperBound)
+    }
 
     private static func _normalized(_ extras: Extras?) -> Extras? {
         extras?.isEmpty ?? true ? nil : extras
@@ -156,6 +187,8 @@ extension Strand: Codable {
                                                                  forKey: .instrumentTable),
                       dynamicMap: container.decodeIfPresent(DynamicMap<TimeType>.self,
                                                             forKey: .dynamicMap),
+                      balance: container.decode(Int.self,
+                                                forKey: .balance),
                       extras: container.decodeIfPresent(Extras.self,
                                                         forKey: .extras)?.normalizingNames())
     }
@@ -188,6 +221,9 @@ extension Strand: Codable {
         try container.encodeIfPresent(dynamicMap,
                                       forKey: .dynamicMap)
 
+        try container.encode(balance,
+                             forKey: .balance)
+
         try container.encodeIfPresent(extras,
                                       forKey: .extras)
     }
@@ -195,6 +231,7 @@ extension Strand: Codable {
     // MARK: Private Nested Types
 
     private enum CodingKeys: String, CodingKey {
+        case balance
         case dynamicMap
         case extras
         case instrumentTable

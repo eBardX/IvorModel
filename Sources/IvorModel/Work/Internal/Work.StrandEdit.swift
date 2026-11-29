@@ -16,6 +16,7 @@ extension Work {
         case removeOwnDynamicMap
         case removeOwnInstrumentTable
         case rename(String)
+        case setBalance(Int)
         case setExtras(Extras?)
         case shift(Int)
     }

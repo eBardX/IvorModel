@@ -124,6 +124,22 @@ extension Work {
         }
     }
 
+    /// Sets a strand’s balance: the gain, in decibels, its notes play at over the level of the
+    /// dynamic map they follow.
+    ///
+    /// - Parameter balance:    The strand’s new balance, clamped to
+    ///                         ``Strand/balanceRange``.
+    /// - Parameter strandID:   The ID of the strand.
+    ///
+    /// - Throws:   ``Work/Error/workIsLocked`` if this work is locked;
+    ///             ``Work/Error/unknownStrandID(_:)`` if no strand has the ID.
+    public mutating func setBalance(_ balance: Int,
+                                    ofStrand strandID: StrandID) throws(Error) {
+        try editingContent { content throws(Error) in
+            try Self._editStrand(strandID, .setBalance(balance), in: &content.body)
+        }
+    }
+
     /// Replaces a strand’s extras.
     ///
     /// - Parameter extras:     The strand’s new extras, or `nil` for none.
@@ -194,6 +210,9 @@ extension Work {
 
         case let .rename(name):
             part.strands[index].name = name
+
+        case let .setBalance(balance):
+            part.strands[index].balance = balance
 
         case let .setExtras(extras):
             part.strands[index].extras = extras

@@ -29,8 +29,8 @@ extension Work {
     }
 
     /// Merges strands of one part into the first of them in score order, which keeps its name,
-    /// its own tables and its extras. The others’ notes move into it, keeping their IDs, and the
-    /// others are removed.
+    /// its own tables, its balance and its extras. The others’ notes move into it, keeping their
+    /// IDs, and the others are removed.
     ///
     /// - Parameter strandIDs:  The IDs of the strands to merge.
     ///
@@ -241,6 +241,7 @@ extension Work {
                                noteTable: taken,
                                instrumentTable: strand.instrumentTable,
                                dynamicMap: strand.dynamicMap,
+                               balance: strand.balance,
                                extras: strand.extras)
         let takesUpperPitches = if let takenRange = taken.pitchRange,
                                    let keptRange = kept.pitchRange {
