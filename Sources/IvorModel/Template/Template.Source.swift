@@ -21,6 +21,8 @@ extension Template {
         /// - Parameter partID:             The ID of the part.
         /// - Parameter partName:           The name of the part, when the template learned from
         ///                                 it.
+        /// - Parameter partStrandCount:    The number of strands the part had, when the template
+        ///                                 learned from it.
         /// - Parameter strands:            The strands of the part the template learned from, in
         ///                                 score order.
         /// - Parameter isNoteSelection:    Whether the template learned from some of the strands’
@@ -29,11 +31,13 @@ extension Template {
                     workName: String,
                     partID: PartID,
                     partName: String,
+                    partStrandCount: Int,
                     strands: [SourceStrand],
                     isNoteSelection: Bool) {
             self.isNoteSelection = isNoteSelection
             self.partID = partID
             self.partName = partName
+            self.partStrandCount = partStrandCount
             self.strands = strands
             self.workID = workID
             self.workName = workName
@@ -51,6 +55,12 @@ extension Template {
         /// The name of the part, when the template learned from it.
         public let partName: String
 
+        /// The number of strands the part had, when the template learned from it.
+        ///
+        /// It tells a source that took every strand of the part from one that took only some,
+        /// even when its strands are unnamed.
+        public let partStrandCount: Int
+
         /// The strands of the part the template learned from, in score order: every strand the
         /// part had, unless the source named only some.
         public let strands: [SourceStrand]
@@ -60,6 +70,22 @@ extension Template {
 
         /// The name of the work, when the template learned from it.
         public let workName: String
+    }
+}
+
+// MARK: -
+
+extension Template.Source {
+
+    // MARK: Public Instance Properties
+
+    /// A Boolean value indicating whether the template learned from every strand of the part,
+    /// rather than only some of them.
+    ///
+    /// It’s still `true` when the template learned from only some of the strands’ notes; see
+    /// ``isNoteSelection``.
+    public var hasEveryStrand: Bool {
+        strands.count == partStrandCount
     }
 }
 
@@ -99,6 +125,7 @@ extension Template.Source {
                     workName: work.name,
                     partID: notes.part.partID,
                     partName: notes.part.name,
+                    partStrandCount: notes.part.strands.count,
                     strands: strands,
                     isNoteSelection: notes.isNoteSelection)
     }

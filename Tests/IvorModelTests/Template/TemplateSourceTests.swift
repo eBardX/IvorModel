@@ -21,6 +21,7 @@ extension TemplateSourceTests {
                                        workName: "Work",
                                        partID: PartID(),
                                        partName: "Part",
+                                       partStrandCount: 2,
                                        strands: [Template.SourceStrand(strandID: StrandID(), name: "RH")],
                                        isNoteSelection: true)
         let data = try JSONEncoder().encode(original)
@@ -34,9 +35,27 @@ extension TemplateSourceTests {
     func hashable() {
         let workID = WorkID()
         let partID = PartID()
-        let sources: Set = [Template.Source(workID: workID, workName: "W", partID: partID, partName: "P", strands: [], isNoteSelection: false),
-                            Template.Source(workID: workID, workName: "W", partID: partID, partName: "P", strands: [], isNoteSelection: false),
-                            Template.Source(workID: workID, workName: "W", partID: PartID(), partName: "P", strands: [], isNoteSelection: false)]
+        let sources: Set = [Template.Source(workID: workID,
+                                            workName: "W",
+                                            partID: partID,
+                                            partName: "P",
+                                            partStrandCount: 1,
+                                            strands: [],
+                                            isNoteSelection: false),
+                            Template.Source(workID: workID,
+                                            workName: "W",
+                                            partID: partID,
+                                            partName: "P",
+                                            partStrandCount: 1,
+                                            strands: [],
+                                            isNoteSelection: false),
+                            Template.Source(workID: workID,
+                                            workName: "W",
+                                            partID: PartID(),
+                                            partName: "P",
+                                            partStrandCount: 1,
+                                            strands: [],
+                                            isNoteSelection: false)]
 
         #expect(sources.count == 2)
     }
@@ -45,10 +64,17 @@ extension TemplateSourceTests {
     func init_storesValues() {
         let workID = WorkID()
         let partID = PartID()
-        let source = Template.Source(workID: workID, workName: "Work", partID: partID, partName: "Part", strands: [], isNoteSelection: false)
+        let source = Template.Source(workID: workID,
+                                     workName: "Work",
+                                     partID: partID,
+                                     partName: "Part",
+                                     partStrandCount: 3,
+                                     strands: [],
+                                     isNoteSelection: false)
 
         #expect(source.partID == partID)
         #expect(source.partName == "Part")
+        #expect(source.partStrandCount == 3)
         #expect(source.workID == workID)
         #expect(source.workName == "Work")
     }
@@ -69,9 +95,23 @@ extension TemplateSourceTests {
 
         #expect(source.partID == partID)
         #expect(source.partName == "Piano")
+        #expect(source.partStrandCount == 1)
         #expect(source.strands == [Template.SourceStrand(strandID: strandID, name: "")])
+        #expect(source.hasEveryStrand)
         #expect(!source.isNoteSelection)
         #expect(source.workID == work.workID)
         #expect(source.workName == "Tune")
+    }
+
+    @Test
+    func initWorkSource_someStrands() throws {
+        let work = TemplateSourceFixture.work()
+        let (rightHand, _) = TemplateSourceFixture.hands(work)
+        let scope = try Template.SourceScope(Work.Scope(strands: [rightHand]), in: work)
+        let source = try #require(Template.Source(work: work, source: scope))
+
+        #expect(source.partStrandCount == 2)
+        #expect(source.strands.map(\.strandID) == [rightHand])
+        #expect(!source.hasEveryStrand)
     }
 }
