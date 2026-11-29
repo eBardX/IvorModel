@@ -71,7 +71,7 @@ extension WorkQuantizeTests {
         let beatTimeRange = work.beatTimeRange
 
         #expect(throws: Work.Error.workIsLocked) {
-            try work.quantize(to: [1], partIDs: [partID])
+            try work.quantize(to: [1], scope: Work.Scope(parts: [partID]))
         }
 
         #expect(throws: Work.Error.workIsLocked) {
@@ -96,20 +96,19 @@ extension WorkQuantizeTests {
     func quantize_noteIDs_restrictsAffectedNotes() throws {
         var part = Part<BeatTime, Pitch>(name: "Violin")
 
-        let noteID1 = part.noteTable.insert(attack: BeatTime(0.49), duration: 1, pitch: .c4)
-        let noteID2 = part.noteTable.insert(attack: BeatTime(4.49), duration: 1, pitch: .d4)
+        let noteID1 = part.strands[0].noteTable.insert(attack: BeatTime(0.49), duration: 1, pitch: .c4)
+        let noteID2 = part.strands[0].noteTable.insert(attack: BeatTime(4.49), duration: 1, pitch: .d4)
 
-        let targetID = part.partID
         var work = Work(content: .standardBeat([part], TempoMap(), MeterTable(), KeyTable()))
 
-        try work.quantize(to: [1], noteIDs: [noteID1], partIDs: [targetID])
+        try work.quantize(to: [1], scope: Work.Scope(notes: [noteID1]))
 
-        guard case let .standardBeat(parts, _, _, _) = work.content
+        guard case let .standardBeat(parts, _, _, _) = work.content.cases
         else { Issue.record("Expected .standardBeat content."); return }
 
         var attacksByID: [NoteID: BeatTime] = [:]
 
-        for note in parts[0].noteTable {
+        for note in parts[0].strands[0].noteTable {
             attacksByID[note.noteID] = note.attack
         }
 
@@ -121,19 +120,19 @@ extension WorkQuantizeTests {
     func quantize_partIDs_invalidFactorsLeavesWorkUnchanged() {
         var part = Part<BeatTime, Pitch>(name: "Violin")
 
-        part.noteTable.insert(attack: BeatTime(0.49), duration: 1, pitch: .c4)
+        part.strands[0].noteTable.insert(attack: BeatTime(0.49), duration: 1, pitch: .c4)
 
         let partIDs: Set<PartID> = [part.partID]
         var work = Work(content: .standardBeat([part], TempoMap(), MeterTable(), KeyTable()))
 
         #expect(throws: Work.Error.emptyQuantizationFactors) {
-            try work.quantize(to: [], partIDs: partIDs)
+            try work.quantize(to: [], scope: Work.Scope(parts: partIDs))
         }
 
-        guard case let .standardBeat(parts, _, _, _) = work.content
+        guard case let .standardBeat(parts, _, _, _) = work.content.cases
         else { Issue.record("Expected .standardBeat content."); return }
 
-        #expect(parts[0].noteTable.timeRange?.lowerBound == BeatTime(0.49))
+        #expect(parts[0].strands[0].noteTable.timeRange?.lowerBound == BeatTime(0.49))
     }
 
     @Test
@@ -141,29 +140,19 @@ extension WorkQuantizeTests {
         var part1 = Part<BeatTime, Pitch>(name: "Violin")
         var part2 = Part<BeatTime, Pitch>(name: "Cello")
 
-        part1.noteTable.insert(attack: BeatTime(0.49), duration: 1, pitch: .c4)
-        part2.noteTable.insert(attack: BeatTime(4.49), duration: 1, pitch: .e4)
+        part1.strands[0].noteTable.insert(attack: BeatTime(0.49), duration: 1, pitch: .c4)
+        part2.strands[0].noteTable.insert(attack: BeatTime(4.49), duration: 1, pitch: .e4)
 
         let partIDs: Set<PartID> = [part1.partID]
         var work = Work(content: .standardBeat([part1, part2], TempoMap(), MeterTable(), KeyTable()))
 
-        try work.quantize(to: [1], partIDs: partIDs)
+        try work.quantize(to: [1], scope: Work.Scope(parts: partIDs))
 
-        guard case let .standardBeat(parts, _, _, _) = work.content
+        guard case let .standardBeat(parts, _, _, _) = work.content.cases
         else { Issue.record("Expected .standardBeat content."); return }
 
-        #expect(parts[0].noteTable.timeRange?.lowerBound == 0)
-        #expect(parts[1].noteTable.timeRange?.lowerBound == BeatTime(4.49))
-    }
-
-    @Test
-    func quantize_singlePart_missingID_isNoOp() throws {
-        let part = Part<BeatTime, Pitch>(name: "Violin")
-        var work = Work(content: .standardBeat([part], TempoMap(), MeterTable(), KeyTable()))
-
-        try work.quantize(to: [1], partIDs: [PartID()])
-
-        #expect(work.partCount == 1)
+        #expect(parts[0].strands[0].noteTable.timeRange?.lowerBound == 0)
+        #expect(parts[1].strands[0].noteTable.timeRange?.lowerBound == BeatTime(4.49))
     }
 
     @Test
@@ -171,19 +160,19 @@ extension WorkQuantizeTests {
         var part1 = Part<BeatTime, Pitch>(name: "Violin")
         var part2 = Part<BeatTime, Pitch>(name: "Cello")
 
-        part1.noteTable.insert(attack: BeatTime(0.49), duration: 1, pitch: .c4)
-        part2.noteTable.insert(attack: BeatTime(4.49), duration: 1, pitch: .e4)
+        part1.strands[0].noteTable.insert(attack: BeatTime(0.49), duration: 1, pitch: .c4)
+        part2.strands[0].noteTable.insert(attack: BeatTime(4.49), duration: 1, pitch: .e4)
 
         let targetID = part1.partID
         var work = Work(content: .standardBeat([part1, part2], TempoMap(), MeterTable(), KeyTable()))
 
-        try work.quantize(to: [1], partIDs: [targetID])
+        try work.quantize(to: [1], scope: Work.Scope(parts: [targetID]))
 
-        guard case let .standardBeat(parts, _, _, _) = work.content
+        guard case let .standardBeat(parts, _, _, _) = work.content.cases
         else { Issue.record("Expected .standardBeat content."); return }
 
-        #expect(parts[0].noteTable.timeRange?.lowerBound == 0)
-        #expect(parts[1].noteTable.timeRange?.lowerBound == BeatTime(4.49))
+        #expect(parts[0].strands[0].noteTable.timeRange?.lowerBound == 0)
+        #expect(parts[1].strands[0].noteTable.timeRange?.lowerBound == BeatTime(4.49))
     }
 
     @Test
@@ -217,10 +206,22 @@ extension WorkQuantizeTests {
     }
 
     @Test
+    func quantize_unknownPartID_throws() throws {
+        let part = Part<BeatTime, Pitch>(name: "Violin")
+        var work = Work(content: .standardBeat([part], TempoMap(), MeterTable(), KeyTable()))
+        let unknownID = PartID()
+
+        #expect(throws: Work.Error.unknownPartID(unknownID)) {
+            try work.quantize(to: [1], scope: Work.Scope(parts: [unknownID]))
+        }
+        #expect(work.partCount == 1)
+    }
+
+    @Test
     func quantize_wholeWork_absoluteBeat_snapsEveryPart() throws {
         var part = Part<BeatTime, Frequency>(name: "Violin")
 
-        part.noteTable.insert(attack: BeatTime(0.49), duration: 1, pitch: Frequency(440))
+        part.strands[0].noteTable.insert(attack: BeatTime(0.49), duration: 1, pitch: Frequency(440))
 
         var work = Work(content: .absoluteBeat([part], TempoMap(), MeterTable(), KeyTable()))
 
@@ -233,14 +234,14 @@ extension WorkQuantizeTests {
     func quantize_wholeWork_applyToCarriesSelectedMap() throws {
         var part = Part<BeatTime, Pitch>(name: "Violin")
 
-        part.noteTable.insert(attack: BeatTime(0.49), duration: 1, pitch: .c4)
+        part.strands[0].noteTable.insert(attack: BeatTime(0.49), duration: 1, pitch: .c4)
         part.dynamicMap.insert(time: 0.49, dynamic: .mp)
 
         var work = Work(content: .standardBeat([part], TempoMap(), MeterTable(), KeyTable()))
 
         try work.quantize(to: [1], applyTo: .dynamic)
 
-        guard case let .standardBeat(parts, _, _, _) = work.content
+        guard case let .standardBeat(parts, _, _, _) = work.content.cases
         else { Issue.record("Expected .standardBeat content."); return }
 
         var dynamicTimes: [BeatTime] = []
@@ -256,7 +257,7 @@ extension WorkQuantizeTests {
     func quantize_wholeWork_applyToTempoCarriesTempoMap() throws {
         var part = Part<BeatTime, Pitch>(name: "Violin")
 
-        part.noteTable.insert(attack: BeatTime(0.49), duration: 1, pitch: .c4)
+        part.strands[0].noteTable.insert(attack: BeatTime(0.49), duration: 1, pitch: .c4)
 
         var tempoMap = TempoMap()
 
@@ -266,7 +267,7 @@ extension WorkQuantizeTests {
 
         try work.quantize(to: [1], applyTo: .tempo)
 
-        guard case let .standardBeat(_, newTempoMap, _, _) = work.content
+        guard case let .standardBeat(_, newTempoMap, _, _) = work.content.cases
         else { Issue.record("Expected .standardBeat content."); return }
 
         var tempoBeatTimes: [BeatTime] = []
@@ -282,14 +283,14 @@ extension WorkQuantizeTests {
     func quantize_wholeWork_defaultApplyToCarriesMaps() throws {
         var part = Part<BeatTime, Pitch>(name: "Violin")
 
-        part.noteTable.insert(attack: BeatTime(0.49), duration: 1, pitch: .c4)
+        part.strands[0].noteTable.insert(attack: BeatTime(0.49), duration: 1, pitch: .c4)
         part.dynamicMap.insert(time: 0.49, dynamic: .mp)
 
         var work = Work(content: .standardBeat([part], TempoMap(), MeterTable(), KeyTable()))
 
         try work.quantize(to: [1])
 
-        guard case let .standardBeat(parts, _, _, _) = work.content
+        guard case let .standardBeat(parts, _, _, _) = work.content.cases
         else { Issue.record("Expected .standardBeat content."); return }
 
         var dynamicTimes: [BeatTime] = []
@@ -305,7 +306,7 @@ extension WorkQuantizeTests {
     func quantize_wholeWork_defaultApplyToCarriesTempoMap() throws {
         var part = Part<BeatTime, Pitch>(name: "Violin")
 
-        part.noteTable.insert(attack: BeatTime(0.49), duration: 1, pitch: .c4)
+        part.strands[0].noteTable.insert(attack: BeatTime(0.49), duration: 1, pitch: .c4)
 
         var tempoMap = TempoMap()
 
@@ -315,7 +316,7 @@ extension WorkQuantizeTests {
 
         try work.quantize(to: [1])
 
-        guard case let .standardBeat(_, newTempoMap, _, _) = work.content
+        guard case let .standardBeat(_, newTempoMap, _, _) = work.content.cases
         else { Issue.record("Expected .standardBeat content."); return }
 
         var tempoBeatTimes: [BeatTime] = []
@@ -331,7 +332,7 @@ extension WorkQuantizeTests {
     func quantize_wholeWork_keyboardBeat_snapsEveryPart() throws {
         var part = Part<BeatTime, NoteNumber>(name: "Violin")
 
-        part.noteTable.insert(attack: BeatTime(0.49), duration: 1, pitch: NoteNumber(60))
+        part.strands[0].noteTable.insert(attack: BeatTime(0.49), duration: 1, pitch: NoteNumber(60))
 
         var work = Work(content: .keyboardBeat([part], TempoMap(), MeterTable(), KeyTable()))
 
@@ -344,7 +345,7 @@ extension WorkQuantizeTests {
     func quantize_wholeWork_standardBeat_snapsEveryPart() throws {
         var part = Part<BeatTime, Pitch>(name: "Violin")
 
-        part.noteTable.insert(attack: BeatTime(0.49), duration: 1, pitch: .c4)
+        part.strands[0].noteTable.insert(attack: BeatTime(0.49), duration: 1, pitch: .c4)
 
         var work = Work(content: .standardBeat([part], TempoMap(), MeterTable(), KeyTable()))
 

@@ -22,9 +22,26 @@ extension WorkProblemsTests {
         let held = try renderingPart([WrittenNote(0, 1, .c4, Ornamentation(fermata: Fermata()))])
         let moving = try renderingPart([WrittenNote(0, frac(1, 2), .e4), WrittenNote(frac(1, 2), frac(1, 2), .f4)])
         let problems = renderingWork([held, moving]).problems()
-        let noteID = try #require(held.noteTable.first?.noteID)
+        let noteID = try #require(held.strands[0].noteTable.first?.noteID)
 
-        #expect(problems == [Work.Problem(severity: .warning, kind: .ambiguousHoldSpan, partIndex: 0, noteID: noteID, time: .beat(0))])
+        #expect(problems == [Work.Problem(severity: .warning,
+                                          kind: .ambiguousHoldSpan,
+                                          partIndex: 0,
+                                          strandIndex: 0,
+                                          strandID: held.strands[0].strandID,
+                                          noteID: noteID,
+                                          time: .beat(0))])
+    }
+
+    @Test
+    func ambiguousHoldSpan_anotherStrandOfThePart() throws {
+        let part = try renderingStrandedPart([[WrittenNote(0, 1, .c5, Ornamentation(fermata: Fermata()))],
+                                              [WrittenNote(0, frac(1, 2), .e4), WrittenNote(frac(1, 2), frac(1, 2), .f4)]])
+        let problems = renderingWork([part]).problems()
+
+        #expect(problems.map(\.kind) == [.ambiguousHoldSpan])
+        #expect(problems.first?.strandIndex == 0)
+        #expect(problems.first?.strandID == part.strands[0].strandID)
     }
 
     @Test
@@ -39,22 +56,22 @@ extension WorkProblemsTests {
         let applied = try #require(try work.convert(timeBasis: .wall, pitchNotation: .standard, appliesFermataHolds: true))
         let warped = try #require(work.warped(appliesFermataHolds: true))
 
-        guard case let .standardWall(keptParts) = kept.content,
-              case let .standardWall(appliedParts) = applied.content,
-              case let .standardWall(warpedParts) = warped.content
+        guard case let .standardWall(keptParts) = kept.content.cases,
+              case let .standardWall(appliedParts) = applied.content.cases,
+              case let .standardWall(warpedParts) = warped.content.cases
         else { Issue.record("Expected standard wall content"); return }
 
         //
         // Kept: the C4 lasts 2 seconds and keeps its fermata, and the caesura stays. Applied: the
         // C4 lasts 4 seconds, and the signs are gone.
         //
-        #expect(keptParts.first?.noteTable.map(\.duration) == [wallDuration(2_000), wallDuration(2_000)])
-        #expect(keptParts.first?.noteTable.hasOrnamentation ?? false)
+        #expect(keptParts.first?.strands[0].noteTable.map(\.duration) == [wallDuration(2_000), wallDuration(2_000)])
+        #expect(keptParts.first?.strands[0].noteTable.hasOrnamentation ?? false)
         #expect(keptParts.first?.markTable.count == 1)
-        #expect(appliedParts.first?.noteTable.map(\.attack) == [wallTime(0), wallTime(4_000)])
-        #expect(!(appliedParts.first?.noteTable.hasOrnamentation ?? true))
+        #expect(appliedParts.first?.strands[0].noteTable.map(\.attack) == [wallTime(0), wallTime(4_000)])
+        #expect(!(appliedParts.first?.strands[0].noteTable.hasOrnamentation ?? true))
         #expect(appliedParts.first?.markTable.isEmpty ?? false)
-        #expect(warpedParts.first?.noteTable.map(\.attack) == [wallTime(0), wallTime(4_000)])
+        #expect(warpedParts.first?.strands[0].noteTable.map(\.attack) == [wallTime(0), wallTime(4_000)])
     }
 
     @Test
@@ -63,7 +80,20 @@ extension WorkProblemsTests {
                                       WrittenNote(0, frac(1, 4), .e4, Ornamentation(arpeggio: BeatNotes.Arpeggio(group: 1, direction: .down))),
                                       WrittenNote(0, frac(1, 4), .g4, Ornamentation(arpeggio: BeatNotes.Arpeggio(group: 2, direction: .down)))])
 
-        #expect(renderingWork([part]).problems() == [Work.Problem(severity: .error, kind: .conflictingArpeggio, time: .beat(0))])
+        #expect(renderingWork([part]).problems() == [Work.Problem(severity: .error, kind: .conflictingArpeggio, partIndex: 0, time: .beat(0))])
+    }
+
+    @Test
+    func conflictingArpeggio_acrossStrandsOnly() throws {
+        let rollUp = Ornamentation(arpeggio: BeatNotes.Arpeggio(group: 1, direction: .up))
+        let rollDown = Ornamentation(arpeggio: BeatNotes.Arpeggio(group: 1, direction: .down))
+        let stranded = try renderingStrandedPart([[WrittenNote(0, frac(1, 4), .c4, rollUp)],
+                                                  [WrittenNote(0, frac(1, 4), .e4, rollDown)]])
+        let upper = try renderingPart([WrittenNote(0, frac(1, 4), .c4, rollUp)])
+        let lower = try renderingPart([WrittenNote(0, frac(1, 4), .e4, rollDown)])
+
+        #expect(renderingWork([stranded]).problems() == [Work.Problem(severity: .error, kind: .conflictingArpeggio, partIndex: 0, time: .beat(0))])
+        #expect(renderingWork([upper, lower]).problems().isEmpty)
     }
 
     @Test

@@ -38,6 +38,17 @@ extension WorkPartEditingTests {
     }
 
     @Test
+    func addPart_givesOneEmptyUnnamedStrand() throws {
+        var work = Work(content: .standardBeat([], TempoMap(), MeterTable(), KeyTable()))
+        let partID = try work.addPart(name: "Flute")
+        let part = try #require(work.part(partID, as: Part<BeatTime, Pitch>.self))
+
+        #expect(part.strands.count == 1)
+        #expect(part.strands[0].name.isEmpty)
+        #expect(part.noteCount == 0)
+    }
+
+    @Test
     func addPart_lockedWork_throws() {
         var work = Work(content: .standardBeat([], TempoMap(), MeterTable(), KeyTable()))
 
@@ -59,24 +70,16 @@ extension WorkPartEditingTests {
     }
 
     @Test
-    func duplicatePart_givesTheCopyItsOwnArpeggioGroups() throws {
+    func duplicatePart_givesTheCopyItsOwnNoteIDs() throws {
         var work = try makeOrnamentedStandardWork()
         let originalID = work.partIDs[0]
-
-        #expect(work.unusedArpeggioGroup == 3)
-
         let copyID = try #require(try work.duplicatePart(originalID))
+        let original = try #require(work.part(originalID, as: Part<BeatTime, Pitch>.self))
+        let copy = try #require(work.part(copyID, as: Part<BeatTime, Pitch>.self))
 
-        guard case let .standardBeat(parts, _, _, _) = work.content
-        else { Issue.record("Expected standard beat content"); return }
-
-        let original = try #require(parts.first { $0.partID == originalID })
-        let copy = try #require(parts.first { $0.partID == copyID })
-
-        #expect(original.noteTable.arpeggioGroups == [1, 2])
-        #expect(copy.noteTable.arpeggioGroups == [3, 4])
-        #expect(work.unusedArpeggioGroup == 5)
-        #expect(Work().unusedArpeggioGroup == 1)
+        #expect(copy.noteCount == original.noteCount)
+        #expect(Set(copy.strands[0].noteTable.map(\.noteID)).isDisjoint(with: original.strands[0].noteTable.map(\.noteID)))
+        #expect(work.content.firstDuplicateNoteID == nil)
     }
 
     @Test
@@ -90,6 +93,21 @@ extension WorkPartEditingTests {
         #expect(work.partCount == 3)
         #expect(work.partIDs == [part1.partID, duplicateID, part2.partID])
         #expect(work.partName(at: 1) == "Violin")
+    }
+
+    @Test
+    func duplicatePart_keepsArpeggioGroups() throws {
+        // A roll spans one part only, so the copy's rolls can keep their groups without joining
+        // the original's.
+        var work = try makeOrnamentedStandardWork()
+        let originalID = work.partIDs[0]
+        let copyID = try #require(try work.duplicatePart(originalID))
+        let original = try #require(work.part(originalID, as: Part<BeatTime, Pitch>.self))
+        let copy = try #require(work.part(copyID, as: Part<BeatTime, Pitch>.self))
+
+        #expect(original.strands[0].noteTable.arpeggioGroups == [1, 2])
+        #expect(copy.strands[0].noteTable.arpeggioGroups == [1, 2])
+        #expect(copy.unusedArpeggioGroup == 3)
     }
 
     @Test

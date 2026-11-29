@@ -11,8 +11,11 @@ IvorModel organizes music as a hierarchy of value types:
 Project
 ├─ works:     [Work]
 │  ├─ content:      Work.Content       // parts, plus a tempo map and meter table in beat time
-│  │  └─ [Part]
-│  │     ├─ noteTable:     NoteTable
+│  │  └─ [Part]                       // a performer
+│  │     ├─ strands:         [Strand]    // one line each, in score order
+│  │     │  ├─ noteTable:       NoteTable
+│  │     │  ├─ dynamicMap:      DynamicMap?        // its own, in place of the part’s
+│  │     │  └─ instrumentTable: InstrumentTable?   // its own, in place of the part’s
 │  │     ├─ dynamicMap:      DynamicMap
 │  │     ├─ instrumentTable: InstrumentTable
 │  │     ├─ panMap:          PanMap
@@ -28,7 +31,7 @@ Project
 Every work chooses a **time basis** and a **pitch notation**, from
 [IvorTiming](https://github.com/eBardX/IvorTiming) and
 [IvorTuning](https://github.com/eBardX/IvorTuning): times are metrical
-(`BeatTime`, counted in whole notes, so a quarter note is 1/4) or seconds
+(`BeatTime`, counted in whole notes, so a quarter note is 1/4) or in seconds
 (`WallTime`), and pitches are standard pitches (`Pitch`), frequencies
 (`Frequency`), or MIDI note numbers (`NoteNumber`). The generic types —
 ``Part``, ``NoteTable``, ``NoteEvent``, the parameter maps, and the instrument
@@ -37,10 +40,13 @@ notes in whole notes and standard pitch.
 
 ## Works
 
-A ``Work`` holds its parts as ``Work/Content``, an enumeration with one case per
-combination of time basis and pitch notation. The three beat-time cases also
-carry the work’s `TempoMap`, its ``MeterTable`` (see [Meters](#Meters)), and its
-``KeyTable`` (see [Keys](#Keys)).
+A ``Work`` holds its parts as ``Work/Content``, which keeps a ``Work/Body`` of
+the work’s concrete time and pitch types: one of six, one for each combination of
+time basis and pitch notation. Read it through ``Work/Content/body`` with a
+generic function, or through ``Work/Content/cases`` to handle each combination
+in its own way. A beat-time body also carries the work’s `TempoMap`, its
+``MeterTable`` (see [Meters](#Meters)), and its ``KeyTable`` (see
+[Keys](#Keys)).
 
 ```swift
 var work = Work(name: "Etude",
@@ -75,16 +81,19 @@ always be set.
 
 ## Parts
 
-A ``Part`` is a named line of music: a note table, two parameter maps, an
-instrument table, and its pedal tables, plus ``Part/extras`` for format-specific data about the part as a whole, such as
-the ``Extra/midiChannel`` it came from. A work’s parts all share its time and pitch types, so reading or editing one
-means naming its concrete type:
+A ``Part`` is a performer’s music: one or more strands of notes (see below), two
+parameter maps, an instrument table, and its pedal tables, plus ``Part/extras``
+for format-specific data about the part as a whole, such as the
+``Extra/midiChannel`` it came from. A work’s parts all share its time and pitch
+types, so reading or editing one means naming its concrete type:
 
 ```swift
 let melody = try work.addPart(name: "Melody")
 
 try work.modifyPart(melody, as: Part<BeatTime, Pitch>.self) { part in
-    part.noteTable.insert(attack: 0, duration: .quarter, pitch: .c4)
+    part.modifyStrand(part.strandIDs[0]) { strand in
+        strand.noteTable.insert(attack: 0, duration: .quarter, pitch: .c4)
+    }
 }
 
 let part = work.part(melody, as: Part<BeatTime, Pitch>.self)
@@ -94,9 +103,34 @@ Both return `nil` when no part has the ID, or when the type doesn’t match the
 work’s content. ``Work/addPart(name:)``, ``Work/duplicatePart(_:)``,
 ``Work/removePart(_:)``, ``Work/renamePart(_:to:)``, and
 ``Work/shiftPart(_:to:)`` edit the list of parts, and ``Work/partIDs`` lists
-them in order. ``Work/modifyTempoMap(_:)``, ``Work/modifyMeterTable(_:)`` and
+them in order. ``Work/modifyTempoMap(_:)``, ``Work/modifyMeterTable(_:)``, and
 ``Work/modifyKeyTable(_:)`` edit a beat-time work’s tempo map, meter
-table and key table.
+table, and key table.
+
+## Strands
+
+A part’s notes are in its ``Strand``s: one line each, such as a piano’s two
+hands, listed in score order (top to bottom). A part always has at least one.
+A strand has a ``StrandID``, a name, a note table, and extras, and may have its
+own instrument table or dynamic map in place of the part’s. Its notes keep
+their IDs as they move between strands.
+
+The work edits strands, and every edit fails on a locked work and throws for
+an ID it doesn’t have:
+
+- **Strands:** ``Work/addStrand(named:to:)``, ``Work/removeStrand(_:)`` (never
+  a part’s last), ``Work/renameStrand(_:to:)``, ``Work/shiftStrand(_:to:)``,
+  ``Work/setExtras(_:ofStrand:)``, and ``Work/removeEmptyStrands(scope:)``.
+- **Own tables:** ``Work/giveOwnDynamicMap(to:)`` and
+  ``Work/giveOwnInstrumentTable(to:)`` start a strand’s own as a copy of the
+  part’s; ``Work/removeOwnDynamicMap(from:)`` and
+  ``Work/removeOwnInstrumentTable(from:)`` go back to the part’s.
+- **Notes:** ``Work/moveNotes(_:to:)`` keeps their IDs, ``Work/copyNotes(_:to:)``
+  gives new ones, and ``Work/removeNotes(_:)`` removes them. Notes take on the
+  instrument and dynamics of the strand they land in.
+- **Reshaping:** ``Work/splitStrand(_:scope:)``, ``Work/mergeStrands(_:)``,
+  ``Work/extractStrand(_:)`` (to a new part), and ``Work/joinParts(_:)`` (parts
+  into one, as strands).
 
 A part can also find its notes: ``Part/attackingIn(_:)`` (attacked within a
 time range), ``Part/soundingIn(_:)`` (sounding at any point within it), and
@@ -104,9 +138,10 @@ time range), ``Part/soundingIn(_:)`` (sounding at any point within it), and
 
 ## Notes
 
-A ``NoteTable`` keeps a part’s notes sorted by time and pitch. Each note has an
+A ``NoteTable`` keeps a strand’s notes sorted by time and pitch. Each note has an
 attack time, a duration, and a pitch; a note can also glide from a start pitch
-to an end pitch, and carry `Extras` of your own:
+to an end pitch, and carry `Extras`: format-specific data about the note, such
+as its attack velocity:
 
 ```swift
 var table = NoteTable<BeatTime, Pitch>()
@@ -125,7 +160,7 @@ and return whether it named a note. A note table is also a collection of
 extras, ornamentation, and ID.
 
 A note can also carry ``NoteTable/Ornamentation``: grace figures before and
-after it, a trill, mordent or tremolo, an arpeggio, and a fermata. Pass it to
+after it, a trill, mordent, or tremolo, an arpeggio, and a fermata. Pass it to
 `insert(…ornamentation:)` or `updateOrnamentation(noteID:ornamentation:)`.
 These, and `movePitchStart`, throw
 ``NoteTable/Error/partnerOnWrongSide(_:_:_:_:)`` rather than leave an
@@ -136,15 +171,15 @@ grace and written partner pitches (an inversion also moves a step partner to
 the other side), augmenting and diminishing scale written lengths, and
 reversing turns a figure before the note into a figure after it. Converting
 between beat and wall time converts written lengths at the tempo where they
-start. Tones anywhere in a work that share an attack and an ``ArpeggioGroup``
-roll as one; ``Work/unusedArpeggioGroup`` gives a group for a new roll, and
-duplicating a part gives the copy groups of its own.
+start. Tones of one part, in any of its strands, that share an attack and an
+``ArpeggioGroup`` roll as one; ``Part/unusedArpeggioGroup`` gives a group for a
+new roll. A roll never spans parts, so a duplicated part keeps its groups.
 
 ``NoteTable/extractNoteEvents()`` slices the notes into a sequence of
 ``NoteEvent`` values: each a set of pitches sounding together for a duration,
 with ties (``NoteEvent/TiedPitch``) where a note continues from one event into
-the next. A work’s `extractNoteEvents()` does the same across every part, and
-tags each event with its part and attack time.
+the next. A work’s `extractNoteEvents()` does the same across every part, each
+part’s strands merged, and tags each event with its part and attack time.
 
 ## Parameter maps and the instrument table
 
@@ -216,24 +251,24 @@ removed.
 ## Part marks and interpretation rules
 
 A part’s ``Part/markTable`` holds the signs that stop the music but aren’t on a
-note: a fermata over a rest, a bar line or any span (``PartMark/fermata(_:span:)``),
+note: a fermata over a rest, a barline, or any span (``PartMark/fermata(_:span:)``),
 and a caesura (``PartMark/caesura(_:)``). Its entries are kept in time order,
 and time transforms carry them like pedal entries (``TransformTargets/mark``),
 scaling a fermata’s span with the time.
 
 A work’s ``Work/interpretationRules`` and a part’s
-``Part/interpretationRules`` say how ornaments, fermatas and caesuras play
+``Part/interpretationRules`` say how ornaments, fermatas, and caesuras play
 when a note’s own execution doesn’t. A part’s rules override its work’s field
 by field (``InterpretationRules/resolved(work:part:)``), and anything still
 unset comes from a built-in default. Every rule is time-neutral — shares,
-factors, notes per second and seconds — so no transform or conversion changes
+factors, notes per second, and seconds — so no transform or conversion changes
 them.
 
 ## Rendering
 
 ``Work/rendered(options:)`` turns every note’s ornamentation into the plain
 notes that sound, for playback and export: grace figures, trills, mordents,
-tremolos and rolled chords. Each plays as its own execution says, else as its
+tremolos, and rolled chords. Each plays as its own execution says, else as its
 part’s and work’s interpretation rules say, else by the built-in
 ``RenderingDefaults``. Grace notes before the first beat, or a chord rolled into
 it, move everything later by a ``Work/Rendering/LeadIn``; in a beat work the
@@ -263,7 +298,7 @@ and ``Work/warped(appliesFermataHolds:)`` take `appliesFermataHolds`.
 fermatas at one moment with different holds, a note’s fermata while another part
 moves, grace notes whose timings can’t be played in order, and rolled chords
 whose tones disagree. Each ``Work/Problem`` is an error or a warning, with its
-part, note and time where it has them. Problems are worked out each time, never
+part, note, and time where it has them. Problems are worked out each time, never
 stored, and rendering goes ahead regardless.
 
 ## Meters
@@ -285,7 +320,7 @@ work.meterTable?.position(at: BeatTime(plain: "1/2")!)   // bar 1, beat 2
 ```
 
 A meter’s ``Meter/pulse`` gives its felt beats: two dotted quarter notes for
-6/8, and a quarter, a quarter and a dotted quarter for 2+2+3/8. The table
+6/8, and a quarter, a quarter, and a dotted quarter for 2+2+3/8. The table
 answers where a time falls (``MeterTable/position(at:)``), the reverse
 (``MeterTable/beatTime(bar:beat:offset:)``), and which bars overlap a range
 (``MeterTable/bars(overlapping:)``). An entry that cuts the bar before it short
@@ -295,7 +330,7 @@ is a restart (``MeterTable/isRestart(entryID:)``).
 
 A beat-time work’s ``KeyTable`` says which key is in effect where. Each entry
 is a `Key` (from IvorTuning): atonal, diatonic (one of the 15 diatonic
-signatures, with a mode such as F♯ minor or without one), or custom (any other
+signatures, with a mode (F♯ minor, say) or without one), or custom (any other
 signature, such as {B♭, F♯}). A key is descriptive: it never changes how a note
 is spelled or played. Before the first entry nothing is said about the key, and
 entries can fall anywhere, not only on barlines.
@@ -311,17 +346,20 @@ work.keyTable?.key(at: 4)   // F♯ minor
 
 ## Transforming a work
 
-A work transforms its parts in place. Each transform applies to every part, or
-to the ones whose IDs you pass in `partIDs`:
+A work transforms its notes in place. Each transform applies to the notes a
+``Work/Scope`` takes: by default ``Work/Scope/all``, the whole work, or any mix
+of whole parts, whole strands, and single notes, built with
+``Work/Scope/init(parts:)``, ``Work/Scope/init(strands:)``, and
+``Work/Scope/init(notes:)`` and combined with ``Work/Scope/union(_:)``:
 
-- **Pitch:** `transpose(by:movesKeys:partIDs:)`, by an interval of the
+- **Pitch:** `transpose(by:movesKeys:alsoCarry:scope:)`, by an interval of the
   work’s own pitch notation — an `Interval`, a `Ratio`, or a `NoteDistance` — and
-  `invert(around:movesKeys:partIDs:)`, which mirrors pitches within a
+  `invert(around:movesKeys:alsoCarry:scope:)`, which mirrors pitches within a
   range.
-- **Time:** `augment(by:anchor:applyTo:partIDs:)`,
-  `diminish(by:anchor:applyTo:partIDs:)`, `move(by:applyTo:partIDs:)`,
-  `reverse(within:applyTo:partIDs:)`, and
-  `quantize(to:noteIDs:applyTo:partIDs:)`.
+- **Time:** `augment(by:anchor:applyTo:alsoCarry:keepingSound:scope:)`,
+  `diminish(by:anchor:applyTo:alsoCarry:keepingSound:scope:)`,
+  `move(by:applyTo:alsoCarry:scope:)`, `reverse(within:applyTo:alsoCarry:scope:)`,
+  and `quantize(to:applyTo:alsoCarry:scope:)`.
 
 ```swift
 try work.transpose(by: DirectedInterval(interval: .perfect5, direction: .ascending))
@@ -329,17 +367,21 @@ try work.augment(by: 2, anchor: BeatTime.zero)  // twice as slow, from the start
 ```
 
 The time transforms come in a beat-time and a wall-time form, so give the anchor
-(or the duration, or the range) in the work’s own time type. They move a part’s
-parameter maps, instrument table, and pedal tables along with its notes, and the work’s own
-tempo map, meter table and key table with them; `applyTo` takes a
-``TransformTargets`` set to choose which of these go along. When the meter table goes along, the meter is
+(or the duration, or the range) in the work’s own time type. They carry tables along
+with the notes, but only a table when the scope covers everything that shares it: the
+work’s tempo map, meter table, and key table need the whole work; a part’s pedals,
+pan, and marks need the whole part; the part’s instrument table and dynamic map
+need every strand that uses them; and a strand’s own need the whole strand (for
+some of its notes, only the entries within their time range go). Wholes add up
+— naming every strand of a part covers the part — but notes never do. `applyTo`
+takes a ``TransformTargets`` set to choose which kinds go along, and `alsoCarry`
+opts in a shared table the scope doesn’t cover. When the meter table goes along, the meter is
 re-notated so that every note keeps its bar and beat: 3/4 augmented by 2 becomes
 3/2. Augment and diminish can also keep the sound (`keepingSound`), by scaling
 each tempo’s unit with the music: 3/8 at ♪ = 240, augmented by 2, becomes 3/4 at
 ♩ = 240. Quantize never moves the meter table or the key table. The
-pitch transforms move the keys too, unless `movesKeys` is
-`false`: transposing only some parts may or may not change the key, so the
-caller decides. Where a key can’t follow — a transposition by a ratio
+pitch transforms move the keys too, when the scope carries them, unless
+`movesKeys` is `false`. Where a key can’t follow — a transposition by a ratio
 more than 25 cents from a whole number of semitones, or any inversion of
 absolute pitch — the keys are removed. A transform
 whose interval or time type doesn’t match the work throws
@@ -347,13 +389,17 @@ whose interval or time type doesn’t match the work throws
 ``Work/Error/timeBasisMismatch(expected:)``. Parts and note tables have the same
 transforms, for working on one at a time.
 
-A part’s time transforms can also take `noteIDs`, to transform only the selected
-notes. The map and table entries carried with them are then only those within
-the selected notes’ time range, with one addition for pedals: if a pedal is
-still down at the end of that range, the next entry in its table, which ends
-the press, is carried too. Otherwise, moving the selection would leave its
-release behind, and the pedal would stay down from the moved notes’ end until
-wherever the old release was.
+A part’s transforms take `noteIDs` instead of a scope, and follow the same rule.
+When a shared table is opted in for some notes, the entries carried are those
+within the notes’ time range, with one addition for pedals: if a pedal is still
+down at the end of that range, the next entry in its table, which ends the
+press, is carried too. Otherwise, moving the selection would leave its release
+behind, and the pedal would stay down from the moved notes’ end until wherever
+the old release was.
+
+``Work/scope(matching:within:)`` finds notes for a scope: those in a time range,
+by attack or by sounding, and in a pitch range, by start pitch, end pitch, or
+either (``Work/Scope/Criteria``).
 
 ## Converting a work
 
@@ -384,7 +430,7 @@ let baroque = try work.convert(timeBasis: .beat,
                                context: context)
 ```
 
-A conversion that needs a dependency the context lacks throws, such as
+A conversion that needs a dependency the context lacks throws an error such as
 ``Work/Error/missingTuningSystem``. A note whose pitch has no counterpart in the
 target notation throws ``Work/Error/unconvertiblePitch(partID:)``, unless
 `dropsUnconvertibleNotes` is `true`, which drops it instead. Each part’s pitches
@@ -421,13 +467,22 @@ part.
 
 ## Templates
 
-A ``Template`` is an analysis of a part as Markov chains of note events, from
-which new, derived works can be generated.
+A ``Template`` is an analysis of a part, or some of it, as Markov chains of note
+events, from which new, derived works can be generated.
 
 ### Analyzing
 
-``Template/analyzeNoteEvents(in:at:options:name:)`` analyzes one part of a work with
-a ``Template/AnalysisOptions`` recipe. The recipe sets the maximum order — the
+``Template/analyzeNoteEvents(in:scope:options:name:)`` analyzes the notes a
+``Work/Scope`` chooses within one part of a work: the whole part, some of its
+strands, or some of their notes (bars 5–12 of the right hand, say, found with
+``Work/scope(matching:within:)``). The chosen notes are merged, from every strand,
+into one sequence before analysis, so a chordal texture is learned as
+sonorities, and a rest is wherever none of the chosen strands sounds. A scope
+that reaches into more than one part is an error. The template’s
+``Template/sources`` record each part it learned from, with its strands and
+whether it learned from a selection of notes (``Template/Source``).
+
+The analysis takes a ``Template/AnalysisOptions`` recipe. The recipe sets the maximum order — the
 longest pattern the template remembers — and can also:
 
 - align near-simultaneous attacks and releases
@@ -443,9 +498,9 @@ longest pattern the template remembers — and can also:
 - split the part into separate sequences at long rests
   (``Template/AnalysisOptions/RestSplit``).
 
-``Template/analyzeNoteEvents(in:at:maximumOrder:name:)`` is the exact analysis,
-with no tolerances. ``Template/adding(partAt:of:name:)`` returns a template that
-has learned another part as well. Each takes the new template’s name from the
+``Template/analyzeNoteEvents(in:scope:maximumOrder:name:)`` is the exact analysis,
+with no tolerances. ``Template/adding(_:of:name:)`` returns a template that has
+learned another source as well. Each takes the new template’s name from the
 caller; IvorModel never makes up names.
 
 ### Generating
@@ -457,11 +512,13 @@ seed always give the same notes, and the new work records the recipe and seed
 in its ``Work/generation``, so it can be generated again or varied. A beat-time
 work starts out in its source’s tempo and meter (``Template/SourceContext``),
 with a pickup that puts the first note as far into its bar as the source’s
-was.
+was, and its one part — with one unnamed strand — starts in the source’s
+dynamic, instrument, and pan. These are read at the source’s first attack,
+through the strand that attack belongs to.
 
 ```swift
 let template = try Template.analyzeNoteEvents(in: work,
-                                              at: 0,
+                                              scope: Work.Scope(parts: [melodyID]),
                                               maximumOrder: 2,
                                               name: "Melody")
 let options  = Template.GenerationOptions<BeatTime, Pitch>(order: 1,

@@ -61,7 +61,7 @@ extension WorkTransposeTests {
         let beatTimeRange = work.beatTimeRange
 
         #expect(throws: Work.Error.workIsLocked) {
-            try work.transpose(by: interval, partIDs: [partID])
+            try work.transpose(by: interval, scope: Work.Scope(parts: [partID]))
         }
 
         #expect(throws: Work.Error.workIsLocked) {
@@ -97,10 +97,25 @@ extension WorkTransposeTests {
     }
 
     @Test
+    func transpose_strandScope_leavesTheOtherAndTheDynamics() throws {
+        var work = ScopeFixture.work()
+        let (rightHand, _) = ScopeFixture.hands(work)
+
+        try work.transpose(by: DirectedInterval(interval: Interval.perfect8, direction: .ascending), scope: Work.Scope(strands: [rightHand]))
+
+        let piano = ScopeFixture.piano(work)
+
+        #expect(piano.strands[0].noteTable.map(\.startPitch) == [.e5, .g5])
+        #expect(piano.strands[1].noteTable.map(\.startPitch) == [.c3])
+        #expect(piano.dynamicMap.map(\.dynamic) == [.p])
+        #expect(piano.strands[1].dynamicMap?.map(\.dynamic) == [.f])
+    }
+
+    @Test
     func transpose_wholeWork_transposesEveryPart() throws {
         var part = Part<BeatTime, Pitch>(name: "Violin")
 
-        part.noteTable.insert(attack: 0, duration: 1, pitch: .c4)
+        part.strands[0].noteTable.insert(attack: 0, duration: 1, pitch: .c4)
 
         var work = Work(content: .standardBeat([part], TempoMap(), MeterTable(), KeyTable()))
 

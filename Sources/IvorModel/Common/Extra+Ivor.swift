@@ -43,6 +43,23 @@ extension Extra {
     /// silently dropped. Payload: a single `.string`.
     public static let dynamicMark = Self(name: "dynamicMark")
 
+    /// The clef of the staff a ``Strand`` is written on, for the exporters that write staves
+    /// (see ``exportStaff``): one of `"treble"`, `"bass"`, `"alto"`, `"tenor"`, `"treble8vb"`,
+    /// `"percussion"`. The first strand on a staff that has one gives the staff its clef. The
+    /// model stores it and never reads it. Payload: a single `.string`.
+    public static let exportClef = Self(name: "exportClef")
+
+    /// The staff, within its part and counting from 1, a ``Strand`` is written on, for the
+    /// exporters that write staves; strands with the same number share a staff, as voices.
+    /// Without it, an exporter works the layout out. The model stores it and never reads it.
+    /// Payload: a single `.int`.
+    public static let exportStaff = Self(name: "exportStaff")
+
+    /// The voice, within its staff and counting from 1, a ``NoteTable`` note was written in,
+    /// kept from import so that export can write the voices back as they were. The model stores
+    /// it and never reads it. Payload: a single `.int`.
+    public static let exportVoice = Self(name: "exportVoice")
+
     /// The MIDI Expression Controller value (Control Change 11, 0–127) in
     /// effect at a ``DynamicMap`` entry, layered on top of note-on velocity.
     /// Payload: a single `.int`.
@@ -131,7 +148,7 @@ extension Extra {
     /// a single `.double`.
     public static let midiVolume = Self(name: "midiVolume")
 
-    /// Marks a ``NoteTable`` note of a rendered work (see ``Work/rendered(options:)``) that
+    /// A flag on a ``NoteTable`` note of a rendered work (see ``Work/rendered(options:)``) that
     /// its written note’s ornamentation made on a pitch other than the written one: a grace
     /// note, or a trill’s, mordent’s or two-note tremolo’s partner pitch. Every piece on the
     /// main pitch — a trill’s returns, a repeated tremolo’s strokes — has none, nor does a

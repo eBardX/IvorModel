@@ -19,68 +19,53 @@ extension Work {
     /// - Returns:  The problems, holds first, then fermata spans, grace figures and arpeggios,
     ///             each in time order.
     public func problems() -> [Problem] {
-        switch content {
-        case let .absoluteBeat(parts, tempoMap, meterTable, keyTable):
-            _problems(parts,
-                      clock: RenderingClock(tempoMap: tempoMap, meterTable: meterTable, keyTable: keyTable),
-                      time: Self._beatTime)
-
-        case let .absoluteWall(parts):
-            _problems(parts,
-                      clock: RenderingClock(),
-                      time: Self._wallTime)
-
-        case let .keyboardBeat(parts, tempoMap, meterTable, keyTable):
-            _problems(parts,
-                      clock: RenderingClock(tempoMap: tempoMap, meterTable: meterTable, keyTable: keyTable),
-                      time: Self._beatTime)
-
-        case let .keyboardWall(parts):
-            _problems(parts,
-                      clock: RenderingClock(),
-                      time: Self._wallTime)
-
-        case let .standardBeat(parts, tempoMap, meterTable, keyTable):
-            _problems(parts,
-                      clock: RenderingClock(tempoMap: tempoMap, meterTable: meterTable, keyTable: keyTable),
-                      time: Self._beatTime)
-
-        case let .standardWall(parts):
-            _problems(parts,
-                      clock: RenderingClock(),
-                      time: Self._wallTime)
+        if let body = content.body as? any BeatTimeBody {
+            return _beatProblems(body)
         }
+
+        guard let body = content.body as? any WallTimeBody
+        else { preconditionFailure("A work's body is of beat or wall time") }
+
+        return _wallProblems(body)
     }
 
     // MARK: Private Type Methods
 
     //
-    // Rolled chords whose tones disagree on direction or execution.
+    // Rolled chords whose tones disagree on direction or execution. A roll is one part's tones,
+    // in any of its strands, sharing an attack and a group, so the problem is in that part.
     //
     private static func _arpeggioProblems<TimeType: RenderableTime,
                                           PitchType: PitchProtocol>(_ parts: [Part<TimeType, PitchType>],
                                                                     time: (Number) -> WorkTime?) -> [Problem] {
-        var rolls: [Number: [ArpeggioGroup: [NoteTable<TimeType, PitchType>.Arpeggio]]] = [:]
+        var problems: [(attack: Number, problem: Problem)] = []
 
-        for part in parts {
-            for note in part.noteTable {
-                if let arpeggio = note.ornamentation?.arpeggio {
-                    rolls[note.attack.number, default: [:]][arpeggio.group, default: []].append(arpeggio)
+        for (index, part) in parts.enumerated() {
+            var rolls: [Number: [ArpeggioGroup: [NoteTable<TimeType, PitchType>.Arpeggio]]] = [:]
+
+            for strand in part.strands {
+                for note in strand.noteTable {
+                    if let arpeggio = note.ornamentation?.arpeggio {
+                        rolls[note.attack.number, default: [:]][arpeggio.group, default: []].append(arpeggio)
+                    }
+                }
+            }
+
+            for (attack, groups) in rolls {
+                for tones in groups.values {
+                    guard let first = tones.first,
+                          tones.contains(where: { $0.direction != first.direction || $0.execution != first.execution })
+                    else { continue }
+
+                    problems.append((attack, Problem(severity: .error,
+                                                     kind: .conflictingArpeggio,
+                                                     partIndex: index,
+                                                     time: time(attack))))
                 }
             }
         }
 
-        return rolls.keys.sorted().flatMap { attack in
-            (rolls[attack] ?? [:]).values.compactMap { tones -> Problem? in
-                guard let first = tones.first,
-                      tones.contains(where: { $0.direction != first.direction || $0.execution != first.execution })
-                else { return nil }
-
-                return Problem(severity: .error,
-                               kind: .conflictingArpeggio,
-                               time: time(attack))
-            }
-        }
+        return problems.sorted { ($0.attack, $0.problem.partIndex ?? 0) < ($1.attack, $1.problem.partIndex ?? 0) }.map(\.problem)
     }
 
     private static func _beatTime(_ number: Number) -> WorkTime? {
@@ -96,17 +81,21 @@ extension Work {
         var problems: [Problem] = []
 
         for (index, part) in parts.enumerated() {
-            for note in part.noteTable {
-                let ornamentation = note.ornamentation
-                let before = ornamentation?.graceBefore.map { _isUnordered($0, outsideFirst: true) } ?? false
-                let after = ornamentation?.graceAfter.map { _isUnordered($0, outsideFirst: false) } ?? false
+            for (strandIndex, strand) in part.strands.enumerated() {
+                for note in strand.noteTable {
+                    let ornamentation = note.ornamentation
+                    let before = ornamentation?.graceBefore.map { _isUnordered($0, outsideFirst: true) } ?? false
+                    let after = ornamentation?.graceAfter.map { _isUnordered($0, outsideFirst: false) } ?? false
 
-                if before || after {
-                    problems.append(Problem(severity: .warning,
-                                            kind: .unorderedGraceAmounts,
-                                            partIndex: index,
-                                            noteID: note.noteID,
-                                            time: time(note.attack.number)))
+                    if before || after {
+                        problems.append(Problem(severity: .warning,
+                                                kind: .unorderedGraceAmounts,
+                                                partIndex: index,
+                                                strandIndex: strandIndex,
+                                                strandID: strand.strandID,
+                                                noteID: note.noteID,
+                                                time: time(note.attack.number)))
+                    }
                 }
             }
         }
@@ -177,26 +166,35 @@ extension Work {
     }
 
     //
-    // Notes with a fermata while another part attacks during them.
+    // Notes with a fermata while another strand attacks during them, whether in another part or
+    // the same one: the left hand moving under a right-hand fermata is as ambiguous as another
+    // part moving.
     //
     private static func _spanProblems(_ parts: [Part<some RenderableTime, some PitchProtocol>],
                                       time: (Number) -> WorkTime?) -> [Problem] {
         var problems: [Problem] = []
 
         for (index, part) in parts.enumerated() {
-            for note in part.noteTable where note.ornamentation?.fermata != nil {
-                let attack = note.attack.number
-                let release = note.release.number
-                let isAmbiguous = parts.indices.contains { other in
-                    other != index && parts[other].noteTable.contains { $0.attack.number > attack && $0.attack.number < release }
-                }
+            for (strandIndex, strand) in part.strands.enumerated() {
+                for note in strand.noteTable where note.ornamentation?.fermata != nil {
+                    let attack = note.attack.number
+                    let release = note.release.number
+                    let isAmbiguous = parts.indices.contains { other in
+                        parts[other].strands.indices.contains { otherStrand in
+                            (other, otherStrand) != (index, strandIndex)
+                                && parts[other].strands[otherStrand].noteTable.contains { $0.attack.number > attack && $0.attack.number < release }
+                        }
+                    }
 
-                if isAmbiguous {
-                    problems.append(Problem(severity: .warning,
-                                            kind: .ambiguousHoldSpan,
-                                            partIndex: index,
-                                            noteID: note.noteID,
-                                            time: time(attack)))
+                    if isAmbiguous {
+                        problems.append(Problem(severity: .warning,
+                                                kind: .ambiguousHoldSpan,
+                                                partIndex: index,
+                                                strandIndex: strandIndex,
+                                                strandID: strand.strandID,
+                                                noteID: note.noteID,
+                                                time: time(attack)))
+                    }
                 }
             }
         }
@@ -210,6 +208,14 @@ extension Work {
 
     // MARK: Private Instance Methods
 
+    private func _beatProblems(_ body: some BeatTimeBody) -> [Problem] {
+        _problems(body.parts,
+                  clock: RenderingClock(tempoMap: body.tempoMap,
+                                        meterTable: body.meterTable,
+                                        keyTable: body.keyTable),
+                  time: Self._beatTime)
+    }
+
     private func _problems(_ parts: [Part<some RenderableTime, some PitchProtocol>],
                            clock: RenderingClock,
                            time: (Number) -> WorkTime?) -> [Problem] {
@@ -221,5 +227,11 @@ extension Work {
             + Self._spanProblems(parts, time: time)
             + Self._graceProblems(parts, time: time).sorted { ($0.time.map(Self._order) ?? 0) < ($1.time.map(Self._order) ?? 0) }
             + Self._arpeggioProblems(parts, time: time)
+    }
+
+    private func _wallProblems(_ body: some WallTimeBody) -> [Problem] {
+        _problems(body.parts,
+                  clock: RenderingClock(),
+                  time: Self._wallTime)
     }
 }

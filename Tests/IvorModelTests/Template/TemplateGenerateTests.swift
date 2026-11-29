@@ -6,6 +6,7 @@ import IvorTuning
 import Testing
 import XestiMarkov
 import XestiNumbers
+import XestiTools
 
 struct TemplateGenerateTests {
 }
@@ -40,6 +41,22 @@ extension TemplateGenerateTests {
     }
 
     @Test
+    func generateWork_makesOnePartWithOneUnnamedStrand() throws {
+        let work = TemplateSourceFixture.work()
+        let template = try Template.analyzeNoteEvents(in: work,
+                                                      scope: Work.Scope(parts: [TemplateSourceFixture.pianoID(work)]),
+                                                      maximumOrder: 1,
+                                                      name: "Piano")
+        let generated = try template.generateWork(name: "New", partName: "Melody", order: 1, limit: 4)
+        let part = try #require(generated.part(generated.partIDs[0], as: Part<BeatTime, Pitch>.self))
+
+        #expect(generated.partCount == 1)
+        #expect(part.strands.count == 1)
+        #expect(part.strands[0].name.isEmpty)
+        #expect(part.strands[0].dynamicMap == nil)
+    }
+
+    @Test
     func generateWork_order1_noRepeatedStates_reproducesSource() throws {
         // Overlapping notes, a chord with staggered releases, and leading and
         // inner rests. No state repeats, so the order-1 chain is deterministic.
@@ -58,10 +75,10 @@ extension TemplateGenerateTests {
                                          order: 1,
                                          limit: 100)
 
-        guard case let .standardBeat(parts, _, _, _) = work.content
+        guard case let .standardBeat(parts, _, _, _) = work.content.cases
         else { Issue.record("Unexpected content"); return }
 
-        let generated = try #require(parts.first).noteTable
+        let generated = try #require(parts.first).strands[0].noteTable
 
         #expect(makeNoteTriplesSB(generated) == makeNoteTriplesSB(source))
     }

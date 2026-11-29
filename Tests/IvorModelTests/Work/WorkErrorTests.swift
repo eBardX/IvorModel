@@ -1,8 +1,10 @@
 // © 2025–2026 John Gary Pusey (see LICENSE.md)
 
 @testable import IvorModel
+import IvorTiming
 import IvorTuning
 import Testing
+import XestiNumbers
 
 struct WorkErrorTests {
 }
@@ -13,6 +15,13 @@ extension WorkErrorTests {
     @Test
     func category() {
         #expect(Work.Error.unsupportedVersion(1).category != nil)
+    }
+
+    @Test
+    func message_duplicateNoteID() {
+        let noteID = NoteID()
+
+        #expect(Work.Error.duplicateNoteID(noteID).message.contains(noteID.stringValue))
     }
 
     @Test
@@ -70,6 +79,15 @@ extension WorkErrorTests {
         #expect(msg.contains("Pedal table"))
         #expect(msg.contains("sustain"))
         #expect(msg.contains("boom"))
+    }
+
+    @Test
+    func message_strandErrors() {
+        let strandID = StrandID()
+        let partID = PartID()
+
+        #expect(Work.Error.duplicateStrandID(strandID).message.contains(strandID.stringValue))
+        #expect(Work.Error.partHasNoStrands(partID).message.contains(partID.stringValue))
     }
 
     @Test

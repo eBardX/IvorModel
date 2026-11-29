@@ -80,6 +80,25 @@ extension Renderer {
 
     // MARK: Private Type Methods
 
+    private static func _extras(_ extras: Extras?,
+                                isFirst: Bool,
+                                isLast: Bool) -> Extras? {
+        guard let extras,
+              !(isFirst && isLast)
+        else { return extras }
+
+        let endNames = [Extra.breathMark.name, Extra.releaseVelocity.name, Extra.slurEnd.name]
+        let kept = extras.elements.filter { extra in
+            if extra.name == Extra.attackVelocity.name {
+                return true
+            }
+
+            return endNames.contains(extra.name) ? isLast : isFirst
+        }
+
+        return kept.isEmpty ? nil : Extras(elements: kept)
+    }
+
     //
     // The extras a piece of a main note keeps. One piece keeps them all. Otherwise every piece
     // keeps the attack velocity; the first keeps the rest, such as a slur's start and
@@ -98,24 +117,5 @@ extension Renderer {
         else { return kept }
 
         return (kept ?? Extras()).inserting(.ornamentNote)
-    }
-
-    private static func _extras(_ extras: Extras?,
-                                isFirst: Bool,
-                                isLast: Bool) -> Extras? {
-        guard let extras,
-              !(isFirst && isLast)
-        else { return extras }
-
-        let endNames = [Extra.breathMark.name, Extra.releaseVelocity.name, Extra.slurEnd.name]
-        let kept = extras.elements.filter { extra in
-            if extra.name == Extra.attackVelocity.name {
-                return true
-            }
-
-            return endNames.contains(extra.name) ? isLast : isFirst
-        }
-
-        return kept.isEmpty ? nil : Extras(elements: kept)
     }
 }

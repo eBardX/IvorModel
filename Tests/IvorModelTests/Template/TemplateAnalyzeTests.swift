@@ -16,6 +16,20 @@ struct TemplateAnalyzeTests {
 
 extension TemplateAnalyzeTests {
     @Test
+    func adding_appendsTheNewSourcesStrands() throws {
+        let work = TemplateSourceFixture.work()
+        let (rightHand, leftHand) = TemplateSourceFixture.hands(work)
+        let template = try Template.analyzeNoteEvents(in: work,
+                                                      scope: Work.Scope(strands: [rightHand]),
+                                                      maximumOrder: 1,
+                                                      name: "RH")
+        let added = try template.adding(Work.Scope(strands: [leftHand]), of: work, name: "Both")
+
+        #expect(added.sources.map { $0.strands.map(\.strandID) } == [[rightHand], [leftHand]])
+        #expect(try TemplateSourceFixture.pitches(of: added) == [.c3, .e4, .g4])
+    }
+
+    @Test
     func adding_incompatibleWork_throws() throws {
         let template = try analyzeAddingTemplate(makeNamedStandardBeatWork("Tune", Fixtures.threeNoteMelody))
         var noteTable = NoteTable<BeatTime, NoteNumber>()
@@ -26,7 +40,7 @@ extension TemplateAnalyzeTests {
         let keyboard = Work(content: .keyboardBeat([Part(name: "Piano", noteTable: noteTable)], TempoMap(), MeterTable(), KeyTable()))
 
         #expect(throws: Template.Error.incompatibleOptions) {
-            try template.adding(partAt: 0, of: keyboard, name: "Mixed")
+            try template.adding(.all, of: keyboard, name: "Mixed")
         }
     }
 
@@ -34,7 +48,7 @@ extension TemplateAnalyzeTests {
     func adding_itself_doublesEveryTransition() throws {
         let work = makeNamedStandardBeatWork("Tune", Fixtures.threeNoteMelody)
         let template = try analyzeAddingTemplate(work)
-        let added = try template.adding(partAt: 0, of: work, name: "Twice")
+        let added = try template.adding(.all, of: work, name: "Twice")
 
         #expect(try standardBeatTransitions(of: added, .joint) == standardBeatTransitions(of: template, .joint).mapValues { $0 * 2 })
         #expect(try beginCount(of: added, .joint) == 2)
@@ -45,7 +59,7 @@ extension TemplateAnalyzeTests {
         let tune = makeNamedStandardBeatWork("Tune", Fixtures.threeNoteMelody)
         let other = makeNamedStandardBeatWork("Other", [(0, 2, .a4), (2, 1, .b4)])
         let template = try analyzeAddingTemplate(tune)
-        let added = try template.adding(partAt: 0, of: other, name: " Both\n Tunes ")
+        let added = try template.adding(.all, of: other, name: " Both\n Tunes ")
 
         #expect(added.templateID != template.templateID)
         #expect(added.name == "Both Tunes")
@@ -64,16 +78,17 @@ extension TemplateAnalyzeTests {
 
         template.isLocked = true
 
-        #expect(try template.adding(partAt: 0, of: work, name: "Twice").isLocked == false)
+        #expect(try template.adding(.all, of: work, name: "Twice").isLocked == false)
     }
 
     @Test
     func adding_missingPart_throws() throws {
         let work = makeNamedStandardBeatWork("Tune", Fixtures.threeNoteMelody)
         let template = try analyzeAddingTemplate(work)
+        let partID = PartID()
 
-        #expect(throws: Template.Error.partNotFound(5)) {
-            try template.adding(partAt: 5, of: work, name: "Missing")
+        #expect(throws: Template.Error.partNotFound(partID)) {
+            try template.adding(Work.Scope(parts: [partID]), of: work, name: "Missing")
         }
     }
 
@@ -82,7 +97,7 @@ extension TemplateAnalyzeTests {
         let work = makeNamedStandardBeatWork("Tune", Fixtures.threeNoteMelody)
         let template = try analyzeAddingTemplate(work,
                                                  states: .init(separatesPitchAndDuration: true))
-        let added = try template.adding(partAt: 0, of: work, name: "Twice")
+        let added = try template.adding(.all, of: work, name: "Twice")
 
         #expect(added.chainRoles == [.duration, .pitch])
         #expect(try beginCount(of: added, .duration) == 2)
@@ -93,7 +108,7 @@ extension TemplateAnalyzeTests {
     func adding_vocabulary_isSummedAndStartsFromOriginal() throws {
         let tune = makeNamedStandardBeatWork("Tune", Fixtures.threeNoteMelody)
         let other = makeNamedStandardBeatWork("Other", [(0, 2, .a4), (2, 1, .c4)])
-        let added = try analyzeAddingTemplate(tune).adding(partAt: 0, of: other, name: "Both")
+        let added = try analyzeAddingTemplate(tune).adding(.all, of: other, name: "Both")
         let vocabulary = try standardBeatVocabulary(of: added)
 
         #expect(vocabulary.pitches[.c4] == 2)
@@ -107,7 +122,7 @@ extension TemplateAnalyzeTests {
         let work = makeNamedStandardBeatWork("Tune", Fixtures.threeNoteMelody)
         let template = try analyzeAddingTemplate(work,
                                                  variants: .init(retrogrades: true))
-        let added = try template.adding(partAt: 0, of: work, name: "Twice")
+        let added = try template.adding(.all, of: work, name: "Twice")
 
         #expect(template.analysisSummary.sequenceCount == 2)
         #expect(added.analysisSummary.sequenceCount == 4)
@@ -121,9 +136,9 @@ extension TemplateAnalyzeTests {
         var ornamented = makeOneBeatWork(pitches)
 
         try ornamented.modifyPart(ornamented.partIDs[0], as: Part<BeatTime, Pitch>.self) { part in
-            for note in part.noteTable {
-                _ = try? part.noteTable.updateOrnamentation(noteID: note.noteID,
-                                                            ornamentation: .init(graceBefore: try? graceFigure([.g4])))
+            for note in part.strands[0].noteTable {
+                _ = try? part.strands[0].noteTable.updateOrnamentation(noteID: note.noteID,
+                                                                       ornamentation: .init(graceBefore: try? graceFigure([.g4])))
             }
         }
 
@@ -132,11 +147,11 @@ extension TemplateAnalyzeTests {
         let fromPlain = try analyzeMixTemplate(plain).generateWork(name: "G", partName: "Part", options: options, seed: 7)
         let fromOrnamented = try analyzeMixTemplate(ornamented).generateWork(name: "G", partName: "Part", options: options, seed: 7)
 
-        guard case let .standardBeat(parts, _, _, _) = fromOrnamented.content
+        guard case let .standardBeat(parts, _, _, _) = fromOrnamented.content.cases
         else { Issue.record("Expected standard beat content"); return }
 
         #expect(try standardBeatPitches(of: fromPlain) == standardBeatPitches(of: fromOrnamented))
-        #expect(parts.allSatisfy { !$0.noteTable.hasOrnamentation })
+        #expect(parts.allSatisfy { !$0.strands[0].noteTable.hasOrnamentation })
     }
 
     @Test
@@ -150,10 +165,43 @@ extension TemplateAnalyzeTests {
 
         #expect(throws: Template.Error.self) {
             try Template.analyzeNoteEvents(in: work,
-                                           at: 0,
+                                           scope: .all,
                                            maximumOrder: 0,
                                            name: "Test")
         }
+    }
+
+    @Test
+    func analyzeNoteEvents_noteSelectionLearnsOnlyThoseNotes() throws {
+        let work = TemplateSourceFixture.work()
+        let piano = TemplateSourceFixture.piano(work)
+        let g4 = try #require(piano.strands[0].noteTable.last?.noteID)
+        let c3 = try #require(piano.strands[1].noteTable.first?.noteID)
+        let template = try Template.analyzeNoteEvents(in: work,
+                                                      scope: Work.Scope(notes: [g4, c3]),
+                                                      maximumOrder: 1,
+                                                      name: "Some")
+        let source = try #require(template.sources.first)
+
+        #expect(try TemplateSourceFixture.pitches(of: template) == [.c3, .g4])
+        #expect(source.isNoteSelection)
+        #expect(source.strands.map(\.strandID) == piano.strandIDs)
+    }
+
+    @Test
+    func analyzeNoteEvents_oneStrandOfTwoLearnsOnlyThatStrand() throws {
+        let work = TemplateSourceFixture.work()
+        let (rightHand, _) = TemplateSourceFixture.hands(work)
+        let template = try Template.analyzeNoteEvents(in: work,
+                                                      scope: Work.Scope(strands: [rightHand]),
+                                                      maximumOrder: 1,
+                                                      name: "RH")
+        let source = try #require(template.sources.first)
+
+        #expect(try TemplateSourceFixture.pitches(of: template) == [.e4, .g4])
+        #expect(source.partID == TemplateSourceFixture.pianoID(work))
+        #expect(source.strands == [Template.SourceStrand(strandID: rightHand, name: "RH")])
+        #expect(!source.isNoteSelection)
     }
 
     @Test
@@ -161,12 +209,33 @@ extension TemplateAnalyzeTests {
         let part = Part<BeatTime, Pitch>(name: "Piano")
         let work = Work(content: .standardBeat([part], TempoMap(), MeterTable(), KeyTable()))
 
-        #expect(throws: Template.Error.self) {
+        let partID = PartID()
+
+        #expect(throws: Template.Error.partNotFound(partID)) {
             try Template.analyzeNoteEvents(in: work,
-                                           at: 1,
+                                           scope: Work.Scope(parts: [partID]),
                                            maximumOrder: 1,
                                            name: "Test")
         }
+    }
+
+    @Test
+    func analyzeNoteEvents_refusedScopes() throws {
+        let work = TemplateSourceFixture.work()
+        let (rightHand, _) = TemplateSourceFixture.hands(work)
+        let fluteNote = try #require(work.part(work.partIDs[1], as: Part<BeatTime, Pitch>.self)?.strands[0].noteTable.first?.noteID)
+        let noteID = NoteID()
+        let strandID = StrandID()
+
+        let analyze = { (scope: Work.Scope) throws(Template.Error) in
+            _ = try Template.analyzeNoteEvents(in: work, scope: scope, maximumOrder: 1, name: "T")
+        }
+
+        #expect(throws: Template.Error.sourceSpansParts) { try analyze(.all) }
+        #expect(throws: Template.Error.sourceSpansParts) { try analyze(Work.Scope(strands: [rightHand]).union(Work.Scope(notes: [fluteNote]))) }
+        #expect(throws: Template.Error.sourceIsEmpty) { try analyze(Work.Scope(parts: [])) }
+        #expect(throws: Template.Error.strandNotFound(strandID)) { try analyze(Work.Scope(strands: [strandID])) }
+        #expect(throws: Template.Error.noteNotFound(noteID)) { try analyze(Work.Scope(notes: [noteID])) }
     }
 
     @Test
@@ -180,7 +249,7 @@ extension TemplateAnalyzeTests {
         let work = Work(name: "My Work", content: .standardBeat([part], TempoMap(), MeterTable(), KeyTable()))
 
         let tmpl = try Template.analyzeNoteEvents(in: work,
-                                                  at: 0,
+                                                  scope: .all,
                                                   maximumOrder: 1,
                                                   name: "  Left\n Hand ")
 
@@ -191,9 +260,108 @@ extension TemplateAnalyzeTests {
     }
 
     @Test
+    func analyzeNoteEvents_twoStrandsAnalyzeAsOneMergedStrand() throws {
+        let work = TemplateSourceFixture.work()
+        let stranded = try Template.analyzeNoteEvents(in: work,
+                                                      scope: Work.Scope(parts: [TemplateSourceFixture.pianoID(work)]),
+                                                      maximumOrder: 1,
+                                                      name: "Piano")
+        let merged = try Template.analyzeNoteEvents(in: makeStandardBeatWork([(0, 1, .e4), (1, 2, .c3), (3, 1, .g4)]),
+                                                    scope: .all,
+                                                    maximumOrder: 1,
+                                                    name: "Piano")
+
+        #expect(try jointNoteEvents(of: stranded) == jointNoteEvents(of: merged))
+        #expect(try TemplateSourceFixture.pitches(of: stranded) == [.c3, .e4, .g4])
+    }
+
+    @Test
+    func analyzeNoteEvents_wholePartRecordsEveryStrandInScoreOrder() throws {
+        let work = TemplateSourceFixture.work()
+        let (rightHand, leftHand) = TemplateSourceFixture.hands(work)
+        let template = try Template.analyzeNoteEvents(in: work,
+                                                      scope: Work.Scope(strands: [leftHand, rightHand]),
+                                                      maximumOrder: 1,
+                                                      name: "Piano")
+        let source = try #require(template.sources.first)
+
+        #expect(source.partName == "Piano")
+        #expect(source.strands.map(\.strandID) == [rightHand, leftHand])
+        #expect(source.strands.map(\.name) == ["RH", "LH"])
+        #expect(!source.isNoteSelection)
+    }
+
+    @Test
+    func sequenceCount_restsAreWhereNoChosenStrandSounds() throws {
+        let work = TemplateSourceFixture.work()
+        let (rightHand, _) = TemplateSourceFixture.hands(work)
+        let options = Template.AnalysisOptions(maximumOrder: 1, restSplit: .beat(beats(1)))
+
+        //
+        // The right hand rests from 1 to 3, while the left hand plays.
+        //
+        #expect(try Template.sequenceCount(in: work, scope: Work.Scope(parts: [TemplateSourceFixture.pianoID(work)]), options: options) == 1)
+        #expect(try Template.sequenceCount(in: work, scope: Work.Scope(strands: [rightHand]), options: options) == 2)
+    }
+
+    @Test
+    func sourceContext_readsThroughTheLeadingStrandsOwnTables() throws {
+        let work = TemplateSourceFixture.work()
+        let (rightHand, leftHand) = TemplateSourceFixture.hands(work)
+        let pianoID = TemplateSourceFixture.pianoID(work)
+
+        let dynamic = { (scope: Work.Scope) throws -> Dynamic in
+            try Template.analyzeNoteEvents(in: work, scope: scope, maximumOrder: 1, name: "T").sourceContext.dynamic
+        }
+
+        //
+        // The right hand attacks first, at 0, and has no dynamic map of its own; the left hand,
+        // alone, reads its own.
+        //
+        #expect(try dynamic(Work.Scope(parts: [pianoID])) == .p)
+        #expect(try dynamic(Work.Scope(strands: [rightHand])) == .p)
+        #expect(try dynamic(Work.Scope(strands: [leftHand])) == .f)
+    }
+
+    @Test
+    func sourceContext_selectionIsReadAtItsFirstAttack() throws {
+        let work = TemplateSourceFixture.work()
+        let piano = TemplateSourceFixture.piano(work)
+        let g4 = try #require(piano.strands[0].noteTable.last?.noteID)
+        let c3 = try #require(piano.strands[1].noteTable.first?.noteID)
+
+        //
+        // The selection's first attack is the left hand's C3, at 1.
+        //
+        let context = try Template.analyzeNoteEvents(in: work,
+                                                     scope: Work.Scope(notes: [g4, c3]),
+                                                     maximumOrder: 1,
+                                                     name: "T").sourceContext
+
+        #expect(context.dynamic == .f)
+        #expect(context.instrument == Fixtures.oboe)
+    }
+
+    @Test
+    func sourceContext_tieGoesToTheFirstStrand() throws {
+        var work = TemplateSourceFixture.work(leftAttack: 0)
+        let (_, leftHand) = TemplateSourceFixture.hands(work)
+        let scope = Work.Scope(parts: [TemplateSourceFixture.pianoID(work)])
+
+        //
+        // Both hands attack at 0: the right hand first in score order, then the left.
+        //
+        #expect(try Template.analyzeNoteEvents(in: work, scope: scope, maximumOrder: 1, name: "T").sourceContext.dynamic == .p)
+
+        try work.shiftStrand(leftHand, to: 0)
+
+        #expect(try Template.analyzeNoteEvents(in: work, scope: scope, maximumOrder: 1, name: "T").sourceContext.dynamic == .f)
+    }
+
+    @Test
     func sources_roundTripThroughProject() throws {
         let tune = makeNamedStandardBeatWork("Tune", Fixtures.threeNoteMelody)
-        let template = try analyzeAddingTemplate(tune).adding(partAt: 0, of: tune, name: "Twice")
+        let template = try analyzeAddingTemplate(tune).adding(.all, of: tune, name: "Twice")
         var project = Project()
 
         project.updateTemplate(template)

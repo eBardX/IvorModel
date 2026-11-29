@@ -14,6 +14,16 @@ struct RendererArpeggioTests {
 
 extension RendererArpeggioTests {
     @Test
+    func rollArpeggios_doesNotRollAcrossParts() throws {
+        var renderer = try makeRenderer([renderingPart([WrittenNote(0, frac(1, 4), .c4, rollOrnamentation())]),
+                                         renderingPart([WrittenNote(0, frac(1, 4), .e4, rollOrnamentation())])])
+
+        renderer.rollArpeggios()
+
+        #expect(renderer.starts == [0, 0])
+    }
+
+    @Test
     func rollArpeggios_downFirstOnBeat() throws {
         var renderer = try makeRenderer([renderingPart([.c4, .e4, .g4].map { WrittenNote(0, frac(1, 4), $0, rollOrnamentation(direction: .down)) })])
 
@@ -40,9 +50,9 @@ extension RendererArpeggioTests {
     }
 
     @Test
-    func rollArpeggios_rollsAcrossParts() throws {
-        var renderer = try makeRenderer([renderingPart([WrittenNote(0, frac(1, 4), .c4, rollOrnamentation())]),
-                                         renderingPart([WrittenNote(0, frac(1, 4), .e4, rollOrnamentation())])])
+    func rollArpeggios_rollsAcrossStrands() throws {
+        var renderer = try makeRenderer([renderingStrandedPart([[WrittenNote(0, frac(1, 4), .c4, rollOrnamentation())],
+                                                                [WrittenNote(0, frac(1, 4), .e4, rollOrnamentation())]])])
 
         renderer.rollArpeggios()
 

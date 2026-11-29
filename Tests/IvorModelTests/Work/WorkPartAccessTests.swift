@@ -14,6 +14,15 @@ struct WorkPartAccessTests {
 
 extension WorkPartAccessTests {
     @Test
+    func keyTable_forAStrand_isTheWorks() throws {
+        let keyTable = try makeKeyTable([(0, 2)])
+        let work = Work(content: .standardBeat([makeTwoHandPiano()], TempoMap(), MeterTable(), keyTable))
+
+        #expect(work.keyTable(for: allStrandIDs(of: work)[1]) == keyTable)
+        #expect(Work(content: .standardWall([])).keyTable(for: StrandID()) == nil)
+    }
+
+    @Test
     func modifyKeyTable_beatWork() throws {
         var work = makeKeyWork(KeyTable())
 
@@ -85,18 +94,36 @@ extension WorkPartAccessTests {
     }
 
     @Test
+    func modifyPart_alreadySharedNoteID_stillEdits() throws {
+        var notes = NoteTable<BeatTime, Pitch>()
+
+        notes.insert(attack: 0, duration: 1, pitch: .c4)
+
+        // `Work.init` doesn't check its content, so the work can start out sharing a note ID.
+        let violin = Part<BeatTime, Pitch>(name: "Violin", noteTable: notes)
+        let cello = Part<BeatTime, Pitch>(name: "Cello", noteTable: notes)
+        var work = Work(content: .standardBeat([violin, cello], TempoMap(), MeterTable(), KeyTable()))
+
+        try work.modifyPart(cello.partID, as: Part<BeatTime, Pitch>.self) {
+            $0.name = "Viola"
+        }
+
+        #expect(work.partName(at: 1) == "Viola")
+    }
+
+    @Test
     func modifyPart_editsOnlyMatchingPart() throws {
         let part1 = Part<BeatTime, Pitch>(name: "Violin")
         let part2 = Part<BeatTime, Pitch>(name: "Cello")
         var work = Work(content: .standardBeat([part1, part2], TempoMap(), MeterTable(), KeyTable()))
 
         let noteID = try work.modifyPart(part2.partID, as: Part<BeatTime, Pitch>.self) {
-            $0.noteTable.insert(attack: 0, duration: 1, pitch: .c4)
+            $0.strands[0].noteTable.insert(attack: 0, duration: 1, pitch: .c4)
         }
 
         #expect(noteID != nil)
         #expect(work.part(part1.partID, as: Part<BeatTime, Pitch>.self)?.noteCount == 0)
-        #expect(work.part(part2.partID, as: Part<BeatTime, Pitch>.self)?.noteTable.last?.noteID == noteID)
+        #expect(work.part(part2.partID, as: Part<BeatTime, Pitch>.self)?.strands[0].noteTable.last?.noteID == noteID)
         #expect(work.partIDs == [part1.partID, part2.partID])
     }
 
@@ -133,6 +160,27 @@ extension WorkPartAccessTests {
     }
 
     @Test
+    func modifyPart_sharedNoteID_throwsAndLeavesWork() throws {
+        var notes = NoteTable<BeatTime, Pitch>()
+
+        notes.insert(attack: 0, duration: 1, pitch: .c4)
+
+        let violin = Part<BeatTime, Pitch>(name: "Violin", noteTable: notes)
+        let cello = Part<BeatTime, Pitch>(name: "Cello")
+        var work = Work(content: .standardBeat([violin, cello], TempoMap(), MeterTable(), KeyTable()))
+        let sharedID = try #require(notes.first?.noteID)
+
+        #expect(throws: Work.Error.duplicateNoteID(sharedID)) {
+            try work.modifyPart(cello.partID, as: Part<BeatTime, Pitch>.self) {
+                $0.strands[0].noteTable.merge(with: notes)
+                $0.name = "Viola"
+            }
+        }
+        #expect(work.part(cello.partID, as: Part<BeatTime, Pitch>.self)?.noteCount == 0)
+        #expect(work.partName(at: 1) == "Cello")
+    }
+
+    @Test
     func modifyPart_wallContent_editsPart() throws {
         let part = Part<WallTime, Frequency>(name: "Violin")
         var work = Work(content: .absoluteWall([part]))
@@ -157,6 +205,48 @@ extension WorkPartAccessTests {
         #expect(result == nil)
         #expect(!bodyCalled)
         #expect(work.partName(at: 0) == "Violin")
+    }
+
+    @Test
+    func modifyStrand_editsTheStrandInWhicheverPart() throws {
+        var work = Work(content: .standardBeat([Part(name: "Flute"), makeTwoHandPiano()], TempoMap(), MeterTable(), KeyTable()))
+        let leftHand = allStrandIDs(of: work)[2]
+
+        let noteID = try work.modifyStrand(leftHand, as: Strand<BeatTime, Pitch>.self) {
+            $0.noteTable.insert(attack: 4, duration: 1, pitch: .g3)
+        }
+
+        #expect(noteID != nil)
+        #expect(work.strand(leftHand, as: Strand<BeatTime, Pitch>.self)?.noteTable.count == 2)
+        #expect(try work.modifyStrand(StrandID(), as: Strand<BeatTime, Pitch>.self) { _ in } == nil)
+        #expect(try work.modifyStrand(leftHand, as: Strand<WallTime, Pitch>.self) { _ in } == nil)
+    }
+
+    @Test
+    func modifyStrand_lockedWork_throws() {
+        var work = Work(content: .standardBeat([makeTwoHandPiano()], TempoMap(), MeterTable(), KeyTable()))
+        let leftHand = allStrandIDs(of: work)[1]
+
+        work.isLocked = true
+
+        #expect(throws: Work.Error.workIsLocked) {
+            try work.modifyStrand(leftHand, as: Strand<BeatTime, Pitch>.self) { $0.name = "Left" }
+        }
+    }
+
+    @Test
+    func modifyStrand_sharedNoteID_throwsAndLeavesWork() throws {
+        var work = Work(content: .standardBeat([makeTwoHandPiano()], TempoMap(), MeterTable(), KeyTable()))
+        let strandIDs = allStrandIDs(of: work)
+        let rightHand = try #require(work.strand(strandIDs[0], as: Strand<BeatTime, Pitch>.self))
+        let sharedID = try #require(rightHand.noteTable.first?.noteID)
+
+        #expect(throws: Work.Error.duplicateNoteID(sharedID)) {
+            try work.modifyStrand(strandIDs[1], as: Strand<BeatTime, Pitch>.self) {
+                $0.noteTable.merge(with: rightHand.noteTable)
+            }
+        }
+        #expect(work.strand(strandIDs[1], as: Strand<BeatTime, Pitch>.self)?.noteTable.count == 1)
     }
 
     @Test

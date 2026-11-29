@@ -1,7 +1,5 @@
 // © 2026 John Gary Pusey (see LICENSE.md)
 
-internal import XestiTools
-
 private import IvorTiming
 private import IvorTuning
 
@@ -12,17 +10,6 @@ extension Work {
     /// The IDs of the parts in this work, in order.
     public var partIDs: [PartID] {
         content.partIDs
-    }
-
-    /// An arpeggio group no note in this work belongs to: one past the largest in use, or the
-    /// first group if there are none.
-    ///
-    /// Tones anywhere in a work that share an attack and an ``ArpeggioGroup`` roll as one, so an
-    /// importer or an edit that adds a roll gives it a group from here.
-    public var unusedArpeggioGroup: ArpeggioGroup {
-        let largest = content.arpeggioGroups.max()?.uintValue ?? 0
-
-        return ArpeggioGroup(uintValue: largest + 1).require()
     }
 
     // MARK: Public Instance Methods
@@ -38,73 +25,15 @@ extension Work {
     public mutating func addPart(name: String = "") throws(Error) -> PartID {
         try ensureUnlocked()
 
-        switch content {
-        case let .absoluteBeat(parts, tempoMap, meterTable, keyTable):
-            let part = Part<BeatTime, Frequency>(name: name)
-            var newParts = parts
-
-            newParts.append(part)
-
-            content = .absoluteBeat(newParts, tempoMap, meterTable, keyTable)
-
-            return part.partID
-
-        case let .absoluteWall(parts):
-            let part = Part<WallTime, Frequency>(name: name)
-            var newParts = parts
-
-            newParts.append(part)
-
-            content = .absoluteWall(newParts)
-
-            return part.partID
-
-        case let .keyboardBeat(parts, tempoMap, meterTable, keyTable):
-            let part = Part<BeatTime, NoteNumber>(name: name)
-            var newParts = parts
-
-            newParts.append(part)
-
-            content = .keyboardBeat(newParts, tempoMap, meterTable, keyTable)
-
-            return part.partID
-
-        case let .keyboardWall(parts):
-            let part = Part<WallTime, NoteNumber>(name: name)
-            var newParts = parts
-
-            newParts.append(part)
-
-            content = .keyboardWall(newParts)
-
-            return part.partID
-
-        case let .standardBeat(parts, tempoMap, meterTable, keyTable):
-            let part = Part<BeatTime, Pitch>(name: name)
-            var newParts = parts
-
-            newParts.append(part)
-
-            content = .standardBeat(newParts, tempoMap, meterTable, keyTable)
-
-            return part.partID
-
-        case let .standardWall(parts):
-            let part = Part<WallTime, Pitch>(name: name)
-            var newParts = parts
-
-            newParts.append(part)
-
-            content = .standardWall(newParts)
-
-            return part.partID
-        }
+        return Self._appendPart(named: name,
+                                to: &content.body)
     }
 
     /// Duplicates the part with the given ID, inserting the copy immediately after
     /// the original. Every realization gives the copy the same patch table as the
-    /// original. The copy’s arpeggios get groups of their own (see
-    /// ``unusedArpeggioGroup``), so its rolls don’t join the original’s.
+    /// original. The copy’s strands and notes get identities of their own (see
+    /// ``Part/duplicated()``). Its arpeggio groups stay as they are: a roll spans one part only, so
+    /// the copy’s rolls never join the original’s.
     ///
     /// - Parameter partID: The ID of the part to duplicate.
     ///
@@ -116,111 +45,16 @@ extension Work {
     public mutating func duplicatePart(_ partID: PartID) throws(Error) -> PartID? {
         try ensureUnlocked()
 
-        let firstGroup = unusedArpeggioGroup
+        guard let index = index(ofPartID: partID)
+        else { return nil }
 
-        switch content {
-        case let .absoluteBeat(parts, tempoMap, meterTable, keyTable):
-            guard let index = parts.firstIndex(where: { $0.partID == partID })
-            else { return nil }
+        let duplicateID = Self._duplicatePart(at: index,
+                                              in: &content.body)
 
-            let duplicate = parts[index].duplicated().regroupingArpeggios(from: firstGroup)
-            var newParts = parts
+        copyPartTables(from: partID,
+                       to: duplicateID)
 
-            newParts.insert(duplicate,
-                            at: index + 1)
-
-            content = .absoluteBeat(newParts, tempoMap, meterTable, keyTable)
-
-            copyPartTables(from: partID,
-                           to: duplicate.partID)
-
-            return duplicate.partID
-
-        case let .absoluteWall(parts):
-            guard let index = parts.firstIndex(where: { $0.partID == partID })
-            else { return nil }
-
-            let duplicate = parts[index].duplicated().regroupingArpeggios(from: firstGroup)
-            var newParts = parts
-
-            newParts.insert(duplicate,
-                            at: index + 1)
-
-            content = .absoluteWall(newParts)
-
-            copyPartTables(from: partID,
-                           to: duplicate.partID)
-
-            return duplicate.partID
-
-        case let .keyboardBeat(parts, tempoMap, meterTable, keyTable):
-            guard let index = parts.firstIndex(where: { $0.partID == partID })
-            else { return nil }
-
-            let duplicate = parts[index].duplicated().regroupingArpeggios(from: firstGroup)
-            var newParts = parts
-
-            newParts.insert(duplicate,
-                            at: index + 1)
-
-            content = .keyboardBeat(newParts, tempoMap, meterTable, keyTable)
-
-            copyPartTables(from: partID,
-                           to: duplicate.partID)
-
-            return duplicate.partID
-
-        case let .keyboardWall(parts):
-            guard let index = parts.firstIndex(where: { $0.partID == partID })
-            else { return nil }
-
-            let duplicate = parts[index].duplicated().regroupingArpeggios(from: firstGroup)
-            var newParts = parts
-
-            newParts.insert(duplicate,
-                            at: index + 1)
-
-            content = .keyboardWall(newParts)
-
-            copyPartTables(from: partID,
-                           to: duplicate.partID)
-
-            return duplicate.partID
-
-        case let .standardBeat(parts, tempoMap, meterTable, keyTable):
-            guard let index = parts.firstIndex(where: { $0.partID == partID })
-            else { return nil }
-
-            let duplicate = parts[index].duplicated().regroupingArpeggios(from: firstGroup)
-            var newParts = parts
-
-            newParts.insert(duplicate,
-                            at: index + 1)
-
-            content = .standardBeat(newParts, tempoMap, meterTable, keyTable)
-
-            copyPartTables(from: partID,
-                           to: duplicate.partID)
-
-            return duplicate.partID
-
-        case let .standardWall(parts):
-            guard let index = parts.firstIndex(where: { $0.partID == partID })
-            else { return nil }
-
-            let duplicate = parts[index].duplicated().regroupingArpeggios(from: firstGroup)
-            var newParts = parts
-
-            newParts.insert(duplicate,
-                            at: index + 1)
-
-            content = .standardWall(newParts)
-
-            copyPartTables(from: partID,
-                           to: duplicate.partID)
-
-            return duplicate.partID
-        }
+        return duplicateID
     }
 
     /// Returns the zero-based index of the part with the given ID.
@@ -230,25 +64,7 @@ extension Work {
     /// - Returns:  The zero-based index of the part with `partID`, or `nil` if no
     ///             such part is found.
     public func index(ofPartID partID: PartID) -> Int? {
-        switch content {
-        case let .absoluteBeat(parts, _, _, _):
-            parts.firstIndex { $0.partID == partID }
-
-        case let .absoluteWall(parts):
-            parts.firstIndex { $0.partID == partID }
-
-        case let .keyboardBeat(parts, _, _, _):
-            parts.firstIndex { $0.partID == partID }
-
-        case let .keyboardWall(parts):
-            parts.firstIndex { $0.partID == partID }
-
-        case let .standardBeat(parts, _, _, _):
-            parts.firstIndex { $0.partID == partID }
-
-        case let .standardWall(parts):
-            parts.firstIndex { $0.partID == partID }
-        }
+        partIDs.firstIndex(of: partID)
     }
 
     /// Removes the part with the given ID, along with its patch table in every
@@ -260,67 +76,11 @@ extension Work {
     public mutating func removePart(_ partID: PartID) throws(Error) {
         try ensureUnlocked()
 
-        switch content {
-        case let .absoluteBeat(parts, tempoMap, meterTable, keyTable):
-            guard let index = parts.firstIndex(where: { $0.partID == partID })
-            else { return }
+        guard let index = index(ofPartID: partID)
+        else { return }
 
-            var newParts = parts
-
-            newParts.remove(at: index)
-
-            content = .absoluteBeat(newParts, tempoMap, meterTable, keyTable)
-
-        case let .absoluteWall(parts):
-            guard let index = parts.firstIndex(where: { $0.partID == partID })
-            else { return }
-
-            var newParts = parts
-
-            newParts.remove(at: index)
-
-            content = .absoluteWall(newParts)
-
-        case let .keyboardBeat(parts, tempoMap, meterTable, keyTable):
-            guard let index = parts.firstIndex(where: { $0.partID == partID })
-            else { return }
-
-            var newParts = parts
-
-            newParts.remove(at: index)
-
-            content = .keyboardBeat(newParts, tempoMap, meterTable, keyTable)
-
-        case let .keyboardWall(parts):
-            guard let index = parts.firstIndex(where: { $0.partID == partID })
-            else { return }
-
-            var newParts = parts
-
-            newParts.remove(at: index)
-
-            content = .keyboardWall(newParts)
-
-        case let .standardBeat(parts, tempoMap, meterTable, keyTable):
-            guard let index = parts.firstIndex(where: { $0.partID == partID })
-            else { return }
-
-            var newParts = parts
-
-            newParts.remove(at: index)
-
-            content = .standardBeat(newParts, tempoMap, meterTable, keyTable)
-
-        case let .standardWall(parts):
-            guard let index = parts.firstIndex(where: { $0.partID == partID })
-            else { return }
-
-            var newParts = parts
-
-            newParts.remove(at: index)
-
-            content = .standardWall(newParts)
-        }
+        Self._removePart(at: index,
+                         from: &content.body)
     }
 
     /// Renames the part with the given ID. No-ops if no part with `partID` is found.
@@ -333,67 +93,12 @@ extension Work {
                                     to name: String) throws(Error) {
         try ensureUnlocked()
 
-        switch content {
-        case let .absoluteBeat(parts, tempoMap, meterTable, keyTable):
-            guard let index = parts.firstIndex(where: { $0.partID == partID })
-            else { return }
+        guard let index = index(ofPartID: partID)
+        else { return }
 
-            var newParts = parts
-
-            newParts[index].name = name
-
-            content = .absoluteBeat(newParts, tempoMap, meterTable, keyTable)
-
-        case let .absoluteWall(parts):
-            guard let index = parts.firstIndex(where: { $0.partID == partID })
-            else { return }
-
-            var newParts = parts
-
-            newParts[index].name = name
-
-            content = .absoluteWall(newParts)
-
-        case let .keyboardBeat(parts, tempoMap, meterTable, keyTable):
-            guard let index = parts.firstIndex(where: { $0.partID == partID })
-            else { return }
-
-            var newParts = parts
-
-            newParts[index].name = name
-
-            content = .keyboardBeat(newParts, tempoMap, meterTable, keyTable)
-
-        case let .keyboardWall(parts):
-            guard let index = parts.firstIndex(where: { $0.partID == partID })
-            else { return }
-
-            var newParts = parts
-
-            newParts[index].name = name
-
-            content = .keyboardWall(newParts)
-
-        case let .standardBeat(parts, tempoMap, meterTable, keyTable):
-            guard let index = parts.firstIndex(where: { $0.partID == partID })
-            else { return }
-
-            var newParts = parts
-
-            newParts[index].name = name
-
-            content = .standardBeat(newParts, tempoMap, meterTable, keyTable)
-
-        case let .standardWall(parts):
-            guard let index = parts.firstIndex(where: { $0.partID == partID })
-            else { return }
-
-            var newParts = parts
-
-            newParts[index].name = name
-
-            content = .standardWall(newParts)
-        }
+        Self._renamePart(at: index,
+                         to: name,
+                         in: &content.body)
     }
 
     /// Shifts the part with the given ID to the given index, clamping to the valid
@@ -407,85 +112,60 @@ extension Work {
                                    to index: Int) throws(Error) {
         try ensureUnlocked()
 
-        switch content {
-        case let .absoluteBeat(parts, tempoMap, meterTable, keyTable):
-            guard let currentIndex = parts.firstIndex(where: { $0.partID == partID })
-            else { return }
+        guard let currentIndex = self.index(ofPartID: partID)
+        else { return }
 
-            var newParts = parts
-            let part = newParts.remove(at: currentIndex)
-
-            newParts.insert(part,
-                            at: Self._clamp(index, to: newParts.count))
-
-            content = .absoluteBeat(newParts, tempoMap, meterTable, keyTable)
-
-        case let .absoluteWall(parts):
-            guard let currentIndex = parts.firstIndex(where: { $0.partID == partID })
-            else { return }
-
-            var newParts = parts
-            let part = newParts.remove(at: currentIndex)
-
-            newParts.insert(part,
-                            at: Self._clamp(index, to: newParts.count))
-
-            content = .absoluteWall(newParts)
-
-        case let .keyboardBeat(parts, tempoMap, meterTable, keyTable):
-            guard let currentIndex = parts.firstIndex(where: { $0.partID == partID })
-            else { return }
-
-            var newParts = parts
-            let part = newParts.remove(at: currentIndex)
-
-            newParts.insert(part,
-                            at: Self._clamp(index, to: newParts.count))
-
-            content = .keyboardBeat(newParts, tempoMap, meterTable, keyTable)
-
-        case let .keyboardWall(parts):
-            guard let currentIndex = parts.firstIndex(where: { $0.partID == partID })
-            else { return }
-
-            var newParts = parts
-            let part = newParts.remove(at: currentIndex)
-
-            newParts.insert(part,
-                            at: Self._clamp(index, to: newParts.count))
-
-            content = .keyboardWall(newParts)
-
-        case let .standardBeat(parts, tempoMap, meterTable, keyTable):
-            guard let currentIndex = parts.firstIndex(where: { $0.partID == partID })
-            else { return }
-
-            var newParts = parts
-            let part = newParts.remove(at: currentIndex)
-
-            newParts.insert(part,
-                            at: Self._clamp(index, to: newParts.count))
-
-            content = .standardBeat(newParts, tempoMap, meterTable, keyTable)
-
-        case let .standardWall(parts):
-            guard let currentIndex = parts.firstIndex(where: { $0.partID == partID })
-            else { return }
-
-            var newParts = parts
-            let part = newParts.remove(at: currentIndex)
-
-            newParts.insert(part,
-                            at: Self._clamp(index, to: newParts.count))
-
-            content = .standardWall(newParts)
-        }
+        Self._shiftPart(from: currentIndex,
+                        to: index,
+                        in: &content.body)
     }
 
     // MARK: Private Type Methods
 
+    private static func _appendPart<Body: Work.Body>(named name: String,
+                                                     to body: inout Body) -> PartID {
+        let part = Part<Body.TimeType, Body.PitchType>(name: name)
+
+        body.parts.append(part)
+
+        return part.partID
+    }
+
     private static func _clamp(_ index: Int,
                                to count: Int) -> Int {
         min(max(index, 0), count)
+    }
+
+    //
+    // Inserts a copy of the part at `index` right after it, and returns the copy's ID.
+    //
+    private static func _duplicatePart(at index: Int,
+                                       in body: inout some Work.Body) -> PartID {
+        let duplicate = body.parts[index].duplicated()
+
+        body.parts.insert(duplicate,
+                          at: index + 1)
+
+        return duplicate.partID
+    }
+
+    private static func _removePart(at index: Int,
+                                    from body: inout some Work.Body) {
+        body.parts.remove(at: index)
+    }
+
+    private static func _renamePart(at index: Int,
+                                    to name: String,
+                                    in body: inout some Work.Body) {
+        body.parts[index].name = name
+    }
+
+    private static func _shiftPart(from currentIndex: Int,
+                                   to index: Int,
+                                   in body: inout some Work.Body) {
+        let part = body.parts.remove(at: currentIndex)
+
+        body.parts.insert(part,
+                          at: _clamp(index, to: body.parts.count))
     }
 }

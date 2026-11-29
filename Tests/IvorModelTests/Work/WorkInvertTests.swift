@@ -17,8 +17,8 @@ extension WorkInvertTests {
     func invert_absolute_removesKeys() throws {
         var part = Part<BeatTime, Frequency>(name: "Sine")
 
-        part.noteTable.insert(attack: 0, duration: 1, pitch: 440)
-        part.noteTable.insert(attack: 1, duration: 1, pitch: 660)
+        part.strands[0].noteTable.insert(attack: 0, duration: 1, pitch: 440)
+        part.strands[0].noteTable.insert(attack: 1, duration: 1, pitch: 660)
 
         let content = try Work.Content.absoluteBeat([part], TempoMap(), MeterTable(), makeKeyTable([(0, 2)]))
         var removed = Work(content: content)
@@ -37,8 +37,8 @@ extension WorkInvertTests {
     func invert_keyboard_invertsKeys() throws {
         var part = Part<BeatTime, NoteNumber>(name: "Piano")
 
-        part.noteTable.insert(attack: 0, duration: 1, pitch: 60)
-        part.noteTable.insert(attack: 1, duration: 1, pitch: 67)
+        part.strands[0].noteTable.insert(attack: 0, duration: 1, pitch: 60)
+        part.strands[0].noteTable.insert(attack: 1, duration: 1, pitch: 67)
 
         var work = try Work(content: .keyboardBeat([part], TempoMap(), MeterTable(), makeKeyTable([(0, 1)])))
         let range: ClosedRange<NoteNumber> = 60...67
@@ -54,7 +54,7 @@ extension WorkInvertTests {
         let beatTimeRange = work.beatTimeRange
 
         #expect(throws: Work.Error.workIsLocked) {
-            try work.invert(around: nil as ClosedRange<Pitch>?, partIDs: [partID])
+            try work.invert(around: nil as ClosedRange<Pitch>?, scope: Work.Scope(parts: [partID]))
         }
 
         #expect(throws: Work.Error.workIsLocked) {
@@ -93,26 +93,34 @@ extension WorkInvertTests {
         var bass = Part<BeatTime, Pitch>(name: "Bass")
         var treble = Part<BeatTime, Pitch>(name: "Treble")
 
-        bass.noteTable.insert(attack: 0, duration: 1, pitch: .c3)
-        treble.noteTable.insert(attack: 0, duration: 1, pitch: .g4)
+        bass.strands[0].noteTable.insert(attack: 0, duration: 1, pitch: .c3)
+        treble.strands[0].noteTable.insert(attack: 0, duration: 1, pitch: .g4)
 
         let content = try Work.Content.standardBeat([bass, treble], TempoMap(), MeterTable(), makeKeyTable([(0, 0)]))
         var moved = Work(content: content)
         var kept = Work(content: content)
 
-        try moved.invert(around: Pitch.c4...Pitch.g4, partIDs: [treble.partID])
-        try kept.invert(around: Pitch.c4...Pitch.g4, movesKeys: false, partIDs: [treble.partID])
+        var optedIn = Work(content: content)
 
-        #expect(moved.keyTable?.map(\.key) == [key(-3)])
+        //
+        // The keys are the whole work's, so inverting one part leaves them, unless they're
+        // opted in with `alsoCarry`, and `movesKeys` is on.
+        //
+        try moved.invert(around: Pitch.c4...Pitch.g4, scope: Work.Scope(parts: [treble.partID]))
+        try kept.invert(around: Pitch.c4...Pitch.g4, movesKeys: false, alsoCarry: .key, scope: Work.Scope(parts: [treble.partID]))
+        try optedIn.invert(around: Pitch.c4...Pitch.g4, alsoCarry: .key, scope: Work.Scope(parts: [treble.partID]))
+
+        #expect(moved.keyTable?.map(\.key) == [key(0)])
         #expect(kept.keyTable?.map(\.key) == [key(0)])
+        #expect(optedIn.keyTable?.map(\.key) == [key(-3)])
     }
 
     @Test
     func invert_wholeWork_invertsEveryPart() throws {
         var part = Part<BeatTime, Pitch>(name: "Violin")
 
-        part.noteTable.insert(attack: 0, duration: 1, pitch: .c4)
-        part.noteTable.insert(attack: 0, duration: 1, pitch: .e4)
+        part.strands[0].noteTable.insert(attack: 0, duration: 1, pitch: .c4)
+        part.strands[0].noteTable.insert(attack: 0, duration: 1, pitch: .e4)
 
         var work = Work(content: .standardBeat([part], TempoMap(), MeterTable(), KeyTable()))
 

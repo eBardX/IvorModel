@@ -78,7 +78,7 @@ extension WorkConvertTests {
         let result = try #require(try work.convert(timeBasis: .wall,
                                                    pitchNotation: .standard))
 
-        guard case .standardWall = result.content
+        guard case .standardWall = result.content.cases
         else { Issue.record("Expected .standardWall content."); return }
 
         #expect(result.info == work.info)
@@ -107,6 +107,22 @@ extension WorkConvertTests {
                                                    pitchNotation: .absolute))
 
         #expect(result.part(part.partID, as: Part<BeatTime, Frequency>.self)?.extras == part.extras)
+    }
+
+    @Test
+    func convert_keepsStrandsAndConvertsTheirOwnTables() throws {
+        let work = Work(content: .standardBeat([makeTwoHandPiano()], TempoMap(), MeterTable(), KeyTable()))
+        let converted = try #require(try work.convert(timeBasis: .wall,
+                                                      pitchNotation: .standard))
+
+        guard case let .standardWall(parts) = converted.content.cases
+        else { Issue.record("Expected standard wall content"); return }
+
+        let part = try #require(parts.first)
+
+        #expect(part.strandIDs == allStrandIDs(of: work))
+        #expect(part.strands.map(\.noteTable.count) == [2, 1])
+        #expect(part.strands[1].dynamicMap?.count == 1)
     }
 
     @Test
@@ -209,7 +225,7 @@ extension WorkConvertTests {
         let result = try #require(try work.convert(timeBasis: .beat,
                                                    pitchNotation: .absolute))
 
-        guard case .absoluteBeat = result.content
+        guard case .absoluteBeat = result.content.cases
         else { Issue.record("Expected .absoluteBeat content."); return }
 
         #expect(result.info == work.info)
@@ -230,10 +246,10 @@ extension WorkConvertTests {
         let work = try makeOrnamentedStandardWork()
         let converted = try #require(try work.convert(timeBasis: .beat, pitchNotation: .absolute))
 
-        guard case let .absoluteBeat(parts, _, _, _) = converted.content
+        guard case let .absoluteBeat(parts, _, _, _) = converted.content.cases
         else { Issue.record("Expected absolute beat content"); return }
 
-        let notes = try #require(parts.first?.noteTable)
+        let notes = try #require(parts.first?.strands[0].noteTable)
         let ornamented = try #require(notes.first { $0.ornamentation != nil })
         let d5 = try #require(notes.first { $0.ornamentation == nil }?.startPitch)
 
@@ -302,7 +318,7 @@ extension WorkConvertTests {
     func convert_pitchNotationKeepsMarksAndRules() throws {
         let converted = try #require(try makeRuledWork().convert(timeBasis: .beat, pitchNotation: .absolute))
 
-        guard case let .absoluteBeat(parts, _, _, _) = converted.content
+        guard case let .absoluteBeat(parts, _, _, _) = converted.content.cases
         else { Issue.record("Expected absolute beat content"); return }
 
         #expect(converted.interpretationRules == ruledWorkRules())
@@ -336,6 +352,29 @@ extension WorkConvertTests {
     }
 
     @Test
+    func convert_spellsAPartsStrandsTogether() throws {
+        // A context-aware speller must hear both hands: the part's strands are spelled as one
+        // sequence, so each note is spelled as it would be in one merged strand.
+        let rightHand: [(Int, UInt)] = [(0, 66), (1, 70), (2, 73), (3, 70)]
+        let leftHand: [(Int, UInt)] = [(0, 63), (1, 58), (2, 61), (3, 66)]
+        let stranded = Work(content: .keyboardBeat([Part(name: "Piano",
+                                                         strands: [Strand(noteTable: makeKeyboardBeatNotes(rightHand)),
+                                                                   Strand(noteTable: makeKeyboardBeatNotes(leftHand))])],
+                                                   TempoMap(),
+                                                   MeterTable(),
+                                                   KeyTable()))
+        let merged = Work(content: .keyboardBeat([Part(name: "Piano", noteTable: makeKeyboardBeatNotes(rightHand + leftHand))],
+                                                 TempoMap(),
+                                                 MeterTable(),
+                                                 KeyTable()))
+        let strandedSpellings = try standardSpellings(of: stranded)
+        let mergedSpellings = try standardSpellings(of: merged)
+
+        #expect(strandedSpellings.count == 8)
+        #expect(strandedSpellings == mergedSpellings)
+    }
+
+    @Test
     func convert_standardToAbsolute() throws {
         var table = NoteTable<BeatTime, Pitch>()
 
@@ -347,13 +386,13 @@ extension WorkConvertTests {
         let result = try #require(try work.convert(timeBasis: .beat,
                                                    pitchNotation: .absolute))
 
-        guard case let .absoluteBeat(parts, _, _, _) = result.content
+        guard case let .absoluteBeat(parts, _, _, _) = result.content.cases
         else {
             Issue.record("Expected absolute-beat content")
             return
         }
 
-        #expect(parts.first?.noteTable.first?.startPitch == 440)
+        #expect(parts.first?.strands[0].noteTable.first?.startPitch == 440)
     }
 
     @Test
@@ -369,13 +408,13 @@ extension WorkConvertTests {
         let result = try #require(try work.convert(timeBasis: .beat,
                                                    pitchNotation: .keyboard))
 
-        guard case let .keyboardBeat(parts, _, _, _) = result.content
+        guard case let .keyboardBeat(parts, _, _, _) = result.content.cases
         else {
             Issue.record("Expected keyboard-beat content")
             return
         }
 
-        let pitches = parts.first?.noteTable.map(\.startPitch)
+        let pitches = parts.first?.strands[0].noteTable.map(\.startPitch)
 
         #expect(try pitches == [#require(NoteNumber(uintValue: 69)), #require(NoteNumber(uintValue: 60))])
         #expect(parts.first?.partID == part.partID)
@@ -396,14 +435,14 @@ extension WorkConvertTests {
                                                    pitchNotation: .keyboard,
                                                    dropsUnconvertibleNotes: true))
 
-        guard case let .keyboardWall(parts) = result.content
+        guard case let .keyboardWall(parts) = result.content.cases
         else {
             Issue.record("Expected keyboard-wall content")
             return
         }
 
-        #expect(parts.first?.noteTable.count == 1)
-        #expect(parts.first?.noteTable.first?.startPitch == NoteNumber(uintValue: 69))
+        #expect(parts.first?.strands[0].noteTable.count == 1)
+        #expect(parts.first?.strands[0].noteTable.first?.startPitch == NoteNumber(uintValue: 69))
     }
 
     @Test
@@ -434,13 +473,13 @@ extension WorkConvertTests {
         let result = try #require(try work.convert(timeBasis: .wall,
                                                    pitchNotation: .keyboard))
 
-        guard case let .keyboardWall(parts) = result.content
+        guard case let .keyboardWall(parts) = result.content.cases
         else {
             Issue.record("Expected keyboard-wall content")
             return
         }
 
-        #expect(parts.first?.noteTable.first?.startPitch == NoteNumber(uintValue: 60))
+        #expect(parts.first?.strands[0].noteTable.first?.startPitch == NoteNumber(uintValue: 60))
     }
 
     @Test
@@ -527,13 +566,13 @@ extension WorkConvertTests {
 
         let converted = try #require(try work.convert(timeBasis: .wall, pitchNotation: .standard))
 
-        guard case let .standardWall(parts) = converted.content
+        guard case let .standardWall(parts) = converted.content.cases
         else { Issue.record("Expected standard wall content"); return }
 
         let converter = TimeConverter(tempoMap: TempoMap())
         let part = try #require(parts.first)
         let mark = try #require(part.markTable.first)
-        let ornamented = try #require(part.noteTable.first { $0.ornamentation != nil })
+        let ornamented = try #require(part.strands[0].noteTable.first { $0.ornamentation != nil })
 
         #expect(mark.time == converter.wallTime(at: 1))
         #expect(mark.mark.span == converter.wallTime(at: beatTime(frac(5, 4))) - converter.wallTime(at: 1))
@@ -562,7 +601,7 @@ extension WorkConvertTests {
     func convert_timeBasisKeepsRules() throws {
         let converted = try #require(try makeRuledWork().convert(timeBasis: .wall, pitchNotation: .standard))
 
-        guard case let .standardWall(parts) = converted.content
+        guard case let .standardWall(parts) = converted.content.cases
         else { Issue.record("Expected standard wall content"); return }
 
         #expect(converted.interpretationRules == ruledWorkRules())
@@ -589,7 +628,7 @@ extension WorkConvertTests {
         let result = try #require(try work.convert(timeBasis: .beat,
                                                    pitchNotation: .standard))
 
-        guard case .standardBeat = result.content
+        guard case .standardBeat = result.content.cases
         else { Issue.record("Expected .standardBeat content."); return }
 
         #expect(result.info == work.info)
@@ -606,7 +645,7 @@ extension WorkConvertTests {
         let work = Work(content: .standardWall([Part(name: "Piano", noteTable: table, markTable: marks)]))
         let converted = try #require(try work.convert(timeBasis: .beat, pitchNotation: .standard))
 
-        guard case let .standardBeat(parts, _, _, _) = converted.content
+        guard case let .standardBeat(parts, _, _, _) = converted.content.cases
         else { Issue.record("Expected standard beat content"); return }
 
         let mark = try #require(parts.first?.markTable.first)
@@ -651,10 +690,10 @@ extension WorkConvertTests {
         let result = try #require(try work.convert(timeBasis: .wall,
                                                    pitchNotation: .absolute))
 
-        guard case let .absoluteWall(parts) = result.content
+        guard case let .absoluteWall(parts) = result.content.cases
         else { Issue.record("Expected absolute-wall content"); return }
 
-        let note = try #require(parts.first?.noteTable.first)
+        let note = try #require(parts.first?.strands[0].noteTable.first)
 
         #expect(note.startPitch == 220)
         #expect(note.endPitch == 440)

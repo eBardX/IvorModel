@@ -43,13 +43,15 @@ let melody = try work.addPart(name: "Melody")
 let pitches = ["C4", "E4", "G4", "E4", "C4", "G3", "C4"]
 
 try work.modifyPart(melody, as: Part<BeatTime, Pitch>.self) { part in
-    var attack = BeatTime.zero
+    part.modifyStrand(part.strandIDs[0]) { strand in
+        var attack = BeatTime.zero
 
-    for name in pitches {
-        part.noteTable.insert(attack: attack,
-                              duration: .quarter,
-                              pitch: Pitch(plain: name)!)
-        attack += .quarter
+        for name in pitches {
+            strand.noteTable.insert(attack: attack,
+                                    duration: .quarter,
+                                    pitch: Pitch(plain: name)!)
+            attack += .quarter
+        }
     }
 }
 
@@ -68,7 +70,7 @@ let midi = try work.convert(timeBasis: .wall,
 
 // Learn the melody, and generate a 12-note variation of it.
 let template = try Template.analyzeNoteEvents(in: work,
-                                              at: 0,
+                                              scope: Work.Scope(parts: [melody]),
                                               maximumOrder: 2,
                                               name: "Melody")
 let options  = Template.GenerationOptions<BeatTime, Pitch>(order: 1,
@@ -105,6 +107,7 @@ maps, pedals, meters, transforms, conversion, realizations, templates, and proje
 ### Parts and notes
 
 - ``Part``
+- ``Strand``
 - ``NoteTable``
 - ``NoteEvent``
 
@@ -185,6 +188,7 @@ maps, pedals, meters, transforms, conversion, realizations, templates, and proje
 ### Transforms
 
 - ``TransformTargets``
+- ``Work/Scope``
 
 ### Realizations
 
@@ -209,6 +213,7 @@ maps, pedals, meters, transforms, conversion, realizations, templates, and proje
 - ``UniqueID``
 - ``WorkID``
 - ``PartID``
+- ``StrandID``
 - ``NoteID``
 - ``EntryID``
 - ``RealizationID``

@@ -6,8 +6,9 @@ extension NoteTable {
 
     /// The arpeggio groups the notes in this table belong to.
     ///
-    /// Tones anywhere in a work that share an attack and an ``ArpeggioGroup`` roll as one, so a
-    /// new roll needs a group no part of the work uses (see ``Work/unusedArpeggioGroup``).
+    /// Tones of one part, in any of its strands, that share an attack and an ``ArpeggioGroup``
+    /// roll as one, so a new roll needs a group no strand of the part uses (see
+    /// ``Part/unusedArpeggioGroup``).
     public var arpeggioGroups: Set<ArpeggioGroup> {
         Set(notes.compactMap { $0.ornamentation?.arpeggio?.group })
     }

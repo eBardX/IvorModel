@@ -7,6 +7,7 @@ import IvorTiming
 import IvorTuning
 import Testing
 import XestiNumbers
+import XestiSexp
 import XestiTools
 
 struct WorkTests {
@@ -21,6 +22,36 @@ extension WorkTests {
         let decoded = try JSONDecoder().decode(Work.self, from: JSONEncoder().encode(work))
 
         #expect(decoded.extras == work.extras)
+    }
+
+    @Test
+    func codable_goldenAbsoluteBeat() throws {
+        try expectGoldenEncoding(.absoluteBeat, built: WorkGoldenFixture.absoluteBeatWork)
+    }
+
+    @Test
+    func codable_goldenAbsoluteWall() throws {
+        try expectGoldenEncoding(.absoluteWall, built: WorkGoldenFixture.absoluteWallWork)
+    }
+
+    @Test
+    func codable_goldenKeyboardBeat() throws {
+        try expectGoldenEncoding(.keyboardBeat, built: WorkGoldenFixture.keyboardBeatWork)
+    }
+
+    @Test
+    func codable_goldenKeyboardWall() throws {
+        try expectGoldenEncoding(.keyboardWall, built: WorkGoldenFixture.keyboardWallWork)
+    }
+
+    @Test
+    func codable_goldenStandardBeat() throws {
+        try expectGoldenEncoding(.standardBeat, built: WorkGoldenFixture.standardBeatWork)
+    }
+
+    @Test
+    func codable_goldenStandardWall() throws {
+        try expectGoldenEncoding(.standardWall, built: WorkGoldenFixture.standardWallWork)
     }
 
     @Test
@@ -87,6 +118,18 @@ extension WorkTests {
         #expect(part.interpretationRules == ruledPartRules())
         #expect(part.markTable.map(\.mark) == [.caesura(nil)])
         #expect(part.markTable.map(\.time) == [1])
+    }
+
+    @Test
+    func codable_sharedNoteIDsDecodeDistinct() throws {
+        // Note IDs are never saved (see `NoteID`), so decoding gives every note a fresh one:
+        // even a work built with shared IDs (`Work.init` doesn't check) decodes with none.
+        let (violin, cello) = makePartsSharingNotes()
+        let data = try JSONEncoder().encode(Work(content: .standardBeat([violin, cello], TempoMap(), MeterTable(), KeyTable())))
+        let decoded = try JSONDecoder().decode(Work.self, from: data)
+
+        #expect(decoded.noteCount == 4)
+        #expect(decoded.content.firstDuplicateNoteID == nil)
     }
 
     @Test
@@ -405,12 +448,53 @@ extension WorkTests {
     }
 
     @Test
+    func replaceContent_duplicateNoteID_throws() throws {
+        var work = Work(content: .standardBeat([], TempoMap(), MeterTable(), KeyTable()))
+        let (violin, cello) = makePartsSharingNotes()
+        let sharedID = try #require(violin.strands[0].noteTable.first?.noteID)
+
+        #expect(throws: Work.Error.duplicateNoteID(sharedID)) {
+            try work.replaceContent(with: .standardBeat([violin, cello], TempoMap(), MeterTable(), KeyTable()))
+        }
+        #expect(work.partIDs.isEmpty)
+    }
+
+    @Test
+    func replaceContent_duplicateNoteIDWithinOnePart_throws() throws {
+        var work = Work(content: .standardBeat([], TempoMap(), MeterTable(), KeyTable()))
+        let (violin, _) = makePartsSharingNotes()
+        var doubled = violin.strands[0].noteTable
+
+        doubled.merge(with: violin.strands[0].noteTable)
+
+        let part = Part<BeatTime, Pitch>(name: "Violin", noteTable: doubled)
+
+        #expect(throws: try Work.Error.duplicateNoteID(#require(violin.strands[0].noteTable.first?.noteID))) {
+            try work.replaceContent(with: .standardBeat([part], TempoMap(), MeterTable(), KeyTable()))
+        }
+        #expect(work.partIDs.isEmpty)
+    }
+
+    @Test
     func replaceContent_duplicatePartID_throws() {
         var work = Work(content: .standardWall([]))
         let part = Part<WallTime, Pitch>(name: "Cello")
 
         #expect(throws: Work.Error.duplicatePartID(part.partID)) {
             try work.replaceContent(with: .standardWall([part, part]))
+        }
+        #expect(work.partIDs.isEmpty)
+    }
+
+    @Test
+    func replaceContent_duplicateStrandID_throws() throws {
+        var work = Work(content: .standardBeat([], TempoMap(), MeterTable(), KeyTable()))
+        let strand = Strand<BeatTime, Pitch>()
+        let violin = Part(name: "Violin", strands: [strand])
+        let viola = Part(name: "Viola", strands: [strand])
+
+        #expect(throws: Work.Error.duplicateStrandID(strand.strandID)) {
+            try work.replaceContent(with: .standardBeat([violin, viola], TempoMap(), MeterTable(), KeyTable()))
         }
         #expect(work.partIDs.isEmpty)
     }
@@ -426,6 +510,16 @@ extension WorkTests {
             try work.replaceContent(with: .standardWall([part]))
         }
         #expect(work.partCount == 0)
+    }
+
+    @Test
+    func replaceContent_partWithNoStrands_throws() throws {
+        var work = Work(content: .standardBeat([], TempoMap(), MeterTable(), KeyTable()))
+        let part = Part<BeatTime, Pitch>(partID: PartID(), name: "Empty", strands: [])
+
+        #expect(throws: Work.Error.partHasNoStrands(part.partID)) {
+            try work.replaceContent(with: .standardBeat([part], TempoMap(), MeterTable(), KeyTable()))
+        }
     }
 
     @Test

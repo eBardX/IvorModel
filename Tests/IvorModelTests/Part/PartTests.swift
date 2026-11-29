@@ -14,15 +14,25 @@ struct PartTests {
 // MARK: -
 
 extension PartTests {
-    private typealias PartSB = Part<BeatTime, Pitch>
+    @Test
+    func aggregates_spanEveryStrand() {
+        let part = makeTwoHandPiano()
+
+        #expect(part.noteCount == 3)
+        #expect(part.pitchRange == Pitch.c3...Pitch.g4)
+        #expect(part.timeRange == beatTime(0)...beatTime(3))
+        #expect(part.attackingIn(beatTime(1)...beatTime(1)).count == 2)
+        #expect(part.soundingIn(beatTime(0)...beatTime(0)).count == 1)
+        #expect(part.pitchIn(Pitch.c3...Pitch.c3).count == 1)
+    }
 
     @Test
     func attackingIn_matching() {
         var part = Part<BeatTime, Pitch>(name: "Violin")
 
-        let matchID = part.noteTable.insert(attack: 1, duration: 1, pitch: .c4)
+        let matchID = part.strands[0].noteTable.insert(attack: 1, duration: 1, pitch: .c4)
 
-        part.noteTable.insert(attack: 5, duration: 1, pitch: .e4)
+        part.strands[0].noteTable.insert(attack: 5, duration: 1, pitch: .e4)
 
         let result = part.attackingIn(0...2)
 
@@ -33,7 +43,7 @@ extension PartTests {
     func attackingIn_notMatching() {
         var part = Part<BeatTime, Pitch>(name: "Violin")
 
-        part.noteTable.insert(attack: 5, duration: 1, pitch: .c4)
+        part.strands[0].noteTable.insert(attack: 5, duration: 1, pitch: .c4)
 
         let result = part.attackingIn(0...2)
 
@@ -146,6 +156,25 @@ extension PartTests {
     }
 
     @Test
+    func codable_rejectsDuplicateStrandIDs() throws {
+        let strand = Strand<BeatTime, Pitch>()
+        let part = Part<BeatTime, Pitch>(partID: PartID(), name: "Bad", strands: [strand, strand])
+
+        #expect(throws: DecodingError.self) {
+            try JSONDecoder().decode(Part<BeatTime, Pitch>.self, from: JSONEncoder().encode(part))
+        }
+    }
+
+    @Test
+    func codable_rejectsNoStrands() throws {
+        let part = Part<BeatTime, Pitch>(partID: PartID(), name: "Bad", strands: [])
+
+        #expect(throws: DecodingError.self) {
+            try JSONDecoder().decode(Part<BeatTime, Pitch>.self, from: JSONEncoder().encode(part))
+        }
+    }
+
+    @Test
     func codable_roundTrip() throws {
         var original = markedPart()
 
@@ -159,6 +188,17 @@ extension PartTests {
     }
 
     @Test
+    func codable_roundTripsStrands() throws {
+        let part = makeTwoHandPiano()
+        let decoded = try JSONDecoder().decode(Part<BeatTime, Pitch>.self, from: JSONEncoder().encode(part))
+
+        #expect(decoded.strandIDs == part.strandIDs)
+        #expect(decoded.strands.map(\.name) == ["RH", "LH"])
+        #expect(decoded.strands.map(\.noteTable.count) == [2, 1])
+        #expect(decoded.strands[1].dynamicMap?.map(\.dynamic) == [.p])
+    }
+
+    @Test
     func duplicated() {
         let original = Part<BeatTime, Pitch>(name: "Piano")
         let duplicate = original.duplicated()
@@ -168,6 +208,40 @@ extension PartTests {
         #expect(duplicate.dynamicMap.isEmpty == original.dynamicMap.isEmpty)
         #expect(duplicate.instrumentTable.isEmpty == original.instrumentTable.isEmpty)
         #expect(duplicate.panMap.isEmpty == original.panMap.isEmpty)
+    }
+
+    @Test
+    func duplicated_givesNewStrandIDs() {
+        let part = makeTwoHandPiano()
+        let copy = part.duplicated()
+
+        #expect(Set(copy.strandIDs).isDisjoint(with: part.strandIDs))
+        #expect(copy.strands.map(\.name) == ["RH", "LH"])
+        #expect(Set(copy.noteIDs).isDisjoint(with: part.noteIDs))
+    }
+
+    @Test
+    func duplicated_givesNotesFreshIDs() throws {
+        var noteTable = NoteTable<BeatTime, Pitch>()
+
+        noteTable.insert(attack: 0, duration: 1, pitch: .c4, extras: sampleExtras("first"))
+        noteTable.insert(attack: 1, duration: 1, startPitch: .d4, endPitch: .e4)
+        try noteTable.insert(attack: 2, duration: 1, pitch: .g4, ornamentation: fullOrnamentation())
+
+        let original = Part<BeatTime, Pitch>(name: "Piano", noteTable: noteTable)
+        let copy = original.duplicated()
+
+        #expect(Set(copy.strands[0].noteTable.map(\.noteID)).isDisjoint(with: original.strands[0].noteTable.map(\.noteID)))
+        #expect(copy.strands[0].noteTable.count == original.strands[0].noteTable.count)
+
+        for (copied, kept) in zip(copy.strands[0].noteTable, original.strands[0].noteTable) {
+            #expect(copied.attack == kept.attack)
+            #expect(copied.duration == kept.duration)
+            #expect(copied.startPitch == kept.startPitch)
+            #expect(copied.endPitch == kept.endPitch)
+            #expect(copied.extras == kept.extras)
+            #expect(copied.ornamentation == kept.ornamentation)
+        }
     }
 
     @Test
@@ -266,6 +340,14 @@ extension PartTests {
     }
 
     @Test
+    func init_noteTable_makesOneUnnamedStrand() {
+        let part = Part<BeatTime, Pitch>(name: "Flute")
+
+        #expect(part.strands.count == 1)
+        #expect(part.strands[0].name.isEmpty)
+    }
+
+    @Test
     func interpretationRules_emptyIsStoredAsNil() {
         var part = PartSB(name: "Test", interpretationRules: InterpretationRules())
 
@@ -274,6 +356,26 @@ extension PartTests {
         part.interpretationRules = InterpretationRules(grace: GraceRules())
 
         #expect(part.interpretationRules == nil)
+    }
+
+    @Test
+    func mergedNoteTable_holdsEveryNoteInTimeOrder() {
+        let merged = makeTwoHandPiano().mergedNoteTable
+
+        #expect(merged.map(\.attack) == [0, 1, 1].map(beatTime))
+        #expect(merged.count == 3)
+    }
+
+    @Test
+    func modifyStrand_editsOnlyThatStrand() {
+        var part = makeTwoHandPiano()
+        let leftHand = part.strandIDs[1]
+
+        let result: Void? = part.modifyStrand(leftHand) { $0.name = "Left" }
+
+        #expect(result != nil)
+        #expect(part.strands.map(\.name) == ["RH", "Left"])
+        #expect(part.modifyStrand(StrandID()) { $0.name = "None" } == nil)
     }
 
     @Test
@@ -308,9 +410,9 @@ extension PartTests {
     func pitchIn_matching() {
         var part = Part<BeatTime, Pitch>(name: "Violin")
 
-        let matchID = part.noteTable.insert(attack: 0, duration: 1, pitch: .e4)
+        let matchID = part.strands[0].noteTable.insert(attack: 0, duration: 1, pitch: .e4)
 
-        part.noteTable.insert(attack: 1, duration: 1, pitch: .a4)
+        part.strands[0].noteTable.insert(attack: 1, duration: 1, pitch: .a4)
 
         let result = part.pitchIn(.c4...(.g4))
 
@@ -321,7 +423,7 @@ extension PartTests {
     func pitchIn_notMatching() {
         var part = Part<BeatTime, Pitch>(name: "Violin")
 
-        part.noteTable.insert(attack: 0, duration: 1, pitch: .a4)
+        part.strands[0].noteTable.insert(attack: 0, duration: 1, pitch: .a4)
 
         let result = part.pitchIn(.c4...(.g4))
 
@@ -329,11 +431,20 @@ extension PartTests {
     }
 
     @Test
+    func resolution_usesOwnTablesOrThePart() {
+        let part = makeTwoHandPiano()
+
+        #expect(part.dynamicMap(for: part.strands[0]).isEmpty)
+        #expect(part.dynamicMap(for: part.strands[1]).map(\.dynamic) == [.p])
+        #expect(part.instrumentTable(for: part.strands[1]).isEmpty)
+    }
+
+    @Test
     func soundingIn_matching() {
         var part = Part<BeatTime, Pitch>(name: "Violin")
 
         // Attacks before the range, but sustains through it.
-        let overlapID = part.noteTable.insert(attack: 0, duration: 10, pitch: .c4)
+        let overlapID = part.strands[0].noteTable.insert(attack: 0, duration: 10, pitch: .c4)
 
         let result = part.soundingIn(5...6)
 
@@ -344,11 +455,20 @@ extension PartTests {
     func soundingIn_notMatching() {
         var part = Part<BeatTime, Pitch>(name: "Violin")
 
-        part.noteTable.insert(attack: 10, duration: 1, pitch: .c4)
+        part.strands[0].noteTable.insert(attack: 10, duration: 1, pitch: .c4)
 
         let result = part.soundingIn(0...2)
 
         #expect(result.isEmpty)
+    }
+
+    @Test
+    func strandLookup_findsByID() {
+        let part = makeTwoHandPiano()
+
+        #expect(part.strand(part.strandIDs[1])?.name == "LH")
+        #expect(part.index(ofStrandID: part.strandIDs[1]) == 1)
+        #expect(part.strand(StrandID()) == nil)
     }
 
     @Test
@@ -357,4 +477,20 @@ extension PartTests {
 
         #expect(part.timeRange == nil)
     }
+
+    @Test
+    func unusedArpeggioGroup_looksAcrossStrands() throws {
+        var rightHand = NoteTable<BeatTime, Pitch>()
+        var leftHand = NoteTable<BeatTime, Pitch>()
+
+        try rightHand.insert(attack: 0, duration: 1, pitch: .c4, ornamentation: .init(arpeggio: .init(group: 2)))
+        try leftHand.insert(attack: 0, duration: 1, pitch: .c3, ornamentation: .init(arpeggio: .init(group: 5)))
+
+        let part = Part(name: "Piano", strands: [Strand(noteTable: rightHand), Strand(noteTable: leftHand)])
+
+        #expect(part.unusedArpeggioGroup == 6)
+        #expect(Part<BeatTime, Pitch>(name: "Empty").unusedArpeggioGroup == 1)
+    }
+
+    private typealias PartSB = Part<BeatTime, Pitch>
 }

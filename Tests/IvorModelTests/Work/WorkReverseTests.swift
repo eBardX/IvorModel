@@ -71,7 +71,7 @@ extension WorkReverseTests {
         let t120 = Tempo(120)
         var part = Part<BeatTime, Pitch>(name: "Violin")
 
-        part.noteTable.insert(attack: 0, duration: 4, pitch: .c4)
+        part.strands[0].noteTable.insert(attack: 0, duration: 4, pitch: .c4)
 
         var tempoMap = TempoMap()
 
@@ -96,7 +96,7 @@ extension WorkReverseTests {
         let piccolo = try #require(Instrument(stringValue: "Piccolo"))
         var part = Part<WallTime, Pitch>(name: "Flute")
 
-        part.noteTable.insert(attack: 0, duration: 4, pitch: .c4)
+        part.strands[0].noteTable.insert(attack: 0, duration: 4, pitch: .c4)
         part.instrumentTable.insert(time: 0, instrument: flute)
         part.instrumentTable.insert(time: 2, instrument: piccolo)
 
@@ -118,8 +118,8 @@ extension WorkReverseTests {
         //
         var part = Part<BeatTime, Pitch>(name: "Violin")
 
-        part.noteTable.insert(attack: 1, duration: 1, pitch: .c4)
-        part.noteTable.insert(attack: 2, duration: 1, pitch: .e4)
+        part.strands[0].noteTable.insert(attack: 1, duration: 1, pitch: .c4)
+        part.strands[0].noteTable.insert(attack: 2, duration: 1, pitch: .e4)
         part.dynamicMap.insert(time: 0, dynamic: .mf)
         part.dynamicMap.insert(time: 2, dynamic: .f)
 
@@ -145,7 +145,7 @@ extension WorkReverseTests {
         let beatTimeRange = work.beatTimeRange
 
         #expect(throws: Work.Error.workIsLocked) {
-            try work.reverse(within: nil as ClosedRange<BeatTime>?, partIDs: [partID])
+            try work.reverse(within: nil as ClosedRange<BeatTime>?, scope: Work.Scope(parts: [partID]))
         }
 
         #expect(throws: Work.Error.workIsLocked) {
@@ -165,8 +165,8 @@ extension WorkReverseTests {
         //
         var part = Part<BeatTime, Pitch>(name: "Violin")
 
-        part.noteTable.insert(attack: 1, duration: 1, pitch: .c4)
-        part.noteTable.insert(attack: 2, duration: 1, pitch: .e4)
+        part.strands[0].noteTable.insert(attack: 1, duration: 1, pitch: .c4)
+        part.strands[0].noteTable.insert(attack: 2, duration: 1, pitch: .e4)
         part.dynamicMap.insert(time: 0, dynamic: .mf)
 
         var tempoMap = TempoMap()
@@ -189,7 +189,7 @@ extension WorkReverseTests {
         let t120 = Tempo(120)
         var part = Part<BeatTime, Pitch>(name: "Violin")
 
-        part.noteTable.insert(attack: 0, duration: 4, pitch: .c4)
+        part.strands[0].noteTable.insert(attack: 0, duration: 4, pitch: .c4)
 
         var tempoMap = TempoMap()
 
@@ -258,7 +258,7 @@ extension WorkReverseTests {
         let t120 = Tempo(120)
         var part = Part<BeatTime, Pitch>(name: "Violin")
 
-        part.noteTable.insert(attack: 0, duration: 8, pitch: .c4)
+        part.strands[0].noteTable.insert(attack: 0, duration: 8, pitch: .c4)
 
         var tempoMap = TempoMap()
 
@@ -299,7 +299,7 @@ extension WorkReverseTests {
         let t120 = Tempo(120)
         var part = Part<BeatTime, Pitch>(name: "Violin")
 
-        part.noteTable.insert(attack: 0, duration: 8, pitch: .c4)
+        part.strands[0].noteTable.insert(attack: 0, duration: 8, pitch: .c4)
 
         var tempoMap = TempoMap()
 
@@ -335,7 +335,7 @@ extension WorkReverseTests {
         let t120 = Tempo(120)
         var part = Part<BeatTime, Pitch>(name: "Violin")
 
-        part.noteTable.insert(attack: 0, duration: 12, pitch: .c4)
+        part.strands[0].noteTable.insert(attack: 0, duration: 12, pitch: .c4)
 
         var tempoMap = TempoMap()
 
@@ -368,13 +368,25 @@ extension WorkReverseTests {
     }
 
     @Test
-    func reverse_partialSelection_carriesTempoMap() throws {
+    func reverse_noteScope_mirrorsWithinTheNotesExtent() throws {
+        var work = ScopeFixture.work()
+        let piano = ScopeFixture.piano(work)
+        let noteIDs = piano.strands[0].noteTable.map(\.noteID)
+
+        try work.reverse(within: nil as ClosedRange<BeatTime>?, scope: Work.Scope(notes: noteIDs))
+
+        #expect(ScopeFixture.piano(work).strands[0].noteTable.map(\.startPitch) == [.g4, .e4])
+        #expect(ScopeFixture.piano(work).strands[0].noteTable.map(\.attack) == [0, 1].map(beatTime))
+    }
+
+    @Test
+    func reverse_partialSelection_carriesTempoMapOnlyWhenOptedIn() throws {
         var violin = Part<BeatTime, Pitch>(name: "Violin")
         var cello = Part<BeatTime, Pitch>(name: "Cello")
 
-        violin.noteTable.insert(attack: 0, duration: 1, pitch: .c4)
-        violin.noteTable.insert(attack: 2, duration: 1, pitch: .e4)
-        cello.noteTable.insert(attack: 5, duration: 1, pitch: .g4)
+        violin.strands[0].noteTable.insert(attack: 0, duration: 1, pitch: .c4)
+        violin.strands[0].noteTable.insert(attack: 2, duration: 1, pitch: .e4)
+        cello.strands[0].noteTable.insert(attack: 5, duration: 1, pitch: .g4)
 
         var tempoMap = TempoMap()
 
@@ -382,15 +394,21 @@ extension WorkReverseTests {
         tempoMap.insert(beatTime: 2, tempo: .default)
 
         var work = Work(content: .standardBeat([violin, cello], tempoMap, MeterTable(), KeyTable()))
+        var optedIn = work
 
         try work.reverse(within: nil as ClosedRange<BeatTime>?,
-                         partIDs: [violin.partID])
+                         scope: Work.Scope(parts: [violin.partID]))
+        try optedIn.reverse(within: nil as ClosedRange<BeatTime>?,
+                            alsoCarry: .tempo,
+                            scope: Work.Scope(parts: [violin.partID]))
 
         //
-        // The tempo map is work-wide, so it is reversed within the targeted part’s range (0...3)
-        // even though only one part was targeted; the untargeted part is left alone.
+        // The tempo map is the whole work's, so reversing one part leaves it, unless it's opted
+        // in: then it's reversed within the targeted part's range (0...3). Either way, the
+        // untargeted part is left alone.
         //
-        #expect(work.tempoMap?.map(\.beatTime) == [1, 3])
+        #expect(work.tempoMap?.map(\.beatTime) == [0, 2])
+        #expect(optedIn.tempoMap?.map(\.beatTime) == [1, 3])
         #expect(work.part(cello.partID, as: Part<BeatTime, Pitch>.self)?.timeRange == 5...6)
     }
 
@@ -398,8 +416,8 @@ extension WorkReverseTests {
     func reverse_wholeWorkBeat_applyToWithoutTempo_leavesTempoMapUntouched() throws {
         var part = Part<BeatTime, Pitch>(name: "Violin")
 
-        part.noteTable.insert(attack: 0, duration: 1, pitch: .c4)
-        part.noteTable.insert(attack: 2, duration: 1, pitch: .e4)
+        part.strands[0].noteTable.insert(attack: 0, duration: 1, pitch: .c4)
+        part.strands[0].noteTable.insert(attack: 2, duration: 1, pitch: .e4)
 
         var tempoMap = TempoMap()
 
@@ -418,8 +436,8 @@ extension WorkReverseTests {
     func reverse_wholeWorkBeat_mirrorsEveryPartAndTempoMap() throws {
         var part = Part<BeatTime, Pitch>(name: "Violin")
 
-        part.noteTable.insert(attack: 0, duration: 1, pitch: .c4)
-        part.noteTable.insert(attack: 2, duration: 1, pitch: .e4)
+        part.strands[0].noteTable.insert(attack: 0, duration: 1, pitch: .c4)
+        part.strands[0].noteTable.insert(attack: 2, duration: 1, pitch: .e4)
 
         var tempoMap = TempoMap()
 

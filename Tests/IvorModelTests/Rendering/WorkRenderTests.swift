@@ -39,17 +39,17 @@ extension WorkRenderTests {
 
     @Test
     func arpeggio_disagreeingGroupFollowsItsFirstTone() throws {
-        let first = try renderingPart([WrittenNote(0, frac(1, 4), .c4, rollOrnamentation(direction: .down))])
-        let second = try renderingPart([WrittenNote(0, frac(1, 4), .e4, rollOrnamentation(direction: .up)),
-                                        WrittenNote(0, frac(1, 4), .g4, rollOrnamentation(direction: .up))])
-        let parts = try renderedNotes(renderingWork([first, second]).rendered())
+        let part = try renderingStrandedPart([[WrittenNote(0, frac(1, 4), .c4, rollOrnamentation(direction: .down))],
+                                              [WrittenNote(0, frac(1, 4), .e4, rollOrnamentation(direction: .up)),
+                                               WrittenNote(0, frac(1, 4), .g4, rollOrnamentation(direction: .up))]])
+        let strands = try renderedStrandNotes(renderingWork([part]).rendered())[0]
 
         //
-        // The first tone (part 1) says down: G4, E4, then C4.
+        // The first tone (first strand) says down: G4, E4, then C4.
         //
-        #expect(parts[0] == [RenderedNote(frac(1, 16), frac(3, 16), .c4)])
-        #expect(parts[1] == [RenderedNote(0, frac(1, 4), .g4),
-                             RenderedNote(frac(1, 32), frac(7, 32), .e4)])
+        #expect(strands[0] == [RenderedNote(frac(1, 16), frac(3, 16), .c4)])
+        #expect(strands[1] == [RenderedNote(0, frac(1, 4), .g4),
+                               RenderedNote(frac(1, 32), frac(7, 32), .e4)])
     }
 
     @Test
@@ -87,14 +87,27 @@ extension WorkRenderTests {
     }
 
     @Test
-    func arpeggio_rollAcrossTwoParts() throws {
+    func arpeggio_noRollAcrossParts() throws {
+        // A roll spans one performer's hands, never two performers: one rolled tone in each of
+        // two parts is no roll at all.
         let upper = try renderingPart([WrittenNote(0, frac(1, 4), .c5, rollOrnamentation())])
-        let lower = try renderingPart([WrittenNote(0, frac(1, 4), .c4, rollOrnamentation()), WrittenNote(0, frac(1, 4), .e4, rollOrnamentation())])
+        let lower = try renderingPart([WrittenNote(0, frac(1, 4), .c4, rollOrnamentation())])
         let parts = try renderedNotes(renderingWork([upper, lower]).rendered())
 
-        #expect(parts[0] == [RenderedNote(frac(1, 16), frac(3, 16), .c5)])
-        #expect(parts[1] == [RenderedNote(0, frac(1, 4), .c4),
-                             RenderedNote(frac(1, 32), frac(7, 32), .e4)])
+        #expect(parts[0] == [RenderedNote(0, frac(1, 4), .c5)])
+        #expect(parts[1] == [RenderedNote(0, frac(1, 4), .c4)])
+    }
+
+    @Test
+    func arpeggio_rollAcrossTwoStrands() throws {
+        let part = try renderingStrandedPart([[WrittenNote(0, frac(1, 4), .c5, rollOrnamentation())],
+                                              [WrittenNote(0, frac(1, 4), .c4, rollOrnamentation()),
+                                               WrittenNote(0, frac(1, 4), .e4, rollOrnamentation())]])
+        let strands = try renderedStrandNotes(renderingWork([part]).rendered())[0]
+
+        #expect(strands[0] == [RenderedNote(frac(1, 16), frac(3, 16), .c5)])
+        #expect(strands[1] == [RenderedNote(0, frac(1, 4), .c4),
+                               RenderedNote(frac(1, 32), frac(7, 32), .e4)])
     }
 
     @Test
@@ -159,10 +172,10 @@ extension WorkRenderTests {
         let mordent = try ornament(.mordent, .step(.above, written: nil), OrnamentExecution(rate: .noteValue(positiveBeats(1, 32))))
         let work = try renderingWork([renderingPart([WrittenNote(0, frac(1, 4), .c4, extras: extras, Ornamentation(ornament: mordent))])])
 
-        guard case let .standardBeat(parts, _, _, _) = try work.rendered().work.content
+        guard case let .standardBeat(parts, _, _, _) = try work.rendered().work.content.cases
         else { Issue.record("Expected standard beat content"); return }
 
-        let names = try #require(parts.first).noteTable.map { Set($0.extras?.elements.map(\.name.stringValue) ?? []) }
+        let names = try #require(parts.first).strands[0].noteTable.map { Set($0.extras?.elements.map(\.name.stringValue) ?? []) }
 
         #expect(names == [["slurStart", "staccato", "attackVelocity"],
                           ["attackVelocity", "ornamentNote"],
@@ -228,13 +241,13 @@ extension WorkRenderTests {
                                                                  Ornamentation(graceBefore: graceFigure([.d4]), fermata: fermata))])])
         let rendering = try work.rendered(options: RenderingOptions(fermataMode: .notRealized))
 
-        guard case let .standardBeat(parts, _, _, _) = rendering.work.content
+        guard case let .standardBeat(parts, _, _, _) = rendering.work.content.cases
         else { Issue.record("Expected standard beat content"); return }
 
         let part = try #require(parts.first)
 
         #expect(part.markTable.isEmpty)
-        #expect(!part.noteTable.hasOrnamentation)
+        #expect(!part.strands[0].noteTable.hasOrnamentation)
         #expect(rendering.fermataTimes == [.beat(0)])
         #expect(try renderedNotes(rendering).first == [RenderedNote(0, frac(1, 4), .d4),
                                                        RenderedNote(frac(1, 4), frac(1, 4), .c4)])
@@ -264,7 +277,7 @@ extension WorkRenderTests {
 
         let rendering = try renderingWork([part], meterTable: meterTable).rendered(options: RenderingOptions(fermataMode: .stretchedNotes))
 
-        guard case let .standardBeat(parts, tempoMap, newMeterTable, _) = rendering.work.content
+        guard case let .standardBeat(parts, tempoMap, newMeterTable, _) = rendering.work.content.cases
         else { Issue.record("Expected standard beat content"); return }
 
         //
@@ -281,7 +294,7 @@ extension WorkRenderTests {
     func fermata_tempoChangesSlowsTheSpan() throws {
         let rendering = try renderingWork([twoNotePart(Fermata())]).rendered()
 
-        guard case let .standardBeat(_, tempoMap, _, _) = rendering.work.content
+        guard case let .standardBeat(_, tempoMap, _, _) = rendering.work.content.cases
         else { Issue.record("Expected standard beat content"); return }
 
         //
@@ -579,7 +592,7 @@ extension WorkRenderTests {
 
         let rendering = try renderingWork([part]).rendered()
 
-        guard case let .standardBeat(parts, _, _, _) = rendering.work.content
+        guard case let .standardBeat(parts, _, _, _) = rendering.work.content.cases
         else { Issue.record("Expected standard beat content"); return }
 
         //
@@ -666,16 +679,60 @@ extension WorkRenderTests {
                                                         MeterTable(),
                                                         KeyTable()))
 
-        guard case let .keyboardBeat(keyParts, _, _, _) = try keyWork.rendered().work.content,
-              case let .absoluteBeat(frequencyParts, _, _, _) = try frequencyWork.rendered().work.content
+        guard case let .keyboardBeat(keyParts, _, _, _) = try keyWork.rendered().work.content.cases,
+              case let .absoluteBeat(frequencyParts, _, _, _) = try frequencyWork.rendered().work.content.cases
         else { Issue.record("Expected beat content"); return }
 
-        let keyPitches = try #require(keyParts.first).noteTable.map(\.startPitch.uintValue)
-        let frequencyPitches = try #require(frequencyParts.first).noteTable.map(\.startPitch)
+        let keyPitches = try #require(keyParts.first).strands[0].noteTable.map(\.startPitch.uintValue)
+        let frequencyPitches = try #require(frequencyParts.first).strands[0].noteTable.map(\.startPitch)
         let wholeTone = Frequency(440).transposed(by: DirectedInterval(interval: Ratio(cents: 200), direction: .ascending))
 
         #expect(keyPitches == [60, 62, 60])
         #expect(frequencyPitches == [Frequency(440), wholeTone, Frequency(440)])
+    }
+
+    @Test
+    func ornamentNote_flagsGraceNotesAndPartnerPitchesOnly() throws {
+        let trill = try ornament(.trill, .step(.above, written: nil), OrnamentExecution(rate: .noteValue(positiveBeats(1, 12))))
+        let fromPartner = try ornament(.trill,
+                                       .step(.above, written: nil),
+                                       OrnamentExecution(startNote: .partner, rate: .noteValue(positiveBeats(1, 12))))
+        let notes = try renderedOrnamentFlags([WrittenNote(0, frac(1, 4), .c4, Ornamentation(graceBefore: graceFigure([.b3], isSlashed: true),
+                                                                                             ornament: trill)),
+                                               WrittenNote(frac(1, 4), frac(1, 4), .e4, Ornamentation(ornament: fromPartner))])
+
+        //
+        // The grace note and each trill's partner pitch are flagged; every piece on a main pitch,
+        // the trills' returns and held ends included, is not.
+        //
+        let fSharp4 = try #require(Pitch(plain: "F#4"))
+
+        //
+        // With no key, a step is a whole step: E4's partner is F♯4.
+        //
+        #expect(notes.count > 4)
+        #expect(Set(notes.filter(\.isOrnamentNote).map(\.pitch)) == [.b3, .d4, fSharp4])
+        #expect(Set(notes.filter { !$0.isOrnamentNote }.map(\.pitch)) == [.c4, .e4])
+    }
+
+    @Test
+    func ornamentNote_noneOnARepeatedTremolo() throws {
+        let strokes = try #require(TremoloStrokes(uintValue: 2))
+        let tremolo = try ornament(.tremolo(.measured(strokes)), .repeat)
+        let notes = try renderedOrnamentFlags([WrittenNote(0, frac(1, 4), .c4, Ornamentation(ornament: tremolo))])
+
+        #expect(notes.count > 1)
+        #expect(notes.allSatisfy { !$0.isOrnamentNote })
+    }
+
+    @Test
+    func ornamentNote_noneOnPlainNotesOrRolledChords() throws {
+        let notes = try renderedOrnamentFlags([WrittenNote(0, frac(1, 4), .c4, rollOrnamentation()),
+                                               WrittenNote(0, frac(1, 4), .e4, rollOrnamentation()),
+                                               WrittenNote(frac(1, 4), frac(1, 4), .g4)])
+
+        #expect(notes.count == 3)
+        #expect(notes.allSatisfy { !$0.isOrnamentNote })
     }
 
     @Test
@@ -687,6 +744,20 @@ extension WorkRenderTests {
     }
 
     @Test
+    func rendered_keepsStrandsApart() throws {
+        let work = Work(content: .standardBeat([makeTwoHandPiano()], TempoMap(), MeterTable(), KeyTable()))
+        let rendered = try work.rendered().work
+
+        guard case let .standardBeat(parts, _, _, _) = rendered.content.cases
+        else { Issue.record("Expected standard beat content"); return }
+
+        let part = try #require(parts.first)
+
+        #expect(part.strandIDs == allStrandIDs(of: work))
+        #expect(part.strands.map { $0.noteTable.map(\.startPitch) } == [[.e4, .g4], [.c3]])
+    }
+
+    @Test
     func rendered_keepsTheRestAndUnlocks() throws {
         let rules = InterpretationRules(caesura: positiveSeconds(3))
         var work = try renderingWork([renderingPart([WrittenNote(0, frac(1, 2), .c4)], rules: rules)], rules: rules)
@@ -695,7 +766,7 @@ extension WorkRenderTests {
 
         let rendered = try work.rendered().work
 
-        guard case let .standardBeat(parts, _, _, _) = rendered.content
+        guard case let .standardBeat(parts, _, _, _) = rendered.content.cases
         else { Issue.record("Expected standard beat content"); return }
 
         #expect(!rendered.isLocked)
@@ -750,19 +821,6 @@ extension WorkRenderTests {
     }
 
     @Test
-    func trill_defaultRateFillsWithAnOddCount() throws {
-        let notes = try render([WrittenNote(0, frac(5, 16), .c4, Ornamentation(ornament: ornament(.trill, .step(.above, written: nil))))])
-
-        //
-        // 1.25 seconds at 12 per second is 15 notes, starting and ending on C.
-        //
-        #expect(notes.count == 15)
-        #expect(notes.allSatisfy { $0.length == frac(1, 48) })
-        #expect(notes.first?.pitch == .c4)
-        #expect(notes.last?.pitch == .c4)
-    }
-
-    @Test
     func trill_defaultRateAtAnInexactTempo() throws {
         let onMain = try ornament(.trill, .step(.above, written: nil))
         let onPartner = try ornament(.trill, .step(.above, written: nil), OrnamentExecution(startNote: .partner))
@@ -786,6 +844,19 @@ extension WorkRenderTests {
         #expect(notes.filter { $0.start < frac(1, 4) }.count == 9)
         #expect(notes.first { $0.start >= frac(1, 4) }?.pitch == .e4)
         #expect(notes.last?.pitch == .d4)
+    }
+
+    @Test
+    func trill_defaultRateFillsWithAnOddCount() throws {
+        let notes = try render([WrittenNote(0, frac(5, 16), .c4, Ornamentation(ornament: ornament(.trill, .step(.above, written: nil))))])
+
+        //
+        // 1.25 seconds at 12 per second is 15 notes, starting and ending on C.
+        //
+        #expect(notes.count == 15)
+        #expect(notes.allSatisfy { $0.length == frac(1, 48) })
+        #expect(notes.first?.pitch == .c4)
+        #expect(notes.last?.pitch == .c4)
     }
 
     @Test
@@ -831,10 +902,10 @@ extension WorkRenderTests {
 
         let work = Work(content: .keyboardBeat([Part(name: "K", noteTable: keys)], TempoMap(defaultTempo: Tempo(60)), MeterTable(), KeyTable()))
 
-        guard case let .keyboardBeat(parts, _, _, _) = try work.rendered().work.content
+        guard case let .keyboardBeat(parts, _, _, _) = try work.rendered().work.content.cases
         else { Issue.record("Expected keyboard beat content"); return }
 
-        #expect(try #require(parts.first).noteTable.count == 1)
+        #expect(try #require(parts.first).strands[0].noteTable.count == 1)
     }
 
     @Test
@@ -852,8 +923,8 @@ extension WorkRenderTests {
         for mode in [RenderingOptions.FermataMode.tempoChanges, .stretchedNotes] {
             let rendering = try work.rendered(options: RenderingOptions(fermataMode: mode))
 
-            guard case let .standardWall(parts) = rendering.work.content,
-                  let notes = parts.first?.noteTable
+            guard case let .standardWall(parts) = rendering.work.content.cases,
+                  let notes = parts.first?.strands[0].noteTable
             else { Issue.record("Expected standard wall content"); return }
 
             #expect(notes.map(\.attack) == [wallTime(0), wallTime(4_000)])
@@ -881,8 +952,8 @@ extension WorkRenderTests {
         let work = Work(content: .standardWall([Part(name: "W", noteTable: table)]), interpretationRules: rules)
         let rendering = try work.rendered()
 
-        guard case let .standardWall(parts) = rendering.work.content,
-              let notes = parts.first?.noteTable
+        guard case let .standardWall(parts) = rendering.work.content.cases,
+              let notes = parts.first?.strands[0].noteTable
         else { Issue.record("Expected standard wall content"); return }
 
         #expect(rendering.leadIn == .wall(wallDuration(40)))
