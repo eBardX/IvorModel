@@ -101,6 +101,7 @@ extension Work {
                                    PanMap.StoredEntry(entryID: $0.entryID, time: time($0.time), pan: $0.pan, extras: $0.extras)
                                })
         result.pedals = part.pedals.mapValues { $0.mapTimes(time) }
+        result.harpPedals = part.harpPedals.mapTimes(time)
         result.markTable = part.markTable.convertedTimes(time)
 
         return result

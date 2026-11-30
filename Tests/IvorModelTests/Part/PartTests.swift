@@ -72,6 +72,19 @@ extension PartTests {
     }
 
     @Test
+    func codable_harpPedalsRoundTrip() throws {
+        let original = HarpPedalFixture.makePart()
+        let data = try JSONEncoder().encode(original)
+        let object = try #require(JSONSerialization.jsonObject(with: data) as? [String: Any])
+
+        #expect(object["harpPedals"] != nil)
+
+        let decoded = try JSONDecoder().decode(Part<BeatTime, Pitch>.self, from: data)
+
+        #expect(decoded.harpPedals == original.harpPedals)
+    }
+
+    @Test
     func codable_keepsPartID() throws {
         let original = Part<BeatTime, Pitch>(name: "Violin")
         let data = try JSONEncoder().encode(original)
@@ -123,6 +136,18 @@ extension PartTests {
                                                from: JSONSerialization.data(withJSONObject: object))
 
         #expect(decoded.name == "Violin 1")
+    }
+
+    @Test
+    func codable_omitsEmptyHarpPedals() throws {
+        let data = try JSONEncoder().encode(Part<BeatTime, Pitch>(name: "Empty"))
+        let object = try #require(JSONSerialization.jsonObject(with: data) as? [String: Any])
+
+        #expect(object["harpPedals"] == nil)
+
+        let decoded = try JSONDecoder().decode(Part<BeatTime, Pitch>.self, from: data)
+
+        #expect(decoded.harpPedals.isEmpty)
     }
 
     @Test
@@ -249,6 +274,15 @@ extension PartTests {
         let part = Part<BeatTime, Pitch>(name: "Violin", extras: makeChannelExtras(3))
 
         #expect(part.duplicated().extras == part.extras)
+    }
+
+    @Test
+    func duplicated_keepsHarpPedals() {
+        let original = HarpPedalFixture.makePart()
+        let copy = original.duplicated()
+
+        #expect(copy.partID != original.partID)
+        #expect(copy.harpPedals == original.harpPedals)
     }
 
     @Test

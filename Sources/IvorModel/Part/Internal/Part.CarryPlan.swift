@@ -16,9 +16,10 @@ extension Part {
         // MARK: Internal Instance Properties
 
         //
-        // The part's dynamic map and instrument table.
+        // The part's dynamic map, harp pedal table and instrument table.
         //
         internal var dynamics: Work.TableCarry
+        internal var harpPedals: Work.TableCarry
         internal var instruments: Work.TableCarry
 
         internal var marks: Work.TableCarry

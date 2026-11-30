@@ -106,6 +106,16 @@ extension PartTransformTests {
     }
 
     @Test
+    func augment_carriesHarpPedals() throws {
+        var part = HarpPedalFixture.makePart()
+
+        try part.augment(by: 2)
+
+        #expect(part.harpPedals.map(\.time) == [0, 4, 8])
+        #expect(part.harpPedals.map(\.pedals) == HarpPedalFixture.tableSettings)
+    }
+
+    @Test
     func augment_explicitEntryIDsBypassesPartDerivation() throws {
         var part = PartSB(name: "Test")
 
@@ -334,6 +344,25 @@ extension PartTransformTests {
     }
 
     @Test
+    func augment_withoutTargetLeavesHarpPedals() throws {
+        var part = HarpPedalFixture.makePart()
+
+        try part.augment(by: 2, applyTo: TransformTargets.all.subtracting(.harpPedal))
+
+        #expect(part.strands[0].noteTable.map(\.attack) == [0, 4, 8])
+        #expect(part.harpPedals == HarpPedalFixture.makeTable())
+    }
+
+    @Test
+    func diminish_carriesHarpPedals() throws {
+        var part = HarpPedalFixture.makePart()
+
+        try part.diminish(by: 2)
+
+        #expect(part.harpPedals.map(\.time) == [0, 1, 2])
+    }
+
+    @Test
     func diminish_carriesPedals() throws {
         var part = PartSB(name: "Test")
 
@@ -413,6 +442,15 @@ extension PartTransformTests {
     }
 
     @Test
+    func invert_leavesHarpPedals() throws {
+        var part = HarpPedalFixture.makePart()
+
+        try part.invert()
+
+        #expect(part.harpPedals == HarpPedalFixture.makeTable())
+    }
+
+    @Test
     func invert_neverTouchesMaps() throws {
         var part = PartSB(name: "Test")
 
@@ -459,6 +497,15 @@ extension PartTransformTests {
         #expect(part.strands[0].noteTable.map(\.attack) == [2, 3].map(beatTime))
         #expect(part.strands[1].noteTable.map(\.attack) == [3].map(beatTime))
         #expect(part.strands[1].dynamicMap?.map(\.time) == [beatTime(3)])
+    }
+
+    @Test
+    func move_carriesHarpPedals() throws {
+        var part = HarpPedalFixture.makePart()
+
+        try part.move(by: later(1))
+
+        #expect(part.harpPedals.map(\.time) == [1, 3, 5])
     }
 
     @Test
@@ -617,6 +664,27 @@ extension PartTransformTests {
     }
 
     @Test
+    func move_selectedNotesCarryOnlyHarpPedalsInTheirRange() throws {
+        var part = HarpPedalFixture.makePart()
+
+        //
+        // The note at 2 spans 2…3, so only the entry at 2 moves.
+        //
+        try part.move(by: later(frac(1, 2)), noteIDs: part.attackingIn(2...2), alsoCarry: .all)
+
+        #expect(part.harpPedals.map(\.time) == [0, beatTime(frac(5, 2)), 4])
+    }
+
+    @Test
+    func move_selectedNotesLeaveHarpPedalsWithoutAlsoCarry() throws {
+        var part = HarpPedalFixture.makePart()
+
+        try part.move(by: later(frac(1, 2)), noteIDs: part.attackingIn(2...2))
+
+        #expect(part.harpPedals == HarpPedalFixture.makeTable())
+    }
+
+    @Test
     func move_shiftsNoteTableAndDefaultMaps() throws {
         var part = PartSB(name: "Test")
 
@@ -636,6 +704,28 @@ extension PartTransformTests {
         }
 
         #expect(dynamicTimes == [2])
+    }
+
+    @Test
+    func move_withoutTargetLeavesHarpPedals() throws {
+        var part = HarpPedalFixture.makePart()
+
+        try part.move(by: later(1), applyTo: [.pedal])
+
+        #expect(part.harpPedals == HarpPedalFixture.makeTable())
+    }
+
+    @Test
+    func quantize_snapsHarpPedals() throws {
+        var part = Part<BeatTime, Pitch>(name: "Harp")
+        let quantizer = try BeatQuantizer(factors: [1])
+        let time = beatTime(frac(4, 3))
+
+        part.harpPedals.insert(time: 0, pedals: .allNatural)
+        part.harpPedals.insert(time: time, pedals: HarpPedalFixture.fSharp)
+        part.quantize(to: quantizer)
+
+        #expect(part.harpPedals.map(\.time) == [0, quantizer.quantize(time)])
     }
 
     @Test
@@ -824,6 +914,18 @@ extension PartTransformTests {
     }
 
     @Test
+    func reverse_carriesHarpPedals() throws {
+        var part = HarpPedalFixture.makePart()
+        var expected = HarpPedalFixture.makeTable()
+
+        try part.reverse()
+        try expected.reverse(within: 0...6)
+
+        #expect(part.harpPedals == expected)
+        #expect(part.harpPedals != HarpPedalFixture.makeTable())
+    }
+
+    @Test
     func reverse_carriesPedals() throws {
         var part = PartSB(name: "Test")
 
@@ -972,6 +1074,16 @@ extension PartTransformTests {
 
         #expect(part.transformTimeRange(part.carryPlan(for: .whole, applyTo: .all, alsoCarry: [])) == 1...5)
         #expect(part.transformTimeRange(part.carryPlan(for: .whole, applyTo: [], alsoCarry: [])) == 1...2)
+    }
+
+    @Test
+    func transpose_leavesHarpPedals() throws {
+        var part = HarpPedalFixture.makePart()
+        let interval = try #require(Pitch.c4.interval(to: .e4))
+
+        try part.transpose(by: interval)
+
+        #expect(part.harpPedals == HarpPedalFixture.makeTable())
     }
 
     @Test

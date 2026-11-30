@@ -1,8 +1,8 @@
 // © 2025–2026 John Gary Pusey (see LICENSE.md)
 
 /// A set of the time-keyed collections that a time-based transform should carry along with the
-/// notes: a part’s parameter maps, instrument table, dictionary of pedal tables and mark table,
-/// and the work’s own tempo map, meter table and key table.
+/// notes: a part’s parameter maps, instrument table, dictionary of pedal tables, harp pedal
+/// table and mark table, and the work’s own tempo map, meter table and key table.
 public struct TransformTargets {
 
     // MARK: Public Initializers
@@ -27,11 +27,17 @@ extension TransformTargets {
     // MARK: Public Type Properties
 
     /// Every target: the parameter maps, the instrument table, the dictionary of pedal tables, the
-    /// mark table, and the work’s own tempo map, meter table and key table.
-    public static let all: Self = [.dynamic, .instrument, .key, .mark, .meter, .pan, .pedal, .tempo]
+    /// harp pedal table, the mark table, and the work’s own tempo map, meter table and key table.
+    public static let all: Self = [.dynamic, .harpPedal, .instrument, .key, .mark, .meter, .pan, .pedal, .tempo]
 
     /// The dynamic map.
     public static let dynamic = Self(rawValue: 1 << 0)
+
+    /// The harp pedal table: the part’s pedal settings, if it is a harp part.
+    ///
+    /// Only the time transforms carry it. Transpose and invert change pitch, not time, so they
+    /// leave it alone, even where they leave the notes uncovered.
+    public static let harpPedal = Self(rawValue: 1 << 8)
 
     /// The instrument table.
     public static let instrument = Self(rawValue: 1 << 1)

@@ -8,8 +8,8 @@ extension Renderer {
     // MARK: Internal Nested Types
 
     //
-    // One written note, as rendering reads it: its part, its written attack and release (in the
-    // work's own numbers), its pitches, extras and ornamentation.
+    // One written note, as rendering reads it: its identity, its part, its written attack and
+    // release (in the work's own numbers), its pitches, extras and ornamentation.
     //
     internal struct Source {
 
@@ -18,6 +18,7 @@ extension Renderer {
         internal let attack: Number
         internal let endPitch: PitchType
         internal let extras: Extras?
+        internal let noteID: NoteID
         internal let ornamentation: NoteTable<TimeType, PitchType>.Ornamentation?
         internal let part: Int
         internal let release: Number

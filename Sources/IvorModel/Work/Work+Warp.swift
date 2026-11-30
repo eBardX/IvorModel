@@ -212,6 +212,7 @@ extension Work {
                                  panMap: Self.convertBeatTimes(in: part.panMap,
                                                                using: timeConverter),
                                  pedals: part.pedals.mapValues { $0.mapTimes(timeConverter.wallTime(at:)) },
+                                 harpPedals: part.harpPedals.mapTimes(timeConverter.wallTime(at:)),
                                  markTable: part.markTable.convertedTimes(timeConverter.wallTime(at:)),
                                  interpretationRules: part.interpretationRules,
                                  extras: part.extras))

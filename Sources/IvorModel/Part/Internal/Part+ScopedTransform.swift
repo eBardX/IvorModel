@@ -32,6 +32,7 @@ extension Part {
                      instruments: { table, entryIDs throws(InstrumentFailure) in try table.augment(by: factor, anchor: anchor, entryIDs: entryIDs) },
                      pan: { table, entryIDs throws(PanFailure) in try table.augment(by: factor, anchor: anchor, entryIDs: entryIDs) },
                      pedals: { table, entryIDs throws(PedalFailure) in try table.augment(by: factor, anchor: anchor, entryIDs: entryIDs) },
+                     harpPedals: { table, entryIDs throws(HarpPedalFailure) in try table.augment(by: factor, anchor: anchor, entryIDs: entryIDs) },
                      marks: { table, entryIDs throws(MarkFailure) in try table.augment(by: factor, anchor: anchor, entryIDs: entryIDs) })
     }
 
@@ -49,6 +50,7 @@ extension Part {
                      instruments: { table, entryIDs throws(InstrumentFailure) in try table.diminish(by: factor, anchor: anchor, entryIDs: entryIDs) },
                      pan: { table, entryIDs throws(PanFailure) in try table.diminish(by: factor, anchor: anchor, entryIDs: entryIDs) },
                      pedals: { table, entryIDs throws(PedalFailure) in try table.diminish(by: factor, anchor: anchor, entryIDs: entryIDs) },
+                     harpPedals: { table, entryIDs throws(HarpPedalFailure) in try table.diminish(by: factor, anchor: anchor, entryIDs: entryIDs) },
                      marks: { table, entryIDs throws(MarkFailure) in try table.diminish(by: factor, anchor: anchor, entryIDs: entryIDs) })
     }
 
@@ -75,6 +77,7 @@ extension Part {
                      instruments: { table, entryIDs throws(InstrumentFailure) in try table.move(by: directedDuration, entryIDs: entryIDs) },
                      pan: { table, entryIDs throws(PanFailure) in try table.move(by: directedDuration, entryIDs: entryIDs) },
                      pedals: { table, entryIDs throws(PedalFailure) in try table.move(by: directedDuration, entryIDs: entryIDs) },
+                     harpPedals: { table, entryIDs throws(HarpPedalFailure) in try table.move(by: directedDuration, entryIDs: entryIDs) },
                      marks: { table, entryIDs throws(MarkFailure) in try table.move(by: directedDuration, entryIDs: entryIDs) })
     }
 
@@ -95,6 +98,7 @@ extension Part {
                      instruments: { table, entryIDs throws(InstrumentFailure) in try table.reverse(within: timeRange, entryIDs: entryIDs) },
                      pan: { table, entryIDs throws(PanFailure) in try table.reverse(within: timeRange, entryIDs: entryIDs) },
                      pedals: { table, entryIDs throws(PedalFailure) in try table.reverse(within: timeRange, entryIDs: entryIDs) },
+                     harpPedals: { table, entryIDs throws(HarpPedalFailure) in try table.reverse(within: timeRange, entryIDs: entryIDs) },
                      marks: { table, entryIDs throws(MarkFailure) in try table.reverse(within: timeRange, entryIDs: entryIDs) })
     }
 
@@ -123,6 +127,7 @@ extension Part where TimeType == BeatTime {
                          instruments: { table, entryIDs throws(InstrumentFailure) in table.quantize(using: quantizer, entryIDs: entryIDs) },
                          pan: { table, entryIDs throws(PanFailure) in table.quantize(using: quantizer, entryIDs: entryIDs) },
                          pedals: { table, entryIDs throws(PedalFailure) in table.quantize(using: quantizer, entryIDs: entryIDs) },
+                         harpPedals: { table, entryIDs throws(HarpPedalFailure) in table.quantize(using: quantizer, entryIDs: entryIDs) },
                          marks: { table, entryIDs throws(MarkFailure) in table.quantize(using: quantizer, entryIDs: entryIDs) })
         } catch {
             preconditionFailure("Quantizing never fails: \(error.message)")

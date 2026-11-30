@@ -121,4 +121,15 @@ extension PartTransformSupportTests {
         #expect(piano.pedals[.sustain]?.map(\.time) == [1, 3])
         #expect(piano.panMap.map(\.time) == [1])
     }
+
+    @Test
+    func transformTimeRange_includesHarpPedals() {
+        var part = Part<BeatTime, Pitch>(name: "Harp")
+
+        part.strands[0].noteTable.insert(attack: 1, duration: 1, pitch: .c4)
+        part.harpPedals.insert(time: 5, pedals: .allNatural)
+
+        #expect(part.transformTimeRange(part.carryPlan(for: .whole, applyTo: .all, alsoCarry: [])) == 1...5)
+        #expect(part.transformTimeRange(part.carryPlan(for: .whole, applyTo: [], alsoCarry: [])) == 1...2)
+    }
 }

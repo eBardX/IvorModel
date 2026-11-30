@@ -16,6 +16,7 @@ extension PartCarryPlanTests {
     func init_storesEveryCarry() {
         let entryID = EntryID()
         let plan = Part<BeatTime, Pitch>.CarryPlan(dynamics: .all,
+                                                   harpPedals: .all,
                                                    instruments: .none,
                                                    marks: .entries([entryID]),
                                                    noteTimeRange: beatTime(1)...beatTime(2),
@@ -27,6 +28,7 @@ extension PartCarryPlanTests {
 
         #expect(plan.dynamics == .all)
         #expect(plan.instruments == Work.TableCarry.none)
+        #expect(plan.harpPedals == .all)
         #expect(plan.marks == .entries([entryID]))
         #expect(plan.noteTimeRange == beatTime(1)...beatTime(2))
         #expect(plan.pan == Work.TableCarry.none)

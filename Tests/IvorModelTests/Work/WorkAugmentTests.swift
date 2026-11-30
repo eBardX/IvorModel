@@ -86,6 +86,24 @@ extension WorkAugmentTests {
     }
 
     @Test
+    func augment_failureWrapsAsHarpPedalTableTransformFailure() {
+        var part = Part<BeatTime, Pitch>(name: "Harp")
+
+        part.strands[0].noteTable.insert(attack: 5, duration: 1, pitch: .c4)
+        part.harpPedals.insert(time: 0, pedals: .allNatural)
+
+        let partID = part.partID
+        let detail = HarpPedalTable<BeatTime>.Error.invalidAnchor.message
+        var work = Work(content: .standardBeat([part], TempoMap(), MeterTable(), KeyTable()))
+
+        #expect(throws: Work.Error.harpPedalTableTransformFailure(kind: .augment,
+                                                                  partID: partID,
+                                                                  detail: detail)) {
+            try work.augment(by: Number(2), anchor: BeatTime(5))
+        }
+    }
+
+    @Test
     func augment_keepingSound_preservesWallTimes() throws {
         //
         // 3/8 at ♪ = 240 augmented by 2 is 3/4 at ♩ = 240, and sounds the same, ramp and all.

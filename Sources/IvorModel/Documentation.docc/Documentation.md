@@ -91,7 +91,7 @@ let file = try project.save()               // a FileWrapper
 ```
 
 See <doc:UsingIvorModel> for a full guide to works, parts, notes, parameter
-maps, pedals, meters, transforms, conversion, realizations, templates, and projects.
+maps, pedals, harp pedals, meters, transforms, conversion, realizations, templates, and projects.
 
 ## Topics
 
@@ -122,6 +122,14 @@ maps, pedals, meters, transforms, conversion, realizations, templates, and proje
 
 - ``Pedal``
 - ``PedalTable``
+
+### Harp pedals
+
+- ``HarpPedals``
+- ``HarpPedalTable``
+- ``HarpPedalRules``
+- ``Work/harpPedalIssues(partID:rules:)``
+- ``Work/HarpPedalIssue``
 
 ### Fermatas and caesuras
 

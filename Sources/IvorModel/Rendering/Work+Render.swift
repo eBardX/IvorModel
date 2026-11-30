@@ -36,6 +36,16 @@ extension Work {
     ///
     /// - Throws:   A ``Work/Error`` if the lead-in can’t be applied.
     public func rendered(options: RenderingOptions = RenderingOptions()) throws(Error) -> Rendering {
+        try tracedRendering(options: options).rendering
+    }
+
+    // MARK: Internal Instance Methods
+
+    //
+    // Renders this work as `rendered(options:)` does, and traces each rendered note back to the
+    // written note it came from.
+    //
+    internal func tracedRendering(options: RenderingOptions = RenderingOptions()) throws(Error) -> TracedRendering {
         var work = self
 
         work.isLocked = false
@@ -82,12 +92,15 @@ extension Work {
     // MARK: Private Type Methods
 
     //
-    // The rendered notes as a note table, each moved later by `offset`. A note that rounds to no
-    // length (possible in wall time, which counts whole microseconds) is left out.
+    // The rendered notes as a note table, each moved later by `offset`, and the written note each
+    // one came from, by its new ID. A note that rounds to no length (possible in wall time, which
+    // counts whole microseconds) is left out.
     //
     private static func _noteTable<TimeType: RenderableTime,
                                    PitchType: RenderablePitch>(_ notes: [Renderer<TimeType, PitchType>.Note],
-                                                               offset: Number) -> NoteTable<TimeType, PitchType> {
+                                                               offset: Number) -> (table: NoteTable<TimeType, PitchType>,
+                                                                                   sourceNoteIDs: [NoteID: NoteID]) {
+        var sourceNoteIDs: [NoteID: NoteID] = [:]
         var stored: [NoteTable<TimeType, PitchType>.StoredNote] = []
 
         for note in notes {
@@ -98,7 +111,12 @@ extension Work {
                   !span.duration.isZero
             else { continue }
 
-            stored.append(NoteTable<TimeType, PitchType>.StoredNote(attack: attack,
+            let noteID = NoteID()
+
+            sourceNoteIDs[noteID] = note.sourceID
+
+            stored.append(NoteTable<TimeType, PitchType>.StoredNote(noteID: noteID,
+                                                                    attack: attack,
                                                                     duration: span.duration,
                                                                     startPitch: note.startPitch,
                                                                     endPitch: note.endPitch,
@@ -106,7 +124,7 @@ extension Work {
                                                                     ornamentation: nil))
         }
 
-        return NoteTable(notes: stored.sorted())
+        return (NoteTable(notes: stored.sorted()), sourceNoteIDs)
     }
 
     // MARK: Private Instance Methods
@@ -142,7 +160,7 @@ extension Work {
     private func _rendered<TimeType: RenderableTime,
                            PitchType: RenderablePitch>(_ parts: [Part<TimeType, PitchType>],
                                                        clock: RenderingClock,
-                                                       options: RenderingOptions) throws(Error) -> Rendering {
+                                                       options: RenderingOptions) throws(Error) -> TracedRendering {
         let output = Renderer(parts: parts,
                               workRules: interpretationRules,
                               clock: clock).render()
@@ -150,12 +168,16 @@ extension Work {
         let leadIn = try work._applyLeadIn(output.leadIn,
                                            of: TimeType.self)
         let offset = leadIn == nil ? 0 : output.leadIn
+        var sourceNoteIDs: [NoteID: NoteID] = [:]
 
         for (index, part) in parts.enumerated() {
             try work.modifyPart(part.partID, as: Part<TimeType, PitchType>.self) { part in
                 for strand in part.strands.indices {
-                    part.strands[strand].noteTable = Self._noteTable(output.notes[index][strand],
-                                                                     offset: offset)
+                    let traced = Self._noteTable(output.notes[index][strand],
+                                                 offset: offset)
+
+                    part.strands[strand].noteTable = traced.table
+                    sourceNoteIDs.merge(traced.sourceNoteIDs) { first, _ in first }
                 }
 
                 for (time, mark) in output.fermataMarks[index] {
@@ -169,8 +191,9 @@ extension Work {
 
         let timeline = work.applyingTimeline(mode: options.fermataMode)
 
-        return Rendering(work: timeline.work,
-                         leadIn: leadIn,
-                         fermataTimes: timeline.fermataTimes)
+        return TracedRendering(rendering: Rendering(work: timeline.work,
+                                                    leadIn: leadIn,
+                                                    fermataTimes: timeline.fermataTimes),
+                               sourceNoteIDs: sourceNoteIDs)
     }
 }

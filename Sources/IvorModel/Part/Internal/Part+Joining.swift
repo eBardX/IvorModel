@@ -34,6 +34,7 @@ extension Part {
                              instrumentTable: strand.instrumentTable ?? instrumentTable,
                              panMap: panMap,
                              pedals: pedals,
+                             harpPedals: harpPedals,
                              markTable: markTable,
                              interpretationRules: interpretationRules,
                              extras: extras)
@@ -47,7 +48,7 @@ extension Part {
     //
     // - `other`'s dynamic map and instrument table become the own tables of its strands that
     //   have none, unless they're the same as this part's.
-    // - `other`'s pan map, mark table and each pedal table are dropped if they're the same as
+    // - `other`'s pan map, harp pedal table, mark table and each pedal table are dropped if they're the same as
     //   this part's, or adopted if this part's is empty; otherwise this part's win, and the
     //   kind is reported as dropped.
     // - `other`'s arpeggio groups are renumbered above this part's, so rolls from the two never
@@ -67,21 +68,9 @@ extension Part {
             part.strands.append(strand)
         }
 
-        if !Self._sameEntries(panMap, other.panMap) {
-            if panMap.isEmpty {
-                part.panMap = other.panMap
-            } else if !other.panMap.isEmpty {
-                dropped.insert(.pan)
-            }
-        }
-
-        if !Self._sameEntries(markTable, other.markTable) {
-            if markTable.isEmpty {
-                part.markTable = other.markTable
-            } else if !other.markTable.isEmpty {
-                dropped.insert(.mark)
-            }
-        }
+        part.panMap = Self._joined(panMap, other.panMap, kind: .pan, dropped: &dropped, same: Self._sameEntries)
+        part.harpPedals = Self._joined(harpPedals, other.harpPedals, kind: .harpPedal, dropped: &dropped, same: Self._sameEntries)
+        part.markTable = Self._joined(markTable, other.markTable, kind: .mark, dropped: &dropped, same: Self._sameEntries)
 
         for (pedal, table) in other.pedals {
             if let mine = pedals[pedal] {
@@ -99,11 +88,39 @@ extension Part {
     // MARK: Private Type Methods
 
     //
+    // The table a join keeps of `mine` and `theirs`: `mine`, unless it's empty and `theirs`
+    // isn't. When both have entries and they differ, `kind` goes into `dropped`.
+    //
+    private static func _joined<Table: Collection>(_ mine: Table,
+                                                   _ theirs: Table,
+                                                   kind: TransformTargets,
+                                                   dropped: inout TransformTargets,
+                                                   same: (Table, Table) -> Bool) -> Table {
+        guard !same(mine, theirs)
+        else { return mine }
+
+        if mine.isEmpty {
+            return theirs
+        }
+
+        if !theirs.isEmpty {
+            dropped.insert(kind)
+        }
+
+        return mine
+    }
+
+    //
     // Whether two tables have the same entries, apart from their entry IDs.
     //
     private static func _sameEntries(_ lhs: DynamicMap<TimeType>,
                                      _ rhs: DynamicMap<TimeType>) -> Bool {
         lhs.map(\.time) == rhs.map(\.time) && lhs.map(\.dynamic) == rhs.map(\.dynamic) && lhs.map(\.extras) == rhs.map(\.extras)
+    }
+
+    private static func _sameEntries(_ lhs: HarpPedalTable<TimeType>,
+                                     _ rhs: HarpPedalTable<TimeType>) -> Bool {
+        lhs.map(\.time) == rhs.map(\.time) && lhs.map(\.pedals) == rhs.map(\.pedals) && lhs.map(\.extras) == rhs.map(\.extras)
     }
 
     private static func _sameEntries(_ lhs: InstrumentTable<TimeType>,

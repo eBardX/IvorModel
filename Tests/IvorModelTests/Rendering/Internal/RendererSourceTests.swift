@@ -18,6 +18,7 @@ extension RendererSourceTests {
         let source = Renderer<BeatTime, Pitch>.Source(attack: frac(1, 4),
                                                       endPitch: .c4,
                                                       extras: nil,
+                                                      noteID: NoteID(),
                                                       ornamentation: nil,
                                                       part: 0,
                                                       release: frac(3, 4),
@@ -30,9 +31,11 @@ extension RendererSourceTests {
     @Test
     func init_storesEveryField() throws {
         let ornamentation = try trillOrnamentation(written: .d4)
+        let noteID = NoteID()
         let source = Renderer<BeatTime, Pitch>.Source(attack: 1,
                                                       endPitch: .e4,
                                                       extras: sampleExtras("x"),
+                                                      noteID: noteID,
                                                       ornamentation: ornamentation,
                                                       part: 2,
                                                       release: 2,
@@ -42,6 +45,7 @@ extension RendererSourceTests {
         #expect(source.attack == 1)
         #expect(source.endPitch == .e4)
         #expect(source.extras == sampleExtras("x"))
+        #expect(source.noteID == noteID)
         #expect(source.ornamentation == ornamentation)
         #expect(source.part == 2)
         #expect(source.release == 2)

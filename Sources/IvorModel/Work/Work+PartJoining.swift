@@ -9,11 +9,12 @@ extension Work {
 
     /// Takes a strand out of its part into a new part, placed right after it.
     ///
-    /// The new part copies the old part’s pedals, pan, marks, instrument table, dynamic map,
-    /// interpretation rules, extras and patch tables in every realization, so nothing sounds
-    /// different; the strand’s own instrument table and dynamic map, if any, become the new
-    /// part’s. The strand and its notes keep their IDs; its arpeggio groups are renumbered in the
-    /// new part. The new part takes the strand’s name, or the old part’s if the strand has none.
+    /// The new part copies the old part’s pedals, harp pedals, pan, marks, instrument table,
+    /// dynamic map, interpretation rules, extras and patch tables in every realization, so
+    /// nothing sounds different; the strand’s own instrument table and dynamic map, if any,
+    /// become the new part’s. The strand and its notes keep their IDs; its arpeggio groups are
+    /// renumbered in the new part. The new part takes the strand’s name, or the old part’s if
+    /// the strand has none.
     ///
     /// - Parameter strandID:   The ID of the strand.
     ///
@@ -39,17 +40,17 @@ extension Work {
     /// The first part keeps its ID, place, name, tables, rules and extras; each other part’s
     /// strands are appended in order, keeping their IDs, and the other parts are removed. A
     /// joined part’s instrument table and dynamic map become its strands’ own tables, unless
-    /// they’re the same as the first part’s. Its pedals, pan and marks are dropped when they’re
-    /// the same, taken when the first part has none, and otherwise lost to the first part’s,
-    /// which the result reports. In every realization, its patch table merges into the first
-    /// part’s, the first part’s assignment winning for an instrument both assign. Arpeggio
-    /// groups are renumbered so that rolls from different parts never meet.
+    /// they’re the same as the first part’s. Its pedals, harp pedals, pan and marks are dropped
+    /// when they’re the same, taken when the first part has none, and otherwise lost to the
+    /// first part’s, which the result reports. In every realization, its patch table merges into
+    /// the first part’s, the first part’s assignment winning for an instrument both assign.
+    /// Arpeggio groups are renumbered so that rolls from different parts never meet.
     ///
     /// - Parameter partIDs:    The IDs of the parts to join. Fewer than two does nothing.
     ///
     /// - Returns:  For each joined part that lost a table to the first part’s, the kinds lost
     ///             (``TransformTargets/pan``, ``TransformTargets/mark``,
-    ///             ``TransformTargets/pedal``).
+    ///             ``TransformTargets/pedal``, ``TransformTargets/harpPedal``).
     ///
     /// - Throws:   ``Work/Error/workIsLocked`` if this work is locked;
     ///             ``Work/Error/unknownPartID(_:)`` if an ID isn’t in this work.

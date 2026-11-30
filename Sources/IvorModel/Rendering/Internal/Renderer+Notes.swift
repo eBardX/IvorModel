@@ -54,6 +54,7 @@ extension Renderer {
                 notes.append(Note(end: piece.end,
                                   endPitch: piece.partner == nil && position == lastMain ? source.endPitch : pitch,
                                   extras: extras,
+                                  sourceID: source.noteID,
                                   start: piece.start,
                                   startPitch: pitch))
             }
@@ -64,6 +65,7 @@ extension Renderer {
                 notes.append(Note(end: event.end,
                                   endPitch: pitch,
                                   extras: Self.ornamentNoteExtras,
+                                  sourceID: source.noteID,
                                   start: event.start,
                                   startPitch: pitch))
             }

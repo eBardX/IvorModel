@@ -87,6 +87,18 @@ extension TemplateSourceTests {
     }
 
     @Test
+    func initWorkSource_someStrands() throws {
+        let work = TemplateSourceFixture.work()
+        let (rightHand, _) = TemplateSourceFixture.hands(work)
+        let scope = try Template.SourceScope(Work.Scope(strands: [rightHand]), in: work)
+        let source = try #require(Template.Source(work: work, source: scope))
+
+        #expect(source.partStrandCount == 2)
+        #expect(source.strands.map(\.strandID) == [rightHand])
+        #expect(!source.hasEveryStrand)
+    }
+
+    @Test
     func initWorkSource_wholePart() throws {
         let work = makeNamedStandardBeatWork("Tune", Fixtures.threeNoteMelody)
         let partID = work.partIDs[0]
@@ -101,17 +113,5 @@ extension TemplateSourceTests {
         #expect(!source.isNoteSelection)
         #expect(source.workID == work.workID)
         #expect(source.workName == "Tune")
-    }
-
-    @Test
-    func initWorkSource_someStrands() throws {
-        let work = TemplateSourceFixture.work()
-        let (rightHand, _) = TemplateSourceFixture.hands(work)
-        let scope = try Template.SourceScope(Work.Scope(strands: [rightHand]), in: work)
-        let source = try #require(Template.Source(work: work, source: scope))
-
-        #expect(source.partStrandCount == 2)
-        #expect(source.strands.map(\.strandID) == [rightHand])
-        #expect(!source.hasEveryStrand)
     }
 }

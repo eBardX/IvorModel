@@ -85,6 +85,25 @@ extension WorkConvertTests {
     }
 
     @Test
+    func convert_beatToWallMapsHarpPedalTimes() throws {
+        var tempoMap = TempoMap()
+
+        tempoMap.insert(beatTime: 0, tempo: Tempo(120))
+
+        let part = HarpPedalFixture.makePart()
+        let work = Work(content: .standardBeat([part], tempoMap, MeterTable(), KeyTable()))
+        let converted = try #require(try work.convert(timeBasis: .wall, pitchNotation: .standard))
+
+        guard case let .standardWall(parts) = converted.content.cases
+        else { Issue.record("Expected standard wall content"); return }
+
+        let converter = TimeConverter(tempoMap: tempoMap)
+
+        #expect(parts[0].harpPedals.map(\.time) == [0, 2, 4].map { converter.wallTime(at: BeatTime($0)) })
+        #expect(parts[0].harpPedals.map(\.pedals) == HarpPedalFixture.tableSettings)
+    }
+
+    @Test
     func convert_keepsNameAndSMPTEStartTime() throws {
         let startTime = try #require(SMPTETime(string: "01:00:00:00", frameRate: .fps24))
         let work = Work(name: "My Work",
@@ -303,6 +322,16 @@ extension WorkConvertTests {
 
         #expect(note.ornamentation?.graceBefore == nil)
         #expect(note.ornamentation?.ornament?.partner == .step(.above, written: NoteNumber(uintValue: 71)))
+    }
+
+    @Test
+    func convert_pitchNotationKeepsHarpPedals() throws {
+        let part = HarpPedalFixture.makePart()
+        let work = Work(content: .standardBeat([part], TempoMap(), MeterTable(), KeyTable()))
+        let result = try #require(try work.convert(timeBasis: .beat, pitchNotation: .absolute))
+        let converted = try #require(result.part(part.partID, as: Part<BeatTime, Frequency>.self))
+
+        #expect(converted.harpPedals == part.harpPedals)
     }
 
     @Test
@@ -655,6 +684,25 @@ extension WorkConvertTests {
         #expect(mark.time == time)
         #expect(mark.mark.span == converter.beatTime(at: wallTime(1_500)) - time)
         #expect(mark.mark.span != nil)
+    }
+
+    @Test
+    func convert_wallToBeatMapsHarpPedalTimes() throws {
+        var harpPedals = HarpPedalTable<WallTime>()
+
+        harpPedals.insert(time: wallTime(0), pedals: .allNatural)
+        harpPedals.insert(time: wallTime(1_000), pedals: HarpPedalFixture.fSharp)
+
+        let work = Work(content: .standardWall([Part(name: "Harp", harpPedals: harpPedals)]))
+        let converted = try #require(try work.convert(timeBasis: .beat, pitchNotation: .standard))
+
+        guard case let .standardBeat(parts, _, _, _) = converted.content.cases
+        else { Issue.record("Expected standard beat content"); return }
+
+        let converter = TimeConverter(tempoMap: TempoMap())
+
+        #expect(parts[0].harpPedals.map(\.time) == [0, converter.beatTime(at: wallTime(1_000))])
+        #expect(parts[0].harpPedals.map(\.pedals) == [.allNatural, HarpPedalFixture.fSharp])
     }
 
     @Test

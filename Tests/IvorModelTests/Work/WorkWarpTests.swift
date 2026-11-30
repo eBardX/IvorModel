@@ -306,6 +306,31 @@ extension WorkWarpTests {
     }
 
     @Test
+    func varispeeded_mapsHarpPedalTimes() throws {
+        var tempoMap = TempoMap()
+
+        tempoMap.insert(beatTime: 0, tempo: Tempo(120))
+
+        var table = NoteTable<BeatTime, Frequency>()
+
+        table.insert(attack: 0, duration: 1, pitch: Frequency(440))
+
+        let part = Part<BeatTime, Frequency>(name: "Harp",
+                                             noteTable: table,
+                                             harpPedals: HarpPedalFixture.makeTable())
+        let work = Work(content: .absoluteBeat([part], tempoMap, MeterTable(), KeyTable()))
+        let result = try #require(try work.varispeeded(normalTempo: Tempo(60)))
+
+        guard case let .absoluteWall(parts) = result.content.cases
+        else { Issue.record("Expected .absoluteWall content."); return }
+
+        let timeConverter = TimeConverter(tempoMap: tempoMap)
+
+        #expect(parts[0].harpPedals.map(\.time) == [0, 2, 4].map { timeConverter.wallTime(at: BeatTime($0)) })
+        #expect(parts[0].harpPedals.map(\.pedals) == HarpPedalFixture.tableSettings)
+    }
+
+    @Test
     func varispeeded_nonAbsoluteBeatContent_returnsNil() throws {
         #expect(try Work(content: .absoluteWall([])).varispeeded() == nil)
         #expect(try Work(content: .keyboardBeat([], TempoMap(), MeterTable(), KeyTable())).varispeeded() == nil)

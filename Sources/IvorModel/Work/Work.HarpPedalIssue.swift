@@ -1,0 +1,79 @@
+// © 2026 John Gary Pusey (see LICENSE.md)
+
+extension Work {
+
+    // MARK: Public Nested Types
+
+    /// Something in a harp part its pedal settings can’t play, or can play only with difficulty
+    /// (see ``Work/harpPedalIssues(partID:rules:)``).
+    ///
+    /// Issues are worked out from the work each time they’re asked for, never stored. Unlike a
+    /// ``Problem``, an issue never stands in the way of playing or exporting the work: an error
+    /// means a harpist can’t play the part as it stands, a warning that they’d find it hard.
+    public struct HarpPedalIssue {
+
+        // MARK: Public Instance Properties
+
+        /// The harp pedal table entry the issue is about, if any: the change at fault, or, for an
+        /// uncovered note, the entry in force when it sounds (`nil` before the first entry).
+        public let entryID: EntryID?
+
+        /// The pedal changes that would cover an uncovered note, or `nil` if there are none.
+        ///
+        /// The changes are made from the setting in force at the note’s written attack (all
+        /// naturals before the first entry), so a new entry there, with that setting and these
+        /// changes applied, plays every pitch the note sounds: its start and end pitches, and those
+        /// of any notes its ornamentation adds. They may bring issues of their own, such as a
+        /// change too soon after the last one. There are none when a pitch has a double accidental,
+        /// when the note’s pitches need one letter’s pedal in two positions, or when the setting
+        /// at the written attack already covers them all (a grace note that sounds before the
+        /// beat, say, can be uncovered by the setting before it). Always `nil` for every other
+        /// kind of issue.
+        public let fix: HarpPedals.Changes?
+
+        /// What the issue is.
+        public let kind: Kind
+
+        /// The note the issue is about, if any: the uncovered note, or the note whose wire
+        /// string still rings at a change. A note that ornamentation renders as several (a
+        /// trill’s partner notes, its grace notes) is reported as the written note.
+        public let noteID: NoteID?
+
+        /// The issue’s severity, which follows from its ``kind``.
+        public let severity: Severity
+
+        /// The ID of the strand that holds ``noteID``, if the issue is about a note.
+        public let strandID: StrandID?
+
+        /// Where the issue is, as written: an uncovered note’s attack, or the time of the entry
+        /// at fault.
+        public let time: WorkTime
+
+        // MARK: Internal Initializers
+
+        internal init(kind: Kind,
+                      time: WorkTime,
+                      entryID: EntryID? = nil,
+                      noteID: NoteID? = nil,
+                      strandID: StrandID? = nil,
+                      fix: HarpPedals.Changes? = nil) {
+            self.entryID = entryID
+            self.fix = fix
+            self.kind = kind
+            self.noteID = noteID
+            self.severity = kind.severity
+            self.strandID = strandID
+            self.time = time
+        }
+    }
+}
+
+// MARK: - Hashable
+
+extension Work.HarpPedalIssue: Hashable {
+}
+
+// MARK: - Sendable
+
+extension Work.HarpPedalIssue: Sendable {
+}

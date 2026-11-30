@@ -21,6 +21,7 @@ Project
 │  │     ├─ instrumentTable: InstrumentTable
 │  │     ├─ panMap:          PanMap
 │  │     ├─ pedals:          [Pedal: PedalTable]
+│  │     ├─ harpPedals:      HarpPedalTable  // a pedal harp’s settings
 │  │     ├─ markTable:       PartMarkTable   // fermatas not on a note, caesuras
 │  │     └─ interpretationRules: InterpretationRules?
 │  ├─ interpretationRules: InterpretationRules?   // how ornaments play by default
@@ -83,7 +84,7 @@ always be set.
 ## Parts
 
 A ``Part`` is a performer’s music: one or more strands of notes (see below), two
-parameter maps, an instrument table, and its pedal tables, plus ``Part/extras``
+parameter maps, an instrument table, its pedal tables, and a harp pedal table, plus ``Part/extras``
 for format-specific data about the part as a whole, such as the
 ``Extra/midiChannel`` it came from. A work’s parts all share its time and pitch
 types, so reading or editing one means naming its concrete type:
@@ -252,6 +253,44 @@ and ``Pedal/SimplifyMode/merge(tolerance:)`` keeps a gradual sweep, with a step
 for about every `tolerance` of travel. It returns the IDs of the entries it
 removed.
 
+## Harp pedals
+
+A pedal harp has seven pedals, one per letter, each setting every string of its
+letter to flat, natural, or sharp. A ``HarpPedals`` value is a full setting, and
+a part’s ``Part/harpPedals`` is a ``HarpPedalTable`` of them: each entry a step
+whose setting holds until the next. A part with an empty table isn’t a harp
+part. Before the first entry nothing is in force, which is different from all
+naturals, so the table’s subscript returns `nil` there.
+
+```swift
+let start = HarpPedals(key: work.keyTable?.key(at: 0) ?? .atonal)   // from the key
+let change = try HarpPedals.Changes(parsing: "F♯ G♭")
+
+try work.modifyPart(harp, as: Part<BeatTime, Pitch>.self) { part in
+    part.harpPedals.insert(time: 0, pedals: start)
+    part.harpPedals.insert(time: 2, pedals: start.applying(change))
+}
+```
+
+Harpists read *changes* between settings, such as `F♯ G♭`, and
+``HarpPedals/Changes`` holds them: ``HarpPedalTable/changes(at:)`` gives what an
+entry changes, and ``HarpPedals/Changes/init(parsing:)`` reads them from text.
+There’s at most one entry per time; inserting at an occupied time replaces that
+entry’s setting, and ``HarpPedalTable/simplify()`` removes entries that repeat
+the setting before them. Time transforms carry the table
+(``TransformTargets/harpPedal``); pitch transforms leave it alone.
+
+``Work/harpPedalIssues(partID:rules:)`` checks a harp part in a standard-pitch
+work: notes the setting in force doesn’t cover, combinations of pedals no
+harpist can move at once, changes too soon after the same foot’s last one, and
+pedals moved while a bass wire string of their letter still rings. It checks
+the rendered work, so ornaments and fermata holds count, and reports each
+``Work/HarpPedalIssue`` at the written note or entry. An uncovered note's issue
+also carries a ``Work/HarpPedalIssue/fix``, when there is one: the changes that,
+at the note's written attack, would cover every pitch it sounds. ``HarpPedalRules``
+sets the thresholds. Like problems, issues are worked out each time, and never stop
+playback or export.
+
 ## Part marks and interpretation rules
 
 A part’s ``Part/markTable`` holds the signs that stop the music but aren’t on a
@@ -374,7 +413,7 @@ The time transforms come in a beat-time and a wall-time form, so give the anchor
 (or the duration, or the range) in the work’s own time type. They carry tables along
 with the notes, but only a table when the scope covers everything that shares it: the
 work’s tempo map, meter table, and key table need the whole work; a part’s pedals,
-pan, and marks need the whole part; the part’s instrument table and dynamic map
+harp pedals, pan, and marks need the whole part; the part’s instrument table and dynamic map
 need every strand that uses them; and a strand’s own need the whole strand (for
 some of its notes, only the entries within their time range go). Wholes add up
 — naming every strand of a part covers the part — but notes never do. `applyTo`
@@ -592,6 +631,8 @@ Thrown errors conform to `EnhancedError` (from
  ``DynamicMap/Error``, ``InstrumentTable/Error``, ``PanMap/Error`` | The parameter-map and instrument-table transforms
  ``MeterTable/Error``            | Editing and scaling a meter table
  ``KeyTable/Error``     | Editing and scaling a key table
+ ``HarpPedalTable/Error`` | Moving and scaling a harp pedal table’s entries
+ ``HarpPedals/ParseError`` | Parsing harp pedal changes
  ``Template/Error``              | Analysis, generation, and renaming a locked template
  ``Project/Error``               | Loading, saving, and removing locked works and templates
 

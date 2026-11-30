@@ -60,6 +60,21 @@ extension StrandTests {
     }
 
     @Test
+    func duplicated_givesNewIdentities() {
+        var notes = NoteTable<BeatTime, Pitch>()
+
+        notes.insert(attack: 0, duration: 1, pitch: .c4)
+
+        let strand = Strand(name: "LH", noteTable: notes, dynamicMap: DynamicMap())
+        let copy = strand.duplicated()
+
+        #expect(copy.strandID != strand.strandID)
+        #expect(copy.name == "LH")
+        #expect(copy.dynamicMap != nil)
+        #expect(Set(copy.noteTable.map(\.noteID)).isDisjoint(with: strand.noteTable.map(\.noteID)))
+    }
+
+    @Test
     func duplicated_keepsBalance() {
         let strand = Strand<BeatTime, Pitch>(name: "RH", balance: 4)
 
@@ -79,21 +94,6 @@ extension StrandTests {
         strand.balance = 5
 
         #expect(strand.balance == 5)
-    }
-
-    @Test
-    func duplicated_givesNewIdentities() {
-        var notes = NoteTable<BeatTime, Pitch>()
-
-        notes.insert(attack: 0, duration: 1, pitch: .c4)
-
-        let strand = Strand(name: "LH", noteTable: notes, dynamicMap: DynamicMap())
-        let copy = strand.duplicated()
-
-        #expect(copy.strandID != strand.strandID)
-        #expect(copy.name == "LH")
-        #expect(copy.dynamicMap != nil)
-        #expect(Set(copy.noteTable.map(\.noteID)).isDisjoint(with: strand.noteTable.map(\.noteID)))
     }
 
     @Test

@@ -35,6 +35,16 @@ extension WorkErrorTests {
     }
 
     @Test
+    func message_harpPedalTableTransformFailure() {
+        let msg = Work.Error.harpPedalTableTransformFailure(kind: .augment,
+                                                            partID: PartID(),
+                                                            detail: "boom").message
+
+        #expect(msg.contains("Harp pedal table"))
+        #expect(msg.contains("boom"))
+    }
+
+    @Test
     func message_invalidKeyboardLayout() {
         let msg = Work.Error.invalidKeyboardLayout(.slotOutsidePeriod(index: 2)).message
 

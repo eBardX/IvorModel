@@ -377,6 +377,15 @@ func extraValues(_ extra: Extra,
     extras?.elements.first { $0.name == extra.name }?.values
 }
 
+//
+// A trill a twelfth apart, so a quarter note sounds main, partner, main.
+//
+func fastTrill() throws -> BeatNotes.Ornament {
+    try ornament(.trill,
+                 .step(.above, written: nil),
+                 BeatNotes.OrnamentExecution(rate: .noteValue(positiveBeats(1, 12))))
+}
+
 func fermataMark(_ span: BeatDuration) -> PartMark<BeatTime> {
     // swiftlint:disable:next force_unwrapping
     .fermata(Fermata(), span: PositiveDuration(span)!)
@@ -404,6 +413,14 @@ func firstAbsolutePartID(of work: Work) throws -> PartID {
 
 func firstID(of table: MeterTable) throws -> EntryID {
     try #require(table.first).entryID
+}
+
+//
+// The ID of `part`'s first note of this pitch, in any strand, or `nil` if it has none.
+//
+func firstNoteID(of pitch: Pitch,
+                 in part: Part<BeatTime, Pitch>) -> NoteID? {
+    part.strands.lazy.compactMap { $0.noteTable.first { $0.startPitch == pitch }?.noteID }.first
 }
 
 func firstNoteSB(_ pitch: Pitch,
@@ -1154,6 +1171,16 @@ func notesPerSecond(_ value: Number) -> NotesPerSecond {
     NotesPerSecond(numberValue: value)!
 }
 
+//
+// The pitch of this letter and accidental in octave 4.
+//
+func octave4Pitch(_ letter: Pitch.Letter,
+                  _ accidental: Pitch.Accidental) -> Pitch {
+    Pitch(pitchClass: PitchClass(letter: letter,
+                                 accidental: accidental),
+          octave: .init(intValue: 4)!)        // swiftlint:disable:this force_unwrapping
+}
+
 // An ornament from these parts, which must fit together.
 func ornament(_ sign: BeatNotes.Ornament.Sign?,
               _ partner: BeatNotes.Ornament.Partner,
@@ -1495,6 +1522,13 @@ func swapCAndG(_ pitch: Pitch) -> Pitch {
 // A beat-to-beat note converter that swaps C4 and G4 and doubles every length.
 func swappingNoteConverter() -> BeatNotes.Converter<BeatTime, Pitch> {
     BeatNotes.Converter(pitch: swapCAndG) { beats($0.numberValue * 2) }
+}
+
+//
+// The traced notes of `part`, rendered alone in a standard beat work at ♩ = 60.
+//
+func tracedNotes(_ part: Part<BeatTime, Pitch>) throws -> [Work.TracedNote<BeatTime, Pitch>] {
+    try #require(renderingWork([part]).tracedRendering().tracedNotes(partID: part.partID, as: Part<BeatTime, Pitch>.self))
 }
 
 // A figure before (D5, a sixteenth), a figure after (E4, taking a quarter of the note), a

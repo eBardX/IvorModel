@@ -14,6 +14,18 @@ struct PartJoiningTests {
 
 extension PartJoiningTests {
     @Test
+    func extractingStrand_copiesHarpPedals() {
+        var part = HarpPedalFixture.makePart()
+
+        part.strands.append(Strand())
+
+        let (remaining, extracted) = part.extractingStrand(at: 1)
+
+        #expect(remaining.harpPedals == part.harpPedals)
+        #expect(extracted.harpPedals == part.harpPedals)
+    }
+
+    @Test
     func extractingStrand_copiesThePartsTablesAndAdoptsTheStrandsOwn() {
         let piano = StrandFixture.piano(StrandFixture.work())
         let leftHand = piano.strands[1]
@@ -52,6 +64,15 @@ extension PartJoiningTests {
     }
 
     @Test
+    func joining_adoptsHarpPedalsWhenThisPartHasNone() {
+        let other = HarpPedalFixture.makePart()
+        let (joined, dropped) = Part<BeatTime, Pitch>(name: "Mine").joining(other)
+
+        #expect(dropped.isEmpty)
+        #expect(joined.harpPedals == other.harpPedals)
+    }
+
+    @Test
     func joining_adoptsWhatThisPartLacks() {
         var other = Part<BeatTime, Pitch>(name: "Other")
         var sustain = PedalTable<BeatTime>()
@@ -83,6 +104,19 @@ extension PartJoiningTests {
     }
 
     @Test
+    func joining_differingHarpPedalsAreReportedDropped() {
+        let mine = HarpPedalFixture.makePart()
+        var other = HarpPedalFixture.makePart()
+
+        other.harpPedals.insert(time: 6, pedals: .allNatural)
+
+        let (joined, dropped) = mine.joining(other)
+
+        #expect(dropped == [.harpPedal])
+        #expect(joined.harpPedals == mine.harpPedals)
+    }
+
+    @Test
     func joining_differingTablesAreReportedDropped() {
         var mine = Part<BeatTime, Pitch>(name: "Mine")
         var other = Part<BeatTime, Pitch>(name: "Other")
@@ -107,6 +141,14 @@ extension PartJoiningTests {
     }
 
     @Test
+    func joining_identicalHarpPedalsAreNotReported() {
+        let (joined, dropped) = HarpPedalFixture.makePart().joining(HarpPedalFixture.makePart())
+
+        #expect(dropped.isEmpty)
+        #expect(joined.harpPedals == HarpPedalFixture.makeTable())
+    }
+
+    @Test
     func joining_identicalTablesAreNotReported() {
         var mine = Part<BeatTime, Pitch>(name: "Mine")
         var other = Part<BeatTime, Pitch>(name: "Other")
@@ -120,6 +162,15 @@ extension PartJoiningTests {
 
         #expect(dropped.isEmpty)
         #expect(joined.strands[1].dynamicMap == nil)
+    }
+
+    @Test
+    func joining_keepsHarpPedalsWhenTheOtherHasNone() {
+        let mine = HarpPedalFixture.makePart()
+        let (joined, dropped) = mine.joining(Part<BeatTime, Pitch>(name: "Other"))
+
+        #expect(dropped.isEmpty)
+        #expect(joined.harpPedals == mine.harpPedals)
     }
 
     @Test

@@ -16,6 +16,10 @@ extension Part {
 
     internal typealias DynamicTransform = (inout DynamicMap<TimeType>, Set<EntryID>?) throws(DynamicMap<TimeType>.Error) -> Void
 
+    internal typealias HarpPedalFailure = HarpPedalTable<TimeType>.Error
+
+    internal typealias HarpPedalTransform = (inout HarpPedalTable<TimeType>, Set<EntryID>?) throws(HarpPedalTable<TimeType>.Error) -> Void
+
     internal typealias InstrumentFailure = InstrumentTable<TimeType>.Error
 
     internal typealias InstrumentTransform = (inout InstrumentTable<TimeType>, Set<EntryID>?) throws(InstrumentTable<TimeType>.Error) -> Void
@@ -50,6 +54,7 @@ extension Part {
                                     instruments: InstrumentTransform = { _, _ in },
                                     pan: PanTransform = { _, _ in },
                                     pedals pedalTransform: PedalTransform = { _, _ in },
+                                    harpPedals harpPedalTransform: HarpPedalTransform = { _, _ in },
                                     marks: MarkTransform = { _, _ in }) throws(Error) {
         var newStrands = strands
 
@@ -68,6 +73,7 @@ extension Part {
         var newInstrumentTable = instrumentTable
         var newPanMap = panMap
         var newPedals = pedals
+        var newHarpPedals = harpPedals
         var newMarkTable = markTable
 
         do {
@@ -103,6 +109,12 @@ extension Part {
         }
 
         do {
+            try Work.TableCarry.apply(plan.harpPedals, to: &newHarpPedals, harpPedalTransform)
+        } catch {
+            throw Error.harpPedalTableFailure(error)
+        }
+
+        do {
             try Work.TableCarry.apply(plan.marks, to: &newMarkTable, marks)
         } catch {
             throw Error.markTableFailure(error)
@@ -113,6 +125,7 @@ extension Part {
         instrumentTable = newInstrumentTable
         panMap = newPanMap
         pedals = newPedals
+        harpPedals = newHarpPedals
         markTable = newMarkTable
     }
 
@@ -120,7 +133,7 @@ extension Part {
     // The table rule: a transform carries a table only when `selection` covers everything that
     // shares it, and `applyTo` names its kind.
     //
-    // - Pedals, pan and marks are shared by every strand, so they need the whole part.
+    // - Pedals, harp pedals, pan and marks are shared by every strand, so they need the whole part.
     // - The part's dynamic map and instrument table are shared by the strands without their own,
     //   so they need every one of those strands whole (or the whole part).
     // - A strand's own dynamic map or instrument table is that strand's alone: a whole strand
@@ -170,6 +183,9 @@ extension Part {
         let instruments = rule.shared(.instrument, covered: coversUsers { $0.instrumentTable != nil }) {
             Self._entryIDs(instrumentTable.map { ($0.entryID, $0.time) }, in: $0)
         }
+        let harpPedals = rule.shared(.harpPedal, covered: isWhole) {
+            Self._entryIDs(harpPedals.map { ($0.entryID, $0.time) }, in: $0)
+        }
         let marks = rule.shared(.mark, covered: isWhole) {
             Self._entryIDs(markTable.map { ($0.entryID, $0.time) }, in: $0)
         }
@@ -178,6 +194,7 @@ extension Part {
         }
 
         return CarryPlan(dynamics: dynamics,
+                         harpPedals: harpPedals,
                          instruments: instruments,
                          marks: marks,
                          noteTimeRange: rule.noteTimeRange,
@@ -277,6 +294,7 @@ extension Part {
             add(plan.pedals[pedal] ?? .none, table.map(\.time))
         }
 
+        add(plan.harpPedals, harpPedals.map(\.time))
         add(plan.marks, markTable.timeRange.map { [$0.lowerBound, $0.upperBound] } ?? [])
 
         return Self._merged(ranges)

@@ -30,6 +30,7 @@ internal struct Renderer<TimeType: RenderableTime, PitchType: RenderablePitch> {
                     sources.append(Source(attack: note.attack.number,
                                           endPitch: note.endPitch,
                                           extras: note.extras,
+                                          noteID: note.noteID,
                                           ornamentation: note.ornamentation,
                                           part: index,
                                           release: note.release.number,

@@ -11,7 +11,8 @@ struct TransformTargetsTests {
 extension TransformTargetsTests {
     @Test
     func all_containsEveryMap() {
-        #expect(TransformTargets.all == [.dynamic, .instrument, .key, .mark, .meter, .pan, .pedal, .tempo])
+        #expect(TransformTargets.all == [.dynamic, .harpPedal, .instrument, .key, .mark, .meter, .pan, .pedal, .tempo])
+        #expect(TransformTargets.all.contains(.harpPedal))
         #expect(TransformTargets.all.contains(.mark))
         #expect(TransformTargets.all.contains(.key))
         #expect(TransformTargets.all.contains(.meter))
@@ -28,6 +29,8 @@ extension TransformTargetsTests {
         #expect(TransformTargets(rawValue: 1 << 4) == .pedal)
         #expect(TransformTargets(rawValue: 1 << 5) == .meter)
         #expect(TransformTargets(rawValue: 1 << 6) == .key)
+        #expect(TransformTargets(rawValue: 1 << 7) == .mark)
+        #expect(TransformTargets(rawValue: 1 << 8) == .harpPedal)
     }
 
     @Test

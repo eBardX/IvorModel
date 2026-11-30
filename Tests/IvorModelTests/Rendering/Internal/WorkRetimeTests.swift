@@ -34,6 +34,21 @@ extension WorkRetimeTests {
     }
 
     @Test
+    func retimed_movesHarpPedals() throws {
+        var part = try twoNotePart()
+
+        part.harpPedals.insert(time: 0, pedals: .allNatural)
+        part.harpPedals.insert(time: beatTime(frac(1, 2)), pedals: HarpPedalFixture.fSharp)
+
+        let retimed = Work.retimed(part) { position, isRelease in
+            TimelineOperation.insert(at: frac(1, 2), length: frac(1, 2)).mapped(position, isRelease: isRelease)
+        }
+
+        #expect(retimed.harpPedals.map(\.time) == [0, 1])
+        #expect(retimed.harpPedals.map(\.entryID) == part.harpPedals.map(\.entryID))
+    }
+
+    @Test
     func retimed_partMovesItsMapsAndMarks() throws {
         var part = try twoNotePart()
 

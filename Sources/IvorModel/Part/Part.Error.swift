@@ -11,6 +11,9 @@ extension Part {
         /// A failure that occurred in the part’s dynamic map.
         case dynamicMapFailure(DynamicMap<TimeType>.Error)
 
+        /// A failure that occurred in the part’s harp pedal table.
+        case harpPedalTableFailure(HarpPedalTable<TimeType>.Error)
+
         /// A failure that occurred in the part’s instrument table.
         case instrumentTableFailure(InstrumentTable<TimeType>.Error)
 
@@ -44,6 +47,9 @@ extension Part.Error: EnhancedError {
         switch self {
         case let .dynamicMapFailure(error):
             "Dynamic map failure: \(error.message)"
+
+        case let .harpPedalTableFailure(error):
+            "Harp pedal table failure: \(error.message)"
 
         case let .instrumentTableFailure(error):
             "Instrument table failure: \(error.message)"
