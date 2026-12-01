@@ -32,7 +32,7 @@ extension Work {
                                 rules: HarpPedalRules = HarpPedalRules()) throws(Error) -> [HarpPedalIssue] {
         switch content.cases {
         case let .standardBeat(parts, _, _, _):
-            return try _harpPedalIssues(part: Self._part(partID, in: parts),
+            return try _harpPedalIssues(part: Self.harpPart(partID, in: parts),
                                         rules: rules,
                                         workTime: WorkTime.beat) { rendered in
                 let converter = TimeConverter(tempoMap: rendered.tempoMap ?? TempoMap())
@@ -41,7 +41,7 @@ extension Work {
             }
 
         case let .standardWall(parts):
-            return try _harpPedalIssues(part: Self._part(partID, in: parts),
+            return try _harpPedalIssues(part: Self.harpPart(partID, in: parts),
                                         rules: rules,
                                         workTime: WorkTime.wall) { _ in
                 { $0.numberValue }
@@ -52,10 +52,13 @@ extension Work {
         }
     }
 
-    // MARK: Private Type Methods
+    // MARK: Internal Type Methods
 
-    private static func _part<TimeType: TimeProtocol>(_ partID: PartID,
-                                                      in parts: [Part<TimeType, Pitch>]) throws(Error) -> Part<TimeType, Pitch> {
+    //
+    // The part with `partID` among `parts`, for the harp pedal checks and the pedaler.
+    //
+    internal static func harpPart<TimeType: TimeProtocol>(_ partID: PartID,
+                                                          in parts: [Part<TimeType, Pitch>]) throws(Error) -> Part<TimeType, Pitch> {
         guard let part = parts.first(where: { $0.partID == partID })
         else { throw .unknownPartID(partID) }
 

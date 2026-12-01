@@ -113,6 +113,25 @@ internal struct HarpPedalChecker<TimeType: RenderableTime> {
 
 extension HarpPedalChecker {
 
+    // MARK: Internal Type Methods
+
+    //
+    // Whether two pitches are on one string: the same letter and octave, as spelled.
+    //
+    internal static func isSameString(_ lhs: Pitch,
+                                      _ rhs: Pitch) -> Bool {
+        lhs.letter == rhs.letter && lhs.octave == rhs.octave
+    }
+
+    //
+    // Whether `pitch` is on a bass wire string: its letter and octave, as spelled, at or below
+    // `top`'s.
+    //
+    internal static func isWireString(_ pitch: Pitch,
+                                      top: Pitch) -> Bool {
+        (pitch.octave.intValue, pitch.letter.order) <= (top.octave.intValue, top.letter.order)
+    }
+
     // MARK: Internal Instance Methods
 
     //
@@ -132,22 +151,6 @@ extension HarpPedalChecker {
             .map(\.element.issue)
     }
 
-    // MARK: Private Type Methods
-
-    private static func _isSameString(_ lhs: Pitch,
-                                      _ rhs: Pitch) -> Bool {
-        lhs.letter == rhs.letter && lhs.octave == rhs.octave
-    }
-
-    //
-    // Whether `pitch` is on a bass wire string: its letter and octave, as spelled, at or below
-    // `top`'s.
-    //
-    private static func _isWireString(_ pitch: Pitch,
-                                      top: Pitch) -> Bool {
-        (pitch.octave.intValue, pitch.letter.order) <= (top.octave.intValue, top.letter.order)
-    }
-
     // MARK: Private Instance Methods
 
     //
@@ -160,7 +163,7 @@ extension HarpPedalChecker {
 
         for (entry, changes) in changes {
             let seconds = entrySeconds[entry.entryID] ?? 0
-            var isTooSoon = false
+            var tightest: (elapsed: Number, limit: Number)?
 
             for foot in [HarpPedals.Foot.left, .right] {
                 let letters = changes.letters(on: foot)
@@ -172,16 +175,26 @@ extension HarpPedalChecker {
                     let isSamePedal = letters.count == 1 && letters == last.letters
                     let limit = (isSamePedal ? rules.samePedalTime : rules.changeTime).duration.numberValue
 
-                    if seconds - last.seconds < limit {
-                        isTooSoon = true
+                    let elapsed = seconds - last.seconds
+
+                    //
+                    // When both feet are too soon, the one furthest short of its time.
+                    //
+                    if elapsed < limit,
+                       tightest.map({ elapsed / limit < $0.elapsed / $0.limit }) ?? true {
+                        tightest = (elapsed, limit)
                     }
                 }
 
                 previous[foot] = (seconds, letters)
             }
 
-            if isTooSoon {
-                found.append(_entryIssue(.changeTooSoon, entry))
+            if let tightest {
+                let timing = WallDuration(numberValue: tightest.elapsed).flatMap { elapsed in
+                    WallDuration(numberValue: tightest.limit).map { Work.HarpPedalIssue.Timing(elapsed: elapsed, recommended: $0) }
+                }
+
+                found.append(_entryIssue(.changeTooSoon, entry, timing: timing))
             }
         }
 
@@ -228,14 +241,16 @@ extension HarpPedalChecker {
 
     private func _entryIssue(_ kind: Work.HarpPedalIssue.Kind,
                              _ entry: HarpPedalTable<TimeType>.Entry,
-                             note: Work.TracedNote<TimeType, Pitch>? = nil) -> Found {
+                             note: Work.TracedNote<TimeType, Pitch>? = nil,
+                             timing: Work.HarpPedalIssue.Timing? = nil) -> Found {
         let time = writtenEntryTimes[entry.entryID] ?? entry.time
 
         return (Work.HarpPedalIssue(kind: kind,
                                     time: workTime(time),
                                     entryID: entry.entryID,
                                     noteID: note?.sourceNoteID,
-                                    strandID: note?.strandID),
+                                    strandID: note?.strandID,
+                                    timing: timing),
                 time.number)
     }
 
@@ -309,13 +324,18 @@ extension HarpPedalChecker {
 
             for letter in changes.letters {
                 guard let last = notes[..<after].lastIndex(where: { $0.note.startPitch.letter == letter
-                                                                       && Self._isWireString($0.note.startPitch, top: rules.wireStringTop)
+                                                                       && Self.isWireString($0.note.startPitch, top: rules.wireStringTop)
                 }),
                       seconds - noteSeconds[last] < rules.wireRingTime.duration.numberValue,
-                      !replayed.contains(where: { Self._isSameString($0.note.startPitch, notes[last].note.startPitch) })
+                      !replayed.contains(where: { Self.isSameString($0.note.startPitch, notes[last].note.startPitch) })
                 else { continue }
 
-                found.append(_entryIssue(.wireStringRinging, entry, note: notes[last]))
+                let elapsed = seconds - noteSeconds[last]
+                let timing = WallDuration(numberValue: elapsed).map { elapsed in
+                    Work.HarpPedalIssue.Timing(elapsed: elapsed, recommended: rules.wireRingTime.duration)
+                }
+
+                found.append(_entryIssue(.wireStringRinging, entry, note: notes[last], timing: timing))
             }
         }
 

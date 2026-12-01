@@ -81,6 +81,22 @@ struct NoteTripleSB {
     let pitch: Pitch
 }
 
+//
+// A pedaled harp part's table, with the work it's in.
+//
+struct PedaledTable {
+    let harpPedals: HarpPedalTable<BeatTime>
+    let work: Work
+
+    var count: Int {
+        harpPedals.count
+    }
+
+    var first: HarpPedalTable<BeatTime>.Entry? {
+        harpPedals.first
+    }
+}
+
 struct PulseCase {
     let plain: String
     let pulse: [Number]
@@ -189,6 +205,14 @@ extension NoteTripleSB: Equatable {
 // MARK: - Equatable
 
 extension RenderedNote: Equatable {
+}
+
+// MARK: - Sequence
+
+extension PedaledTable: Sequence {
+    func makeIterator() -> HarpPedalTable<BeatTime>.Iterator {
+        harpPedals.makeIterator()
+    }
 }
 
 // MARK: - Sendable

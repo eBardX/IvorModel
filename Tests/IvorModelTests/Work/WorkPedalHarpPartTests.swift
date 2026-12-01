@@ -1,0 +1,193 @@
+// © 2026 John Gary Pusey (see LICENSE.md)
+
+@testable import IvorModel
+import IvorTiming
+import IvorTuning
+import Testing
+import XestiNumbers
+import XestiTools
+
+// The pedaler, at ♩ = 60 with no meter unless a test gives one. Times are in whole notes.
+struct WorkPedalHarpPartTests {
+}
+
+// MARK: -
+
+extension WorkPedalHarpPartTests {
+    @Test
+    func adjacentPair_isSplitWhenThereIsTime() throws {
+        //
+        // C and B are adjacent on the left foot; C♯ is needed at 4 and B♭ at 8, so the two moves
+        // can fall apart, each under its own note.
+        //
+        let table = try pedaledHarpPart([WrittenNote(0, frac(1, 4), .c4),
+                                         WrittenNote(frac(1, 4), frac(1, 4), .b4),
+                                         WrittenNote(4, frac(1, 4), "C♯4"),
+                                         WrittenNote(8, frac(1, 4), "B♭4")])
+
+        #expect(table.map(\.time) == [beatTime(0), beatTime(4), beatTime(8)])
+        #expect(try harpIssueKinds(table.work).isEmpty)
+    }
+
+    @Test
+    func chromaticRun_coversEveryNote() throws {
+        let pitches: [Pitch] = [.c4, "C♯4", .d4, "D♯4", .e4, .f4, "F♯4", .g4]
+        let table = try pedaledHarpPart(pitches.enumerated().map { WrittenNote(frac($0.offset, 8), frac(1, 8), $0.element) })
+
+        #expect(try !harpIssueKinds(table.work).contains(.uncoveredNote))
+    }
+
+    @Test
+    func deterministic_theSameInputGivesTheSameTable() throws {
+        let notes = [WrittenNote(0, frac(1, 4), .c4),
+                     WrittenNote(1, frac(1, 4), "C♯4"),
+                     WrittenNote(frac(5, 4), frac(1, 4), "F♯4"),
+                     WrittenNote(2, frac(1, 4), .f4)]
+
+        let first = try pedaledHarpPart(notes).harpPedals
+        let second = try pedaledHarpPart(notes).harpPedals
+
+        #expect(first == second)
+    }
+
+    @Test
+    func diatonicInOneKey_onlyTheStartingSetting() throws {
+        let table = try pedaledHarpPart([WrittenNote(0, frac(1, 4), .g4),
+                                         WrittenNote(frac(1, 4), frac(1, 4), "F♯4"),
+                                         WrittenNote(frac(1, 2), frac(1, 4), .d4)],
+                                        fifths: 1)
+        let key = try #require(Key.diatonic(fifths: 1, mode: .major))
+
+        #expect(table.map(\.pedals) == [HarpPedals(key: key)])
+    }
+
+    @Test
+    func firstNote_setsItsLetterFreely() throws {
+        //
+        // In G major the F pedal starts sharp, but the first F is natural: the harpist sets it so
+        // before playing, with no change.
+        //
+        let table = try pedaledHarpPart([WrittenNote(0, frac(1, 4), .f4)],
+                                        fifths: 1)
+
+        #expect(table.count == 1)
+        #expect(table.first?.pedals[letter: .f] == .natural)
+    }
+
+    @Test
+    func from_keepsTheEntriesBefore() throws {
+        let table = try pedaledHarpPart([WrittenNote(0, frac(1, 4), .f4),
+                                         WrittenNote(1, frac(1, 4), "F♯4"),
+                                         WrittenNote(3, frac(1, 4), "C♯4")],
+                                        entries: [(0, ""), (1, "F♯"), (2, "B♭")],
+                                        from: 2)
+
+        #expect(table.map(\.time) == [beatTime(0), beatTime(1), beatTime(3)])
+        let cSharp = try HarpPedalFixture.fSharp.applying(HarpPedals.Changes(parsing: "C♯"))
+
+        #expect(table.map(\.pedals) == [.allNatural, HarpPedalFixture.fSharp, cSharp])
+    }
+
+    @Test
+    func from_withNoEntryBefore_pedalsTheWholePart() throws {
+        let table = try pedaledHarpPart([WrittenNote(0, frac(1, 4), "C♯4")],
+                                        entries: [(1, "B♭")],
+                                        from: 1)
+
+        #expect(table.map(\.time) == [beatTime(0)])
+        #expect(table.first?.pedals[letter: .c] == .sharp)
+    }
+
+    @Test
+    func keyboardWork_throws() {
+        var work = Work(content: .keyboardBeat([Part(name: "K")], TempoMap(), MeterTable(), KeyTable()))
+
+        #expect(throws: Work.Error.pitchNotationMismatch(expected: .standard)) {
+            try work.pedalHarpPart(work.partIDs[0])
+        }
+    }
+
+    @Test
+    func lockedWork_throws() throws {
+        var work = try harpWork([WrittenNote(0, frac(1, 4), .c4)])
+
+        work.isLocked = true
+
+        #expect(throws: Work.Error.workIsLocked) {
+            try work.pedalHarpPart(work.partIDs[0])
+        }
+    }
+
+    @Test
+    func modulation_movesUnderTheFirstNoteThatNeedsIt() throws {
+        let table = try pedaledHarpPart([WrittenNote(0, frac(1, 4), .c4),
+                                         WrittenNote(1, frac(1, 4), .d4),
+                                         WrittenNote(2, frac(1, 4), "C♯4")])
+
+        #expect(table.map(\.time) == [beatTime(0), beatTime(2)])
+        #expect(try table.map(\.pedals) == [.allNatural, HarpPedals.allNatural.applying(HarpPedals.Changes(parsing: "C♯"))])
+    }
+
+    @Test
+    func partWithNoHarpPedals_becomesAHarpPart() throws {
+        let table = try pedaledHarpPart([WrittenNote(0, frac(1, 4), "B♭4")],
+                                        entries: [])
+
+        #expect(table.map(\.time) == [beatTime(0)])
+        #expect(table.first?.pedals[letter: .b] == .flat)
+    }
+
+    @Test
+    func threePedalsAtOnce_stillCoversEveryNote() throws {
+        //
+        // C, D and E all change at 1/4, with no time before: an impossible combination, reported,
+        // but every note is covered.
+        //
+        let table = try pedaledHarpPart([WrittenNote(0, frac(1, 4), .c4),
+                                         WrittenNote(0, frac(1, 4), .d4),
+                                         WrittenNote(0, frac(1, 4), .e4),
+                                         WrittenNote(frac(1, 4), frac(1, 4), "C♯4"),
+                                         WrittenNote(frac(1, 4), frac(1, 4), "D♯4"),
+                                         WrittenNote(frac(1, 4), frac(1, 4), "E♭4")])
+        let kinds = try harpIssueKinds(table.work)
+
+        #expect(!kinds.contains(.uncoveredNote))
+        #expect(kinds.contains(.tooManyPedals))
+    }
+
+    @Test
+    func unknownPart_throws() throws {
+        var work = try harpWork([WrittenNote(0, frac(1, 4), .c4)])
+        let partID = PartID()
+
+        #expect(throws: Work.Error.unknownPartID(partID)) {
+            try work.pedalHarpPart(partID)
+        }
+    }
+
+    @Test
+    func wallTimeWork_isPedaled() throws {
+        var notes = NoteTable<WallTime, Pitch>()
+
+        notes.insert(attack: wallTime(0), duration: wallDuration(500), pitch: .c4)
+        notes.insert(attack: wallTime(4_000), duration: wallDuration(500), pitch: "C♯4")
+
+        var work = Work(content: .standardWall([Part(name: "Harp", noteTable: notes)]))
+
+        try work.pedalHarpPart(work.partIDs[0])
+
+        let table = try #require(work.part(work.partIDs[0], as: Part<WallTime, Pitch>.self)).harpPedals
+
+        #expect(table.map(\.time) == [wallTime(0), wallTime(4_000)])
+        #expect(try work.harpPedalIssues(partID: work.partIDs[0]).isEmpty)
+    }
+
+    @Test
+    func wrongTimeBasis_throws() throws {
+        var work = try harpWork([WrittenNote(0, frac(1, 4), .c4)])
+
+        #expect(throws: Work.Error.timeBasisMismatch(expected: .beat)) {
+            try work.pedalHarpPart(work.partIDs[0], from: .wall(wallTime(0)))
+        }
+    }
+}

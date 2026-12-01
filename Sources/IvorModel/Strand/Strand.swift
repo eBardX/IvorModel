@@ -16,13 +16,6 @@ public import XestiTools
 /// belongs to the part.
 public struct Strand<TimeType: TimeProtocol, PitchType: PitchProtocol> {
 
-    // MARK: Public Type Properties
-
-    /// The range of a strand’s ``balance``, in decibels.
-    public static var balanceRange: ClosedRange<Int> {
-        -12...12
-    }
-
     // MARK: Public Initializers
 
     /// Creates a strand with a fresh ``StrandID``.
@@ -120,6 +113,13 @@ public struct Strand<TimeType: TimeProtocol, PitchType: PitchProtocol> {
 // MARK: -
 
 extension Strand {
+
+    // MARK: Public Type Properties
+
+    /// The range of a strand’s ``balance``, in decibels.
+    public static var balanceRange: ClosedRange<Int> {
+        -12...12
+    }
 
     // MARK: Public Instance Methods
 

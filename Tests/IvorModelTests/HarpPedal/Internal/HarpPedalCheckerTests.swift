@@ -21,6 +21,18 @@ extension HarpPedalCheckerTests {
     }
 
     @Test
+    func changesTooSoon_bothFeet_timingIsTheFootFurthestShort() throws {
+        //
+        // At 3/4 (3 s), C♯ moves the left foot 2 s after its D♯ and G♯ the right foot 1 s after its
+        // F♯: the right foot is further short of the 3 s recommended.
+        //
+        let part = try harpPart([], entries: [(0, ""), (frac(1, 4), "D♯"), (frac(1, 2), "F♯"), (frac(3, 4), "C♯ G♯")])
+
+        #expect(try harpIssues(part).compactMap(\.timing) == [Work.HarpPedalIssue.Timing(elapsed: wallDuration(1_000),
+                                                                                         recommended: wallDuration(3_000))])
+    }
+
+    @Test
     func changesTooSoon_customRules_changeTime() throws {
         let part = try HarpPedalFixture.threeQuartersApartPart()
         let rules = HarpPedalRules(changeTime: positiveSeconds(1))
@@ -66,6 +78,8 @@ extension HarpPedalCheckerTests {
         #expect(issues.map(\.severity) == [.warning])
         #expect(try issues.map(\.entryID) == [harpEntryID(at: frac(3, 4), in: part)])
         #expect(issues.map(\.time) == [.beat(beatTime(frac(3, 4)))])
+        #expect(issues.map(\.timing) == [Work.HarpPedalIssue.Timing(elapsed: wallDuration(2_000),
+                                                                    recommended: wallDuration(3_000))])
     }
 
     @Test
@@ -89,8 +103,11 @@ extension HarpPedalCheckerTests {
     @Test
     func changesTooSoon_samePedal_underOneSecondIsTooSoon() throws {
         let part = try harpPart([], entries: [(0, ""), (frac(1, 4), "F♯"), (frac(3, 8), "F♮")])
+        let issues = try harpIssues(part)
 
-        #expect(try harpIssues(part).map(\.kind) == [.changeTooSoon])
+        #expect(issues.map(\.kind) == [.changeTooSoon])
+        #expect(issues.map(\.timing) == [Work.HarpPedalIssue.Timing(elapsed: wallDuration(500),
+                                                                    recommended: wallDuration(1_000))])
     }
 
     @Test
@@ -427,6 +444,8 @@ extension HarpPedalCheckerTests {
         #expect(try issues.map(\.noteID) == [harpNoteID(.f2, in: part)])
         #expect(try issues.map(\.entryID) == [harpEntryID(at: 1, in: part)])
         #expect(issues.map(\.time) == [.beat(1)])
+        #expect(issues.map(\.timing) == [Work.HarpPedalIssue.Timing(elapsed: wallDuration(4_000),
+                                                                    recommended: wallDuration(11_000))])
     }
 
     @Test

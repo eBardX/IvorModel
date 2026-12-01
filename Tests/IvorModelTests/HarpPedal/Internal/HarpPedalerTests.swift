@@ -1,0 +1,138 @@
+// © 2026 John Gary Pusey (see LICENSE.md)
+
+@testable import IvorModel
+import IvorTiming
+import IvorTuning
+import Testing
+import XestiNumbers
+
+// The pedaler alone, at ♩ = 60 with every note's attack and release a candidate. Times are in
+// whole notes.
+struct HarpPedalerTests {
+}
+
+// MARK: -
+
+extension HarpPedalerTests {
+    @Test
+    func entries_beatStrength_pullsAMoveOntoAStrongBeat() throws {
+        //
+        // The C♯ move may fall anywhere after 0 up to 1. With every beat alike it falls under the
+        // C♯; with 1/2 strong enough to outweigh the move away from its note, it falls there.
+        //
+        let notes = [WrittenNote(0, frac(1, 4), .c4),
+                     WrittenNote(frac(1, 2), frac(1, 4), .d4),
+                     WrittenNote(1, frac(1, 4), "C♯4")]
+        let plain = try makeHarpPedaler(notes)
+        let strong = try makeHarpPedaler(notes) { $0 == beatTime(frac(1, 2)) ? 4 : 0 }
+
+        #expect(plain.entries().map(\.time) == [beatTime(0), beatTime(1)])
+        #expect(strong.entries().map(\.time) == [beatTime(0), beatTime(frac(1, 2))])
+    }
+
+    @Test
+    func entries_diatonic_onlyTheStartingSetting() throws {
+        let pedaler = try makeHarpPedaler([WrittenNote(0, frac(1, 4), .c4),
+                                           WrittenNote(frac(1, 4), frac(1, 4), .d4),
+                                           WrittenNote(frac(1, 2), frac(1, 4), .e4)])
+        let entries = pedaler.entries()
+
+        #expect(entries.map(\.time) == [beatTime(0)])
+        #expect(entries.map(\.pedals) == [.allNatural])
+    }
+
+    @Test
+    func entries_firstNote_setsItsLetterFreely() throws {
+        let pedaler = try makeHarpPedaler([WrittenNote(0, frac(1, 4), "B♭4")])
+        let entries = pedaler.entries()
+
+        #expect(entries.count == 1)
+        #expect(entries.first?.pedals[letter: .b] == .flat)
+    }
+
+    @Test
+    func entries_from_aNoteAtFromMovesAtFrom() throws {
+        let pedaler = try makeHarpPedaler([WrittenNote(1, frac(1, 4), "C♯4")],
+                                          from: 1)
+        let entries = pedaler.entries()
+
+        #expect(entries.map(\.time) == [beatTime(1)])
+        #expect(entries.first?.pedals[letter: .c] == .sharp)
+    }
+
+    @Test
+    func entries_from_ignoresNotesBefore() throws {
+        let pedaler = try makeHarpPedaler([WrittenNote(0, frac(1, 4), "C♯4"),
+                                           WrittenNote(1, frac(1, 4), .d4)],
+                                          from: 1)
+        let entries = pedaler.entries()
+
+        #expect(entries.map(\.time) == [beatTime(1)])
+        #expect(entries.map(\.pedals) == [.allNatural])
+    }
+
+    @Test
+    func entries_from_keepsTheStartingSettingForAFirstNote() throws {
+        //
+        // From a later time, the setting in force is kept: a first note needing another
+        // position is a move, not a free setting.
+        //
+        let pedaler = try makeHarpPedaler([WrittenNote(2, frac(1, 4), "F♯4")],
+                                          from: 1)
+        let entries = pedaler.entries()
+
+        #expect(entries.map(\.time) == [beatTime(1), beatTime(2)])
+        #expect(entries.map { $0.pedals[letter: .f] } == [.natural, .sharp])
+    }
+
+    @Test
+    func entries_modulation_movesUnderTheNoteThatNeedsIt() throws {
+        let pedaler = try makeHarpPedaler([WrittenNote(0, frac(1, 4), .c4),
+                                           WrittenNote(1, frac(1, 4), "C♯4")])
+        let entries = pedaler.entries()
+
+        #expect(entries.map(\.time) == [beatTime(0), beatTime(1)])
+        #expect(entries.map { $0.pedals[letter: .c] } == [.natural, .sharp])
+    }
+
+    @Test
+    func entries_noNotes_onlyTheStartingSetting() throws {
+        let start = HarpPedalFixture.fSharp
+        let pedaler = try makeHarpPedaler([],
+                                          start: start)
+        let entries = pedaler.entries()
+
+        #expect(entries.map(\.time) == [beatTime(0)])
+        #expect(entries.map(\.pedals) == [start])
+    }
+
+    @Test
+    func entries_twoLettersOnOneFoot_shareAnEntryWhenTheyMustMoveTogether() throws {
+        //
+        // D and C are both on the left foot and both needed at 1/4, with no candidate between:
+        // the two moves share one entry.
+        //
+        let pedaler = try makeHarpPedaler([WrittenNote(0, frac(1, 4), .c4),
+                                           WrittenNote(0, frac(1, 4), .d4),
+                                           WrittenNote(frac(1, 4), frac(1, 4), "C♯4"),
+                                           WrittenNote(frac(1, 4), frac(1, 4), "D♯4")])
+        let entries = pedaler.entries()
+
+        #expect(entries.map(\.time) == [beatTime(0), beatTime(frac(1, 4))])
+        #expect(entries.last?.pedals[letter: .c] == .sharp)
+        #expect(entries.last?.pedals[letter: .d] == .sharp)
+    }
+
+    @Test
+    func entries_uncoverableNote_isLeftOut() throws {
+        //
+        // A note gliding from C to C♯ needs C in two positions at once, so it sets no pedal.
+        //
+        let pedaler = try makeHarpPedaler([WrittenNote(0, frac(1, 4), .c4, endPitch: "C♯4"),
+                                           WrittenNote(1, frac(1, 4), .d4)])
+        let entries = pedaler.entries()
+
+        #expect(entries.map(\.time) == [beatTime(0)])
+        #expect(entries.map(\.pedals) == [.allNatural])
+    }
+}

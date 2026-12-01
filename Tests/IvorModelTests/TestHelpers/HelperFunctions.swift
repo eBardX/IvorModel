@@ -486,6 +486,87 @@ func graceFigure(_ pitches: [Pitch],
                                        execution: execution))
 }
 
+//
+// The harp pedal issues of a part with no notes and two entries: all natural at 0, then these
+// changes (in harp notation, such as "F♯ B♭") at 1.
+//
+func harpChangeIssues(_ changes: String) throws -> [Work.HarpPedalIssue] {
+    try harpIssues(harpPart([], entries: [(0, ""), (1, changes)]))
+}
+
+//
+// The ID of `part`'s harp pedal entry at this time.
+//
+func harpEntryID(at time: Number,
+                 in part: Part<BeatTime, Pitch>) throws -> EntryID {
+    try #require(part.harpPedals.first { $0.time == beatTime(time) }?.entryID)
+}
+
+//
+// The kinds of the harp pedal issues of the first part of `work`.
+//
+func harpIssueKinds(_ work: Work) throws -> Set<Work.HarpPedalIssue.Kind> {
+    try Set(work.harpPedalIssues(partID: work.partIDs[0]).map(\.kind))
+}
+
+//
+// The harp pedal issues of `part`, alone in a standard beat work at this tempo (♩ = 60 by
+// default, so a quarter note lasts a second).
+//
+func harpIssues(_ part: Part<BeatTime, Pitch>,
+                tempo: UInt = 60,
+                rules: HarpPedalRules = HarpPedalRules(),
+                interpretationRules: InterpretationRules? = nil) throws -> [Work.HarpPedalIssue] {
+    let work = Work(content: .standardBeat([part], TempoMap(defaultTempo: Tempo(tempo)), MeterTable(), KeyTable()),
+                    interpretationRules: interpretationRules)
+
+    return try work.harpPedalIssues(partID: part.partID, rules: rules)
+}
+
+//
+// The ID of `part`'s first note of this pitch, in any strand.
+//
+func harpNoteID(_ pitch: Pitch,
+                in part: Part<BeatTime, Pitch>) throws -> NoteID {
+    let noteIDs = part.strands.compactMap { $0.noteTable.first { $0.startPitch == pitch }?.noteID }
+
+    return try #require(noteIDs.first)
+}
+
+//
+// A standard beat harp part of these notes with these harp pedal entries: each entry's
+// changes (in harp notation, such as "F♯ B♭"), applied to the setting before it, starting from
+// all natural. An empty string keeps the setting before (all natural for the first entry).
+//
+func harpPart(_ notes: [WrittenNote],
+              entries: [(time: Number, changes: String)]) throws -> Part<BeatTime, Pitch> {
+    var part = try renderingPart(notes)
+    var pedals = HarpPedals.allNatural
+
+    for entry in entries {
+        if !entry.changes.isEmpty {
+            pedals = try pedals.applying(HarpPedals.Changes(parsing: entry.changes))
+        }
+
+        part.harpPedals.insert(time: beatTime(entry.time), pedals: pedals)
+    }
+
+    return part
+}
+
+//
+// A standard beat work at ♩ = 60 of one harp part of these notes and harp pedal entries (see
+// `harpPart`), in the key of so many fifths if given.
+//
+func harpWork(_ notes: [WrittenNote],
+              entries: [(time: Number, changes: String)] = [(0, "")],
+              fifths: Int? = nil) throws -> Work {
+    let part = try harpPart(notes, entries: entries)
+    let keyTable = try fifths.map { try makeKeyTable([(0, $0)]) } ?? KeyTable()
+
+    return Work(content: .standardBeat([part], TempoMap(defaultTempo: Tempo(60)), MeterTable(), keyTable))
+}
+
 func hasJointState(in template: Template,
                    where predicate: (StandardBeatState) -> Bool) throws -> Bool {
     var found = false
@@ -676,6 +757,46 @@ func makeExactStates<T, P>(_ noteEvents: [NoteEvent<T, P>]) -> [Template.State<T
                                          endsTie: $0.endsTie)
                        }))
     }
+}
+
+//
+// A pedaler for `notes`, alone in a standard beat part at ♩ = 60 (so a whole note lasts 4 s),
+// with every attack and release at or after `from` a candidate, and no beat stronger than
+// another unless `beatStrength` says so.
+//
+func makeHarpPedaler(_ notes: [WrittenNote],
+                     start: HarpPedals = .allNatural,
+                     from: Number? = nil,
+                     beatStrength: @escaping (BeatTime) -> Int = { _ in 0 }) throws -> HarpPedaler<BeatTime> {
+    let part = try renderingPart(notes)
+    let fromTime = from.map { beatTime($0) }
+    var attackTimes: Set<Number> = []
+    var times: Set<BeatTime> = []
+    var writtenAttacks: [NoteID: BeatTime] = [:]
+
+    for strand in part.strands {
+        for note in strand.noteTable {
+            attackTimes.insert(note.attack.number)
+            times.insert(note.attack)
+            times.insert(note.release)
+            writtenAttacks[note.noteID] = note.attack
+        }
+    }
+
+    let candidates = times.filter { time in fromTime.map { time >= $0 } ?? true }
+        .sorted()
+        .map { (time: $0, seconds: 4 * $0.number) }
+
+    return try HarpPedaler(notes: tracedNotes(part),
+                           writtenAttacks: writtenAttacks,
+                           noteSeconds: { 4 * $0.number },
+                           candidates: candidates,
+                           attackTimes: attackTimes,
+                           start: start,
+                           from: fromTime,
+                           previousChanges: [:],
+                           beatStrength: beatStrength,
+                           rules: HarpPedalRules())
 }
 
 func makeKeyboardBeatNotes(_ notes: [(Int, UInt)]) -> NoteTable<BeatTime, NoteNumber> {
@@ -1188,6 +1309,22 @@ func ornament(_ sign: BeatNotes.Ornament.Sign?,
     try #require(BeatNotes.Ornament(sign: sign,
                                     partner: partner,
                                     execution: execution))
+}
+
+//
+// The harp pedal table `Work.pedalHarpPart(_:from:)` gives the one harp part of `harpWork`, with
+// the work it's in.
+//
+func pedaledHarpPart(_ notes: [WrittenNote],
+                     entries: [(time: Number, changes: String)] = [(0, "")],
+                     fifths: Int? = nil,
+                     from: Number? = nil) throws -> PedaledTable {
+    var work = try harpWork(notes, entries: entries, fifths: fifths)
+
+    try work.pedalHarpPart(work.partIDs[0], from: from.map { .beat(beatTime($0)) })
+
+    return try PedaledTable(harpPedals: #require(work.part(work.partIDs[0], as: Part<BeatTime, Pitch>.self)).harpPedals,
+                            work: work)
 }
 
 func pedalLevel(_ numerator: Int,

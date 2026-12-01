@@ -49,6 +49,12 @@ extension Work {
         /// at fault.
         public let time: WorkTime
 
+        /// For a change too soon or a wire string still ringing, how soon the change came
+        /// against the time recommended: after the same foot’s previous change (on the foot
+        /// furthest short of it, when both are), or after the wire string sounded. `nil` for every
+        /// other kind.
+        public let timing: Timing?
+
         // MARK: Internal Initializers
 
         internal init(kind: Kind,
@@ -56,7 +62,8 @@ extension Work {
                       entryID: EntryID? = nil,
                       noteID: NoteID? = nil,
                       strandID: StrandID? = nil,
-                      fix: HarpPedals.Changes? = nil) {
+                      fix: HarpPedals.Changes? = nil,
+                      timing: Timing? = nil) {
             self.entryID = entryID
             self.fix = fix
             self.kind = kind
@@ -64,6 +71,7 @@ extension Work {
             self.severity = kind.severity
             self.strandID = strandID
             self.time = time
+            self.timing = timing
         }
     }
 }

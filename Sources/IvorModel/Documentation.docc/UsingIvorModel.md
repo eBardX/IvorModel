@@ -289,7 +289,23 @@ the rendered work, so ornaments and fermata holds count, and reports each
 also carries a ``Work/HarpPedalIssue/fix``, when there is one: the changes that,
 at the note's written attack, would cover every pitch it sounds. ``HarpPedalRules``
 sets the thresholds. Like problems, issues are worked out each time, and never stop
-playback or export.
+playback or export. A change too soon, and one while a wire string rings, carry a
+``Work/HarpPedalIssue/timing``: how soon it came, against the time recommended.
+
+``Work/pedalHarpPart(_:from:rules:)`` works out a harp part's settings, replacing the
+part's table, or the entries from a time on:
+
+```swift
+try work.pedalHarpPart(harp)                                   // the whole part
+try work.pedalHarpPart(harp, from: .beat(16))                  // keeps the entries before 16
+```
+
+With the spelling fixed, the pedal moves themselves aren't a choice: each letter moves
+when the position its notes need switches. The pedaler chooses when each move falls, and
+which moves share a change, weighing what the checks report: it never makes a combination
+no harpist can move at once when another way exists, keeps the timing warnings few, and
+prefers a change under the note it affects, then on a strong beat, then at a rest. Every
+note that a setting can play is covered; what's left shows in the checks.
 
 ## Part marks and interpretation rules
 
