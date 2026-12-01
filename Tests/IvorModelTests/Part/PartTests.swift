@@ -72,6 +72,19 @@ extension PartTests {
     }
 
     @Test
+    func codable_harpMufflesRoundTrip() throws {
+        let original = try muffledHarpPart()
+        let data = try JSONEncoder().encode(original)
+        let object = try #require(JSONSerialization.jsonObject(with: data) as? [String: Any])
+
+        #expect(object["harpMuffles"] != nil)
+
+        let decoded = try JSONDecoder().decode(Part<BeatTime, Pitch>.self, from: data)
+
+        #expect(decoded.harpMuffles == original.harpMuffles)
+    }
+
+    @Test
     func codable_harpPedalsRoundTrip() throws {
         let original = HarpPedalFixture.makePart()
         let data = try JSONEncoder().encode(original)
@@ -136,6 +149,18 @@ extension PartTests {
                                                from: JSONSerialization.data(withJSONObject: object))
 
         #expect(decoded.name == "Violin 1")
+    }
+
+    @Test
+    func codable_omitsEmptyHarpMuffles() throws {
+        let data = try JSONEncoder().encode(HarpPedalFixture.makePart())
+        let object = try #require(JSONSerialization.jsonObject(with: data) as? [String: Any])
+
+        #expect(object["harpMuffles"] == nil)
+
+        let decoded = try JSONDecoder().decode(Part<BeatTime, Pitch>.self, from: data)
+
+        #expect(decoded.harpMuffles.isEmpty)
     }
 
     @Test
@@ -274,6 +299,13 @@ extension PartTests {
         let part = Part<BeatTime, Pitch>(name: "Violin", extras: makeChannelExtras(3))
 
         #expect(part.duplicated().extras == part.extras)
+    }
+
+    @Test
+    func duplicated_keepsHarpMuffles() throws {
+        let original = try muffledHarpPart()
+
+        #expect(original.duplicated().harpMuffles == original.harpMuffles)
     }
 
     @Test

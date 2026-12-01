@@ -129,6 +129,29 @@ extension WorkPedalHarpPartTests {
     }
 
     @Test
+    func muffle_clearsTheWireStringAndIsKept() throws {
+        //
+        // An F2 wire string at 0, then F♯4 at 1 (4 s later): the F♯ move can't escape the ringing
+        // F2, unless a muffle damps it first.
+        //
+        let notes = [WrittenNote(0, frac(1, 4), .f2), WrittenNote(1, frac(1, 4), "F♯4")]
+        var plain = try harpWork(notes)
+        var muffled = plain
+        let partID = plain.partIDs[0]
+
+        _ = try muffled.modifyPart(partID, as: Part<BeatTime, Pitch>.self) {
+            $0.harpMuffles.insert(time: beatTime(frac(1, 2)), muffle: .bassWire)
+        }
+
+        try plain.pedalHarpPart(partID)
+        try muffled.pedalHarpPart(partID)
+
+        #expect(try harpIssueKinds(plain) == [.wireStringRinging])
+        #expect(try harpIssueKinds(muffled).isEmpty)
+        #expect(try #require(muffled.part(partID, as: Part<BeatTime, Pitch>.self)).harpMuffles.map(\.muffle) == [.bassWire])
+    }
+
+    @Test
     func partWithNoHarpPedals_becomesAHarpPart() throws {
         let table = try pedaledHarpPart([WrittenNote(0, frac(1, 4), "B♭4")],
                                         entries: [])

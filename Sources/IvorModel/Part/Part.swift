@@ -6,7 +6,7 @@ public import XestiTools
 
 /// What one performer (or one unison section) plays: one or more strands of notes, and the
 /// things the performer controls as a whole — a dynamic map, an instrument table, a pan map,
-/// pedal tables, a harp pedal table, a mark table, and interpretation rules.
+/// pedal tables, a harp pedal table and harp muffles, a mark table, and interpretation rules.
 ///
 /// A part always has at least one ``Strand``, in score order. Most parts have one; a pianist’s
 /// part might have one per hand, an organist’s one per manual and one for the pedals. A strand
@@ -25,7 +25,7 @@ public struct Part<TimeType: TimeProtocol, PitchType: PitchProtocol> {
     // MARK: Public Initializers
 
     /// Creates a part with one strand, with the given name and optional note, map, instrument,
-    /// pedal, harp pedal and mark data, interpretation rules, and extras.
+    /// pedal, harp pedal, harp muffle and mark data, interpretation rules, and extras.
     ///
     /// - Parameter name:               The display name of the part. Its whitespace is
     ///                                 normalized to a single line.
@@ -42,6 +42,8 @@ public struct Part<TimeType: TimeProtocol, PitchType: PitchProtocol> {
     ///                                 dictionary.
     /// - Parameter harpPedals:         The harp pedal table for the part. Defaults to an empty
     ///                                 harp pedal table: not a harp part.
+    /// - Parameter harpMuffles:        The harp muffle table for the part. Defaults to an empty
+    ///                                 harp muffle table.
     /// - Parameter markTable:          The mark table for the part. Defaults to an empty mark
     ///                                 table.
     /// - Parameter interpretationRules: How the part plays its ornaments, fermatas and caesuras,
@@ -56,6 +58,7 @@ public struct Part<TimeType: TimeProtocol, PitchType: PitchProtocol> {
                 panMap: PanMap<TimeType>? = nil,
                 pedals: [Pedal: PedalTable<TimeType>] = [:],
                 harpPedals: HarpPedalTable<TimeType> = HarpPedalTable(),
+                harpMuffles: HarpMuffleTable<TimeType> = HarpMuffleTable(),
                 markTable: PartMarkTable<TimeType>? = nil,
                 interpretationRules: InterpretationRules? = nil,
                 extras: Extras? = nil) {
@@ -67,13 +70,14 @@ public struct Part<TimeType: TimeProtocol, PitchType: PitchProtocol> {
                   panMap: panMap,
                   pedals: pedals,
                   harpPedals: harpPedals,
+                  harpMuffles: harpMuffles,
                   markTable: markTable,
                   interpretationRules: interpretationRules,
                   extras: extras)
     }
 
-    /// Creates a part with the given strands, name and optional map, instrument, pedal, harp pedal
-    /// and mark data, interpretation rules, and extras.
+    /// Creates a part with the given strands, name and optional map, instrument, pedal, harp pedal,
+    /// harp muffle and mark data, interpretation rules, and extras.
     ///
     /// - Parameter name:               The display name of the part. Its whitespace is
     ///                                 normalized to a single line.
@@ -90,6 +94,8 @@ public struct Part<TimeType: TimeProtocol, PitchType: PitchProtocol> {
     ///                                 dictionary.
     /// - Parameter harpPedals:         The harp pedal table for the part. Defaults to an empty
     ///                                 harp pedal table: not a harp part.
+    /// - Parameter harpMuffles:        The harp muffle table for the part. Defaults to an empty
+    ///                                 harp muffle table.
     /// - Parameter markTable:          The mark table for the part. Defaults to an empty mark
     ///                                 table.
     /// - Parameter interpretationRules: How the part plays its ornaments, fermatas and caesuras,
@@ -106,6 +112,7 @@ public struct Part<TimeType: TimeProtocol, PitchType: PitchProtocol> {
                 panMap: PanMap<TimeType>? = nil,
                 pedals: [Pedal: PedalTable<TimeType>] = [:],
                 harpPedals: HarpPedalTable<TimeType> = HarpPedalTable(),
+                harpMuffles: HarpMuffleTable<TimeType> = HarpMuffleTable(),
                 markTable: PartMarkTable<TimeType>? = nil,
                 interpretationRules: InterpretationRules? = nil,
                 extras: Extras? = nil) {
@@ -120,6 +127,7 @@ public struct Part<TimeType: TimeProtocol, PitchType: PitchProtocol> {
                   panMap: panMap,
                   pedals: pedals,
                   harpPedals: harpPedals,
+                  harpMuffles: harpMuffles,
                   markTable: markTable,
                   interpretationRules: interpretationRules,
                   extras: extras)
@@ -141,6 +149,11 @@ public struct Part<TimeType: TimeProtocol, PitchType: PitchProtocol> {
     public var extras: Extras? {
         didSet { extras = Self._normalized(extras) }
     }
+
+    /// The harp muffle table for this part: the strings a harpist damps, and when.
+    ///
+    /// Empty for a part without muffles. An empty table isn’t encoded.
+    public var harpMuffles: HarpMuffleTable<TimeType>
 
     /// The harp pedal table for this part: its pedal settings over time, if it is a harp part.
     ///
@@ -201,11 +214,13 @@ public struct Part<TimeType: TimeProtocol, PitchType: PitchProtocol> {
                   panMap: PanMap<TimeType>? = nil,
                   pedals: [Pedal: PedalTable<TimeType>] = [:],
                   harpPedals: HarpPedalTable<TimeType> = HarpPedalTable(),
+                  harpMuffles: HarpMuffleTable<TimeType> = HarpMuffleTable(),
                   markTable: PartMarkTable<TimeType>? = nil,
                   interpretationRules: InterpretationRules? = nil,
                   extras: Extras? = nil) {
         self.dynamicMap = dynamicMap ?? DynamicMap()
         self.extras = Self._normalized(extras)
+        self.harpMuffles = harpMuffles
         self.harpPedals = harpPedals
         self.instrumentTable = instrumentTable ?? InstrumentTable()
         self.interpretationRules = Self._normalized(interpretationRules)
@@ -306,6 +321,7 @@ extension Part {
              panMap: panMap,
              pedals: pedals,
              harpPedals: harpPedals,
+             harpMuffles: harpMuffles,
              markTable: markTable,
              interpretationRules: interpretationRules,
              extras: extras)
@@ -506,6 +522,9 @@ extension Part: Codable {
         let instrumentTable = try container.decode(InstrumentTable<TimeType>.self,
                                                    forKey: .instrumentTable)
 
+        let harpMuffles = try container.decodeIfPresent(HarpMuffleTable<TimeType>.self,
+                                                        forKey: .harpMuffles)
+
         let harpPedals = try container.decodeIfPresent(HarpPedalTable<TimeType>.self,
                                                        forKey: .harpPedals)
 
@@ -544,6 +563,7 @@ extension Part: Codable {
                   panMap: panMap,
                   pedals: pedals,
                   harpPedals: harpPedals ?? HarpPedalTable(),
+                  harpMuffles: harpMuffles ?? HarpMuffleTable(),
                   markTable: markTable,
                   interpretationRules: interpretationRules,
                   extras: extras)
@@ -551,8 +571,9 @@ extension Part: Codable {
 
     // MARK: Public Instance Methods
 
-    /// Encodes this part into the provided encoder. An empty harp pedal table, an empty mark table
-    /// and `nil` interpretation rules are left out, like `nil` extras.
+    /// Encodes this part into the provided encoder. An empty harp pedal table, an empty harp
+    /// muffle table, an empty mark table and `nil` interpretation rules are left out, like `nil`
+    /// extras.
     ///
     /// - Parameter encoder:    The encoder to write to.
     ///
@@ -589,6 +610,11 @@ extension Part: Codable {
                                  forKey: .harpPedals)
         }
 
+        if !harpMuffles.isEmpty {
+            try container.encode(harpMuffles,
+                                 forKey: .harpMuffles)
+        }
+
         if !markTable.isEmpty {
             try container.encode(markTable,
                                  forKey: .markTable)
@@ -606,6 +632,7 @@ extension Part: Codable {
     private enum CodingKeys: String, CodingKey {
         case dynamicMap
         case extras
+        case harpMuffles
         case harpPedals
         case instrumentTable
         case interpretationRules

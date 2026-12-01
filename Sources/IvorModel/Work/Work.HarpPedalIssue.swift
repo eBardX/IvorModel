@@ -39,6 +39,10 @@ extension Work {
         /// trill’s partner notes, its grace notes) is reported as the written note.
         public let noteID: NoteID?
 
+        /// For a wire string still ringing, the string: what a muffle at the change must damp to
+        /// clear the issue (see ``HarpMuffle``). `nil` for every other kind.
+        public let ringingString: HarpString?
+
         /// The issue’s severity, which follows from its ``kind``.
         public let severity: Severity
 
@@ -63,11 +67,13 @@ extension Work {
                       noteID: NoteID? = nil,
                       strandID: StrandID? = nil,
                       fix: HarpPedals.Changes? = nil,
-                      timing: Timing? = nil) {
+                      timing: Timing? = nil,
+                      ringingString: HarpString? = nil) {
             self.entryID = entryID
             self.fix = fix
             self.kind = kind
             self.noteID = noteID
+            self.ringingString = ringingString
             self.severity = kind.severity
             self.strandID = strandID
             self.time = time

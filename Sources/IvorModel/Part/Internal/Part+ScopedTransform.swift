@@ -33,6 +33,7 @@ extension Part {
                      pan: { table, entryIDs throws(PanFailure) in try table.augment(by: factor, anchor: anchor, entryIDs: entryIDs) },
                      pedals: { table, entryIDs throws(PedalFailure) in try table.augment(by: factor, anchor: anchor, entryIDs: entryIDs) },
                      harpPedals: { table, entryIDs throws(HarpPedalFailure) in try table.augment(by: factor, anchor: anchor, entryIDs: entryIDs) },
+                     harpMuffles: { table, entryIDs throws(HarpMuffleFailure) in try table.augment(by: factor, anchor: anchor, entryIDs: entryIDs) },
                      marks: { table, entryIDs throws(MarkFailure) in try table.augment(by: factor, anchor: anchor, entryIDs: entryIDs) })
     }
 
@@ -51,12 +52,14 @@ extension Part {
                      pan: { table, entryIDs throws(PanFailure) in try table.diminish(by: factor, anchor: anchor, entryIDs: entryIDs) },
                      pedals: { table, entryIDs throws(PedalFailure) in try table.diminish(by: factor, anchor: anchor, entryIDs: entryIDs) },
                      harpPedals: { table, entryIDs throws(HarpPedalFailure) in try table.diminish(by: factor, anchor: anchor, entryIDs: entryIDs) },
+                     harpMuffles: { table, entryIDs throws(HarpMuffleFailure) in try table.diminish(by: factor, anchor: anchor, entryIDs: entryIDs) },
                      marks: { table, entryIDs throws(MarkFailure) in try table.diminish(by: factor, anchor: anchor, entryIDs: entryIDs) })
     }
 
     //
     // `pitchRange` `nil` resolves to the chosen notes' own pitch range, across every strand, so
-    // a part's strands invert about the same axis.
+    // a part's strands invert about the same axis. Inverting the whole part inverts the strings
+    // its muffles name too (see `_movingMuffleStrings(_:)`).
     //
     internal mutating func invert(around pitchRange: ClosedRange<PitchType>?,
                                   selection: Work.PartSelection) throws(Error) {
@@ -64,6 +67,11 @@ extension Part {
 
         try applying(carryPlan(for: selection, applyTo: [], alsoCarry: [])) { table, noteIDs throws(NoteFailure) in
             try table.invert(around: pitchRange, noteIDs: noteIDs)
+        }
+
+        if selection == .whole,
+           let pitchRange {
+            _movingMuffleStrings { $0.interval(to: pitchRange.upperBound).flatMap(pitchRange.lowerBound.transposed(by:)) }
         }
     }
 
@@ -78,6 +86,7 @@ extension Part {
                      pan: { table, entryIDs throws(PanFailure) in try table.move(by: directedDuration, entryIDs: entryIDs) },
                      pedals: { table, entryIDs throws(PedalFailure) in try table.move(by: directedDuration, entryIDs: entryIDs) },
                      harpPedals: { table, entryIDs throws(HarpPedalFailure) in try table.move(by: directedDuration, entryIDs: entryIDs) },
+                     harpMuffles: { table, entryIDs throws(HarpMuffleFailure) in try table.move(by: directedDuration, entryIDs: entryIDs) },
                      marks: { table, entryIDs throws(MarkFailure) in try table.move(by: directedDuration, entryIDs: entryIDs) })
     }
 
@@ -99,13 +108,39 @@ extension Part {
                      pan: { table, entryIDs throws(PanFailure) in try table.reverse(within: timeRange, entryIDs: entryIDs) },
                      pedals: { table, entryIDs throws(PedalFailure) in try table.reverse(within: timeRange, entryIDs: entryIDs) },
                      harpPedals: { table, entryIDs throws(HarpPedalFailure) in try table.reverse(within: timeRange, entryIDs: entryIDs) },
+                     harpMuffles: { table, entryIDs throws(HarpMuffleFailure) in try table.reverse(within: timeRange, entryIDs: entryIDs) },
                      marks: { table, entryIDs throws(MarkFailure) in try table.reverse(within: timeRange, entryIDs: entryIDs) })
     }
 
+    //
+    // Transposing the whole part transposes the strings its muffles name too (see
+    // `_movingMuffleStrings(_:)`).
+    //
     internal mutating func transpose(by directedInterval: DirectedInterval<IntervalType>,
                                      selection: Work.PartSelection) throws(Error) {
         try applying(carryPlan(for: selection, applyTo: [], alsoCarry: [])) { table, noteIDs throws(NoteFailure) in
             try table.transpose(by: directedInterval, noteIDs: noteIDs)
+        }
+
+        if selection == .whole {
+            _movingMuffleStrings { $0.transposed(by: directedInterval) }
+        }
+    }
+
+    // MARK: Private Instance Methods
+
+    //
+    // Moves the strings each range or strings muffle names as `transform` moves the pitches
+    // played on them: each string's natural pitch, transformed, gives the new string. A muffle of
+    // all strings or of the bass names no strings, so it stays, and so does one whose strings
+    // can't all be moved (in a pitch notation without strings, or past the range of octaves).
+    //
+    private mutating func _movingMuffleStrings(_ transform: (PitchType) -> PitchType?) {
+        guard !harpMuffles.isEmpty
+        else { return }
+
+        harpMuffles = harpMuffles.mappingStrings { string in
+            (string.pitch as? PitchType).flatMap(transform).flatMap { $0 as? Pitch }.map(HarpString.init)
         }
     }
 }
@@ -128,6 +163,7 @@ extension Part where TimeType == BeatTime {
                          pan: { table, entryIDs throws(PanFailure) in table.quantize(using: quantizer, entryIDs: entryIDs) },
                          pedals: { table, entryIDs throws(PedalFailure) in table.quantize(using: quantizer, entryIDs: entryIDs) },
                          harpPedals: { table, entryIDs throws(HarpPedalFailure) in table.quantize(using: quantizer, entryIDs: entryIDs) },
+                         harpMuffles: { table, entryIDs throws(HarpMuffleFailure) in table.quantize(using: quantizer, entryIDs: entryIDs) },
                          marks: { table, entryIDs throws(MarkFailure) in table.quantize(using: quantizer, entryIDs: entryIDs) })
         } catch {
             preconditionFailure("Quantizing never fails: \(error.message)")

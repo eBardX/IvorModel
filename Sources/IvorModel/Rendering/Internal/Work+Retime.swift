@@ -102,6 +102,7 @@ extension Work {
                                })
         result.pedals = part.pedals.mapValues { $0.mapTimes(time) }
         result.harpPedals = part.harpPedals.mapTimes(time)
+        result.harpMuffles = part.harpMuffles.mapTimes(time)
         result.markTable = part.markTable.convertedTimes(time)
 
         return result

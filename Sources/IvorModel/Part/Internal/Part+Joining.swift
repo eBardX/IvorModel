@@ -35,6 +35,7 @@ extension Part {
                              panMap: panMap,
                              pedals: pedals,
                              harpPedals: harpPedals,
+                             harpMuffles: harpMuffles,
                              markTable: markTable,
                              interpretationRules: interpretationRules,
                              extras: extras)
@@ -48,9 +49,9 @@ extension Part {
     //
     // - `other`'s dynamic map and instrument table become the own tables of its strands that
     //   have none, unless they're the same as this part's.
-    // - `other`'s pan map, harp pedal table, mark table and each pedal table are dropped if they're the same as
-    //   this part's, or adopted if this part's is empty; otherwise this part's win, and the
-    //   kind is reported as dropped.
+    // - `other`'s pan map, harp pedal and muffle tables, mark table and each pedal table are
+    //   dropped if they're the same as this part's, or adopted if this part's is empty; otherwise
+    //   this part's win, and the kind is reported as dropped (harp muffles as `.harpPedal`).
     // - `other`'s arpeggio groups are renumbered above this part's, so rolls from the two never
     //   meet.
     //
@@ -70,6 +71,7 @@ extension Part {
 
         part.panMap = Self._joined(panMap, other.panMap, kind: .pan, dropped: &dropped, same: Self._sameEntries)
         part.harpPedals = Self._joined(harpPedals, other.harpPedals, kind: .harpPedal, dropped: &dropped, same: Self._sameEntries)
+        part.harpMuffles = Self._joined(harpMuffles, other.harpMuffles, kind: .harpPedal, dropped: &dropped, same: ==)
         part.markTable = Self._joined(markTable, other.markTable, kind: .mark, dropped: &dropped, same: Self._sameEntries)
 
         for (pedal, table) in other.pedals {

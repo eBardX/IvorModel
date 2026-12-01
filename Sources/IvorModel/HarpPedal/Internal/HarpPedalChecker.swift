@@ -19,13 +19,14 @@ internal struct HarpPedalChecker<TimeType: RenderableTime> {
     // MARK: Internal Initializers
 
     //
-    // `written` is the part as written; `notes` and `table` are its rendered notes, traced, and
-    // its rendered harp pedal table. `seconds` gives a rendered time in seconds; `workTime`
-    // wraps a written time.
+    // `written` is the part as written; `notes`, `table` and `muffles` are its rendered notes,
+    // traced, and its rendered harp pedal and muffle tables. `seconds` gives a rendered time in
+    // seconds; `workTime` wraps a written time.
     //
     internal init(written: Part<TimeType, Pitch>,
                   notes: [Work.TracedNote<TimeType, Pitch>],
                   table: HarpPedalTable<TimeType>,
+                  muffles: HarpMuffleTable<TimeType>,
                   rules: HarpPedalRules,
                   seconds: (TimeType) -> Number,
                   workTime: @escaping (TimeType) -> WorkTime) {
@@ -56,6 +57,7 @@ internal struct HarpPedalChecker<TimeType: RenderableTime> {
         }
         self.coversLeadIn = written.harpPedals.first?.time.number == 0
         self.entrySeconds = Dictionary(table.map { ($0.entryID, seconds($0.time)) }) { first, _ in first }
+        self.muffles = RenderedHarpMuffles(muffles, seconds: seconds)
         self.noteSeconds = sorted.map { seconds($0.note.attack) }
         self.notes = sorted
         self.rules = rules
@@ -87,6 +89,7 @@ internal struct HarpPedalChecker<TimeType: RenderableTime> {
     private let coversLeadIn: Bool
 
     private let entrySeconds: [EntryID: Number]
+    private let muffles: RenderedHarpMuffles
 
     //
     // The rendered notes in attack order.
@@ -112,25 +115,6 @@ internal struct HarpPedalChecker<TimeType: RenderableTime> {
 // MARK: -
 
 extension HarpPedalChecker {
-
-    // MARK: Internal Type Methods
-
-    //
-    // Whether two pitches are on one string: the same letter and octave, as spelled.
-    //
-    internal static func isSameString(_ lhs: Pitch,
-                                      _ rhs: Pitch) -> Bool {
-        lhs.letter == rhs.letter && lhs.octave == rhs.octave
-    }
-
-    //
-    // Whether `pitch` is on a bass wire string: its letter and octave, as spelled, at or below
-    // `top`'s.
-    //
-    internal static func isWireString(_ pitch: Pitch,
-                                      top: Pitch) -> Bool {
-        (pitch.octave.intValue, pitch.letter.order) <= (top.octave.intValue, top.letter.order)
-    }
 
     // MARK: Internal Instance Methods
 
@@ -242,7 +226,8 @@ extension HarpPedalChecker {
     private func _entryIssue(_ kind: Work.HarpPedalIssue.Kind,
                              _ entry: HarpPedalTable<TimeType>.Entry,
                              note: Work.TracedNote<TimeType, Pitch>? = nil,
-                             timing: Work.HarpPedalIssue.Timing? = nil) -> Found {
+                             timing: Work.HarpPedalIssue.Timing? = nil,
+                             ringingString: HarpString? = nil) -> Found {
         let time = writtenEntryTimes[entry.entryID] ?? entry.time
 
         return (Work.HarpPedalIssue(kind: kind,
@@ -250,7 +235,8 @@ extension HarpPedalChecker {
                                     entryID: entry.entryID,
                                     noteID: note?.sourceNoteID,
                                     strandID: note?.strandID,
-                                    timing: timing),
+                                    timing: timing,
+                                    ringingString: ringingString),
                 time.number)
     }
 
@@ -311,11 +297,12 @@ extension HarpPedalChecker {
 
     //
     // For each pedal an entry moves, the last note of its letter on a wire string before the
-    // entry, if it rings under `wireRingTime` before it, and the first notes at or after the
-    // entry don't replay that string.
+    // entry, if it rings under `wireRingTime` before it, the first notes at or after the entry
+    // don't replay that string, and no muffle damps it in between.
     //
     private func _wireStringsRinging() -> [Found] {
         var found: [Found] = []
+        let wireTop = HarpString(rules.wireStringTop)
 
         for (entry, changes) in changes {
             let seconds = entrySeconds[entry.entryID] ?? 0
@@ -324,10 +311,15 @@ extension HarpPedalChecker {
 
             for letter in changes.letters {
                 guard let last = notes[..<after].lastIndex(where: { $0.note.startPitch.letter == letter
-                                                                       && Self.isWireString($0.note.startPitch, top: rules.wireStringTop)
+                                                                       && HarpString($0.note.startPitch) <= wireTop
                 }),
-                      seconds - noteSeconds[last] < rules.wireRingTime.duration.numberValue,
-                      !replayed.contains(where: { Self.isSameString($0.note.startPitch, notes[last].note.startPitch) })
+                      seconds - noteSeconds[last] < rules.wireRingTime.duration.numberValue
+                else { continue }
+
+                let string = HarpString(notes[last].note.startPitch)
+
+                guard !replayed.contains(where: { HarpString($0.note.startPitch) == string }),
+                      !muffles.damps(string, after: noteSeconds[last], through: seconds, wireStringTop: rules.wireStringTop)
                 else { continue }
 
                 let elapsed = seconds - noteSeconds[last]
@@ -335,7 +327,7 @@ extension HarpPedalChecker {
                     Work.HarpPedalIssue.Timing(elapsed: elapsed, recommended: rules.wireRingTime.duration)
                 }
 
-                found.append(_entryIssue(.wireStringRinging, entry, note: notes[last], timing: timing))
+                found.append(_entryIssue(.wireStringRinging, entry, note: notes[last], timing: timing, ringingString: string))
             }
         }
 

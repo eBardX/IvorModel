@@ -116,6 +116,15 @@ extension PartTransformTests {
     }
 
     @Test
+    func augment_carriesMufflesWithTheHarpPedals() throws {
+        var part = try muffledHarpPart()
+
+        try part.augment(by: 2)
+
+        #expect(part.harpMuffles.map(\.time) == [2, 6])
+    }
+
+    @Test
     func augment_explicitEntryIDsBypassesPartDerivation() throws {
         var part = PartSB(name: "Test")
 
@@ -354,6 +363,20 @@ extension PartTransformTests {
     }
 
     @Test
+    func augment_withoutTheHarpPedalTarget_leavesMuffles() throws {
+        var part = try muffledHarpPart()
+
+        try part.augment(by: 2,
+                         anchor: nil,
+                         selection: .whole,
+                         applyTo: TransformTargets.all.subtracting(.harpPedal),
+                         alsoCarry: [])
+
+        #expect(part.harpMuffles.map(\.time) == [1, 3])
+        #expect(part.harpPedals.map(\.time) == [0, 2, 4])
+    }
+
+    @Test
     func diminish_carriesHarpPedals() throws {
         var part = HarpPedalFixture.makePart()
 
@@ -466,6 +489,20 @@ extension PartTransformTests {
         }
 
         #expect(dynamicTimes == [0])
+    }
+
+    @Test
+    func invert_wholePart_mirrorsHarpMuffleStrings() throws {
+        var part = try muffledHarpPart()
+
+        try part.harpMuffles.insert(time: 4, muffle: HarpMuffle(parsing: "C4–E4"))
+
+        //
+        // Around C4…B4: D3 → A5, A3 → D5, C4 → B4, E4 → G4.
+        //
+        try part.invert()
+
+        #expect(try part.harpMuffles.map(\.muffle) == [.bassWire, HarpMuffle(parsing: "D5 A5"), HarpMuffle(parsing: "G4–B4")])
     }
 
     @Test
@@ -1129,6 +1166,28 @@ extension PartTransformTests {
     }
 
     private typealias PartSB = Part<BeatTime, Pitch>
+
+    @Test
+    func transpose_someNotes_leavesHarpMuffleStrings() throws {
+        var part = try muffledHarpPart()
+        let noteID = try #require(part.strands[0].noteTable.first?.noteID)
+
+        try part.transpose(by: #require(Pitch.c4.interval(to: .e4)), noteIDs: [noteID])
+
+        #expect(try part.harpMuffles.map(\.muffle) == [.bassWire, HarpMuffle(parsing: "D3 A3")])
+    }
+
+    @Test
+    func transpose_wholePart_movesHarpMuffleStrings() throws {
+        var part = try muffledHarpPart()
+
+        try part.harpMuffles.insert(time: 4, muffle: HarpMuffle(parsing: "A2–B2"))
+
+        try part.transpose(by: #require(Pitch.c4.interval(to: .e4)))
+
+        #expect(try part.harpMuffles.map(\.muffle) == [.bassWire, HarpMuffle(parsing: "F3 C4"), HarpMuffle(parsing: "C3–D3")])
+        #expect(part.harpPedals == HarpPedalFixture.makeTable())
+    }
 }
 
 // swiftlint:enable file_length

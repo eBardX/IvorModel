@@ -796,6 +796,7 @@ func makeHarpPedaler(_ notes: [WrittenNote],
                            from: fromTime,
                            previousChanges: [:],
                            beatStrength: beatStrength,
+                           muffles: RenderedHarpMuffles(part.harpMuffles) { 4 * $0.number },
                            rules: HarpPedalRules())
 }
 
@@ -1287,6 +1288,31 @@ func meter(_ plain: String) -> Meter {
     Meter(plain: plain)!
 }
 
+//
+// `HarpPedalFixture.makePart()` (notes at 0, 2 and 4, C4 to B4), with a bass muffle at 1 and
+// a muffle of the D3 and A3 strings at 3.
+//
+func muffledHarpPart() throws -> Part<BeatTime, Pitch> {
+    var part = HarpPedalFixture.makePart()
+
+    part.harpMuffles.insert(time: 1, muffle: .bassWire)
+    try part.harpMuffles.insert(time: 3, muffle: HarpMuffle(parsing: "D3 A3"))
+
+    return part
+}
+
+//
+// A harp muffle table with a bass muffle at 1/2 and an all-strings muffle at 3/2.
+//
+func muffleTable() -> HarpMuffleTable<BeatTime> {
+    var table = HarpMuffleTable<BeatTime>()
+
+    table.insert(time: beatTime(frac(1, 2)), muffle: .bassWire)
+    table.insert(time: beatTime(frac(3, 2)), muffle: .all)
+
+    return table
+}
+
 func notesPerSecond(_ value: Number) -> NotesPerSecond {
     // swiftlint:disable:next force_unwrapping
     NotesPerSecond(numberValue: value)!
@@ -1477,6 +1503,23 @@ func rewriteFile(_ root: FileWrapper,
     directory.removeFileWrapper(file)
     directory.addRegularFile(withContents: Data(newText.utf8),
                              preferredFilename: path[1])
+}
+
+//
+// A harp part that rings an F2 wire string from 0 and changes F to sharp at 1 (4 s later at
+// ♩ = 60), a warning unless a muffle clears it; with these muffles (time, text form) and notes
+// besides the F2.
+//
+func ringingWirePart(muffles: [(time: Number, text: String)],
+                     notes: [WrittenNote] = []) throws -> Part<BeatTime, Pitch> {
+    var part = try harpPart([WrittenNote(0, frac(1, 4), .f2)] + notes,
+                            entries: [(0, ""), (1, "F♯")])
+
+    for muffle in muffles {
+        try part.harpMuffles.insert(time: beatTime(muffle.time), muffle: HarpMuffle(parsing: muffle.text))
+    }
+
+    return part
 }
 
 func rollArpeggio(_ anchor: ArpeggioAnchor) -> BeatNotes.Arpeggio {

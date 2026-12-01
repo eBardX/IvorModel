@@ -87,6 +87,7 @@ extension Work {
         return HarpPedalChecker(written: part,
                                 notes: notes,
                                 table: rendered.harpPedals,
+                                muffles: rendered.harpMuffles,
                                 rules: rules,
                                 seconds: seconds(traced.rendering.work),
                                 workTime: workTime).issues()

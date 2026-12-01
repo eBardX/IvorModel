@@ -128,6 +128,9 @@ maps, pedals, harp pedals, meters, transforms, conversion, realizations, templat
 - ``HarpPedals``
 - ``HarpPedalTable``
 - ``HarpPedalRules``
+- ``HarpString``
+- ``HarpMuffle``
+- ``HarpMuffleTable``
 - ``Work/harpPedalIssues(partID:rules:)``
 - ``Work/HarpPedalIssue``
 - ``Work/pedalHarpPart(_:from:rules:)``

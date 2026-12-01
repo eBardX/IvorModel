@@ -29,6 +29,10 @@ extension Work {
         /// The quantization factors array is empty.
         case emptyQuantizationFactors
 
+        /// A failure that occurred in a part’s harp muffle table while carrying it along with a
+        /// transform.
+        case harpMuffleTableTransformFailure(kind: TransformKind, partID: PartID, detail: String)
+
         /// A failure that occurred in a part’s harp pedal table while carrying it along with a
         /// transform.
         case harpPedalTableTransformFailure(kind: TransformKind, partID: PartID, detail: String)
@@ -162,6 +166,9 @@ extension Work.Error: EnhancedError {
 
         case .emptyQuantizationFactors:
             "Invalid quantization factors: empty"
+
+        case let .harpMuffleTableTransformFailure(kind, partID, detail):
+            "Harp muffle table failure during \(kind) of part \(partID.stringValue): \(detail)"
 
         case let .harpPedalTableTransformFailure(kind, partID, detail):
             "Harp pedal table failure during \(kind) of part \(partID.stringValue): \(detail)"

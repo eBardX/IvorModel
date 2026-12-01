@@ -1,0 +1,62 @@
+// © 2026 John Gary Pusey (see LICENSE.md)
+
+internal import IvorTiming
+internal import XestiTools
+
+extension HarpMuffleTable {
+
+    // MARK: Internal Type Methods
+
+    //
+    // `entries` sorted by time, stably, so entries at one time keep their order, with each entry
+    // identical to the one just before it dropped (same time and muffle; `StoredEntry`'s own `==`
+    // excludes identity), the rule `insert(time:muffle:)` applies to a live table.
+    //
+    internal static func resolved(_ entries: [StoredEntry]) -> [StoredEntry] {
+        var result: [StoredEntry] = []
+
+        for entry in entries.enumerated()
+            .sorted(by: { ($0.element.time, $0.offset) < ($1.element.time, $1.offset) })
+            .map(\.element) where result.last != entry {
+            result.append(entry)
+        }
+
+        return result
+    }
+
+    // MARK: Internal Instance Methods
+
+    internal func firstIndex(entryID: EntryID) -> Int? {
+        entries.firstIndex { $0.entryID == entryID }
+    }
+
+    internal func insertionIndex(for time: TimeType) -> Int {
+        entries.partitioningIndex { time < $0.time }
+    }
+
+    //
+    // This table with each muffle's named strings mapped by `transform` (see
+    // `HarpMuffle.mappingStrings(_:)`). A muffle whose strings can't all be mapped stays as it
+    // was. The entries keep their identities.
+    //
+    internal func mappingStrings(_ transform: (HarpString) -> HarpString?) -> Self {
+        Self(entries: Self.resolved(entries.map { entry in
+            StoredEntry(entryID: entry.entryID,
+                        time: entry.time,
+                        muffle: entry.muffle.mappingStrings(transform) ?? entry.muffle)
+        }))
+    }
+
+    //
+    // This table with every entry's time converted, as between beat and wall time, or as
+    // rendering retimes it. The entries keep their identities and muffles, so an entry of a
+    // rendered table can be traced to the one written. `transform` shouldn't reorder times.
+    //
+    internal func mapTimes<NewTimeType: TimeProtocol>(_ transform: (TimeType) -> NewTimeType) -> HarpMuffleTable<NewTimeType> {
+        HarpMuffleTable<NewTimeType>(entries: HarpMuffleTable<NewTimeType>.resolved(entries.map { entry in
+            HarpMuffleTable<NewTimeType>.StoredEntry(entryID: entry.entryID,
+                                                     time: transform(entry.time),
+                                                     muffle: entry.muffle)
+        }))
+    }
+}

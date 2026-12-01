@@ -34,6 +34,7 @@ internal struct HarpPedaler<TimeType: RenderableTime> {
     // note needs it at no cost; or the setting just before `from`, when every move is paid for.
     // `previousChanges` are each foot's last change before `from`, in seconds, with its letters.
     // `beatStrength` scores a written time: 2 on a downbeat, 1 on another beat, 0 otherwise.
+    // `muffles` are the part's muffles, which clear a wire string as the checks let them.
     //
     internal init(notes: [Work.TracedNote<TimeType, Pitch>],
                   writtenAttacks: [NoteID: TimeType],
@@ -44,6 +45,7 @@ internal struct HarpPedaler<TimeType: RenderableTime> {
                   from: TimeType?,
                   previousChanges: [HarpPedals.Foot: (seconds: Number, letters: [Pitch.Letter])],
                   beatStrength: @escaping (TimeType) -> Int,
+                  muffles: RenderedHarpMuffles,
                   rules: HarpPedalRules) {
         let sorted = notes.enumerated()
             .sorted { ($0.element.note.attack, $0.offset) < ($1.element.note.attack, $1.offset) }
@@ -53,6 +55,7 @@ internal struct HarpPedaler<TimeType: RenderableTime> {
         self.beatStrength = beatStrength
         self.candidates = candidates
         self.from = from
+        self.muffles = muffles
         self.noteSeconds = sorted.map { noteSeconds($0.note.attack) }
         self.notes = sorted
         self.previousChanges = previousChanges
@@ -67,6 +70,7 @@ internal struct HarpPedaler<TimeType: RenderableTime> {
     private let beatStrength: (TimeType) -> Int
     private let candidates: [(time: TimeType, seconds: Number)]
     private let from: TimeType?
+    private let muffles: RenderedHarpMuffles
 
     //
     // The rendered notes in attack order, with their attacks in seconds.
@@ -367,15 +371,15 @@ extension HarpPedaler {
     //
     // Whether moving `letter`'s pedal at `seconds` would buzz against a wire string of that letter
     // still ringing, as the checks judge it: its last attack before then is under `wireRingTime`
-    // earlier, and the first notes at or after then don't replay it.
+    // earlier, the first notes at or after then don't replay it, and no muffle damps it between.
     //
     private func _wireRings(_ letter: Pitch.Letter,
                             at seconds: Number) -> Bool {
         let after = noteSeconds.partitioningIndex { $0 >= seconds }
 
+        let wireTop = HarpString(rules.wireStringTop)
         let isWireStringOfLetter = { (traced: Work.TracedNote<TimeType, Pitch>) in
-            traced.note.startPitch.letter == letter
-                && HarpPedalChecker<TimeType>.isWireString(traced.note.startPitch, top: rules.wireStringTop)
+            traced.note.startPitch.letter == letter && HarpString(traced.note.startPitch) <= wireTop
         }
 
         guard let last = notes[..<after].lastIndex(where: isWireStringOfLetter),
@@ -383,7 +387,9 @@ extension HarpPedaler {
         else { return false }
 
         let replayed = after < notes.endIndex ? notes[after...].prefix { $0.note.attack == notes[after].note.attack } : []
+        let string = HarpString(notes[last].note.startPitch)
 
-        return !replayed.contains { HarpPedalChecker<TimeType>.isSameString($0.note.startPitch, notes[last].note.startPitch) }
+        return !replayed.contains { HarpString($0.note.startPitch) == string }
+            && !muffles.damps(string, after: noteSeconds[last], through: seconds, wireStringTop: rules.wireStringTop)
     }
 }

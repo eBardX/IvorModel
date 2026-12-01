@@ -206,6 +206,7 @@ extension Work {
                                   from: from,
                                   previousChanges: Self._lastChanges(kept, secondsAt: secondsAt),
                                   beatStrength: beatStrength,
+                                  muffles: RenderedHarpMuffles(rendered.harpMuffles, seconds: clock),
                                   rules: rules)
         var table = HarpPedalTable<TimeType>()
 

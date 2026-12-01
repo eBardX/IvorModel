@@ -16,6 +16,10 @@ extension Part {
 
     internal typealias DynamicTransform = (inout DynamicMap<TimeType>, Set<EntryID>?) throws(DynamicMap<TimeType>.Error) -> Void
 
+    internal typealias HarpMuffleFailure = HarpMuffleTable<TimeType>.Error
+
+    internal typealias HarpMuffleTransform = (inout HarpMuffleTable<TimeType>, Set<EntryID>?) throws(HarpMuffleTable<TimeType>.Error) -> Void
+
     internal typealias HarpPedalFailure = HarpPedalTable<TimeType>.Error
 
     internal typealias HarpPedalTransform = (inout HarpPedalTable<TimeType>, Set<EntryID>?) throws(HarpPedalTable<TimeType>.Error) -> Void
@@ -55,6 +59,7 @@ extension Part {
                                     pan: PanTransform = { _, _ in },
                                     pedals pedalTransform: PedalTransform = { _, _ in },
                                     harpPedals harpPedalTransform: HarpPedalTransform = { _, _ in },
+                                    harpMuffles harpMuffleTransform: HarpMuffleTransform = { _, _ in },
                                     marks: MarkTransform = { _, _ in }) throws(Error) {
         var newStrands = strands
 
@@ -74,6 +79,7 @@ extension Part {
         var newPanMap = panMap
         var newPedals = pedals
         var newHarpPedals = harpPedals
+        var newHarpMuffles = harpMuffles
         var newMarkTable = markTable
 
         do {
@@ -108,11 +114,11 @@ extension Part {
             newPedals[pedal] = newTable
         }
 
-        do {
-            try Work.TableCarry.apply(plan.harpPedals, to: &newHarpPedals, harpPedalTransform)
-        } catch {
-            throw Error.harpPedalTableFailure(error)
-        }
+        try Self._applying(plan,
+                           toHarpPedals: &newHarpPedals,
+                           harpPedalTransform,
+                           harpMuffles: &newHarpMuffles,
+                           harpMuffleTransform)
 
         do {
             try Work.TableCarry.apply(plan.marks, to: &newMarkTable, marks)
@@ -126,6 +132,7 @@ extension Part {
         panMap = newPanMap
         pedals = newPedals
         harpPedals = newHarpPedals
+        harpMuffles = newHarpMuffles
         markTable = newMarkTable
     }
 
@@ -133,7 +140,9 @@ extension Part {
     // The table rule: a transform carries a table only when `selection` covers everything that
     // shares it, and `applyTo` names its kind.
     //
-    // - Pedals, harp pedals, pan and marks are shared by every strand, so they need the whole part.
+    // - Pedals, harp pedals and muffles, pan and marks are shared by every strand, so they need
+    //   the whole part. Harp muffles go wherever harp pedals go (`TransformTargets.harpPedal`):
+    //   a muffle sits relative to the changes it clears.
     // - The part's dynamic map and instrument table are shared by the strands without their own,
     //   so they need every one of those strands whole (or the whole part).
     // - A strand's own dynamic map or instrument table is that strand's alone: a whole strand
@@ -183,6 +192,9 @@ extension Part {
         let instruments = rule.shared(.instrument, covered: coversUsers { $0.instrumentTable != nil }) {
             Self._entryIDs(instrumentTable.map { ($0.entryID, $0.time) }, in: $0)
         }
+        let harpMuffles = rule.shared(.harpPedal, covered: isWhole) {
+            Self._entryIDs(harpMuffles.map { ($0.entryID, $0.time) }, in: $0)
+        }
         let harpPedals = rule.shared(.harpPedal, covered: isWhole) {
             Self._entryIDs(harpPedals.map { ($0.entryID, $0.time) }, in: $0)
         }
@@ -194,6 +206,7 @@ extension Part {
         }
 
         return CarryPlan(dynamics: dynamics,
+                         harpMuffles: harpMuffles,
                          harpPedals: harpPedals,
                          instruments: instruments,
                          marks: marks,
@@ -295,6 +308,7 @@ extension Part {
         }
 
         add(plan.harpPedals, harpPedals.map(\.time))
+        add(plan.harpMuffles, harpMuffles.map(\.time))
         add(plan.marks, markTable.timeRange.map { [$0.lowerBound, $0.upperBound] } ?? [])
 
         return Self._merged(ranges)
@@ -317,6 +331,27 @@ extension Part {
             try Work.TableCarry.apply(carries[index], to: &table, transform)
 
             strands[index][keyPath: keyPath] = table
+        }
+    }
+
+    //
+    // Applies the harp table transforms to the harp tables `plan` carries.
+    //
+    private static func _applying(_ plan: CarryPlan,
+                                  toHarpPedals harpPedals: inout HarpPedalTable<TimeType>,
+                                  _ harpPedalTransform: HarpPedalTransform,
+                                  harpMuffles: inout HarpMuffleTable<TimeType>,
+                                  _ harpMuffleTransform: HarpMuffleTransform) throws(Error) {
+        do {
+            try Work.TableCarry.apply(plan.harpPedals, to: &harpPedals, harpPedalTransform)
+        } catch {
+            throw Error.harpPedalTableFailure(error)
+        }
+
+        do {
+            try Work.TableCarry.apply(plan.harpMuffles, to: &harpMuffles, harpMuffleTransform)
+        } catch {
+            throw Error.harpMuffleTableFailure(error)
         }
     }
 

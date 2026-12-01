@@ -88,7 +88,9 @@ extension Part {
     /// - Throws:   ``Part/Error/noteTableFailure(_:)`` if the notes cannot be inverted.
     ///
     /// - Note: No table has a pitch axis, so — unlike the time transforms — this one never
-    ///         carries any table along.
+    ///         carries any table along. Inverting the whole part does invert the strings its harp
+    ///         muffles name (a range of strings, or strings), as it inverts the notes played on
+    ///         them.
     public mutating func invert(around pitchRange: ClosedRange<PitchType>? = nil,
                                 noteIDs: Set<NoteID>? = nil) throws(Error) {
         try invert(around: pitchRange,
@@ -167,7 +169,9 @@ extension Part {
     /// - Throws:   ``Part/Error/noteTableFailure(_:)`` if the notes cannot be transposed.
     ///
     /// - Note: No table has a pitch axis, so — unlike the time transforms — this one never
-    ///         carries any table along.
+    ///         carries any table along. Transposing the whole part does transpose the strings its
+    ///         harp muffles name (a range of strings, or strings), as it transposes the notes
+    ///         played on them.
     public mutating func transpose(by directedInterval: DirectedInterval<IntervalType>,
                                    noteIDs: Set<NoteID>? = nil) throws(Error) {
         try transpose(by: directedInterval,

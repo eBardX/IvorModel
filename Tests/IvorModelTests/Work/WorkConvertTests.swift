@@ -90,7 +90,10 @@ extension WorkConvertTests {
 
         tempoMap.insert(beatTime: 0, tempo: Tempo(120))
 
-        let part = HarpPedalFixture.makePart()
+        var part = HarpPedalFixture.makePart()
+
+        part.harpMuffles.insert(time: 1, muffle: .bassWire)
+
         let work = Work(content: .standardBeat([part], tempoMap, MeterTable(), KeyTable()))
         let converted = try #require(try work.convert(timeBasis: .wall, pitchNotation: .standard))
 
@@ -101,6 +104,8 @@ extension WorkConvertTests {
 
         #expect(parts[0].harpPedals.map(\.time) == [0, 2, 4].map { converter.wallTime(at: BeatTime($0)) })
         #expect(parts[0].harpPedals.map(\.pedals) == HarpPedalFixture.tableSettings)
+        #expect(parts[0].harpMuffles.map(\.time) == [converter.wallTime(at: BeatTime(1))])
+        #expect(parts[0].harpMuffles.map(\.muffle) == [.bassWire])
     }
 
     @Test
@@ -326,12 +331,16 @@ extension WorkConvertTests {
 
     @Test
     func convert_pitchNotationKeepsHarpPedals() throws {
-        let part = HarpPedalFixture.makePart()
+        var part = HarpPedalFixture.makePart()
+
+        part.harpMuffles.insert(time: 1, muffle: .all)
+
         let work = Work(content: .standardBeat([part], TempoMap(), MeterTable(), KeyTable()))
         let result = try #require(try work.convert(timeBasis: .beat, pitchNotation: .absolute))
         let converted = try #require(result.part(part.partID, as: Part<BeatTime, Frequency>.self))
 
         #expect(converted.harpPedals == part.harpPedals)
+        #expect(converted.harpMuffles == part.harpMuffles)
     }
 
     @Test

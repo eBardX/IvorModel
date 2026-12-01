@@ -398,12 +398,81 @@ extension HarpPedalCheckerTests {
     }
 
     @Test
+    func wireStringsRinging_bassMuffle_followsTheRulesWireStringTop() throws {
+        //
+        // An F3 rings: with the wire strings up to F3, the bass muffle damps it.
+        //
+        var part = try harpPart([WrittenNote(0, frac(1, 4), .f3)],
+                                entries: [(0, ""), (1, "F♯")])
+        let rules = HarpPedalRules(wireStringTop: .f3)
+
+        #expect(try harpIssues(part, rules: rules).map(\.ringingString) == [HarpString(.f3)])
+
+        part.harpMuffles.insert(time: beatTime(frac(1, 2)), muffle: .bassWire)
+
+        #expect(try harpIssues(part, rules: rules).isEmpty)
+    }
+
+    @Test
     func wireStringsRinging_customRules_wireStringTop() throws {
         let part = try harpPart([WrittenNote(0, frac(1, 4), .f3)],
                                 entries: [(0, ""), (1, "F♯")])
 
         #expect(try harpIssues(part).isEmpty)
         #expect(try harpIssues(part, rules: HarpPedalRules(wireStringTop: .f3)).map(\.kind) == [.wireStringRinging])
+    }
+
+    @Test
+    func wireStringsRinging_fermataHold_beforeTheMuffle_stillClears() throws {
+        var part = try ringingWirePart(muffles: [(frac(1, 2), "F2")])
+
+        part.markTable.insert(time: 0, mark: quarterFermataMark(1))
+
+        #expect(try harpIssues(part).isEmpty)
+    }
+
+    @Test
+    func wireStringsRinging_muffleAfterTheChange_doesNotClear() throws {
+        #expect(try harpIssues(ringingWirePart(muffles: [(frac(5, 4), "all")])).map(\.kind) == [.wireStringRinging])
+    }
+
+    @Test
+    func wireStringsRinging_muffleAtTheAttack_doesNotClear() throws {
+        #expect(try harpIssues(ringingWirePart(muffles: [(0, "F2")])).map(\.kind) == [.wireStringRinging])
+    }
+
+    @Test
+    func wireStringsRinging_muffleAtTheChange_clearsTheWarning() throws {
+        #expect(try harpIssues(ringingWirePart(muffles: [(1, "F2")])).isEmpty)
+    }
+
+    @Test
+    func wireStringsRinging_muffleBeforeAReplay_onlyClearsWhatItDamps() throws {
+        //
+        // F2 and F1 both ring; a muffle of F2 leaves F1, the last attacked, ringing.
+        //
+        let part = try ringingWirePart(muffles: [(frac(3, 4), "F2")],
+                                       notes: [WrittenNote(frac(1, 2), frac(1, 4), .f1)])
+
+        #expect(try harpIssues(part).map(\.ringingString) == [HarpString(.f1)])
+    }
+
+    @Test(arguments: ["all", "bass", "E2–G2", "F2", "C2 F2"])
+    func wireStringsRinging_muffleBetween_clearsTheWarning(text: String) throws {
+        #expect(try harpIssues(ringingWirePart(muffles: [(frac(1, 2), text)])).isEmpty)
+    }
+
+    @Test(arguments: ["G2", "F3", "G2–C3"])
+    func wireStringsRinging_muffleOfOtherStrings_doesNotClear(text: String) throws {
+        #expect(try harpIssues(ringingWirePart(muffles: [(frac(1, 2), text)])).map(\.kind) == [.wireStringRinging])
+    }
+
+    @Test
+    func wireStringsRinging_noMuffle_warnsWithTheRingingString() throws {
+        let issues = try harpIssues(ringingWirePart(muffles: []))
+
+        #expect(issues.map(\.kind) == [.wireStringRinging])
+        #expect(issues.map(\.ringingString) == [HarpString(.f2)])
     }
 
     @Test

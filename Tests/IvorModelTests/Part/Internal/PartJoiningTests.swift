@@ -14,6 +14,18 @@ struct PartJoiningTests {
 
 extension PartJoiningTests {
     @Test
+    func extractingStrand_copiesHarpMuffles() throws {
+        var part = try muffledHarpPart()
+
+        part.strands.append(Strand())
+
+        let (remaining, extracted) = part.extractingStrand(at: 1)
+
+        #expect(remaining.harpMuffles == part.harpMuffles)
+        #expect(extracted.harpMuffles == part.harpMuffles)
+    }
+
+    @Test
     func extractingStrand_copiesHarpPedals() {
         var part = HarpPedalFixture.makePart()
 
@@ -70,6 +82,22 @@ extension PartJoiningTests {
 
         #expect(dropped.isEmpty)
         #expect(joined.harpPedals == other.harpPedals)
+    }
+
+    @Test
+    func joining_adoptsOrDropsMufflesAsHarpPedals() throws {
+        let mine = try muffledHarpPart()
+        var other = try muffledHarpPart()
+
+        #expect(mine.joining(other).dropped.isEmpty)
+        #expect(HarpPedalFixture.makePart().joining(other).part.harpMuffles == other.harpMuffles)
+
+        other.harpMuffles.insert(time: 5, muffle: .all)
+
+        let (joined, dropped) = mine.joining(other)
+
+        #expect(dropped == [.harpPedal])
+        #expect(joined.harpMuffles == mine.harpMuffles)
     }
 
     @Test

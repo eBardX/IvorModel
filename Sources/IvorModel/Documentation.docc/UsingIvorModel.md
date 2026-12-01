@@ -22,6 +22,7 @@ Project
 │  │     ├─ panMap:          PanMap
 │  │     ├─ pedals:          [Pedal: PedalTable]
 │  │     ├─ harpPedals:      HarpPedalTable  // a pedal harp’s settings
+│  │     ├─ harpMuffles:     HarpMuffleTable // the strings a harpist damps
 │  │     ├─ markTable:       PartMarkTable   // fermatas not on a note, caesuras
 │  │     └─ interpretationRules: InterpretationRules?
 │  ├─ interpretationRules: InterpretationRules?   // how ornaments play by default
@@ -84,7 +85,7 @@ always be set.
 ## Parts
 
 A ``Part`` is a performer’s music: one or more strands of notes (see below), two
-parameter maps, an instrument table, its pedal tables, and a harp pedal table, plus ``Part/extras``
+parameter maps, an instrument table, its pedal tables, and harp pedal and muffle tables, plus ``Part/extras``
 for format-specific data about the part as a whole, such as the
 ``Extra/midiChannel`` it came from. A work’s parts all share its time and pitch
 types, so reading or editing one means naming its concrete type:
@@ -285,27 +286,49 @@ work: notes the setting in force doesn’t cover, combinations of pedals no
 harpist can move at once, changes too soon after the same foot’s last one, and
 pedals moved while a bass wire string of their letter still rings. It checks
 the rendered work, so ornaments and fermata holds count, and reports each
-``Work/HarpPedalIssue`` at the written note or entry. An uncovered note's issue
+``Work/HarpPedalIssue`` at the written note or entry. An uncovered note’s issue
 also carries a ``Work/HarpPedalIssue/fix``, when there is one: the changes that,
-at the note's written attack, would cover every pitch it sounds. ``HarpPedalRules``
+at the note’s written attack, would cover every pitch it sounds. ``HarpPedalRules``
 sets the thresholds. Like problems, issues are worked out each time, and never stop
 playback or export. A change too soon, and one while a wire string rings, carry a
 ``Work/HarpPedalIssue/timing``: how soon it came, against the time recommended.
 
-``Work/pedalHarpPart(_:from:rules:)`` works out a harp part's settings, replacing the
-part's table, or the entries from a time on:
+``Work/pedalHarpPart(_:from:rules:)`` works out a harp part’s settings, replacing the
+part’s table, or the entries from a time on:
 
 ```swift
 try work.pedalHarpPart(harp)                                   // the whole part
 try work.pedalHarpPart(harp, from: .beat(16))                  // keeps the entries before 16
 ```
 
-With the spelling fixed, the pedal moves themselves aren't a choice: each letter moves
+With the spelling fixed, the pedal moves themselves aren’t a choice: each letter moves
 when the position its notes need switches. The pedaler chooses when each move falls, and
 which moves share a change, weighing what the checks report: it never makes a combination
 no harpist can move at once when another way exists, keeps the timing warnings few, and
 prefers a change under the note it affects, then on a strong beat, then at a rest. Every
-note that a setting can play is covered; what's left shows in the checks.
+note that a setting can play is covered; what’s left shows in the checks.
+
+### Muffles
+
+A harpist muffles ringing strings with the hands, most often before a pedal change, so that
+the moving pedal doesn’t buzz against a string still sounding. A ``HarpMuffle`` is one of
+four flavors: all strings, the bass wire strings (at or below
+``HarpPedalRules/wireStringTop``), a range of strings, or named strings. A string is a
+``HarpString``: a letter and an octave, as spelled, with no accidental of its own. A part’s
+``Part/harpMuffles`` is a ``HarpMuffleTable``, where several muffles may share a time:
+
+```swift
+try work.modifyPart(harp, as: Part<BeatTime, Pitch>.self) { part in
+    part.harpMuffles.insert(time: 3, muffle: .bassWire)
+    part.harpMuffles.insert(time: 5, muffle: try HarpMuffle(parsing: "D3 A3"))
+}
+```
+
+A muffle that covers a ringing wire string, after the string’s attack and no later than the
+change, clears the wire-string warning, whose issue names the string
+(``Work/HarpPedalIssue/ringingString``); the pedaler counts muffles the same way and keeps
+them. The time transforms carry muffles with the harp pedals; transposing or inverting a
+whole part moves the strings a range or named-string muffle names with its notes.
 
 ## Part marks and interpretation rules
 
@@ -429,7 +452,7 @@ The time transforms come in a beat-time and a wall-time form, so give the anchor
 (or the duration, or the range) in the work’s own time type. They carry tables along
 with the notes, but only a table when the scope covers everything that shares it: the
 work’s tempo map, meter table, and key table need the whole work; a part’s pedals,
-harp pedals, pan, and marks need the whole part; the part’s instrument table and dynamic map
+harp pedals and muffles, pan, and marks need the whole part; the part’s instrument table and dynamic map
 need every strand that uses them; and a strand’s own need the whole strand (for
 some of its notes, only the entries within their time range go). Wholes add up
 — naming every strand of a part covers the part — but notes never do. `applyTo`
@@ -649,6 +672,8 @@ Thrown errors conform to `EnhancedError` (from
  ``KeyTable/Error``     | Editing and scaling a key table
  ``HarpPedalTable/Error`` | Moving and scaling a harp pedal table’s entries
  ``HarpPedals/ParseError`` | Parsing harp pedal changes
+ ``HarpMuffleTable/Error`` | Moving and scaling a harp muffle table’s entries
+ ``HarpMuffle/ParseError`` | Parsing a harp muffle’s text form
  ``Template/Error``              | Analysis, generation, and renaming a locked template
  ``Project/Error``               | Loading, saving, and removing locked works and templates
 

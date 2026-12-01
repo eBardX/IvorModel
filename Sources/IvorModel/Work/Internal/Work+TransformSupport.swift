@@ -205,6 +205,11 @@ extension Work {
                                             partID: partID,
                                             detail: underlying.message)
 
+        case let .harpMuffleTableFailure(underlying):
+                .harpMuffleTableTransformFailure(kind: kind,
+                                                 partID: partID,
+                                                 detail: underlying.message)
+
         case let .harpPedalTableFailure(underlying):
                 .harpPedalTableTransformFailure(kind: kind,
                                                 partID: partID,

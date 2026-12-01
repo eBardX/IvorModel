@@ -167,6 +167,7 @@ extension Work {
                                       using: timeConverter),
              pedals: part.pedals.mapValues { $0.mapTimes(timeConverter.wallTime(at:)) },
              harpPedals: part.harpPedals.mapTimes(timeConverter.wallTime(at:)),
+             harpMuffles: part.harpMuffles.mapTimes(timeConverter.wallTime(at:)),
              markTable: part.markTable.convertedTimes(timeConverter.wallTime(at:)),
              interpretationRules: part.interpretationRules,
              extras: part.extras)
@@ -187,6 +188,7 @@ extension Work {
                                        using: timeConverter),
              pedals: part.pedals.mapValues { $0.mapTimes(timeConverter.beatTime(at:)) },
              harpPedals: part.harpPedals.mapTimes(timeConverter.beatTime(at:)),
+             harpMuffles: part.harpMuffles.mapTimes(timeConverter.beatTime(at:)),
              markTable: part.markTable.convertedTimes(timeConverter.beatTime(at:)),
              interpretationRules: part.interpretationRules,
              extras: part.extras)
@@ -250,6 +252,7 @@ extension Work {
                     panMap: part.panMap,
                     pedals: part.pedals,
                     harpPedals: part.harpPedals,
+                    harpMuffles: part.harpMuffles,
                     markTable: part.markTable,
                     interpretationRules: part.interpretationRules,
                     extras: part.extras)

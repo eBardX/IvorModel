@@ -73,6 +73,18 @@ extension WorkTransposeTests {
     }
 
     @Test
+    func transpose_movesHarpMuffleStrings() throws {
+        let part = try muffledHarpPart()
+        var work = Work(content: .standardBeat([part], TempoMap(), MeterTable(), KeyTable()))
+
+        try work.transpose(by: #require(Pitch.c4.interval(to: .d4)))
+
+        let transposed = try #require(work.part(part.partID, as: Part<BeatTime, Pitch>.self))
+
+        #expect(try transposed.harpMuffles.map(\.muffle) == [.bassWire, HarpMuffle(parsing: "E3 B3")])
+    }
+
+    @Test
     func transpose_standard_flagOffKeepsKeys() throws {
         var work = try makeKeyWork(makeKeyTable([(0, 2)]))
 
