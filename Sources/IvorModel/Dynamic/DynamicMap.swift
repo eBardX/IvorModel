@@ -5,24 +5,18 @@ public import XestiTools
 
 private import XestiNumbers
 
-/// A time-indexed map of dynamic levels with a configurable default.
+/// A time-indexed map of dynamic levels. Before the first entry, ``defaultDynamic`` is in
+/// effect.
 public struct DynamicMap<TimeType: TimeProtocol> {
 
     // MARK: Public Initializers
 
-    /// Creates a new, empty dynamic map with the given default dynamic.
-    ///
-    /// - Parameter defaultDynamic: The dynamic level returned when the dynamic
-    ///                             map is empty. Defaults to `.mp`.
-    public init(defaultDynamic: Dynamic = .mp) {
-        self.init(defaultDynamic: defaultDynamic,
-                  entries: [])
+    /// Creates a new, empty dynamic map.
+    public init() {
+        self.init(entries: [])
     }
 
     // MARK: Public Instance Properties
-
-    /// The dynamic level returned when this dynamic map contains no entries.
-    public let defaultDynamic: Dynamic
 
     /// A Boolean value indicating whether any entry in this dynamic map
     /// carries extra data.
@@ -30,9 +24,7 @@ public struct DynamicMap<TimeType: TimeProtocol> {
 
     // MARK: Internal Initializers
 
-    internal init(defaultDynamic: Dynamic,
-                  entries: [StoredEntry]) {
-        self.defaultDynamic = defaultDynamic
+    internal init(entries: [StoredEntry]) {
         self.entries = entries
         self.hasExtras = Self.hasExtras(in: entries)
     }
@@ -46,6 +38,14 @@ public struct DynamicMap<TimeType: TimeProtocol> {
 
 extension DynamicMap {
 
+    // MARK: Public Type Properties
+
+    /// The dynamic level in effect before a dynamic map’s first entry, or throughout if it
+    /// contains no entries: mezzo piano.
+    public static var defaultDynamic: Dynamic {
+        .mp
+    }
+
     // MARK: Public Instance Subscripts
 
     /// Returns the interpolated dynamic level in effect at the given time.
@@ -56,7 +56,7 @@ extension DynamicMap {
     ///             ``defaultDynamic`` if this dynamic map is empty.
     public subscript(_ time: TimeType) -> Dynamic {
         guard !entries.isEmpty
-        else { return defaultDynamic }
+        else { return Self.defaultDynamic }
 
         guard let idx = entries.firstIndex(where: { time < $0.time })
         else { return entries[entries.endIndex - 1].dynamic }
@@ -310,9 +310,6 @@ extension DynamicMap: Codable {
     public init(from decoder: any Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
 
-        self.defaultDynamic = try container.decode(Dynamic.self,
-                                                   forKey: .defaultDynamic)
-
         let decodedEntries = try container.decode([StoredEntry].self,
                                                   forKey: .entries)
 
@@ -330,20 +327,13 @@ extension DynamicMap: Codable {
     public func encode(to encoder: any Encoder) throws {
         var container = encoder.container(keyedBy: CodingKeys.self)
 
-        //
-        // Maintain order:
-        //
         try container.encode(entries,
                              forKey: .entries)
-
-        try container.encode(defaultDynamic,
-                             forKey: .defaultDynamic)
     }
 
     // MARK: Private Nested Types
 
     private enum CodingKeys: String, CodingKey {
-        case defaultDynamic
         case entries
     }
 }

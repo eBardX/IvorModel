@@ -119,6 +119,55 @@ extension WorkDiminishTests {
     }
 
     @Test
+    func diminish_wall_defaultAnchor_compressesFromTheFirstNote() throws {
+        var work = makeC4WallWork([(1_000, 500), (2_000, 500)])
+
+        try work.diminish(by: Number(2), anchor: nil as WallTime?)
+
+        guard case let .standardWall(parts) = work.content.cases
+        else { Issue.record("Expected standard wall-time content"); return }
+
+        let notes = try #require(parts.first).strands[0].noteTable
+
+        #expect(notes.map(\.attack) == [wallTime(1_000), wallTime(1_500)])
+        #expect(notes.map(\.duration) == [wallDuration(250), wallDuration(250)])
+    }
+
+    @Test
+    func diminish_wall_explicitAnchor_compressesFromTheAnchor() throws {
+        var work = makeC4WallWork([(1_000, 500), (2_000, 500)])
+
+        try work.diminish(by: Number(2), anchor: WallTime.zero)
+
+        guard case let .standardWall(parts) = work.content.cases
+        else { Issue.record("Expected standard wall-time content"); return }
+
+        let notes = try #require(parts.first).strands[0].noteTable
+
+        #expect(notes.map(\.attack) == [wallTime(500), wallTime(1_000)])
+    }
+
+    @Test
+    func diminish_wall_lockedWork_throws() {
+        var work = makeC4WallWork([(0, 500)])
+
+        work.isLocked = true
+
+        #expect(throws: Work.Error.workIsLocked) {
+            try work.diminish(by: Number(2), anchor: nil as WallTime?)
+        }
+    }
+
+    @Test
+    func diminish_wall_wrongTimeBasisThrows() {
+        var work = Work(content: .standardBeat([], TempoMap(), MeterTable(), KeyTable()))
+
+        #expect(throws: Work.Error.timeBasisMismatch(expected: .wall)) {
+            try work.diminish(by: Number(2), anchor: nil as WallTime?)
+        }
+    }
+
+    @Test
     func diminish_withMeter_renotatesTable() throws {
         let meterTable = try makeMeterTable([(0, "6/8"), (frac(3, 2), "3/4")])
         var work = try makeMeterWork(meterTable: meterTable,

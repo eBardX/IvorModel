@@ -330,6 +330,55 @@ extension WorkAugmentTests {
     }
 
     @Test
+    func augment_wall_defaultAnchor_stretchesFromTheFirstNote() throws {
+        var work = makeC4WallWork([(1_000, 500), (2_000, 500)])
+
+        try work.augment(by: Number(2), anchor: nil as WallTime?)
+
+        guard case let .standardWall(parts) = work.content.cases
+        else { Issue.record("Expected standard wall-time content"); return }
+
+        let notes = try #require(parts.first).strands[0].noteTable
+
+        #expect(notes.map(\.attack) == [wallTime(1_000), wallTime(3_000)])
+        #expect(notes.map(\.duration) == [wallDuration(1_000), wallDuration(1_000)])
+    }
+
+    @Test
+    func augment_wall_explicitAnchor_stretchesFromTheAnchor() throws {
+        var work = makeC4WallWork([(1_000, 500), (2_000, 500)])
+
+        try work.augment(by: Number(2), anchor: WallTime.zero)
+
+        guard case let .standardWall(parts) = work.content.cases
+        else { Issue.record("Expected standard wall-time content"); return }
+
+        let notes = try #require(parts.first).strands[0].noteTable
+
+        #expect(notes.map(\.attack) == [wallTime(2_000), wallTime(4_000)])
+    }
+
+    @Test
+    func augment_wall_lockedWork_throws() {
+        var work = makeC4WallWork([(0, 500)])
+
+        work.isLocked = true
+
+        #expect(throws: Work.Error.workIsLocked) {
+            try work.augment(by: Number(2), anchor: nil as WallTime?)
+        }
+    }
+
+    @Test
+    func augment_wall_wrongTimeBasisThrows() {
+        var work = Work(content: .standardBeat([], TempoMap(), MeterTable(), KeyTable()))
+
+        #expect(throws: Work.Error.timeBasisMismatch(expected: .wall)) {
+            try work.augment(by: Number(2), anchor: nil as WallTime?)
+        }
+    }
+
+    @Test
     func augment_wholeWorkBeat_applyToAll_scalesEveryLayerConsistently() throws {
         var part1 = Part<BeatTime, Pitch>(name: "Violin")
         var part2 = Part<BeatTime, Pitch>(name: "Cello")

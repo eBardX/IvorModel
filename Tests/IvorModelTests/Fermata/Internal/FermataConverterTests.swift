@@ -90,15 +90,15 @@ extension FermataConverterTests {
     }
 
     @Test
-    func partMark_caesura() throws {
-        let mark = PartMark<BeatTime>.caesura(CaesuraExecution(pause: .seconds(positiveSeconds(1))))
+    func mark_caesura() throws {
+        let mark = Mark<BeatTime>.caesura(CaesuraExecution(pause: .seconds(positiveSeconds(1))))
 
-        #expect(try doublingFermataConverter().partMark(mark) == mark)
+        #expect(try doublingFermataConverter().mark(mark) == mark)
     }
 
     @Test
-    func partMark_fermataConvertsItsSpan() throws {
-        #expect(try doublingFermataConverter().partMark(quarterFermataMark(1)) == quarterFermataMark(2))
+    func mark_fermataConvertsItsSpan() throws {
+        #expect(try doublingFermataConverter().mark(quarterFermataMark(1)) == quarterFermataMark(2))
     }
 
     @Test
@@ -116,7 +116,7 @@ extension FermataConverterTests {
         let converter = Converter { _ in throw ConversionFailure() }
 
         #expect(throws: ConversionFailure.self) {
-            try converter.partMark(quarterFermataMark(1))
+            try converter.mark(quarterFermataMark(1))
         }
     }
 

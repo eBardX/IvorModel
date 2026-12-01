@@ -6,7 +6,7 @@ public import XestiTools
 /// A time-indexed table of one pedal’s levels.
 ///
 /// Each entry is a step: its level holds from its time until the next entry’s. Before the first
-/// entry, the pedal is up (``Pedal/Level/up``).
+/// entry, ``defaultLevel`` is in effect: the pedal is up.
 ///
 /// Entries at the same time keep the order they were inserted in, and the last of them is the
 /// level from then on. So a re-pedal — the pedal let up and pressed again at one instant — is an
@@ -44,6 +44,14 @@ public struct PedalTable<TimeType: TimeProtocol> {
 
 extension PedalTable {
 
+    // MARK: Public Type Properties
+
+    /// The level in effect before a pedal table’s first entry, or throughout if it contains no
+    /// entries: up.
+    public static var defaultLevel: Pedal.Level {
+        .up
+    }
+
     // MARK: Public Instance Subscripts
 
     /// Returns the pedal level in effect at the given time.
@@ -51,13 +59,13 @@ extension PedalTable {
     /// - Parameter time:   The time at which to query the level.
     ///
     /// - Returns:  The level of the last entry at or before `time` (the last of several at the
-    ///             same time), or ``Pedal/Level/up`` if there is none.
+    ///             same time), or ``defaultLevel`` if there is none.
     public subscript(_ time: TimeType) -> Pedal.Level {
         guard let idx = entries.firstIndex(where: { time < $0.time })
-        else { return entries.last?.level ?? .up }
+        else { return entries.last?.level ?? Self.defaultLevel }
 
         guard idx > 0
-        else { return .up }
+        else { return Self.defaultLevel }
 
         return entries[idx - 1].level
     }

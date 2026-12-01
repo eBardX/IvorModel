@@ -65,16 +65,8 @@ extension DynamicMapTests {
 
     @Test
     func defaultDynamic() {
-        let map = DynamicMap<BeatTime>()
-
-        #expect(map.defaultDynamic == .mp)
-    }
-
-    @Test
-    func defaultDynamic_override() {
-        let map = DynamicMap<BeatTime>(defaultDynamic: .ff)
-
-        #expect(map.defaultDynamic == .ff)
+        #expect(DynamicMap<BeatTime>.defaultDynamic == .mp)
+        #expect(DynamicMap<BeatTime>()[BeatTime(3)] == .mp)
     }
 
     @Test

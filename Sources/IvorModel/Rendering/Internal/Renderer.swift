@@ -104,7 +104,7 @@ extension Renderer {
 
     private func _output() -> Output {
         var notes = strandCounts.map { Array(repeating: [Note](), count: $0) }
-        var fermataMarks = Array(repeating: [(time: Number, mark: PartMark<TimeType>)](), count: partCount)
+        var fermataMarks = Array(repeating: [(time: Number, mark: Mark<TimeType>)](), count: partCount)
 
         for index in sources.indices {
             let source = sources[index]

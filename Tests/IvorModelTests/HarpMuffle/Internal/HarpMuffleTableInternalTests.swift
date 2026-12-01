@@ -46,10 +46,10 @@ extension HarpMuffleTableInternalTests {
 
     @Test
     func resolved_sortsStablyAndFoldsIdenticalNeighbors() {
-        let entries = [Table.StoredEntry(time: 2, muffle: .all),
-                       Table.StoredEntry(time: 1, muffle: .bassWire),
-                       Table.StoredEntry(time: 2, muffle: .all),
-                       Table.StoredEntry(time: 2, muffle: .bassWire)]
+        let entries = [Table.StoredEntry(time: 2, muffle: .all, extras: nil),
+                       Table.StoredEntry(time: 1, muffle: .bassWire, extras: nil),
+                       Table.StoredEntry(time: 2, muffle: .all, extras: nil),
+                       Table.StoredEntry(time: 2, muffle: .bassWire, extras: nil)]
 
         let resolved = Table.resolved(entries)
 

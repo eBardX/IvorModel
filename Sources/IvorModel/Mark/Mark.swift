@@ -6,9 +6,9 @@ public import XestiNumbers
 /// A sign in a part that stops the music but isn’t on a note: a fermata over a rest or a bar
 /// line, or over a span the composer picks, and a caesura.
 ///
-/// With the fermatas on notes, part marks are the only way a part affects the work’s timeline:
+/// With the fermatas on notes, marks are the only way a part affects the work’s timeline:
 /// rendering turns fermata holds and caesura pauses into time that every part waits for.
-public enum PartMark<TimeType: TimeProtocol> {
+public enum Mark<TimeType: TimeProtocol> {
 
     /// A caesura: a moment at which every part pauses. It has no span. Its execution, if any,
     /// gives the pause; `nil` follows the rules.
@@ -21,7 +21,7 @@ public enum PartMark<TimeType: TimeProtocol> {
 
 // MARK: -
 
-extension PartMark {
+extension Mark {
 
     // MARK: Public Instance Properties
 
@@ -81,7 +81,7 @@ extension PartMark {
 
 // MARK: - Codable
 
-extension PartMark: Codable {
+extension Mark: Codable {
 
     // MARK: Public Initializers
 
@@ -93,7 +93,7 @@ extension PartMark: Codable {
     /// - Throws:   `DecodingError` if the encoded data is invalid or corrupted.
     public init(from decoder: any Decoder) throws {
         let container = try decoder.container(keyedBy: CaseCodingKey.self)
-        let key = try CaseCodingKey.caseKey(of: container, typeName: "PartMark")
+        let key = try CaseCodingKey.caseKey(of: container, typeName: "Mark")
 
         switch key.stringValue {
         case Self.caesuraKey:
@@ -115,7 +115,7 @@ extension PartMark: Codable {
                                 span: fermata.decode(PositiveDuration<TimeType.DurationType>.self))
 
         default:
-            throw CaseCodingKey.unknownCase(key, in: container, typeName: "PartMark")
+            throw CaseCodingKey.unknownCase(key, in: container, typeName: "Mark")
         }
     }
 
@@ -159,10 +159,10 @@ extension PartMark: Codable {
 
 // MARK: - Hashable
 
-extension PartMark: Hashable {
+extension Mark: Hashable {
 }
 
 // MARK: - Sendable
 
-extension PartMark: Sendable {
+extension Mark: Sendable {
 }

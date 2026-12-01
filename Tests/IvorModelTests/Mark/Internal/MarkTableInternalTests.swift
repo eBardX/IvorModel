@@ -5,17 +5,17 @@ import IvorTiming
 import Testing
 import XestiNumbers
 
-struct PartMarkTableInternalTests {
+struct MarkTableInternalTests {
 }
 
 // MARK: -
 
-extension PartMarkTableInternalTests {
-    private typealias StoredEntry = PartMarkTable<BeatTime>.StoredEntry
+extension MarkTableInternalTests {
+    private typealias StoredEntry = MarkTable<BeatTime>.StoredEntry
 
     @Test
     func convertedTimes_dropsAMarkWhoseSpanConvertsToZero() {
-        var table = PartMarkTable<BeatTime>()
+        var table = MarkTable<BeatTime>()
 
         table.insert(time: 1, mark: quarterFermataMark(1))
         table.insert(time: 2, mark: .caesura(nil))
@@ -28,7 +28,7 @@ extension PartMarkTableInternalTests {
 
     @Test
     func convertedTimes_keepsTheOrderAtOneTime() {
-        var table = PartMarkTable<BeatTime>()
+        var table = MarkTable<BeatTime>()
 
         table.insert(time: 1, mark: .caesura(nil))
         table.insert(time: 1, mark: quarterFermataMark(1))
@@ -40,7 +40,7 @@ extension PartMarkTableInternalTests {
 
     @Test
     func convertedTimes_mapsTimesAndSpans() {
-        var table = PartMarkTable<BeatTime>()
+        var table = MarkTable<BeatTime>()
 
         table.insert(time: 1, mark: quarterFermataMark(1))
         table.insert(time: 2, mark: .caesura(nil))
@@ -53,7 +53,7 @@ extension PartMarkTableInternalTests {
 
     @Test
     func convertedTimes_spanConvertsAtTheMark() {
-        var table = PartMarkTable<BeatTime>()
+        var table = MarkTable<BeatTime>()
 
         table.insert(time: 1, mark: quarterFermataMark(4))
 
@@ -67,23 +67,23 @@ extension PartMarkTableInternalTests {
 
     @Test
     func deduplicated_empty() {
-        #expect(PartMarkTable<BeatTime>.deduplicated([]).isEmpty)
+        #expect(MarkTable<BeatTime>.deduplicated([]).isEmpty)
     }
 
     @Test
     func deduplicated_foldsOnlyNeighbors() {
-        let first = StoredEntry(time: 1, mark: .caesura(nil))
-        let duplicate = StoredEntry(time: 1, mark: .caesura(nil))
-        let fermata = StoredEntry(time: 1, mark: quarterFermataMark(1))
-        let again = StoredEntry(time: 1, mark: .caesura(nil))
-        let result = PartMarkTable<BeatTime>.deduplicated([first, duplicate, fermata, again])
+        let first = StoredEntry(time: 1, mark: .caesura(nil), extras: nil)
+        let duplicate = StoredEntry(time: 1, mark: .caesura(nil), extras: nil)
+        let fermata = StoredEntry(time: 1, mark: quarterFermataMark(1), extras: nil)
+        let again = StoredEntry(time: 1, mark: .caesura(nil), extras: nil)
+        let result = MarkTable<BeatTime>.deduplicated([first, duplicate, fermata, again])
 
         #expect(result.map(\.entryID) == [first.entryID, fermata.entryID, again.entryID])
     }
 
     @Test
     func firstIndex_entryID_found() {
-        var table = PartMarkTable<BeatTime>()
+        var table = MarkTable<BeatTime>()
 
         table.insert(time: 1, mark: .caesura(nil))
 
@@ -94,14 +94,14 @@ extension PartMarkTableInternalTests {
 
     @Test
     func firstIndex_entryID_notFound() {
-        let position = PartMarkTable<BeatTime>().firstIndex(entryID: EntryID())
+        let position = MarkTable<BeatTime>().firstIndex(entryID: EntryID())
 
         #expect(position == nil)
     }
 
     @Test
     func insertionIndex_afterEntriesAtTheSameTime() {
-        var table = PartMarkTable<BeatTime>()
+        var table = MarkTable<BeatTime>()
 
         table.insert(time: 1, mark: .caesura(nil))
         table.insert(time: 1, mark: quarterFermataMark(1))
@@ -112,12 +112,12 @@ extension PartMarkTableInternalTests {
 
     @Test
     func insertionIndex_empty() {
-        #expect(PartMarkTable<BeatTime>().insertionIndex(for: 1) == 0)
+        #expect(MarkTable<BeatTime>().insertionIndex(for: 1) == 0)
     }
 
     @Test
     func insertionIndex_middle() {
-        var table = PartMarkTable<BeatTime>()
+        var table = MarkTable<BeatTime>()
 
         table.insert(time: 1, mark: .caesura(nil))
         table.insert(time: 3, mark: .caesura(nil))

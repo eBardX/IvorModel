@@ -202,7 +202,7 @@ extension InstrumentTable {
         let firstTime = entries[firstIndex].time
 
         if firstTime > anchorRange.lowerBound {
-            let leading = entries[..<firstIndex].last?.instrument ?? defaultInstrument
+            let leading = entries[..<firstIndex].last?.instrument ?? Self.defaultInstrument
 
             guard let newTime = Self._mirrored(firstTime, within: anchorRange)
             else { throw Error.reverseFailure(firstTime) }

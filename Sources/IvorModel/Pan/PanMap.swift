@@ -5,24 +5,18 @@ public import XestiTools
 
 private import XestiNumbers
 
-/// A time-indexed map of spatial pan positions with a configurable default.
+/// A time-indexed map of spatial pan positions. Before the first entry, ``defaultPan`` is in
+/// effect.
 public struct PanMap<TimeType: TimeProtocol> {
 
     // MARK: Public Initializers
 
-    /// Creates a new, empty pan map with the given default pan position.
-    ///
-    /// - Parameter defaultPan: The pan position returned when the pan map is empty.
-    ///                         Defaults to `.center`.
-    public init(defaultPan: Pan = .center) {
-        self.init(defaultPan: defaultPan,
-                  entries: [])
+    /// Creates a new, empty pan map.
+    public init() {
+        self.init(entries: [])
     }
 
     // MARK: Public Instance Properties
-
-    /// The pan position returned when this pan map contains no entries.
-    public let defaultPan: Pan
 
     /// A Boolean value indicating whether any entry in this pan map carries
     /// extra data.
@@ -30,9 +24,7 @@ public struct PanMap<TimeType: TimeProtocol> {
 
     // MARK: Internal Initializers
 
-    internal init(defaultPan: Pan,
-                  entries: [StoredEntry]) {
-        self.defaultPan = defaultPan
+    internal init(entries: [StoredEntry]) {
         self.entries = entries
         self.hasExtras = Self.hasExtras(in: entries)
     }
@@ -45,6 +37,14 @@ public struct PanMap<TimeType: TimeProtocol> {
 // MARK: -
 
 extension PanMap {
+
+    // MARK: Public Type Properties
+
+    /// The pan position in effect before a pan map’s first entry, or throughout if it contains
+    /// no entries: center.
+    public static var defaultPan: Pan {
+        .center
+    }
 
     // MARK: Public Instance Subscripts
 
@@ -63,7 +63,7 @@ extension PanMap {
     ///             ``defaultPan`` if this pan map is empty.
     public subscript(_ time: TimeType) -> Pan {
         guard !entries.isEmpty
-        else { return defaultPan }
+        else { return Self.defaultPan }
 
         guard let idx = entries.firstIndex(where: { time < $0.time })
         else { return entries[entries.endIndex - 1].pan }
@@ -330,9 +330,6 @@ extension PanMap: Codable {
     public init(from decoder: any Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
 
-        self.defaultPan = try container.decode(Pan.self,
-                                               forKey: .defaultPan)
-
         let decodedEntries = try container.decode([StoredEntry].self,
                                                   forKey: .entries)
 
@@ -350,20 +347,13 @@ extension PanMap: Codable {
     public func encode(to encoder: any Encoder) throws {
         var container = encoder.container(keyedBy: CodingKeys.self)
 
-        //
-        // Maintain order:
-        //
         try container.encode(entries,
                              forKey: .entries)
-
-        try container.encode(defaultPan,
-                             forKey: .defaultPan)
     }
 
     // MARK: Private Nested Types
 
     private enum CodingKeys: String, CodingKey {
-        case defaultPan
         case entries
     }
 }

@@ -102,6 +102,12 @@ extension PedalTableTests {
     }
 
     @Test
+    func defaultLevel() {
+        #expect(PedalTable<BeatTime>.defaultLevel == .up)
+        #expect(PedalTable<BeatTime>()[BeatTime(3)] == .up)
+    }
+
+    @Test
     func hasExtras_clearedWhenLastExtrasRemoved() {
         var table = PedalTable<BeatTime>()
 

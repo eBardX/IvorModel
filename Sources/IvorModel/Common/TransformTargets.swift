@@ -53,7 +53,7 @@ extension TransformTargets {
     /// mark notation, not sound.
     public static let key = Self(rawValue: 1 << 6)
 
-    /// The part mark table: fermatas not on a note, and caesuras. A transform that scales time
+    /// The mark table: fermatas not on a note, and caesuras. A transform that scales time
     /// also scales fermata spans.
     public static let mark = Self(rawValue: 1 << 7)
 

@@ -5,13 +5,13 @@ import IvorTiming
 import Testing
 import XestiNumbers
 
-struct PartMarkTableErrorTests {
+struct MarkTableErrorTests {
 }
 
 // MARK: -
 
-extension PartMarkTableErrorTests {
-    private typealias Error = PartMarkTable<BeatTime>.Error
+extension MarkTableErrorTests {
+    private typealias Error = MarkTable<BeatTime>.Error
 
     @Test
     func category() {

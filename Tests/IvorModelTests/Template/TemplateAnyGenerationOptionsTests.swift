@@ -16,9 +16,12 @@ struct TemplateAnyGenerationOptionsTests {
 extension TemplateAnyGenerationOptionsTests {
     @Test
     func codable() throws {
-        let originals: [Template.AnyGenerationOptions] = [.absoluteWall(.init(order: 2)),
+        let originals: [Template.AnyGenerationOptions] = [.absoluteBeat(.init(order: 4)),
+                                                          .absoluteWall(.init(order: 2)),
                                                           .keyboardBeat(.init(length: .noteCount(12))),
-                                                          .standardBeat(StandardBeatOptions(order: 3))]
+                                                          .keyboardWall(.init(length: .noteCount(8))),
+                                                          .standardBeat(StandardBeatOptions(order: 3)),
+                                                          .standardWall(.init(order: 5))]
 
         for original in originals {
             let data = try JSONEncoder().encode(original)
@@ -68,6 +71,27 @@ extension TemplateAnyGenerationOptionsTests {
                                                                                                                 weight: 0.5)])))
 
         #expect(options.otherTemplates == [other])
+    }
+
+    @Test
+    func otherTemplates_withTemplateMix_everyCase() {
+        let other = Template.OtherTemplate(templateID: TemplateID(), templateName: "Other")
+        let options: [Template.AnyGenerationOptions] = [.absoluteBeat(.init(templateMix: .blend([.init(template: other,
+                                                                                                       weight: 0.5)]))),
+                                                        .absoluteWall(.init(templateMix: .blend([.init(template: other,
+                                                                                                       weight: 0.5)]))),
+                                                        .keyboardBeat(.init(templateMix: .blend([.init(template: other,
+                                                                                                       weight: 0.5)]))),
+                                                        .keyboardWall(.init(templateMix: .blend([.init(template: other,
+                                                                                                       weight: 0.5)]))),
+                                                        .standardBeat(.init(templateMix: .blend([.init(template: other,
+                                                                                                       weight: 0.5)]))),
+                                                        .standardWall(.init(templateMix: .blend([.init(template: other,
+                                                                                                       weight: 0.5)])))]
+
+        for option in options {
+            #expect(option.otherTemplates == [other])
+        }
     }
 
     @Test

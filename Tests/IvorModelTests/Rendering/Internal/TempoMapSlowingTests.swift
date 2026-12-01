@@ -14,6 +14,33 @@ struct TempoMapSlowingTests {
 
 extension TempoMapSlowingTests {
     @Test
+    func slowed_endInsideARamp_arrivesAtTheRampTempo() {
+        var tempoMap = TempoMap(defaultTempo: Tempo(60))
+
+        tempoMap.insert(beatTime: 0, tempo: Tempo(60))
+        tempoMap.insert(beatTime: 4, tempo: Tempo(120))
+
+        let slowed = tempoMap.slowed(from: 1, to: 2, by: frac(1, 2))
+        let atEnd = slowed.filter { $0.beatTime == 2 }.map(\.tempo.numberValue)
+
+        #expect(atEnd == [Tempo(60).numberValue * frac(5, 8),
+                          Tempo(60).numberValue * frac(5, 4)])
+    }
+
+    @Test
+    func slowed_entryAtTheEnd_followsTheStepBack() {
+        var tempoMap = TempoMap(defaultTempo: Tempo(60))
+
+        tempoMap.insert(beatTime: 0, tempo: Tempo(60))
+        tempoMap.insert(beatTime: 2, tempo: Tempo(90))
+
+        let slowed = tempoMap.slowed(from: 1, to: 2, by: frac(1, 2))
+
+        #expect(slowed.filter { $0.beatTime == 2 }.map(\.tempo) == [Tempo(45), Tempo(90)])
+        #expect(slowed[beatTime(3)] == Tempo(90))
+    }
+
+    @Test
     func slowed_keepsEntriesAfterTheEnd() {
         var tempoMap = TempoMap(defaultTempo: Tempo(60))
 

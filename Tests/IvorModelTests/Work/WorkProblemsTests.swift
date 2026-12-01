@@ -139,4 +139,37 @@ extension WorkProblemsTests {
         #expect(problems.map(\.kind) == [.unorderedGraceAmounts, .unorderedGraceAmounts])
         #expect(problems.map(\.time) == [.beat(beatTime(frac(1, 2))), .beat(1)])
     }
+
+    @Test
+    func wallTime_ambiguousHoldSpansInTimeOrder() throws {
+        var heldFirst = NoteTable<WallTime, Pitch>()
+        var heldSecond = NoteTable<WallTime, Pitch>()
+        var moving = NoteTable<WallTime, Pitch>()
+
+        try heldFirst.insert(attack: wallTime(0),
+                             duration: wallDuration(2_000),
+                             pitch: .c4,
+                             ornamentation: .init(fermata: Fermata()))
+        try heldSecond.insert(attack: wallTime(500),
+                              duration: wallDuration(2_000),
+                              pitch: .e4,
+                              ornamentation: .init(fermata: Fermata()))
+        moving.insert(attack: wallTime(1_000),
+                      duration: wallDuration(500),
+                      pitch: .g4)
+
+        let work = Work(content: .standardWall([Part(name: "Flute", noteTable: heldSecond),
+                                                Part(name: "Oboe", noteTable: heldFirst),
+                                                Part(name: "Clarinet", noteTable: moving)]))
+        let problems = work.problems()
+
+        #expect(problems.map(\.kind) == [.ambiguousHoldSpan, .ambiguousHoldSpan])
+        #expect(problems.map(\.partIndex) == [1, 0])
+        #expect(problems.map(\.time) == [.wall(wallTime(0)), .wall(wallTime(500))])
+    }
+
+    @Test
+    func wallTime_noProblems() {
+        #expect(makeC4WallWork([(0, 500), (500, 500)]).problems().isEmpty)
+    }
 }

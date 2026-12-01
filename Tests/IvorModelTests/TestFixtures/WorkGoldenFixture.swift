@@ -136,7 +136,7 @@ enum WorkGoldenFixture {
     private static func _part<TimeType: TimeProtocol, PitchType: PitchProtocol>(times: [TimeType],
                                                                                 durations: [TimeType.DurationType],
                                                                                 pitches: [PitchType],
-                                                                                mark: PartMark<TimeType>) throws -> Part<TimeType, PitchType> {
+                                                                                mark: Mark<TimeType>) throws -> Part<TimeType, PitchType> {
         typealias Notes = NoteTable<TimeType, PitchType>
 
         var noteTable = Notes()
@@ -176,7 +176,7 @@ enum WorkGoldenFixture {
         sustain.insert(time: times[0], level: .down)
         sustain.insert(time: times[3], level: .up)
 
-        var markTable = PartMarkTable<TimeType>()
+        var markTable = MarkTable<TimeType>()
 
         markTable.insert(time: times[2], mark: mark)
 

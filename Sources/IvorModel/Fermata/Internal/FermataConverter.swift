@@ -3,7 +3,7 @@
 internal import IvorTiming
 
 //
-// Carries fermatas, caesuras and part marks into another time type, converting each length in
+// Carries fermatas, caesuras and marks into another time type, converting each length in
 // the work's own time through `duration` (such as from beats to seconds at the mark's moment).
 // Seconds, factors and shares are unchanged. Each method throws `ConversionFailure` if a length
 // converts to zero.
@@ -74,7 +74,7 @@ extension FermataConverter {
         }
     }
 
-    internal func partMark(_ value: PartMark<TimeType>) throws -> PartMark<NewTimeType> {
+    internal func mark(_ value: Mark<TimeType>) throws -> Mark<NewTimeType> {
         switch value {
         case let .caesura(execution):
             try .caesura(execution.map(caesuraExecution))

@@ -109,7 +109,7 @@ extension WorkTests {
     }
 
     @Test
-    func codable_roundTripsRulesAndPartMarks() throws {
+    func codable_roundTripsRulesAndMarks() throws {
         let work = makeRuledWork()
         let decoded = try JSONDecoder().decode(Work.self, from: JSONEncoder().encode(work))
         let part = try #require(standardBeatParts(of: decoded).first)

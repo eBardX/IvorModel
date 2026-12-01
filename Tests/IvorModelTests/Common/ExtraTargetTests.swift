@@ -13,8 +13,11 @@ extension ExtraTargetTests {
     @Test
     func allCases() {
         #expect(Extra.Target.allCases == [.dynamicEntry,
+                                          .harpMuffleEntry,
+                                          .harpPedalEntry,
                                           .instrumentEntry,
                                           .keyEntry,
+                                          .markEntry,
                                           .meterEntry,
                                           .note,
                                           .panEntry,
@@ -26,10 +29,14 @@ extension ExtraTargetTests {
     }
 
     @Test
-    func allCases_eachTargetedByADefinitionExceptKeyAndPedalEntries() {
+    func allCases_eachTargetedByADefinitionExceptUndefinedEntries() {
         let targeted = Set(Extra.definitions.flatMap(\.targets))
 
-        #expect(targeted == Set(Extra.Target.allCases).subtracting([.keyEntry, .pedalEntry]))
+        #expect(targeted == Set(Extra.Target.allCases).subtracting([.harpMuffleEntry,
+                                                                    .harpPedalEntry,
+                                                                    .keyEntry,
+                                                                    .markEntry,
+                                                                    .pedalEntry]))
     }
 
     @Test

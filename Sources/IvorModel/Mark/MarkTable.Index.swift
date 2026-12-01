@@ -1,14 +1,14 @@
 // © 2026 John Gary Pusey (see LICENSE.md)
 
-extension PartMarkTable {
+extension MarkTable {
 
     // MARK: Public Nested Types
 
-    /// A position of an entry in a ``PartMarkTable``.
+    /// A position of an entry in a ``MarkTable``.
     ///
     /// Opaque rather than a plain `Int`. Like an array index, a position is valid only until the
     /// table is next modified; to keep addressing an entry across edits, use its
-    /// ``PartMarkTable/Entry/entryID``.
+    /// ``MarkTable/Entry/entryID``.
     public struct Index {
 
         // MARK: Internal Initializers
@@ -25,7 +25,7 @@ extension PartMarkTable {
 
 // MARK: - Comparable
 
-extension PartMarkTable.Index: Comparable {
+extension MarkTable.Index: Comparable {
 
     // MARK: Public Type Methods
 
@@ -43,10 +43,10 @@ extension PartMarkTable.Index: Comparable {
 
 // MARK: - Hashable
 
-extension PartMarkTable.Index: Hashable {
+extension MarkTable.Index: Hashable {
 }
 
 // MARK: - Sendable
 
-extension PartMarkTable.Index: Sendable {
+extension MarkTable.Index: Sendable {
 }

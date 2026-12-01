@@ -23,7 +23,7 @@ Project
 │  │     ├─ pedals:          [Pedal: PedalTable]
 │  │     ├─ harpPedals:      HarpPedalTable  // a pedal harp’s settings
 │  │     ├─ harpMuffles:     HarpMuffleTable // the strings a harpist damps
-│  │     ├─ markTable:       PartMarkTable   // fermatas not on a note, caesuras
+│  │     ├─ markTable:       MarkTable   // fermatas not on a note, caesuras
 │  │     └─ interpretationRules: InterpretationRules?
 │  ├─ interpretationRules: InterpretationRules?   // how ornaments play by default
 │  ├─ info:         Work.Info          // titles, credits, rights, remarks
@@ -330,11 +330,11 @@ change, clears the wire-string warning, whose issue names the string
 them. The time transforms carry muffles with the harp pedals; transposing or inverting a
 whole part moves the strings a range or named-string muffle names with its notes.
 
-## Part marks and interpretation rules
+## Marks and interpretation rules
 
 A part’s ``Part/markTable`` holds the signs that stop the music but aren’t on a
-note: a fermata over a rest, a barline, or any span (``PartMark/fermata(_:span:)``),
-and a caesura (``PartMark/caesura(_:)``). Its entries are kept in time order,
+note: a fermata over a rest, a barline, or any span (``Mark/fermata(_:span:)``),
+and a caesura (``Mark/caesura(_:)``). Its entries are kept in time order,
 and time transforms carry them like pedal entries (``TransformTargets/mark``),
 scaling a fermata’s span with the time.
 

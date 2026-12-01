@@ -153,10 +153,9 @@ extension NoteTable {
     /// Moves the note with the given identity to a new attack time, keeping its duration,
     /// pitches, extras, and ornamentation, and re-sorts it into place.
     ///
-    /// A note’s position depends on all four of its attack, duration, and pitches (see
-    /// ``insertionIndex(for:duration:startPitch:endPitch:)``), so changing any one of them can
-    /// reorder the table — that is the point of editing any of these fields, not a side effect to
-    /// avoid.
+    /// A note’s position depends on all four of its attack, duration, and pitches, so changing any
+    /// one of them can reorder the table — that is the point of editing any of these fields, not a
+    /// side effect to avoid.
     ///
     /// Unlike moving an entry of a time-keyed map or `InstrumentTable`, there is no “merges into a
     /// pre-existing duplicate” case to account for here — a note table allows exact duplicates (see
@@ -332,14 +331,12 @@ extension NoteTable {
     /// Updates the extras attached to the note with the given identity, keeping its attack,
     /// duration, pitches, and ornamentation unchanged.
     ///
-    /// Unlike ``moveAttack(noteID:to:)`` and its siblings, this never reorders the table — a
-    /// note’s position depends only on its attack, duration, and pitches (see
-    /// ``insertionIndex(for:duration:startPitch:endPitch:)``), which extras play no part in — so
-    /// this replaces the note in place at its existing index rather than removing and
-    /// reinserting it. That distinction matters when two notes tie on every
-    /// position-determining field: reinserting one of them would always land it after the other
-    /// (see `insertionIndex`’s doc comment), silently swapping their relative order even though
-    /// neither note’s own position actually changed.
+    /// Unlike ``moveAttack(noteID:to:)`` and its siblings, this never reorders the table — a note’s
+    /// position depends only on its attack, duration, and pitches, which extras play no part in —
+    /// so this replaces the note in place at its existing index rather than removing and
+    /// reinserting it. That distinction matters when two notes tie on every position-determining
+    /// field: reinserting one of them would always land it after the other, silently swapping their
+    /// relative order even though neither note’s own position actually changed.
     ///
     /// - Parameter noteID: The identity of the note to update.
     /// - Parameter extras: The new extras for the note.

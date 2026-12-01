@@ -675,7 +675,7 @@ extension WorkConvertTests {
     @Test
     func convert_wallToBeatConvertsMarks() throws {
         var table = NoteTable<WallTime, Pitch>()
-        var marks = PartMarkTable<WallTime>()
+        var marks = MarkTable<WallTime>()
 
         table.insert(attack: wallTime(0), duration: wallDuration(2_000), pitch: .c4)
         marks.insert(time: wallTime(1_000), mark: .fermata(Fermata(), span: PositiveDuration(wallDuration(500)).unsafelyUnwrapped))

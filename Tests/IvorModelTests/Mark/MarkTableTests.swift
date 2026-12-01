@@ -7,13 +7,13 @@ import Testing
 import XestiNumbers
 import XestiTools
 
-struct PartMarkTableTests {
+struct MarkTableTests {
 }
 
 // MARK: -
 
-extension PartMarkTableTests {
-    private typealias Table = PartMarkTable<BeatTime>
+extension MarkTableTests {
+    private typealias Table = MarkTable<BeatTime>
 
     @Test
     func codable_roundTrip() throws {
@@ -30,8 +30,21 @@ extension PartMarkTableTests {
     }
 
     @Test
+    func codable_roundTrip_withExtras() throws {
+        var table = Table()
+
+        table.insert(time: 1, mark: .caesura(nil), extras: sampleExtras("x"))
+
+        let decoded = try JSONDecoder().decode(Table.self, from: JSONEncoder().encode(table))
+
+        #expect(decoded.map(\.mark) == [.caesura(nil)])
+        #expect(decoded.hasExtras)
+        #expect(decoded.first?.extras == sampleExtras("x"))
+    }
+
+    @Test
     func codable_sortsStablyAndFoldsDuplicates() throws {
-        let caesura = try encodedJSON(PartMark<BeatTime>.caesura(nil))
+        let caesura = try encodedJSON(Mark<BeatTime>.caesura(nil))
         let fermata = try encodedJSON(quarterFermataMark(1))
         let one = try encodedJSON(1 as BeatTime)
         let two = try encodedJSON(2 as BeatTime)
@@ -41,6 +54,38 @@ extension PartMarkTableTests {
 
         #expect(table.map(\.time) == [1, 2, 2])
         #expect(table.map(\.mark) == [.caesura(nil), quarterFermataMark(1), .caesura(nil)])
+    }
+
+    @Test
+    func hasExtras() {
+        var table = Table()
+
+        #expect(!table.hasExtras)
+
+        let entryID = table.insert(time: 1, mark: .caesura(nil), extras: sampleExtras("x")).entryID
+
+        #expect(table.hasExtras)
+
+        table.update(entryID: entryID, mark: .caesura(nil))
+
+        #expect(!table.hasExtras)
+
+        table.update(entryID: entryID, mark: .caesura(nil), extras: sampleExtras("y"))
+        table.remove(entryID: entryID)
+
+        #expect(!table.hasExtras)
+    }
+
+    @Test
+    func insert_differentExtrasDoesNotFold() {
+        var table = Table()
+
+        table.insert(time: 1, mark: .caesura(nil))
+
+        let result = table.insert(time: 1, mark: .caesura(nil), extras: sampleExtras("x"))
+
+        #expect(result.inserted)
+        #expect(table.map(\.extras) == [nil, sampleExtras("x")])
     }
 
     @Test
@@ -87,6 +132,18 @@ extension PartMarkTableTests {
         #expect(folded == kept)
         #expect(table.count == 1)
         #expect(missing == nil)
+    }
+
+    @Test
+    func move_keepsExtras() {
+        var table = Table()
+
+        let entryID = table.insert(time: 1, mark: .caesura(nil), extras: sampleExtras("x")).entryID
+
+        #expect(table.move(entryID: entryID, to: 3) == entryID)
+        #expect(table.first?.time == 3)
+        #expect(table.first?.extras == sampleExtras("x"))
+        #expect(table.hasExtras)
     }
 
     @Test

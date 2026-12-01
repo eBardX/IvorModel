@@ -14,7 +14,7 @@ extension Work {
     /// work’s ``Work/smpteStartTime``, ``Work/info``, ``Work/extras``,
     /// ``Work/interpretationRules`` and ``Work/realizations``, and its parts keep their IDs,
     /// extras and interpretation rules. The meter table and key table are dropped, since wall
-    /// time has no bars. Part marks and ornamentation convert with the notes, each written
+    /// time has no bars. Marks and ornamentation convert with the notes, each written
     /// length at the tempo where it starts, and a measured tremolo gains a rate in notes per
     /// second, so it keeps its speed.
     ///
@@ -70,7 +70,7 @@ extension Work {
     /// or detected tempo map. `nil` for beat-time content, which is already beat time. The new
     /// work keeps this work’s ``Work/smpteStartTime``, ``Work/info``, ``Work/extras``,
     /// ``Work/interpretationRules`` and ``Work/realizations``, and its parts keep their IDs,
-    /// extras and interpretation rules. Part marks and ornamentation convert with the notes,
+    /// extras and interpretation rules. Marks and ornamentation convert with the notes,
     /// each written length at the tempo where it starts.
     ///
     /// Unlike ``Work/convert(timeBasis:pitchNotation:context:dropsUnconvertibleNotes:appliesFermataHolds:)``’s own

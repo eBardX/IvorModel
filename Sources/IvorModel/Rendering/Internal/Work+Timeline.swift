@@ -10,7 +10,7 @@ extension Work {
 
     //
     // This work with its fermata holds and caesura pauses turned into time, as `mode` says, and
-    // their signs consumed: its part marks removed and its notes' fermatas dropped. Also returns
+    // their signs consumed: its marks removed and its notes' fermatas dropped. Also returns
     // where each fermata's span starts in the new timeline, for markers.
     //
     // The holds of all parts that start at one moment become one: the longest (in seconds), with
@@ -146,7 +146,7 @@ extension Work {
     }
 
     //
-    // `parts` with their fermatas and caesuras consumed: no part marks, and no fermata on any
+    // `parts` with their fermatas and caesuras consumed: no marks, and no fermata on any
     // note.
     //
     private static func _withoutSigns<TimeType: RenderableTime,
@@ -154,7 +154,7 @@ extension Work {
         parts.map { part in
             var result = part
 
-            result.markTable = PartMarkTable()
+            result.markTable = MarkTable()
 
             for index in result.strands.indices {
                 result.strands[index].noteTable = _withoutFermatas(result.strands[index].noteTable)

@@ -7,9 +7,9 @@ extension DynamicMap {
     /// A position of an entry in a ``DynamicMap``.
     ///
     /// Opaque rather than a plain `Int`, so that an integer literal such as `dynamicMap[1]` still
-    /// means the time passed to ``DynamicMap/subscript(_:)``, never a position. Like an array
-    /// index, a position is valid only until the dynamic map is next modified; to keep addressing an
-    /// entry across edits, use its ``DynamicMap/Entry/entryID``.
+    /// means the time passed to ``DynamicMap/subscript(_:)-(TimeType)``, never a position. Like an
+    /// array index, a position is valid only until the dynamic map is next modified; to keep
+    /// addressing an entry across edits, use its ``DynamicMap/Entry/entryID``.
     public struct Index {
 
         // MARK: Internal Initializers

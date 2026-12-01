@@ -37,9 +37,9 @@ extension Template {
         ///                             there. Defaults to `nil`.
         /// - Parameter barPosition:    The distance from the start of the bar to the first
         ///                             attack, in whole notes. Defaults to 0.
-        public init(dynamic: Dynamic = DynamicMap<BeatTime>().defaultDynamic,
-                    instrument: Instrument = InstrumentTable<BeatTime>().defaultInstrument,
-                    pan: Pan = PanMap<BeatTime>().defaultPan,
+        public init(dynamic: Dynamic = DynamicMap<BeatTime>.defaultDynamic,
+                    instrument: Instrument = InstrumentTable<BeatTime>.defaultInstrument,
+                    pan: Pan = PanMap<BeatTime>.defaultPan,
                     tempo: Tempo? = nil,
                     meter: Meter? = nil,
                     key: Key? = nil,
@@ -191,17 +191,17 @@ extension Template.SourceContext {
         var instrumentTable = InstrumentTable<T>()
         var panMap = PanMap<T>()
 
-        if dynamic != dynamicMap.defaultDynamic {
+        if dynamic != DynamicMap<T>.defaultDynamic {
             dynamicMap.insert(time: .zero,
                               dynamic: dynamic)
         }
 
-        if instrument != instrumentTable.defaultInstrument {
+        if instrument != InstrumentTable<T>.defaultInstrument {
             instrumentTable.insert(time: .zero,
                                    instrument: instrument)
         }
 
-        if pan != panMap.defaultPan {
+        if pan != PanMap<T>.defaultPan {
             panMap.insert(time: .zero,
                           pan: pan)
         }

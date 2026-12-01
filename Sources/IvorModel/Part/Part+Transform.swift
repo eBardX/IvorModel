@@ -233,7 +233,7 @@ extension Part where TimeType == BeatTime {
     /// Quantizes note attack and release times to the nearest grid point defined by `quantizer`,
     /// along with the tables it carries.
     ///
-    /// Unlike ``quantize(to:noteIDs:applyTo:alsoCarry:)-(_,_,_,_)``, this never throws: a
+    /// Unlike ``quantize(to:noteIDs:applyTo:alsoCarry:)-([Int],_,_,_)``, this never throws: a
     /// ``BeatQuantizer`` has already had its factors validated, so nothing is left to fail.
     ///
     /// - Parameter quantizer:  The quantizer whose grid to snap attack and release times to.

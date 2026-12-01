@@ -3,11 +3,11 @@
 public import XestiNumbers
 public import XestiTools
 
-extension PartMarkTable {
+extension MarkTable {
 
     // MARK: Public Nested Types
 
-    /// An error thrown by ``PartMarkTable`` operations.
+    /// An error thrown by ``MarkTable`` operations.
     public enum Error {
         /// A failure that occurred while augmenting an entry.
         case augmentFailure(TimeType)
@@ -35,7 +35,7 @@ extension PartMarkTable {
 
 // MARK: - EnhancedError
 
-extension PartMarkTable.Error: EnhancedError {
+extension MarkTable.Error: EnhancedError {
 
     // MARK: Public Instance Properties
 
@@ -48,10 +48,10 @@ extension PartMarkTable.Error: EnhancedError {
     public var message: String {
         switch self {
         case let .augmentFailure(time):
-            "Unable to augment part mark table entry, time: \(time)"
+            "Unable to augment mark table entry, time: \(time)"
 
         case let .diminishFailure(time):
-            "Unable to diminish part mark table entry, time: \(time)"
+            "Unable to diminish mark table entry, time: \(time)"
 
         case .invalidAnchor:
             "Invalid anchor: does not bound the entries"
@@ -63,20 +63,20 @@ extension PartMarkTable.Error: EnhancedError {
             "Invalid diminution factor: \(factor)"
 
         case let .moveFailure(time):
-            "Unable to move part mark table entry, time: \(time)"
+            "Unable to move mark table entry, time: \(time)"
 
         case let .reverseFailure(time):
-            "Unable to reverse part mark table entry, time: \(time)"
+            "Unable to reverse mark table entry, time: \(time)"
         }
     }
 }
 
 // MARK: - Equatable
 
-extension PartMarkTable.Error: Equatable {
+extension MarkTable.Error: Equatable {
 }
 
 // MARK: - Sendable
 
-extension PartMarkTable.Error: Sendable {
+extension MarkTable.Error: Sendable {
 }

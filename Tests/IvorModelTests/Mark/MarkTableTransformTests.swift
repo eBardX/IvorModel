@@ -6,13 +6,13 @@ import Testing
 import XestiNumbers
 import XestiTools
 
-struct PartMarkTableTransformTests {
+struct MarkTableTransformTests {
 }
 
 // MARK: -
 
-extension PartMarkTableTransformTests {
-    private typealias Table = PartMarkTable<BeatTime>
+extension MarkTableTransformTests {
+    private typealias Table = MarkTable<BeatTime>
 
     @Test
     func augment_errors() {
@@ -55,6 +55,18 @@ extension PartMarkTableTransformTests {
 
         #expect(table.map(\.time) == [beatTime(frac(1, 2)), 1])
         #expect(table.first?.mark == fermataMark(beats(frac(1, 8))))
+    }
+
+    @Test
+    func move_keepsExtras() throws {
+        var table = Table()
+
+        table.insert(time: 1, mark: .caesura(nil), extras: sampleExtras("x"))
+
+        try table.move(by: DirectedDuration(duration: beats(1), direction: .forward))
+
+        #expect(table.map(\.time) == [2])
+        #expect(table.first?.extras == sampleExtras("x"))
     }
 
     @Test

@@ -3,7 +3,7 @@
 public import IvorTiming
 public import XestiNumbers
 
-extension PartMarkTable {
+extension MarkTable {
 
     // MARK: Public Instance Properties
 
@@ -23,10 +23,10 @@ extension PartMarkTable {
     /// - Parameter entryIDs:   The identities of the entries to augment, or `nil` to augment every
     ///                         entry in the table.
     ///
-    /// - Throws:   ``PartMarkTable/Error/invalidAugmentationFactor(_:)`` if `factor` is not a
-    ///             rational number ≥ 1; ``PartMarkTable/Error/invalidAnchor`` if `anchor` is later
+    /// - Throws:   ``MarkTable/Error/invalidAugmentationFactor(_:)`` if `factor` is not a
+    ///             rational number ≥ 1; ``MarkTable/Error/invalidAnchor`` if `anchor` is later
     ///             than the low bound of the entries being augmented; otherwise,
-    ///             ``PartMarkTable/Error/augmentFailure(_:)`` if an entry cannot be augmented.
+    ///             ``MarkTable/Error/augmentFailure(_:)`` if an entry cannot be augmented.
     public mutating func augment(by factor: Number,
                                  anchor: TimeType? = nil,
                                  entryIDs: Set<EntryID>? = nil) throws(Error) {
@@ -51,10 +51,10 @@ extension PartMarkTable {
     /// - Parameter entryIDs:   The identities of the entries to diminish, or `nil` to diminish
     ///                         every entry in the table.
     ///
-    /// - Throws:   ``PartMarkTable/Error/invalidDiminutionFactor(_:)`` if `factor` is not a
-    ///             rational number ≥ 1; ``PartMarkTable/Error/invalidAnchor`` if `anchor` is later
+    /// - Throws:   ``MarkTable/Error/invalidDiminutionFactor(_:)`` if `factor` is not a
+    ///             rational number ≥ 1; ``MarkTable/Error/invalidAnchor`` if `anchor` is later
     ///             than the low bound of the entries being diminished; otherwise,
-    ///             ``PartMarkTable/Error/diminishFailure(_:)`` if an entry cannot be diminished.
+    ///             ``MarkTable/Error/diminishFailure(_:)`` if an entry cannot be diminished.
     public mutating func diminish(by factor: Number,
                                   anchor: TimeType? = nil,
                                   entryIDs: Set<EntryID>? = nil) throws(Error) {
@@ -78,7 +78,7 @@ extension PartMarkTable {
     /// - Parameter entryIDs:           The identities of the entries to move, or `nil` to move
     ///                                 every entry in the table.
     ///
-    /// - Throws:   ``PartMarkTable/Error/moveFailure(_:)`` if an entry cannot be moved.
+    /// - Throws:   ``MarkTable/Error/moveFailure(_:)`` if an entry cannot be moved.
     public mutating func move(by directedDuration: DirectedDuration<TimeType.DurationType>,
                               entryIDs: Set<EntryID>? = nil) throws(Error) {
         guard !entries.isEmpty,
@@ -96,7 +96,8 @@ extension PartMarkTable {
 
             newEntries[idx] = StoredEntry(entryID: entry.entryID,
                                           time: newTime,
-                                          mark: entry.mark)
+                                          mark: entry.mark,
+                                          extras: entry.extras)
         }
 
         entries = Self._sorted(newEntries)
@@ -113,9 +114,9 @@ extension PartMarkTable {
     /// - Parameter entryIDs:   The identities of the entries to reverse, or `nil` to reverse every
     ///                         entry in the table.
     ///
-    /// - Throws:   ``PartMarkTable/Error/invalidAnchor`` if `timeRange` does not contain the time
+    /// - Throws:   ``MarkTable/Error/invalidAnchor`` if `timeRange` does not contain the time
     ///             range of the entries being reversed; otherwise,
-    ///             ``PartMarkTable/Error/reverseFailure(_:)`` if an entry cannot be reversed.
+    ///             ``MarkTable/Error/reverseFailure(_:)`` if an entry cannot be reversed.
     public mutating func reverse(within timeRange: ClosedRange<TimeType>? = nil,
                                  entryIDs: Set<EntryID>? = nil) throws(Error) {
         guard let selectedRange = _selectedTimeRange(entryIDs: entryIDs)
@@ -135,7 +136,8 @@ extension PartMarkTable {
 
             newEntries[idx] = StoredEntry(entryID: entry.entryID,
                                           time: newTime,
-                                          mark: entry.mark)
+                                          mark: entry.mark,
+                                          extras: entry.extras)
         }
 
         //
@@ -166,7 +168,7 @@ extension PartMarkTable {
     }
 
     //
-    // A stable sort by time, then the identical-neighbor fold `insert(time:mark:)` applies.
+    // A stable sort by time, then the identical-neighbor fold `insert(time:mark:extras:)` applies.
     //
     private static func _sorted(_ entries: [StoredEntry]) -> [StoredEntry] {
         deduplicated(entries.enumerated()
@@ -239,7 +241,8 @@ extension PartMarkTable {
 
             newEntries[idx] = StoredEntry(entryID: entry.entryID,
                                           time: newTime,
-                                          mark: newMark)
+                                          mark: newMark,
+                                          extras: entry.extras)
         }
 
         entries = Self._sorted(newEntries)
@@ -252,7 +255,7 @@ extension PartMarkTable {
 
 // MARK: -
 
-extension PartMarkTable where TimeType == BeatTime {
+extension MarkTable where TimeType == BeatTime {
 
     // MARK: Public Instance Methods
 
@@ -285,7 +288,8 @@ extension PartMarkTable where TimeType == BeatTime {
 
             newEntries[idx] = StoredEntry(entryID: entry.entryID,
                                           time: newTime,
-                                          mark: newMark)
+                                          mark: newMark,
+                                          extras: entry.extras)
         }
 
         entries = Self._sorted(newEntries)

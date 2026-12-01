@@ -13,8 +13,8 @@ struct HarpMuffleTableEntryTests {
 extension HarpMuffleTableEntryTests {
     @Test
     func equality_includesTheEntryID() {
-        let stored1 = HarpMuffleTable<BeatTime>.StoredEntry(time: 1, muffle: .all)
-        let stored2 = HarpMuffleTable<BeatTime>.StoredEntry(time: 1, muffle: .all)
+        let stored1 = HarpMuffleTable<BeatTime>.StoredEntry(time: 1, muffle: .all, extras: nil)
+        let stored2 = HarpMuffleTable<BeatTime>.StoredEntry(time: 1, muffle: .all, extras: nil)
 
         #expect(HarpMuffleTable<BeatTime>.Entry(stored1) == HarpMuffleTable<BeatTime>.Entry(stored1)) // swiftlint:disable:this identical_operands
         #expect(HarpMuffleTable<BeatTime>.Entry(stored1) != HarpMuffleTable<BeatTime>.Entry(stored2))

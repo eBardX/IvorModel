@@ -6,7 +6,9 @@ extension HarpMuffleTable {
 
     // MARK: Internal Nested Types
 
-    internal struct StoredEntry {
+    internal enum StoredEntry {
+        case extended(EntryID, TimeType, HarpMuffle, Extras)
+        case simple(EntryID, TimeType, HarpMuffle)
 
         // MARK: Internal Initializers
 
@@ -17,17 +19,14 @@ extension HarpMuffleTable {
         //
         internal init(entryID: EntryID = EntryID(),
                       time: TimeType,
-                      muffle: HarpMuffle) {
-            self.entryID = entryID
-            self.muffle = muffle
-            self.time = time
+                      muffle: HarpMuffle,
+                      extras: Extras?) {
+            if let extras, !extras.isEmpty {
+                self = .extended(entryID, time, muffle, extras)
+            } else {
+                self = .simple(entryID, time, muffle)
+            }
         }
-
-        // MARK: Internal Instance Properties
-
-        internal let entryID: EntryID
-        internal let muffle: HarpMuffle
-        internal let time: TimeType
     }
 }
 
@@ -35,12 +34,52 @@ extension HarpMuffleTable {
 
 extension HarpMuffleTable.StoredEntry {
 
+    // MARK: Internal Instance Properties
+
+    internal var entryID: EntryID {
+        switch self {
+        case let .extended(entryID, _, _, _),
+            let .simple(entryID, _, _):
+            entryID
+        }
+    }
+
+    internal var extras: Extras? {
+        switch self {
+        case let .extended(_, _, _, extras):
+            extras
+
+        default:
+            nil
+        }
+    }
+
+    internal var muffle: HarpMuffle {
+        switch self {
+        case let .extended(_, _, muffle, _),
+            let .simple(_, _, muffle):
+            muffle
+        }
+    }
+
+    internal var time: TimeType {
+        switch self {
+        case let .extended(_, time, _, _),
+            let .simple(_, time, _):
+            time
+        }
+    }
+
     // MARK: Internal Instance Methods
 
+    //
+    // This entry, keeping its identity, muffle and extras, at another time.
+    //
     internal func moved(to time: TimeType) -> Self {
         Self(entryID: entryID,
              time: time,
-             muffle: muffle)
+             muffle: muffle,
+             extras: extras)
     }
 }
 
@@ -59,9 +98,11 @@ extension HarpMuffleTable.StoredEntry: Codable {
 
         let time = try container.decode(TimeType.self)
         let muffle = try container.decode(HarpMuffle.self)
+        let extras = try container.decodeIfPresent(Extras.self)?.normalizingNames()
 
         self.init(time: time,
-                  muffle: muffle)
+                  muffle: muffle,
+                  extras: extras)
     }
 
     // MARK: Internal Instance Methods
@@ -71,6 +112,10 @@ extension HarpMuffleTable.StoredEntry: Codable {
 
         try container.encode(time)
         try container.encode(muffle)
+
+        if let extras {
+            try container.encode(extras)
+        }
     }
 }
 
@@ -82,12 +127,12 @@ extension HarpMuffleTable.StoredEntry: Equatable {
 
     //
     // Identity is deliberately excluded: two entries are equal here exactly when they carry the
-    // same time and muffle, regardless of which `EntryID` each holds. This is what lets
+    // same time, muffle and extras, regardless of which `EntryID` each holds. This is what lets
     // `insert`'s exact-duplicate check work.
     //
     internal static func == (lhs: Self,
                              rhs: Self) -> Bool {
-        (lhs.time, lhs.muffle) == (rhs.time, rhs.muffle)
+        (lhs.time, lhs.muffle, lhs.extras) == (rhs.time, rhs.muffle, rhs.extras)
     }
 }
 

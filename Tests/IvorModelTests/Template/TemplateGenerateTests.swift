@@ -15,6 +15,32 @@ struct TemplateGenerateTests {
 
 extension TemplateGenerateTests {
     @Test
+    func generateWork_everyContentKind_keepsTheTemplatesNotationAndBasis() throws {
+        let works = try [WorkGoldenFixture.absoluteBeatWork(),
+                         WorkGoldenFixture.absoluteWallWork(),
+                         WorkGoldenFixture.keyboardBeatWork(),
+                         WorkGoldenFixture.keyboardWallWork(),
+                         WorkGoldenFixture.standardBeatWork(),
+                         WorkGoldenFixture.standardWallWork()]
+
+        for work in works {
+            let template = try Template.analyzeNoteEvents(in: work,
+                                                          scope: .all,
+                                                          maximumOrder: 1,
+                                                          name: "Golden")
+            let generated = try template.generateWork(name: "New",
+                                                      partName: "Melody",
+                                                      order: 1,
+                                                      limit: 4)
+
+            #expect(generated.pitchNotation == work.pitchNotation)
+            #expect(generated.timeBasis == work.timeBasis)
+            #expect(generated.partCount == 1)
+            #expect(generated.partName(at: 0) == "Melody")
+        }
+    }
+
+    @Test
     func generateWork_invalidLimit() throws {
         let mc = try #require(MarkovChain<Template.State<BeatTime, Pitch>>())
         let tmpl = Template(name: "Test", content: .standardBeat(Template.Model(chains: .joint(mc))))

@@ -143,8 +143,8 @@ maps, pedals, harp pedals, meters, transforms, conversion, realizations, templat
 - ``FermataStretch``
 - ``Pause``
 - ``CaesuraExecution``
-- ``PartMark``
-- ``PartMarkTable``
+- ``Mark``
+- ``MarkTable``
 
 ### Rendering
 

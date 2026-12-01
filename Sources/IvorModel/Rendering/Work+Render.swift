@@ -18,7 +18,7 @@ extension Work {
     /// ``Rendering/LeadIn``: in a beat work the pickup grows by that much, or one is created (a
     /// pickup reaching a full bar adds a bar).
     ///
-    /// Then each fermata — on a note, over a span in a part mark — holds every part: the holds
+    /// Then each fermata — on a note, over a span in a mark — holds every part: the holds
     /// of all parts starting at one moment become the longest of them, as do the pauses (after a
     /// fermata, or at a caesura) at one moment. A hold comes from the fermata’s execution, else
     /// the rules for its shape, else the built-in stretch for its shape; a fermata that isn’t

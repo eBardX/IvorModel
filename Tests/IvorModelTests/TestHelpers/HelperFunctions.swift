@@ -386,7 +386,7 @@ func fastTrill() throws -> BeatNotes.Ornament {
                  BeatNotes.OrnamentExecution(rate: .noteValue(positiveBeats(1, 12))))
 }
 
-func fermataMark(_ span: BeatDuration) -> PartMark<BeatTime> {
+func fermataMark(_ span: BeatDuration) -> Mark<BeatTime> {
     // swiftlint:disable:next force_unwrapping
     .fermata(Fermata(), span: PositiveDuration(span)!)
 }
@@ -655,7 +655,7 @@ func leadInRendering(pickup: Number?) throws -> Work.Rendering {
                              rules: InterpretationRules(grace: GraceRules(slashedPlacement: .beforeBeat))).rendered()
 }
 
-func longFermataMark(_ span: BeatDuration) -> PartMark<BeatTime> {
+func longFermataMark(_ span: BeatDuration) -> Mark<BeatTime> {
     // swiftlint:disable:next force_unwrapping
     .fermata(Fermata(shape: .long), span: PositiveDuration(span)!)
 }
@@ -1274,8 +1274,8 @@ func markedPartRules() -> InterpretationRules {
 }
 
 // A quarter-note fermata at 1 and a caesura at 2.
-func markedTable() -> PartMarkTable<BeatTime> {
-    var table = PartMarkTable<BeatTime>()
+func markedTable() -> MarkTable<BeatTime> {
+    var table = MarkTable<BeatTime>()
 
     table.insert(time: 1, mark: fermataMark(beats(frac(1, 4))))
     table.insert(time: 2, mark: .caesura(nil))
@@ -1389,7 +1389,7 @@ func proportion(_ numerator: Int,
     Proportion(numberValue: frac(numerator, denominator))!
 }
 
-func quarterFermataMark(_ quarters: Int) -> PartMark<BeatTime> {
+func quarterFermataMark(_ quarters: Int) -> Mark<BeatTime> {
     .fermata(Fermata(), span: positiveBeats(quarters, 4))
 }
 

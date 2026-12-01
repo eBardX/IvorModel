@@ -35,12 +35,53 @@ extension WorkErrorTests {
     }
 
     @Test
+    func message_dynamicMapTransformFailure() {
+        let partID = PartID()
+        let msg = Work.Error.dynamicMapTransformFailure(kind: .augment,
+                                                        partID: partID,
+                                                        detail: "boom").message
+
+        #expect(msg.contains("Dynamic map"))
+        #expect(msg.contains(partID.stringValue))
+        #expect(msg.contains("boom"))
+    }
+
+    @Test
+    func message_emptyQuantizationFactors() {
+        #expect(Work.Error.emptyQuantizationFactors.message == "Invalid quantization factors: empty")
+    }
+
+    @Test
+    func message_harpMuffleTableTransformFailure() {
+        let partID = PartID()
+        let msg = Work.Error.harpMuffleTableTransformFailure(kind: .augment,
+                                                             partID: partID,
+                                                             detail: "boom").message
+
+        #expect(msg.contains("Harp muffle table"))
+        #expect(msg.contains(partID.stringValue))
+        #expect(msg.contains("boom"))
+    }
+
+    @Test
     func message_harpPedalTableTransformFailure() {
         let msg = Work.Error.harpPedalTableTransformFailure(kind: .augment,
                                                             partID: PartID(),
                                                             detail: "boom").message
 
         #expect(msg.contains("Harp pedal table"))
+        #expect(msg.contains("boom"))
+    }
+
+    @Test
+    func message_instrumentTableTransformFailure() {
+        let partID = PartID()
+        let msg = Work.Error.instrumentTableTransformFailure(kind: .augment,
+                                                             partID: partID,
+                                                             detail: "boom").message
+
+        #expect(msg.contains("Instrument table"))
+        #expect(msg.contains(partID.stringValue))
         #expect(msg.contains("boom"))
     }
 
@@ -53,10 +94,27 @@ extension WorkErrorTests {
     }
 
     @Test
+    func message_invalidQuantizationFactor() {
+        #expect(Work.Error.invalidQuantizationFactor(-3).message == "Invalid quantization factor: -3")
+    }
+
+    @Test
     func message_keyTableTransformFailure() {
         let msg = Work.Error.keyTableTransformFailure(kind: .augment, detail: "boom").message
 
         #expect(msg.contains("Key table"))
+        #expect(msg.contains("boom"))
+    }
+
+    @Test
+    func message_markTableTransformFailure() {
+        let partID = PartID()
+        let msg = Work.Error.markTableTransformFailure(kind: .augment,
+                                                       partID: partID,
+                                                       detail: "boom").message
+
+        #expect(msg.contains("Mark table"))
+        #expect(msg.contains(partID.stringValue))
         #expect(msg.contains("boom"))
     }
 
@@ -75,8 +133,35 @@ extension WorkErrorTests {
     }
 
     @Test
+    func message_missingPitchSpeller() {
+        #expect(Work.Error.missingPitchSpeller.message == "A pitch speller is required for this conversion.")
+    }
+
+    @Test
+    func message_missingPitchStandard() {
+        #expect(Work.Error.missingPitchStandard.message == "A pitch standard is required for this conversion.")
+    }
+
+    @Test
+    func message_missingTuningSystem() {
+        #expect(Work.Error.missingTuningSystem.message == "A tuning system is required for this conversion.")
+    }
+
+    @Test
     func message_noRealizations() {
         #expect(!Work.Error.noRealizations.message.isEmpty)
+    }
+
+    @Test
+    func message_panMapTransformFailure() {
+        let partID = PartID()
+        let msg = Work.Error.panMapTransformFailure(kind: .augment,
+                                                    partID: partID,
+                                                    detail: "boom").message
+
+        #expect(msg.contains("Pan map"))
+        #expect(msg.contains(partID.stringValue))
+        #expect(msg.contains("boom"))
     }
 
     @Test
@@ -92,12 +177,49 @@ extension WorkErrorTests {
     }
 
     @Test
+    func message_pitchNotationMismatch() {
+        let msg = Work.Error.pitchNotationMismatch(expected: .standard).message
+
+        #expect(msg.contains("standard"))
+        #expect(msg.contains("pitch notation"))
+    }
+
+    @Test
     func message_strandErrors() {
         let strandID = StrandID()
         let partID = PartID()
 
         #expect(Work.Error.duplicateStrandID(strandID).message.contains(strandID.stringValue))
         #expect(Work.Error.partHasNoStrands(partID).message.contains(partID.stringValue))
+    }
+
+    @Test
+    func message_tempoMapTransformFailure() {
+        let msg = Work.Error.tempoMapTransformFailure(kind: .augment,
+                                                      detail: "boom").message
+
+        #expect(msg.contains("Tempo map"))
+        #expect(msg.contains("boom"))
+    }
+
+    @Test
+    func message_timeBasisMismatch() {
+        let msg = Work.Error.timeBasisMismatch(expected: .wall).message
+
+        #expect(msg.contains("wall"))
+        #expect(msg.contains("time basis"))
+    }
+
+    @Test
+    func message_transformFailure() {
+        let partID = PartID()
+        let msg = Work.Error.transformFailure(kind: .augment,
+                                              partID: partID,
+                                              detail: "boom").message
+
+        #expect(msg.contains("Note table"))
+        #expect(msg.contains(partID.stringValue))
+        #expect(msg.contains("boom"))
     }
 
     @Test
@@ -109,12 +231,29 @@ extension WorkErrorTests {
     }
 
     @Test
+    func message_unknownIDs() {
+        let noteID = NoteID()
+        let partID = PartID()
+        let strandID = StrandID()
+
+        #expect(Work.Error.unknownNoteID(noteID).message == "No note in the work has ID \(noteID.stringValue).")
+        #expect(Work.Error.unknownPartID(partID).message == "No part in the work has ID \(partID.stringValue).")
+        #expect(Work.Error.unknownStrandID(strandID).message == "No strand in the work has ID \(strandID.stringValue).")
+    }
+
+    @Test
     func message_unsupportedPitchConversion() {
         let msg = Work.Error.unsupportedPitchConversion(from: .keyboard,
                                                         to: .standard).message
 
         #expect(msg.contains("keyboard"))
         #expect(msg.contains("standard"))
+    }
+
+    @Test
+    func message_unsupportedStandardConversion() {
+        #expect(Work.Error.unsupportedStandardConversion.message
+            == "The tuning system does not support standard pitch notation.")
     }
 
     @Test

@@ -73,20 +73,18 @@ extension Work {
         }
 
         func retimedDynamics(_ dynamicMap: DynamicMap<TimeType>) -> DynamicMap<TimeType> {
-            DynamicMap(defaultDynamic: dynamicMap.defaultDynamic,
-                       entries: dynamicMap.entries.map {
-                           DynamicMap.StoredEntry(entryID: $0.entryID, time: time($0.time), dynamic: $0.dynamic, extras: $0.extras)
-                       })
+            DynamicMap(entries: dynamicMap.entries.map {
+                DynamicMap.StoredEntry(entryID: $0.entryID, time: time($0.time), dynamic: $0.dynamic, extras: $0.extras)
+            })
         }
 
         func retimedInstruments(_ instrumentTable: InstrumentTable<TimeType>) -> InstrumentTable<TimeType> {
-            InstrumentTable(defaultInstrument: instrumentTable.defaultInstrument,
-                            entries: instrumentTable.entries.map {
-                                InstrumentTable.StoredEntry(entryID: $0.entryID,
-                                                            time: time($0.time),
-                                                            instrument: $0.instrument,
-                                                            extras: $0.extras)
-                            })
+            InstrumentTable(entries: instrumentTable.entries.map {
+                InstrumentTable.StoredEntry(entryID: $0.entryID,
+                                            time: time($0.time),
+                                            instrument: $0.instrument,
+                                            extras: $0.extras)
+            })
         }
 
         var result = part
@@ -96,10 +94,9 @@ extension Work {
                                              dynamicMap: retimedDynamics)
         result.dynamicMap = retimedDynamics(part.dynamicMap)
         result.instrumentTable = retimedInstruments(part.instrumentTable)
-        result.panMap = PanMap(defaultPan: part.panMap.defaultPan,
-                               entries: part.panMap.entries.map {
-                                   PanMap.StoredEntry(entryID: $0.entryID, time: time($0.time), pan: $0.pan, extras: $0.extras)
-                               })
+        result.panMap = PanMap(entries: part.panMap.entries.map {
+            PanMap.StoredEntry(entryID: $0.entryID, time: time($0.time), pan: $0.pan, extras: $0.extras)
+        })
         result.pedals = part.pedals.mapValues { $0.mapTimes(time) }
         result.harpPedals = part.harpPedals.mapTimes(time)
         result.harpMuffles = part.harpMuffles.mapTimes(time)

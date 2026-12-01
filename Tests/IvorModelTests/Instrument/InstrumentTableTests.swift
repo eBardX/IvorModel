@@ -72,16 +72,7 @@ extension InstrumentTableTests {
 
     @Test
     func defaultInstrument() {
-        let table = InstrumentTable<BeatTime>()
-
-        #expect(table.defaultInstrument == .vanilla)
-    }
-
-    @Test
-    func defaultInstrument_override() {
-        let table = InstrumentTable<BeatTime>(defaultInstrument: piano)
-
-        #expect(table.defaultInstrument == piano)
+        #expect(InstrumentTable<BeatTime>.defaultInstrument == .vanilla)
     }
 
     @Test
@@ -173,7 +164,7 @@ extension InstrumentTableTests {
 
     @Test
     func instruments_eachOnceInOrderOfFirstUse() {
-        var table = InstrumentTable<BeatTime>(defaultInstrument: .vanilla)
+        var table = InstrumentTable<BeatTime>()
 
         table.insert(time: 4,
                      instrument: guitar)
@@ -192,12 +183,12 @@ extension InstrumentTableTests {
 
     @Test
     func instruments_empty_isDefaultInstrument() {
-        #expect(InstrumentTable<BeatTime>(defaultInstrument: piano).instruments == [piano])
+        #expect(InstrumentTable<BeatTime>().instruments == [.vanilla])
     }
 
     @Test
     func instruments_firstEntryAtZero_omitsDefaultInstrument() {
-        var table = InstrumentTable<BeatTime>(defaultInstrument: .vanilla)
+        var table = InstrumentTable<BeatTime>()
 
         table.insert(time: 0,
                      instrument: piano)
@@ -337,13 +328,13 @@ extension InstrumentTableTests {
 
     @Test
     func subscript_beforeFirstEntry_isDefaultInstrument() {
-        var table = InstrumentTable<BeatTime>(defaultInstrument: piano)
+        var table = InstrumentTable<BeatTime>()
 
         table.insert(time: 2,
                      instrument: guitar)
 
-        #expect(table[BeatTime(0)] == piano)
-        #expect(table[BeatTime(1)] == piano)
+        #expect(table[BeatTime(0)] == .vanilla)
+        #expect(table[BeatTime(1)] == .vanilla)
         #expect(table[BeatTime(2)] == guitar)
     }
 

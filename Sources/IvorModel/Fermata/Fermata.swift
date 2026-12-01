@@ -7,7 +7,7 @@ public import XestiNumbers
 ///
 /// The ``shape`` is the sign, what the score shows. The ``execution``, if any, holds the
 /// composer’s instructions for this fermata. A fermata on a note spans that note; one on a rest
-/// or a bar line is a part mark that carries its own span.
+/// or a bar line is a mark that carries its own span.
 public struct Fermata<TimeType: TimeProtocol> {
 
     // MARK: Public Initializers

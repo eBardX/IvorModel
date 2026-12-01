@@ -65,16 +65,8 @@ extension PanMapTests {
 
     @Test
     func defaultPan() {
-        let map = PanMap<BeatTime>()
-
-        #expect(map.defaultPan == .center)
-    }
-
-    @Test
-    func defaultPan_override() {
-        let map = PanMap<BeatTime>(defaultPan: .right)
-
-        #expect(map.defaultPan == .right)
+        #expect(PanMap<BeatTime>.defaultPan == .center)
+        #expect(PanMap<BeatTime>()[BeatTime(3)] == .center)
     }
 
     @Test

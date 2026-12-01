@@ -1,6 +1,6 @@
 // © 2026 John Gary Pusey (see LICENSE.md)
 
-internal import XestiTools
+public import XestiTools
 
 extension HarpMuffleTable {
 
@@ -19,6 +19,9 @@ extension HarpMuffleTable {
         /// The stable identity of the entry.
         public let entryID: EntryID
 
+        /// The extra data attached to the entry, if any.
+        public let extras: Extras?
+
         /// The muffle.
         public let muffle: HarpMuffle
 
@@ -29,6 +32,7 @@ extension HarpMuffleTable {
 
         internal init(_ entry: StoredEntry) {
             self.entryID = entry.entryID
+            self.extras = entry.extras
             self.muffle = entry.muffle
             self.time = entry.time
         }

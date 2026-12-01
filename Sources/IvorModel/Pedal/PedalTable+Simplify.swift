@@ -26,7 +26,7 @@ extension PedalTable {
     public mutating func simplify(_ mode: Pedal.SimplifyMode) -> [EntryID] {
         var kept: [StoredEntry] = []
         var removedEntryIDs: [EntryID] = []
-        var current: Pedal.Level = .up
+        var current = Self.defaultLevel
         var position = entries.startIndex
 
         while position < entries.endIndex {

@@ -6,10 +6,11 @@ extension InstrumentTable {
 
     /// A position of an entry in a ``InstrumentTable``.
     ///
-    /// Opaque rather than a plain `Int`, so that an integer literal such as `instrumentTable[1]` still
-    /// means the time passed to ``InstrumentTable/subscript(_:)``, never a position. Like an array
-    /// index, a position is valid only until the instrument table is next modified; to keep addressing an
-    /// entry across edits, use its ``InstrumentTable/Entry/entryID``.
+    /// Opaque rather than a plain `Int`, so that an integer literal such as `instrumentTable[1]`
+    /// still means the time passed to ``InstrumentTable/subscript(_:)-(TimeType)``, never a
+    /// position. Like an array index, a position is valid only until the instrument table is next
+    /// modified; to keep addressing an entry across edits, use its
+    /// ``InstrumentTable/Entry/entryID``.
     public struct Index {
 
         // MARK: Internal Initializers

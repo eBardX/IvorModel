@@ -30,6 +30,28 @@ extension TemplateAnalyzeTests {
     }
 
     @Test
+    func adding_everyContentKind_recordsBothSources() throws {
+        let works = try [WorkGoldenFixture.absoluteBeatWork(),
+                         WorkGoldenFixture.absoluteWallWork(),
+                         WorkGoldenFixture.keyboardBeatWork(),
+                         WorkGoldenFixture.keyboardWallWork(),
+                         WorkGoldenFixture.standardBeatWork(),
+                         WorkGoldenFixture.standardWallWork()]
+
+        for work in works {
+            let template = try Template.analyzeNoteEvents(in: work,
+                                                          scope: .all,
+                                                          maximumOrder: 1,
+                                                          name: "Once")
+            let added = try template.adding(.all, of: work, name: "Twice")
+
+            #expect(added.sources.count == 2)
+            #expect(added.pitchNotation == work.pitchNotation)
+            #expect(added.timeBasis == work.timeBasis)
+        }
+    }
+
+    @Test
     func adding_incompatibleWork_throws() throws {
         let template = try analyzeAddingTemplate(makeNamedStandardBeatWork("Tune", Fixtures.threeNoteMelody))
         var noteTable = NoteTable<BeatTime, NoteNumber>()
@@ -152,6 +174,36 @@ extension TemplateAnalyzeTests {
 
         #expect(try standardBeatPitches(of: fromPlain) == standardBeatPitches(of: fromOrnamented))
         #expect(parts.allSatisfy { !$0.strands[0].noteTable.hasOrnamentation })
+    }
+
+    @Test
+    func analyzeNoteEvents_everyContentKind_keepsTheWorksNotationAndBasis() throws {
+        let works = try [WorkGoldenFixture.absoluteBeatWork(),
+                         WorkGoldenFixture.absoluteWallWork(),
+                         WorkGoldenFixture.keyboardBeatWork(),
+                         WorkGoldenFixture.keyboardWallWork(),
+                         WorkGoldenFixture.standardBeatWork(),
+                         WorkGoldenFixture.standardWallWork()]
+
+        for work in works {
+            let template = try Template.analyzeNoteEvents(in: work,
+                                                          scope: .all,
+                                                          maximumOrder: 1,
+                                                          name: "Golden")
+
+            #expect(template.pitchNotation == work.pitchNotation)
+            #expect(template.timeBasis == work.timeBasis)
+        }
+    }
+
+    @Test
+    func analyzeNoteEvents_gridTimingOnWallWork_throws() throws {
+        let work = try WorkGoldenFixture.standardWallWork()
+        let options = Template.AnalysisOptions(maximumOrder: 1, timing: .grid(factors: [4]))
+
+        #expect(throws: Template.Error.incompatibleOptions) {
+            try Template.analyzeNoteEvents(in: work, scope: .all, options: options, name: "Grid")
+        }
     }
 
     @Test
@@ -292,6 +344,42 @@ extension TemplateAnalyzeTests {
     }
 
     @Test
+    func sequenceCount_beatRestSplitOnWallWork_throws() {
+        let work = makeC4WallWork([(0, 500), (2_000, 500)])
+        let options = Template.AnalysisOptions(maximumOrder: 1, restSplit: .beat(beats(1)))
+
+        #expect(throws: Template.Error.incompatibleOptions) {
+            try Template.sequenceCount(in: work, scope: .all, options: options)
+        }
+    }
+
+    @Test
+    func sequenceCount_everyContentKind_countsOneSequencePerVariant() throws {
+        let works = try [WorkGoldenFixture.absoluteBeatWork(),
+                         WorkGoldenFixture.absoluteWallWork(),
+                         WorkGoldenFixture.keyboardBeatWork(),
+                         WorkGoldenFixture.keyboardWallWork(),
+                         WorkGoldenFixture.standardBeatWork(),
+                         WorkGoldenFixture.standardWallWork()]
+        let options = Template.AnalysisOptions(maximumOrder: 1)
+
+        for work in works {
+            #expect(try Template.sequenceCount(in: work, scope: .all, options: options) == 1)
+        }
+    }
+
+    @Test
+    func sequenceCount_ratioTransposition_addsAVariantOfAnAbsoluteWork() throws {
+        let work = try WorkGoldenFixture.absoluteBeatWork()
+        let transposition = Template.AnalysisOptions.Transposition.ratio(DirectedInterval(interval: Ratio(cents: 100),
+                                                                                          direction: .ascending))
+        let options = Template.AnalysisOptions(maximumOrder: 1,
+                                               variants: Template.AnalysisOptions.Variants(transpositions: [transposition]))
+
+        #expect(try Template.sequenceCount(in: work, scope: .all, options: options) == 2)
+    }
+
+    @Test
     func sequenceCount_restsAreWhereNoChosenStrandSounds() throws {
         let work = TemplateSourceFixture.work()
         let (rightHand, _) = TemplateSourceFixture.hands(work)
@@ -302,6 +390,20 @@ extension TemplateAnalyzeTests {
         //
         #expect(try Template.sequenceCount(in: work, scope: Work.Scope(parts: [TemplateSourceFixture.pianoID(work)]), options: options) == 1)
         #expect(try Template.sequenceCount(in: work, scope: Work.Scope(strands: [rightHand]), options: options) == 2)
+    }
+
+    @Test
+    func sequenceCount_wallRestSplit_splitsAtLongRests() throws {
+        let work = makeC4WallWork([(0, 500), (2_000, 500)])
+
+        #expect(try Template.sequenceCount(in: work,
+                                           scope: .all,
+                                           options: Template.AnalysisOptions(maximumOrder: 1,
+                                                                             restSplit: .wall(wallDuration(1_000)))) == 2)
+        #expect(try Template.sequenceCount(in: work,
+                                           scope: .all,
+                                           options: Template.AnalysisOptions(maximumOrder: 1,
+                                                                             restSplit: .wall(wallDuration(2_000)))) == 1)
     }
 
     @Test

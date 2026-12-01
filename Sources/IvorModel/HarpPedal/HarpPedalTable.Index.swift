@@ -7,9 +7,9 @@ extension HarpPedalTable {
     /// A position of an entry in a ``HarpPedalTable``.
     ///
     /// Opaque rather than a plain `Int`, so that an integer literal such as `harpPedalTable[1]`
-    /// still means the time passed to ``HarpPedalTable/subscript(_:)``, never a position. Like an
-    /// array index, a position is valid only until the table is next modified; to keep
-    /// addressing an entry across edits, use its ``HarpPedalTable/Entry/entryID``.
+    /// still means the time passed to ``HarpPedalTable/subscript(_:)-(TimeType)``, never a
+    /// position. Like an array index, a position is valid only until the table is next modified; to
+    /// keep addressing an entry across edits, use its ``HarpPedalTable/Entry/entryID``.
     public struct Index {
 
         // MARK: Internal Initializers

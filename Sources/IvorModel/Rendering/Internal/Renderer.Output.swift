@@ -15,7 +15,7 @@ extension Renderer {
 
         // MARK: Internal Instance Properties
 
-        internal let fermataMarks: [[(time: Number, mark: PartMark<TimeType>)]]
+        internal let fermataMarks: [[(time: Number, mark: Mark<TimeType>)]]
         internal let leadIn: Number
         internal let notes: [[[Note]]]     // by part, then by strand
     }

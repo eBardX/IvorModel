@@ -85,18 +85,15 @@ extension WorkGoldenFixture {
                  ((0 2/5)
                   (2
                    7/10
-                   ((entries (sample (sample dynamic)))))))
-                (defaultDynamic 1/2)))
+                   ((entries (sample (sample dynamic)))))))))
               (instrumentTable
                ((entries
                  ((0 Flute)
                   (2
                    Oboe
-                   ((entries (sample (sample instrument)))))))
-                (defaultInstrument Vanilla)))
+                   ((entries (sample (sample instrument)))))))))
               (panMap
-               ((entries ((1 (-45 0))))
-                (defaultPan (0 0))))
+               ((entries ((1 (-45 0))))))
               (pedals
                ((sustain
                  ((entries
@@ -201,18 +198,15 @@ extension WorkGoldenFixture {
                  ((0 2/5)
                   (2000000
                    7/10
-                   ((entries (sample (sample dynamic)))))))
-                (defaultDynamic 1/2)))
+                   ((entries (sample (sample dynamic)))))))))
               (instrumentTable
                ((entries
                  ((0 Flute)
                   (2000000
                    Oboe
-                   ((entries (sample (sample instrument)))))))
-                (defaultInstrument Vanilla)))
+                   ((entries (sample (sample instrument)))))))))
               (panMap
-               ((entries ((1000000 (-45 0))))
-                (defaultPan (0 0))))
+               ((entries ((1000000 (-45 0))))))
               (pedals
                ((sustain
                  ((entries
@@ -300,18 +294,15 @@ extension WorkGoldenFixture {
                  ((0 2/5)
                   (2
                    7/10
-                   ((entries (sample (sample dynamic)))))))
-                (defaultDynamic 1/2)))
+                   ((entries (sample (sample dynamic)))))))))
               (instrumentTable
                ((entries
                  ((0 Flute)
                   (2
                    Oboe
-                   ((entries (sample (sample instrument)))))))
-                (defaultInstrument Vanilla)))
+                   ((entries (sample (sample instrument)))))))))
               (panMap
-               ((entries ((1 (-45 0))))
-                (defaultPan (0 0))))
+               ((entries ((1 (-45 0))))))
               (pedals
                ((sustain
                  ((entries
@@ -416,18 +407,15 @@ extension WorkGoldenFixture {
                  ((0 2/5)
                   (2000000
                    7/10
-                   ((entries (sample (sample dynamic)))))))
-                (defaultDynamic 1/2)))
+                   ((entries (sample (sample dynamic)))))))))
               (instrumentTable
                ((entries
                  ((0 Flute)
                   (2000000
                    Oboe
-                   ((entries (sample (sample instrument)))))))
-                (defaultInstrument Vanilla)))
+                   ((entries (sample (sample instrument)))))))))
               (panMap
-               ((entries ((1000000 (-45 0))))
-                (defaultPan (0 0))))
+               ((entries ((1000000 (-45 0))))))
               (pedals
                ((sustain
                  ((entries
@@ -534,18 +522,15 @@ extension WorkGoldenFixture {
                  ((0 2/5)
                   (2
                    7/10
-                   ((entries (sample (sample dynamic)))))))
-                (defaultDynamic 1/2)))
+                   ((entries (sample (sample dynamic)))))))))
               (instrumentTable
                ((entries
                  ((0 Flute)
                   (2
                    Oboe
-                   ((entries (sample (sample instrument)))))))
-                (defaultInstrument Vanilla)))
+                   ((entries (sample (sample instrument)))))))))
               (panMap
-               ((entries ((1 (-45 0))))
-                (defaultPan (0 0))))
+               ((entries ((1 (-45 0))))))
               (pedals
                ((sustain
                  ((entries
@@ -650,18 +635,15 @@ extension WorkGoldenFixture {
                  ((0 2/5)
                   (2000000
                    7/10
-                   ((entries (sample (sample dynamic)))))))
-                (defaultDynamic 1/2)))
+                   ((entries (sample (sample dynamic)))))))))
               (instrumentTable
                ((entries
                  ((0 Flute)
                   (2000000
                    Oboe
-                   ((entries (sample (sample instrument)))))))
-                (defaultInstrument Vanilla)))
+                   ((entries (sample (sample instrument)))))))))
               (panMap
-               ((entries ((1000000 (-45 0))))
-                (defaultPan (0 0))))
+               ((entries ((1000000 (-45 0))))))
               (pedals
                ((sustain
                  ((entries

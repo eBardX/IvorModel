@@ -13,7 +13,7 @@ extension Work {
     /// Like ``warped(appliesFermataHolds:)``, the new work has a fresh ``Work/workID``, is unlocked, and keeps this
     /// work’s ``Work/name``, ``Work/smpteStartTime``, ``Work/info``, ``Work/extras``,
     /// ``Work/interpretationRules`` and ``Work/realizations``; its parts keep their IDs, extras
-    /// and interpretation rules. Part marks and ornamentation convert with the notes: a
+    /// and interpretation rules. Marks and ornamentation convert with the notes: a
     /// time-basis conversion converts each written length at the tempo where it starts, and a
     /// pitch-notation conversion converts grace and written partner pitches with the note’s own.
     /// With `dropsUnconvertibleNotes`, a grace figure or ornament with a pitch that can’t be
@@ -123,8 +123,7 @@ extension Work {
                                              extras: entry.extras)
         }
 
-        return DynamicMap<WallTime>(defaultDynamic: dynamicMap.defaultDynamic,
-                                    entries: entries)
+        return DynamicMap<WallTime>(entries: entries)
     }
 
     internal static func convertBeatTimes(in instrumentTable: InstrumentTable<BeatTime>,
@@ -135,8 +134,7 @@ extension Work {
                                                   extras: entry.extras)
         }
 
-        return InstrumentTable<WallTime>(defaultInstrument: instrumentTable.defaultInstrument,
-                                         entries: entries)
+        return InstrumentTable<WallTime>(entries: entries)
     }
 
     internal static func convertBeatTimes(in panMap: PanMap<BeatTime>,
@@ -147,8 +145,7 @@ extension Work {
                                          extras: entry.extras)
         }
 
-        return PanMap<WallTime>(defaultPan: panMap.defaultPan,
-                                entries: entries)
+        return PanMap<WallTime>(entries: entries)
     }
 
     internal static func convertBeatTimes<PitchType: PitchProtocol>(in part: Part<BeatTime, PitchType>,
@@ -390,8 +387,7 @@ extension Work {
                                              extras: entry.extras)
         }
 
-        return DynamicMap<BeatTime>(defaultDynamic: dynamicMap.defaultDynamic,
-                                    entries: entries)
+        return DynamicMap<BeatTime>(entries: entries)
     }
 
     private static func _convertWallTimes(in instrumentTable: InstrumentTable<WallTime>,
@@ -402,8 +398,7 @@ extension Work {
                                                   extras: entry.extras)
         }
 
-        return InstrumentTable<BeatTime>(defaultInstrument: instrumentTable.defaultInstrument,
-                                         entries: entries)
+        return InstrumentTable<BeatTime>(entries: entries)
     }
 
     private static func _convertWallTimes<PitchType: PitchProtocol>(in noteTable: NoteTable<WallTime, PitchType>,
@@ -435,8 +430,7 @@ extension Work {
                                          extras: entry.extras)
         }
 
-        return PanMap<BeatTime>(defaultPan: panMap.defaultPan,
-                                entries: entries)
+        return PanMap<BeatTime>(entries: entries)
     }
 
     private static func _isRaw(_ keyboardLayout: KeyboardLayout) -> Bool {

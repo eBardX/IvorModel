@@ -135,9 +135,9 @@ extension Part {
         lhs.map(\.time) == rhs.map(\.time) && lhs.map(\.pan) == rhs.map(\.pan) && lhs.map(\.extras) == rhs.map(\.extras)
     }
 
-    private static func _sameEntries(_ lhs: PartMarkTable<TimeType>,
-                                     _ rhs: PartMarkTable<TimeType>) -> Bool {
-        lhs.map(\.time) == rhs.map(\.time) && lhs.map(\.mark) == rhs.map(\.mark)
+    private static func _sameEntries(_ lhs: MarkTable<TimeType>,
+                                     _ rhs: MarkTable<TimeType>) -> Bool {
+        lhs.map(\.time) == rhs.map(\.time) && lhs.map(\.mark) == rhs.map(\.mark) && lhs.map(\.extras) == rhs.map(\.extras)
     }
 
     private static func _sameEntries(_ lhs: PedalTable<TimeType>,

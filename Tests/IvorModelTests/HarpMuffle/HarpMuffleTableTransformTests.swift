@@ -61,6 +61,18 @@ extension HarpMuffleTableTransformTests {
     }
 
     @Test
+    func move_keepsExtras() throws {
+        var table = Table()
+
+        table.insert(time: 1, muffle: .bassWire, extras: sampleExtras("x"))
+
+        try table.move(by: DirectedDuration(duration: beats(1), direction: .forward))
+
+        #expect(table.map(\.time) == [2])
+        #expect(table.first?.extras == sampleExtras("x"))
+    }
+
+    @Test
     func move_movesTimesAndKeepsIdentities() throws {
         var table = muffleTable()
         let entryIDs = table.map(\.entryID)

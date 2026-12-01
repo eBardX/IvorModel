@@ -81,7 +81,7 @@ extension Work.Body {
 
     /// The pitch range spanned by the notes of the body’s parts, or `nil` if there are none.
     ///
-    /// Both bounds are of the body’s ``PitchType``.
+    /// Both bounds are of the body’s ``Work/Body/PitchType``.
     public var pitchRange: (lowerBound: any PitchProtocol, upperBound: any PitchProtocol)? {
         Work.aggregatePitchRange(of: parts).map { ($0.lowerBound, $0.upperBound) }
     }

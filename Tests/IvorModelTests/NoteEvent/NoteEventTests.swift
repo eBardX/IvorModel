@@ -16,6 +16,37 @@ extension NoteEventTests {
     typealias TiedPitchS  = NoteEventSB.TiedPitch
 
     @Test
+    func comparable_differentPitchesOrdersByPitches() {
+        let lower = NoteEventSB(tiedPitches: [TiedPitchS(pitch: .a4)],
+                                duration: BeatDuration(2))
+        let higher = NoteEventSB(tiedPitches: [TiedPitchS(pitch: .e5)],
+                                 duration: BeatDuration("1/4"))
+
+        #expect(lower < higher)
+        #expect(!(higher < lower))
+    }
+
+    @Test
+    func comparable_restPrecedesNote() {
+        let rest = NoteEventSB(duration: BeatDuration(4))
+        let note = NoteEventSB(tiedPitches: [TiedPitchS(pitch: .a4)],
+                               duration: BeatDuration("1/4"))
+
+        #expect(rest < note)
+    }
+
+    @Test
+    func comparable_samePitchesOrdersByDuration() {
+        let shorter = NoteEventSB(tiedPitches: [TiedPitchS(pitch: .a4)],
+                                  duration: BeatDuration("1/4"))
+        let longer = NoteEventSB(tiedPitches: [TiedPitchS(pitch: .a4)],
+                                 duration: BeatDuration("1/2"))
+
+        #expect(shorter < longer)
+        #expect(!(longer < shorter))
+    }
+
+    @Test
     func init_chord() {
         let expectedTiedPitches = [TiedPitchS(pitch: .a4),
                                    TiedPitchS(pitch: .cSharp5),

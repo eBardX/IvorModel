@@ -85,11 +85,11 @@ extension Work {
             let from: WallTime?
 
             switch time {
-            case let .wall(wallTime):
-                from = wallTime
-
             case .none:
                 from = nil
+
+            case let .wall(wallTime):
+                from = wallTime
 
             default:
                 throw .timeBasisMismatch(expected: .wall)

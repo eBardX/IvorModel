@@ -59,7 +59,7 @@ public struct Part<TimeType: TimeProtocol, PitchType: PitchProtocol> {
                 pedals: [Pedal: PedalTable<TimeType>] = [:],
                 harpPedals: HarpPedalTable<TimeType> = HarpPedalTable(),
                 harpMuffles: HarpMuffleTable<TimeType> = HarpMuffleTable(),
-                markTable: PartMarkTable<TimeType>? = nil,
+                markTable: MarkTable<TimeType>? = nil,
                 interpretationRules: InterpretationRules? = nil,
                 extras: Extras? = nil) {
         self.init(partID: PartID(),
@@ -113,7 +113,7 @@ public struct Part<TimeType: TimeProtocol, PitchType: PitchProtocol> {
                 pedals: [Pedal: PedalTable<TimeType>] = [:],
                 harpPedals: HarpPedalTable<TimeType> = HarpPedalTable(),
                 harpMuffles: HarpMuffleTable<TimeType> = HarpMuffleTable(),
-                markTable: PartMarkTable<TimeType>? = nil,
+                markTable: MarkTable<TimeType>? = nil,
                 interpretationRules: InterpretationRules? = nil,
                 extras: Extras? = nil) {
         precondition(Self.strandError(in: strands) == nil,
@@ -175,7 +175,7 @@ public struct Part<TimeType: TimeProtocol, PitchType: PitchProtocol> {
     }
 
     /// The mark table for this part: its fermatas not on a note, and its caesuras.
-    public var markTable: PartMarkTable<TimeType>
+    public var markTable: MarkTable<TimeType>
 
     /// The display name of this part, with whitespace normalized to a single line.
     public var name: String {
@@ -215,7 +215,7 @@ public struct Part<TimeType: TimeProtocol, PitchType: PitchProtocol> {
                   pedals: [Pedal: PedalTable<TimeType>] = [:],
                   harpPedals: HarpPedalTable<TimeType> = HarpPedalTable(),
                   harpMuffles: HarpMuffleTable<TimeType> = HarpMuffleTable(),
-                  markTable: PartMarkTable<TimeType>? = nil,
+                  markTable: MarkTable<TimeType>? = nil,
                   interpretationRules: InterpretationRules? = nil,
                   extras: Extras? = nil) {
         self.dynamicMap = dynamicMap ?? DynamicMap()
@@ -224,7 +224,7 @@ public struct Part<TimeType: TimeProtocol, PitchType: PitchProtocol> {
         self.harpPedals = harpPedals
         self.instrumentTable = instrumentTable ?? InstrumentTable()
         self.interpretationRules = Self._normalized(interpretationRules)
-        self.markTable = markTable ?? PartMarkTable()
+        self.markTable = markTable ?? MarkTable()
         //
         // `didSet` doesn't run during initialization, so normalize here too:
         //
@@ -531,7 +531,7 @@ extension Part: Codable {
         let interpretationRules = try container.decodeIfPresent(InterpretationRules.self,
                                                                 forKey: .interpretationRules)
 
-        let markTable = try container.decodeIfPresent(PartMarkTable<TimeType>.self,
+        let markTable = try container.decodeIfPresent(MarkTable<TimeType>.self,
                                                       forKey: .markTable)
 
         let name = try container.decode(String.self,

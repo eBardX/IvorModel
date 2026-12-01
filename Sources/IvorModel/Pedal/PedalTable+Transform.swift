@@ -204,7 +204,7 @@ extension PedalTable {
         let firstTime = entries[firstIndex].time
 
         if firstTime > anchorRange.lowerBound {
-            let leading = entries[..<firstIndex].last?.level ?? .up
+            let leading = entries[..<firstIndex].last?.level ?? Self.defaultLevel
 
             guard let newTime = Self._mirrored(firstTime, within: anchorRange)
             else { throw Error.reverseFailure(firstTime) }

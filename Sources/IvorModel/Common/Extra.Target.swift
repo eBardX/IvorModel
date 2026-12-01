@@ -12,11 +12,20 @@ extension Extra {
         /// An entry in a ``DynamicMap``.
         case dynamicEntry
 
+        /// An entry in a ``HarpMuffleTable``.
+        case harpMuffleEntry
+
+        /// An entry in a ``HarpPedalTable``.
+        case harpPedalEntry
+
         /// An entry in an ``InstrumentTable``.
         case instrumentEntry
 
         /// An entry in a ``KeyTable``.
         case keyEntry
+
+        /// An entry in a ``MarkTable``.
+        case markEntry
 
         /// An entry in a ``MeterTable``.
         case meterEntry

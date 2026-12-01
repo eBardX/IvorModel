@@ -31,6 +31,19 @@ extension HarpMuffleTableTests {
     }
 
     @Test
+    func codable_roundTrip_withExtras() throws {
+        var table = Table()
+
+        table.insert(time: 1, muffle: .bassWire, extras: sampleExtras("x"))
+
+        let decoded = try JSONDecoder().decode(Table.self, from: JSONEncoder().encode(table))
+
+        #expect(decoded == table)
+        #expect(decoded.hasExtras)
+        #expect(decoded.first?.extras == sampleExtras("x"))
+    }
+
+    @Test
     func codable_sortsStablyAndFoldsDuplicates() throws {
         let one = try encodedJSON(1 as BeatTime)
         let two = try encodedJSON(2 as BeatTime)
@@ -54,6 +67,38 @@ extension HarpMuffleTableTests {
         rhs.insert(time: 2, muffle: .all)
 
         #expect(lhs != rhs)
+    }
+
+    @Test
+    func hasExtras() {
+        var table = Table()
+
+        #expect(!table.hasExtras)
+
+        let entryID = table.insert(time: 1, muffle: .bassWire, extras: sampleExtras("x")).entryID
+
+        #expect(table.hasExtras)
+
+        table.update(entryID: entryID, muffle: .bassWire)
+
+        #expect(!table.hasExtras)
+
+        table.update(entryID: entryID, muffle: .bassWire, extras: sampleExtras("y"))
+        table.remove(entryID: entryID)
+
+        #expect(!table.hasExtras)
+    }
+
+    @Test
+    func insert_differentExtrasDoesNotFold() {
+        var table = Table()
+
+        table.insert(time: 1, muffle: .bassWire)
+
+        let result = table.insert(time: 1, muffle: .bassWire, extras: sampleExtras("x"))
+
+        #expect(result.inserted)
+        #expect(table.map(\.extras) == [nil, sampleExtras("x")])
     }
 
     @Test
@@ -103,6 +148,18 @@ extension HarpMuffleTableTests {
     }
 
     @Test
+    func move_keepsExtras() {
+        var table = Table()
+
+        let entryID = table.insert(time: 1, muffle: .bassWire, extras: sampleExtras("x")).entryID
+
+        #expect(table.move(entryID: entryID, to: 3) == entryID)
+        #expect(table.first?.time == 3)
+        #expect(table.first?.extras == sampleExtras("x"))
+        #expect(table.hasExtras)
+    }
+
+    @Test
     func remove() {
         var table = Table()
         let entryID = table.insert(time: 0, muffle: .all).entryID
@@ -124,6 +181,17 @@ extension HarpMuffleTableTests {
         table.removeAll()
 
         #expect(table.isEmpty)
+    }
+
+    @Test
+    func removeAll_clearsHasExtras() {
+        var table = Table()
+
+        table.insert(time: 1, muffle: .bassWire, extras: sampleExtras("x"))
+        table.removeAll()
+
+        #expect(table.isEmpty)
+        #expect(!table.hasExtras)
     }
 
     @Test

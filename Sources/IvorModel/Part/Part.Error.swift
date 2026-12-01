@@ -21,7 +21,7 @@ extension Part {
         case instrumentTableFailure(InstrumentTable<TimeType>.Error)
 
         /// A failure that occurred in the part’s mark table.
-        case markTableFailure(PartMarkTable<TimeType>.Error)
+        case markTableFailure(MarkTable<TimeType>.Error)
 
         /// A failure that occurred in the part’s note table.
         case noteTableFailure(NoteTable<TimeType, PitchType>.Error)

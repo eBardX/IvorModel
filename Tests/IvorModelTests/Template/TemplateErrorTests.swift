@@ -15,6 +15,21 @@ extension TemplateErrorTests {
     }
 
     @Test
+    func message_incompatibleOptions() {
+        #expect(Template.Error.incompatibleOptions.message == "Options must match the pitch notation and time basis")
+    }
+
+    @Test
+    func message_incompatibleTemplates() {
+        #expect(Template.Error.incompatibleTemplates.message.hasPrefix("Templates mixed together"))
+    }
+
+    @Test
+    func message_invalidContrast() {
+        #expect(Template.Error.invalidContrast.message == "Contrast must be positive (> 0)")
+    }
+
+    @Test
     func message_invalidLimit() {
         let msg = Template.Error.invalidLimit.message
 
@@ -29,6 +44,11 @@ extension TemplateErrorTests {
     }
 
     @Test
+    func message_invalidMixing() {
+        #expect(Template.Error.invalidMixing.message.hasPrefix("Blend weight must be between 0 and 1"))
+    }
+
+    @Test
     func message_invalidOrder() {
         let msg = Template.Error.invalidOrder(5).message
 
@@ -36,8 +56,23 @@ extension TemplateErrorTests {
     }
 
     @Test
+    func message_invalidPhrase() {
+        #expect(Template.Error.invalidPhrase.message == "A phrase to continue must have at least one note or rest")
+    }
+
+    @Test
+    func message_invalidStateRecipe() {
+        #expect(Template.Error.invalidStateRecipe.message.hasPrefix("A template must learn pitches, durations or both"))
+    }
+
+    @Test
     func message_invalidTolerance() {
         #expect(Template.Error.invalidTolerance.message == "Tolerance must be positive (> 0)")
+    }
+
+    @Test
+    func message_invalidVariants() {
+        #expect(Template.Error.invalidVariants.message.hasPrefix("Variants must have rational, positive time factors"))
     }
 
     @Test
@@ -60,6 +95,13 @@ extension TemplateErrorTests {
     @Test
     func message_templateIsLocked() {
         #expect(!Template.Error.templateIsLocked.message.isEmpty)
+    }
+
+    @Test
+    func message_templateNotFound() {
+        let templateID = TemplateID()
+
+        #expect(Template.Error.templateNotFound(templateID).message.contains("\(templateID)"))
     }
 
     @Test

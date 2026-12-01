@@ -28,9 +28,9 @@ extension Part {
 
     internal typealias InstrumentTransform = (inout InstrumentTable<TimeType>, Set<EntryID>?) throws(InstrumentTable<TimeType>.Error) -> Void
 
-    internal typealias MarkFailure = PartMarkTable<TimeType>.Error
+    internal typealias MarkFailure = MarkTable<TimeType>.Error
 
-    internal typealias MarkTransform = (inout PartMarkTable<TimeType>, Set<EntryID>?) throws(PartMarkTable<TimeType>.Error) -> Void
+    internal typealias MarkTransform = (inout MarkTable<TimeType>, Set<EntryID>?) throws(MarkTable<TimeType>.Error) -> Void
 
     internal typealias NoteFailure = NoteTable<TimeType, PitchType>.Error
 

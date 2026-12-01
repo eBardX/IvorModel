@@ -6,8 +6,8 @@ extension PanMap {
 
     /// A position of an entry in a ``PanMap``.
     ///
-    /// Opaque rather than a plain `Int`, so that an integer literal such as `panMap[1]` still
-    /// means the time passed to ``PanMap/subscript(_:)``, never a position. Like an array
+    /// Opaque rather than a plain `Int`, so that an integer literal such as `panMap[1]` still means
+    /// the time passed to ``PanMap/subscript(_:)-(TimeType)``, never a position. Like an array
     /// index, a position is valid only until the pan map is next modified; to keep addressing an
     /// entry across edits, use its ``PanMap/Entry/entryID``.
     public struct Index {

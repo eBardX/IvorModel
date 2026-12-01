@@ -7,9 +7,9 @@ extension PedalTable {
     /// A position of an entry in a ``PedalTable``.
     ///
     /// Opaque rather than a plain `Int`, so that an integer literal such as `pedalTable[1]` still
-    /// means the time passed to ``PedalTable/subscript(_:)``, never a position. Like an array
-    /// index, a position is valid only until the pedal table is next modified; to keep addressing an
-    /// entry across edits, use its ``PedalTable/Entry/entryID``.
+    /// means the time passed to ``PedalTable/subscript(_:)-(TimeType)``, never a position. Like an
+    /// array index, a position is valid only until the pedal table is next modified; to keep
+    /// addressing an entry across edits, use its ``PedalTable/Entry/entryID``.
     public struct Index {
 
         // MARK: Internal Initializers

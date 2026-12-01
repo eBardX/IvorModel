@@ -3,14 +3,14 @@
 internal import IvorTiming
 internal import XestiTools
 
-extension PartMarkTable {
+extension MarkTable {
 
     // MARK: Internal Type Methods
 
     //
-    // Drops each entry identical to the one just before it (same time and mark — `StoredEntry`'s
-    // own `==` already excludes identity), matching the rule `insert(time:mark:)` applies to a
-    // live table.
+    // Drops each entry identical to the one just before it (same time, mark and extras —
+    // `StoredEntry`'s own `==` already excludes identity), matching the rule
+    // `insert(time:mark:extras:)` applies to a live table.
     //
     internal static func deduplicated(_ entries: [StoredEntry]) -> [StoredEntry] {
         var result: [StoredEntry] = []
@@ -22,6 +22,10 @@ extension PartMarkTable {
         return result
     }
 
+    internal static func hasExtras(in entries: [StoredEntry]) -> Bool {
+        entries.contains { $0.extras != nil }
+    }
+
     // MARK: Internal Instance Methods
 
     //
@@ -31,14 +35,15 @@ extension PartMarkTable {
     // keep their order; `times` must not reorder them. A mark whose length converts to zero,
     // which a positive tempo never gives, is dropped.
     //
-    internal func convertedTimes<NewTimeType: TimeProtocol>(_ times: @escaping (TimeType) -> NewTimeType) -> PartMarkTable<NewTimeType> {
-        PartMarkTable<NewTimeType>(entries: entries.compactMap { entry in
+    internal func convertedTimes<NewTimeType: TimeProtocol>(_ times: @escaping (TimeType) -> NewTimeType) -> MarkTable<NewTimeType> {
+        MarkTable<NewTimeType>(entries: entries.compactMap { entry in
             guard let mark = try? FermataConverter(at: entry.time,
-                                                   times: times).partMark(entry.mark)
+                                                   times: times).mark(entry.mark)
             else { return nil }
 
-            return PartMarkTable<NewTimeType>.StoredEntry(time: times(entry.time),
-                                                          mark: mark)
+            return MarkTable<NewTimeType>.StoredEntry(time: times(entry.time),
+                                                      mark: mark,
+                                                      extras: entry.extras)
         })
     }
 

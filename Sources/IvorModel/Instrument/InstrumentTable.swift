@@ -3,7 +3,7 @@
 public import IvorTiming
 public import XestiTools
 
-/// A time-indexed table of instrument designations with a configurable default.
+/// A time-indexed table of instrument designations.
 ///
 /// Each entry is a step: its instrument holds from its time until the next entry’s. Before
 /// the first entry, ``defaultInstrument`` is in effect.
@@ -11,22 +11,12 @@ public struct InstrumentTable<TimeType: TimeProtocol> {
 
     // MARK: Public Initializers
 
-    /// Creates a new, empty instrument table with the given default instrument.
-    ///
-    /// - Parameter defaultInstrument:  The instrument in effect before the
-    ///                                 first entry, or throughout if the
-    ///                                 instrument table is empty. Defaults to
-    ///                                 `.vanilla`.
-    public init(defaultInstrument: Instrument = .vanilla) {
-        self.init(defaultInstrument: defaultInstrument,
-                  entries: [])
+    /// Creates a new, empty instrument table.
+    public init() {
+        self.init(entries: [])
     }
 
     // MARK: Public Instance Properties
-
-    /// The instrument in effect before this instrument table’s first entry, or
-    /// throughout if it contains no entries.
-    public let defaultInstrument: Instrument
 
     /// A Boolean value indicating whether any entry in this instrument table
     /// carries extra data.
@@ -34,9 +24,7 @@ public struct InstrumentTable<TimeType: TimeProtocol> {
 
     // MARK: Internal Initializers
 
-    internal init(defaultInstrument: Instrument,
-                  entries: [StoredEntry]) {
-        self.defaultInstrument = defaultInstrument
+    internal init(entries: [StoredEntry]) {
         self.entries = entries
         self.hasExtras = Self.hasExtras(in: entries)
     }
@@ -50,6 +38,14 @@ public struct InstrumentTable<TimeType: TimeProtocol> {
 
 extension InstrumentTable {
 
+    // MARK: Public Type Properties
+
+    /// The instrument in effect before an instrument table’s first entry, or throughout if it
+    /// contains no entries: vanilla.
+    public static var defaultInstrument: Instrument {
+        .vanilla
+    }
+
     // MARK: Public Instance Properties
 
     /// Every instrument this instrument table designates, each once, in the
@@ -59,9 +55,9 @@ extension InstrumentTable {
     /// empty or its first entry comes after time zero.
     public var instruments: [Instrument] {
         guard let first = entries.first
-        else { return [defaultInstrument] }
+        else { return [Self.defaultInstrument] }
 
-        var result: [Instrument] = first.time > .zero ? [defaultInstrument] : []
+        var result: [Instrument] = first.time > .zero ? [Self.defaultInstrument] : []
 
         for entry in entries where !result.contains(entry.instrument) {
             result.append(entry.instrument)
@@ -80,10 +76,10 @@ extension InstrumentTable {
     ///             `time`, or ``defaultInstrument`` if there is none.
     public subscript(_ time: TimeType) -> Instrument {
         guard let idx = entries.firstIndex(where: { time < $0.time })
-        else { return entries.last?.instrument ?? defaultInstrument }
+        else { return entries.last?.instrument ?? Self.defaultInstrument }
 
         guard idx > 0
-        else { return defaultInstrument }
+        else { return Self.defaultInstrument }
 
         return entries[idx - 1].instrument
     }
@@ -322,9 +318,6 @@ extension InstrumentTable: Codable {
     public init(from decoder: any Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
 
-        self.defaultInstrument = try container.decode(Instrument.self,
-                                                      forKey: .defaultInstrument)
-
         let decodedEntries = try container.decode([StoredEntry].self,
                                                   forKey: .entries)
 
@@ -342,20 +335,13 @@ extension InstrumentTable: Codable {
     public func encode(to encoder: any Encoder) throws {
         var container = encoder.container(keyedBy: CodingKeys.self)
 
-        //
-        // Maintain order:
-        //
         try container.encode(entries,
                              forKey: .entries)
-
-        try container.encode(defaultInstrument,
-                             forKey: .defaultInstrument)
     }
 
     // MARK: Private Nested Types
 
     private enum CodingKeys: String, CodingKey {
-        case defaultInstrument
         case entries
     }
 }
