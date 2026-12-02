@@ -27,30 +27,29 @@ public struct Part<TimeType: TimeProtocol, PitchType: PitchProtocol> {
     /// Creates a part with one strand, with the given name and optional note, map, instrument,
     /// pedal, harp pedal, harp muffle and mark data, interpretation rules, and extras.
     ///
-    /// - Parameter name:               The display name of the part. Its whitespace is
-    ///                                 normalized to a single line.
-    /// - Parameter noteTable:          The notes of the part’s one, unnamed strand. Defaults to
-    ///                                 none.
-    /// - Parameter dynamicMap:         The dynamic map for the part. Defaults to
-    ///                                 an empty dynamic map.
-    /// - Parameter instrumentTable:    The instrument table for the part. Defaults to
-    ///                                 an empty instrument table.
-    /// - Parameter panMap:             The pan map for the part. Defaults to an
-    ///                                 empty pan map.
-    /// - Parameter pedals:             The dictionary of pedal tables for the part, keyed by
-    ///                                 pedal. Empty tables are dropped. Defaults to an empty
-    ///                                 dictionary.
-    /// - Parameter harpPedals:         The harp pedal table for the part. Defaults to an empty
-    ///                                 harp pedal table: not a harp part.
-    /// - Parameter harpMuffles:        The harp muffle table for the part. Defaults to an empty
-    ///                                 harp muffle table.
-    /// - Parameter markTable:          The mark table for the part. Defaults to an empty mark
-    ///                                 table.
-    /// - Parameter interpretationRules: How the part plays its ornaments, fermatas and caesuras,
-    ///                                 over the work’s rules. Empty rules are stored as `nil`.
-    ///                                 Defaults to `nil`.
-    /// - Parameter extras:             Format-specific data about the part as a whole. Empty
-    ///                                 extras are stored as `nil`. Defaults to `nil`.
+    /// - Parameter name:                   The display name of the part. Its whitespace is
+    ///                                     normalized to a single line.
+    /// - Parameter noteTable:              The notes of the part’s one, unnamed strand. Defaults to
+    ///                                     none.
+    /// - Parameter dynamicMap:             The dynamic map for the part. Defaults to an empty
+    ///                                     dynamic map.
+    /// - Parameter instrumentTable:        The instrument table for the part. Defaults to an empty
+    ///                                     instrument table.
+    /// - Parameter panMap:                 The pan map for the part. Defaults to an empty pan map.
+    /// - Parameter pedals:                 The dictionary of pedal tables for the part, keyed by
+    ///                                     pedal. Empty tables are dropped. Defaults to an empty
+    ///                                     dictionary.
+    /// - Parameter harpPedals:             The harp pedal table for the part. Defaults to an empty
+    ///                                     harp pedal table: not a harp part.
+    /// - Parameter harpMuffles:            The harp muffle table for the part. Defaults to an empty
+    ///                                     harp muffle table.
+    /// - Parameter markTable:              The mark table for the part. Defaults to an empty mark
+    ///                                     table.
+    /// - Parameter interpretationRules:    How the part plays its ornaments, fermatas and caesuras,
+    ///                                     over the work’s rules. Empty rules are stored as `nil`.
+    ///                                     Defaults to `nil`.
+    /// - Parameter extras:                 Format-specific data about the part as a whole. Empty
+    ///                                     extras are stored as `nil`. Defaults to `nil`.
     public init(name: String,
                 noteTable: NoteTable<TimeType, PitchType> = NoteTable(),
                 dynamicMap: DynamicMap<TimeType> = DynamicMap(),
@@ -79,30 +78,29 @@ public struct Part<TimeType: TimeProtocol, PitchType: PitchProtocol> {
     /// Creates a part with the given strands, name and optional map, instrument, pedal, harp pedal,
     /// harp muffle and mark data, interpretation rules, and extras.
     ///
-    /// - Parameter name:               The display name of the part. Its whitespace is
-    ///                                 normalized to a single line.
-    /// - Parameter strands:            The part’s strands, in score order. There must be at
-    ///                                 least one, and no two may share a ``StrandID``.
-    /// - Parameter dynamicMap:         The dynamic map for the part. Defaults to
-    ///                                 an empty dynamic map.
-    /// - Parameter instrumentTable:    The instrument table for the part. Defaults to
-    ///                                 an empty instrument table.
-    /// - Parameter panMap:             The pan map for the part. Defaults to an
-    ///                                 empty pan map.
-    /// - Parameter pedals:             The dictionary of pedal tables for the part, keyed by
-    ///                                 pedal. Empty tables are dropped. Defaults to an empty
-    ///                                 dictionary.
-    /// - Parameter harpPedals:         The harp pedal table for the part. Defaults to an empty
-    ///                                 harp pedal table: not a harp part.
-    /// - Parameter harpMuffles:        The harp muffle table for the part. Defaults to an empty
-    ///                                 harp muffle table.
-    /// - Parameter markTable:          The mark table for the part. Defaults to an empty mark
-    ///                                 table.
-    /// - Parameter interpretationRules: How the part plays its ornaments, fermatas and caesuras,
-    ///                                 over the work’s rules. Empty rules are stored as `nil`.
-    ///                                 Defaults to `nil`.
-    /// - Parameter extras:             Format-specific data about the part as a whole. Empty
-    ///                                 extras are stored as `nil`. Defaults to `nil`.
+    /// - Parameter name:                   The display name of the part. Its whitespace is
+    ///                                     normalized to a single line.
+    /// - Parameter strands:                The part’s strands, in score order. There must be at
+    ///                                     least one, and no two may share a ``StrandID``.
+    /// - Parameter dynamicMap:             The dynamic map for the part. Defaults to an empty
+    ///                                     dynamic map.
+    /// - Parameter instrumentTable:        The instrument table for the part. Defaults to an empty
+    ///                                     instrument table.
+    /// - Parameter panMap:                 The pan map for the part. Defaults to an empty pan map.
+    /// - Parameter pedals:                 The dictionary of pedal tables for the part, keyed by
+    ///                                     pedal. Empty tables are dropped. Defaults to an empty
+    ///                                     dictionary.
+    /// - Parameter harpPedals:             The harp pedal table for the part. Defaults to an empty
+    ///                                     harp pedal table: not a harp part.
+    /// - Parameter harpMuffles:            The harp muffle table for the part. Defaults to an empty
+    ///                                     harp muffle table.
+    /// - Parameter markTable:              The mark table for the part. Defaults to an empty mark
+    ///                                     table.
+    /// - Parameter interpretationRules:    How the part plays its ornaments, fermatas and caesuras,
+    ///                                     over the work’s rules. Empty rules are stored as `nil`.
+    ///                                     Defaults to `nil`.
+    /// - Parameter extras:                 Format-specific data about the part as a whole. Empty
+    ///                                     extras are stored as `nil`. Defaults to `nil`.
     ///
     /// - Precondition: `strands` is non-empty, and its strands’ IDs are distinct.
     public init(name: String,

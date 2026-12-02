@@ -12,7 +12,8 @@ extension Template.GenerationOptions {
         /// Creates a new share.
         ///
         /// - Parameter template:   The other template.
-        /// - Parameter weight:     Its weight. Must be above 0, and all the shares together below 1.
+        /// - Parameter weight:     The other template’s weight. Must be above 0, and all the shares
+        ///                         together below 1.
         public init(template: Template.OtherTemplate,
                     weight: Double) {
             self.template = template
@@ -24,7 +25,8 @@ extension Template.GenerationOptions {
         /// The other template.
         public var template: Template.OtherTemplate
 
-        /// Its weight, above 0. All the shares together are below 1; this template gets the rest.
+        /// The other template’s weight in the blend, above 0. All the shares together are below 1;
+        /// this template gets the rest.
         public var weight: Double
     }
 }

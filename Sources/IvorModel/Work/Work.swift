@@ -15,25 +15,27 @@ public struct Work {
     /// Creates a new work with the given name, content, SMPTE start time, descriptive information,
     /// extras, interpretation rules, realizations and generation record.
     ///
-    /// - Parameter name:           The display name of the work. Its whitespace is normalized
-    ///                             to a single line. Defaults to an empty string.
-    /// - Parameter content:        The ``Work/Content`` holding the parts. Defaults to an empty
-    ///                             standard-beat content with an empty tempo map, an empty
-    ///                             meter table and an empty key table.
-    /// - Parameter smpteStartTime: The SMPTE timecode at which the work’s wall time zero falls.
-    ///                             Defaults to ``defaultSMPTEStartTime``.
-    /// - Parameter info:           The descriptive ``Work/Info`` of the work. Defaults to
-    ///                             empty information.
-    /// - Parameter extras:         Format-specific data about the work as a whole. Empty extras
-    ///                             are stored as `nil`. Defaults to `nil`.
-    /// - Parameter interpretationRules: How the work plays its ornaments, fermatas and caesuras.
-    ///                             Empty rules are stored as `nil`. Defaults to `nil`.
-    /// - Parameter realizations:   The ways the work can be realized when it plays, in order.
-    ///                             Must be non-empty, with distinct realization IDs. Part tables
-    ///                             for parts not in `content` are dropped. Defaults to a single,
-    ///                             empty realization named ``defaultRealizationName``.
-    /// - Parameter generation:     How the work was generated from a template, or `nil` if it
-    ///                             wasn’t. Defaults to `nil`.
+    /// - Parameter name:                   The display name of the work. Its whitespace is
+    ///                                     normalized to a single line. Defaults to an empty
+    ///                                     string.
+    /// - Parameter content:                The ``Work/Content`` holding the parts. Defaults to an
+    ///                                     empty standard-beat content with an empty tempo map, an
+    ///                                     empty meter table and an empty key table.
+    /// - Parameter smpteStartTime:         The SMPTE timecode at which the work’s wall time zero
+    ///                                     falls. Defaults to ``defaultSMPTEStartTime``.
+    /// - Parameter info:                   The descriptive ``Work/Info`` of the work. Defaults to
+    ///                                     empty information.
+    /// - Parameter extras:                 Format-specific data about the work as a whole. Empty
+    ///                                     extras are stored as `nil`. Defaults to `nil`.
+    /// - Parameter interpretationRules:    How the work plays its ornaments, fermatas and caesuras.
+    ///                                     Empty rules are stored as `nil`. Defaults to `nil`.
+    /// - Parameter realizations:           The ways the work can be realized when it plays, in
+    ///                                     order. Must be non-empty, with distinct realization IDs.
+    ///                                     Part tables for parts not in `content` are dropped.
+    ///                                     Defaults to a single, empty realization named
+    ///                                     ``defaultRealizationName``.
+    /// - Parameter generation:             How the work was generated from a template, or `nil` if
+    ///                                     it wasn’t. Defaults to `nil`.
     ///
     /// - Precondition: `realizations` must be non-empty, with distinct realization IDs.
     public init(name: String = "",

@@ -12,13 +12,15 @@ extension Work {
     // `convert`, in performance order across all of them (see below), so a performer's harmony is
     // spelled as one. `nil` if a pitch can't be converted, unless `dropsUnconvertibleNotes` is
     // set: then an unconvertible main pitch drops its note, and an unconvertible grace or partner
-    // pitch drops only its figure or ornament. The tables come back in the same order.
+    // pitch drops only its figure or ornament. The tables come back in the same order. Each
+    // note gets a fresh ID, unless `keepsNoteIDs` is set, as respelling needs.
     //
     internal static func convertPitches<TimeType: TimeProtocol,
                                         FromPitchType: PitchProtocol,
                                         ToPitchType: PitchProtocol>(in noteTables: [NoteTable<TimeType, FromPitchType>],
                                                                     using convert: ([FromPitchType]) -> [ToPitchType?],
-                                                                    dropsUnconvertibleNotes: Bool) -> [NoteTable<TimeType, ToPitchType>]? {
+                                                                    dropsUnconvertibleNotes: Bool,
+                                                                    keepsNoteIDs: Bool = false) -> [NoteTable<TimeType, ToPitchType>]? {
         let oldNotes = noteTables.map(\.notes)
         let refs = oldNotes.indices.flatMap { table in oldNotes[table].indices.map { (table: table, note: $0) } }
 
@@ -96,7 +98,8 @@ extension Work {
                                                      dropsUnconvertibleNotes: dropsUnconvertibleNotes)
                 else { return nil }
 
-                notes.append(NoteTable<TimeType, ToPitchType>.StoredNote(attack: note.attack,
+                notes.append(NoteTable<TimeType, ToPitchType>.StoredNote(noteID: keepsNoteIDs ? note.noteID : NoteID(),
+                                                                         attack: note.attack,
                                                                          duration: note.duration,
                                                                          startPitch: startPitch,
                                                                          endPitch: endPitch,

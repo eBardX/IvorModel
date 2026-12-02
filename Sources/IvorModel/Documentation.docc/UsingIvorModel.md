@@ -438,6 +438,11 @@ of whole parts, whole strands, and single notes, built with
   work’s own pitch notation — an `Interval`, a `Ratio`, or a `NoteDistance` — and
   `invert(around:movesKeys:alsoCarry:scope:)`, which mirrors pitches within a
   range.
+- **Spelling:** `respell(scope:alongside:)`, for a standard-pitch work, spells
+  the scope’s notes afresh from the notes around them, as converting to standard
+  pitch does. Each part is spelled with all of its strands, and with the notes of
+  other parts that a second scope takes; only the scope’s notes change, and each
+  keeps its 12-TET key.
 - **Time:** `augment(by:anchor:applyTo:alsoCarry:keepingSound:scope:)`,
   `diminish(by:anchor:applyTo:alsoCarry:keepingSound:scope:)`,
   `move(by:applyTo:alsoCarry:scope:)`, `reverse(within:applyTo:alsoCarry:scope:)`,
