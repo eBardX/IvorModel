@@ -20,6 +20,11 @@ extension Work {
     /// converted is dropped on its own, and the note keeps the rest. A written partner that
     /// would land on or past its note’s pitch is dropped, so the partner follows its rule.
     ///
+    /// Converting to standard pitch spells each part’s strands as one sequence, alongside every
+    /// other part, as ``respell(scope:alongside:)`` does with every part as companions. A
+    /// companion only fills the context: a pitch that can’t be converted fails, or is dropped
+    /// from, the part that holds it.
+    ///
     /// Converting between pitch notations keeps the tempo map, meter table and key
     /// table. Converting beat time to wall time drops all three, and wall time to beat time starts
     /// them out empty.
@@ -223,13 +228,15 @@ extension Work {
                                         FromPitchType: PitchProtocol,
                                         ToPitchType: PitchProtocol>(in part: Part<TimeType, FromPitchType>,
                                                                     using convert: ([FromPitchType]) -> [ToPitchType?],
+                                                                    alongside companions: [NoteTable<TimeType, FromPitchType>],
                                                                     dropsUnconvertibleNotes: Bool) throws -> Part<TimeType, ToPitchType> {
         //
         // Every strand is spelled together, as one sequence, so a performer's harmony is spelled
-        // as one; each note's spelling goes back to its own strand.
+        // as one, alongside `companions`; each note's spelling goes back to its own strand.
         //
         guard let noteTables = convertPitches(in: part.strands.map(\.noteTable),
                                               using: convert,
+                                              alongside: companions,
                                               dropsUnconvertibleNotes: dropsUnconvertibleNotes)
         else { throw Error.unconvertiblePitch(partID: part.partID) }
 
@@ -258,10 +265,22 @@ extension Work {
                                         ToPitchType: PitchProtocol>(in parts: [Part<TimeType, FromPitchType>],
                                                                     using convert: ([FromPitchType]) -> [ToPitchType?],
                                                                     dropsUnconvertibleNotes: Bool) throws -> [Part<TimeType, ToPitchType>] {
-        try parts.map {
-            try _convertPitches(in: $0,
-                                using: convert,
-                                dropsUnconvertibleNotes: dropsUnconvertibleNotes)
+        //
+        // Converting to standard pitch spells each part alongside every other part, as read
+        // before converting, the best general setting found (see `respell(scope:alongside:)`).
+        // Other conversions go pitch by pitch, so companions would change nothing.
+        //
+        let spellsAlongside = ToPitchType.self == Pitch.self
+
+        return try parts.map { part in
+            let companions = spellsAlongside
+                ? parts.filter { $0.partID != part.partID }.flatMap { $0.strands.map(\.noteTable) }
+                : []
+
+            return try _convertPitches(in: part,
+                                       using: convert,
+                                       alongside: companions,
+                                       dropsUnconvertibleNotes: dropsUnconvertibleNotes)
         }
     }
 

@@ -10,27 +10,32 @@ extension Work {
     //
     // `noteTables` — a part's strands' — with their pitches converted in one batch, by
     // `convert`, in performance order across all of them (see below), so a performer's harmony is
-    // spelled as one. `nil` if a pitch can't be converted, unless `dropsUnconvertibleNotes` is
-    // set: then an unconvertible main pitch drops its note, and an unconvertible grace or partner
-    // pitch drops only its figure or ornament. The tables come back in the same order. Each
-    // note gets a fresh ID, unless `keepsNoteIDs` is set, as respelling needs.
+    // spelled as one. `companions` — other parts' note tables — join the batch, so a
+    // context-aware speller hears them too, but don't come back, and a companion pitch that
+    // can't be converted is no failure: the companion's own part answers for it. `nil` if a
+    // pitch of `noteTables` can't be converted, unless `dropsUnconvertibleNotes` is set: then an
+    // unconvertible main pitch drops its note, and an unconvertible grace or partner pitch drops
+    // only its figure or ornament. The tables come back in the same order. Each note gets a
+    // fresh ID, unless `keepsNoteIDs` is set, as respelling needs.
     //
     internal static func convertPitches<TimeType: TimeProtocol,
                                         FromPitchType: PitchProtocol,
                                         ToPitchType: PitchProtocol>(in noteTables: [NoteTable<TimeType, FromPitchType>],
                                                                     using convert: ([FromPitchType]) -> [ToPitchType?],
+                                                                    alongside companions: [NoteTable<TimeType, FromPitchType>] = [],
                                                                     dropsUnconvertibleNotes: Bool,
                                                                     keepsNoteIDs: Bool = false) -> [NoteTable<TimeType, ToPitchType>]? {
-        let oldNotes = noteTables.map(\.notes)
+        let oldNotes = (noteTables + companions).map(\.notes)
         let refs = oldNotes.indices.flatMap { table in oldNotes[table].indices.map { (table: table, note: $0) } }
 
         //
         // A context-aware pitch speller needs the part’s pitches in performance order: by onset,
-        // then from low to high within a chord, whatever strand each note is in (ties go to the
-        // earlier strand, then the earlier note, so the order is always the same). A note with
-        // portamento contributes its end pitch right after its start pitch. A note’s grace figure
-        // before it comes just before its own pitches, its ornament’s written partner pitches
-        // just after them, and its figure after it last.
+        // then from low to high within a chord, whatever strand or companion each note is in
+        // (ties go to the earlier table, the part’s own strands before its companions, then the
+        // earlier note, so the order is always the same). A note with portamento contributes its
+        // end pitch right after its start pitch. A note’s grace figure before it comes just
+        // before its own pitches, its ornament’s written partner pitches just after them, and its
+        // figure after it last.
         //
         let order = refs.sorted { lhs, rhs in
             let left = oldNotes[lhs.table][lhs.note]
@@ -80,7 +85,7 @@ extension Work {
         let convertedPitches = convert(pitches)
         var tables: [NoteTable<TimeType, ToPitchType>] = []
 
-        for (notesOfTable, positionsOfTable) in zip(oldNotes, positions) {
+        for (notesOfTable, positionsOfTable) in zip(oldNotes, positions).prefix(noteTables.count) {
             var notes: [NoteTable<TimeType, ToPitchType>.StoredNote] = []
 
             for (note, position) in zip(notesOfTable, positionsOfTable) {

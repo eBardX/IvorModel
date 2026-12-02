@@ -16,7 +16,8 @@ extension Work {
     /// sequence, as if in 12-TET. Only the notes `scope` takes get the new spellings; the part’s
     /// other notes, and the companions, just fill the context. A part is never its own companion,
     /// so the two scopes may overlap, and every part is spelled from the work as it was before
-    /// respelling, so the order of the parts doesn’t matter.
+    /// respelling, so the order of the parts doesn’t matter. Converting a work to standard
+    /// pitch spells the same way, with every other part as companions.
     ///
     /// Every respelled pitch names the same 12-TET key as before, so in 12-TET the work sounds
     /// as it did. A pitch with no key on the piano keeps its spelling and fills no context.
@@ -84,8 +85,9 @@ extension Work {
         //
         // The spelling closure never fails, so neither does the conversion.
         //
-        guard let spelledTables = convertPitches(in: ownTables + companionTables,
+        guard let spelledTables = convertPitches(in: ownTables,
                                                  using: _spell,
+                                                 alongside: companionTables,
                                                  dropsUnconvertibleNotes: false,
                                                  keepsNoteIDs: true)
         else { return part }
