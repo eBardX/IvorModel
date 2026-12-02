@@ -21,7 +21,6 @@ extension WorkConvertContextTests {
             .tuningSystem(expectedTuningSystem)
 
         #expect(cc.keyboardLayout == nil)
-        #expect(cc.pitchSpeller == nil)
         #expect(cc.pitchStandard != nil)
         #expect(cc.tuningSystem != nil)
     }
@@ -32,7 +31,6 @@ extension WorkConvertContextTests {
 
         #expect(cc.keyboardLayout == .piano)
         #expect(cc.keyMatching == .nearest)
-        #expect(cc.pitchSpeller != nil)
         #expect(cc.pitchStandard != nil)
         #expect(cc.tuningSystem != nil)
     }
@@ -43,7 +41,6 @@ extension WorkConvertContextTests {
 
         #expect(cc.keyboardLayout == nil)
         #expect(cc.keyMatching == .nearest)
-        #expect(cc.pitchSpeller == nil)
         #expect(cc.pitchStandard == nil)
         #expect(cc.tuningSystem == nil)
     }
@@ -54,7 +51,6 @@ extension WorkConvertContextTests {
 
         #expect(cc.keyboardLayout == .bohlenPierce)
         #expect(cc.keyMatching == .nearest)
-        #expect(cc.pitchSpeller == nil)
         #expect(cc.pitchStandard == nil)
         #expect(cc.tuningSystem == nil)
     }
@@ -67,19 +63,6 @@ extension WorkConvertContextTests {
 
         #expect(cc.keyboardLayout == .piano)
         #expect(cc.keyMatching == .within(Ratio(cents: 5)))
-        #expect(cc.pitchSpeller == nil)
-        #expect(cc.pitchStandard == nil)
-        #expect(cc.tuningSystem == nil)
-    }
-
-    @Test
-    func pitchSpeller() {
-        let expectedPitchSpeller = MeredithPitchSpeller()
-
-        let cc = Work.ConvertContext().pitchSpeller(expectedPitchSpeller)
-
-        #expect(cc.keyboardLayout == nil)
-        #expect(cc.pitchSpeller != nil)
         #expect(cc.pitchStandard == nil)
         #expect(cc.tuningSystem == nil)
     }
@@ -91,7 +74,6 @@ extension WorkConvertContextTests {
         let cc = Work.ConvertContext().pitchStandard(expectedPitchStandard)
 
         #expect(cc.keyboardLayout == nil)
-        #expect(cc.pitchSpeller == nil)
         #expect(cc.pitchStandard != nil)
         #expect(cc.tuningSystem == nil)
     }
@@ -103,7 +85,6 @@ extension WorkConvertContextTests {
         let cc = Work.ConvertContext().tuningSystem(expectedTuningSystem)
 
         #expect(cc.keyboardLayout == nil)
-        #expect(cc.pitchSpeller == nil)
         #expect(cc.pitchStandard == nil)
         #expect(cc.tuningSystem != nil)
     }

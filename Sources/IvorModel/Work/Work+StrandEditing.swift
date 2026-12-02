@@ -245,11 +245,11 @@ extension Work {
             let candidates: Set<StrandID>
 
             switch resolution.selections[part.partID] {
-            case .whole:
-                candidates = Set(part.strandIDs)
-
             case let .strands(strandSelections):
                 candidates = Set(strandSelections.keys)
+
+            case .whole:
+                candidates = Set(part.strandIDs)
 
             case nil:
                 continue

@@ -10,6 +10,8 @@ import XestiNumbers
 import XestiSexp
 import XestiTools
 
+// swiftlint:disable file_length
+
 struct WorkTests {
 }
 
@@ -652,4 +654,24 @@ extension WorkTests {
 
         #expect(work.timeBasis == .wall)
     }
+
+    @Test
+    func wallTimeRange_beat() {
+        let work = Work(content: .standardBeat([], TempoMap(), MeterTable(), KeyTable()))
+
+        #expect(work.wallTimeRange == nil)
+    }
+
+    @Test
+    func wallTimeRange_wall() {
+        var noteTable = NoteTable<WallTime, Pitch>()
+
+        noteTable.insert(attack: wallTime(250), duration: wallDuration(500), pitch: .c4)
+
+        let work = Work(content: .standardWall([Part(name: "Flute", noteTable: noteTable)]))
+
+        #expect(work.wallTimeRange == wallTime(250)...wallTime(750))
+    }
 }
+
+// swiftlint:enable file_length

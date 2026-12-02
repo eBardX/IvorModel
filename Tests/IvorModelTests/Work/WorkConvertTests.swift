@@ -18,6 +18,27 @@ struct WorkConvertTests {
 
 extension WorkConvertTests {
     @Test
+    func absoluteToKeyboard_beat_keepsTheBeatTables() throws {
+        var table = NoteTable<BeatTime, Frequency>()
+
+        table.insert(attack: 0, duration: 1, pitch: Frequency(440))
+        table.insert(attack: 1, duration: 1, pitch: Frequency(220))
+
+        let work = Work(content: .absoluteBeat([Part(name: "F", noteTable: table)],
+                                               TempoMap(defaultTempo: Tempo(90)),
+                                               MeterTable(),
+                                               KeyTable()))
+        let converted = try #require(try work.convert(timeBasis: .beat,
+                                                      pitchNotation: .keyboard))
+
+        guard case let .keyboardBeat(parts, _, _, _) = converted.content.cases
+        else { Issue.record("Expected keyboard beat content"); return }
+
+        #expect(try #require(parts.first).strands[0].noteTable.map(\.startPitch.uintValue) == [69, 57])
+        #expect(converted.tempoMap?.defaultTempo == Tempo(90))
+    }
+
+    @Test
     func absoluteToKeyboard_default() throws {
         let work = makeWallWork(frequencies: [440, 220])
 
@@ -44,6 +65,27 @@ extension WorkConvertTests {
                                                                dropsUnconvertibleNotes: true))
 
         #expect(pitches == [69])
+    }
+
+    @Test
+    func absoluteToStandard_beat_keepsTheBeatTables() throws {
+        var table = NoteTable<BeatTime, Frequency>()
+
+        table.insert(attack: 0, duration: 1, pitch: Frequency(440))
+        table.insert(attack: 1, duration: 1, pitch: Frequency(220))
+
+        let work = Work(content: .absoluteBeat([Part(name: "F", noteTable: table)],
+                                               TempoMap(defaultTempo: Tempo(90)),
+                                               MeterTable(),
+                                               KeyTable()))
+        let converted = try #require(try work.convert(timeBasis: .beat,
+                                                      pitchNotation: .standard))
+
+        guard case let .standardBeat(parts, _, _, _) = converted.content.cases
+        else { Issue.record("Expected standard beat content"); return }
+
+        #expect(try #require(parts.first).strands[0].noteTable.map(\.startPitch) == [.a4, .a3])
+        #expect(converted.tempoMap?.defaultTempo == Tempo(90))
     }
 
     @Test
@@ -715,6 +757,27 @@ extension WorkConvertTests {
     }
 
     @Test
+    func keyboardToAbsolute_beat_keepsTheBeatTables() throws {
+        var table = NoteTable<BeatTime, NoteNumber>()
+
+        try table.insert(attack: 0, duration: 1, pitch: #require(NoteNumber(uintValue: 69)))
+        try table.insert(attack: 1, duration: 1, pitch: #require(NoteNumber(uintValue: 81)))
+
+        let work = Work(content: .keyboardBeat([Part(name: "K", noteTable: table)],
+                                               TempoMap(defaultTempo: Tempo(90)),
+                                               MeterTable(),
+                                               KeyTable()))
+        let converted = try #require(try work.convert(timeBasis: .beat,
+                                                      pitchNotation: .absolute))
+
+        guard case let .absoluteBeat(parts, _, _, _) = converted.content.cases
+        else { Issue.record("Expected absolute beat content"); return }
+
+        #expect(try #require(parts.first).strands[0].noteTable.map(\.startPitch) == [Frequency(440), Frequency(880)])
+        #expect(converted.tempoMap?.defaultTempo == Tempo(90))
+    }
+
+    @Test
     func keyboardToAbsolute_default() throws {
         let work = makeWallWork(noteNumbers: [69, 81])
 
@@ -772,13 +835,13 @@ extension WorkConvertTests {
     }
 
     @Test
-    func keyboardToStandard_degreeLayoutWithoutSpeller_throws() {
+    func keyboardToStandard_degreeLayoutWithoutTwelveKeys_throws() {
         let work = makeWallWork(noteNumbers: [60])
         let context = Work.ConvertContext()
             .keyboardLayout(.bohlenPierce)
-            .tuningSystem(EqualTemperament.edo12)
+            .tuningSystem(EqualTemperament.bohlenPierce)
 
-        #expect(throws: Work.Error.missingPitchSpeller) {
+        #expect(throws: Work.Error.invalidKeyboardLayout(.notTwelveKeysPerOctave)) {
             try work.convert(timeBasis: .wall,
                              pitchNotation: .standard,
                              context: context)
@@ -786,11 +849,12 @@ extension WorkConvertTests {
     }
 
     @Test
-    func keyboardToStandard_pitchClassLayoutWithoutSpeller_usesLayoutSpelling() throws {
+    func keyboardToStandard_meantonePitchClassLayout_usesLayoutSpelling() throws {
+        // On the meantone E♭–G♯ keyboard, the key between D and E is E♭, whatever the context.
         let work = makeWallWork(noteNumbers: Fixtures.eMajorKeys)
         let context = Work.ConvertContext()
             .keyboardLayout(.piano)
-            .tuningSystem(EqualTemperament.edo12)
+            .tuningSystem(LinearTemperament.quarterCommaMeantone)
 
         let pitches = try standardWallPitches(of: work.convert(timeBasis: .wall,
                                                                pitchNotation: .standard,
@@ -805,6 +869,20 @@ extension WorkConvertTests {
 
         let pitches = try standardWallPitches(of: work.convert(timeBasis: .wall,
                                                                pitchNotation: .standard))
+
+        #expect(pitches[6] == "D#5")
+    }
+
+    @Test
+    func keyboardToStandard_twelveEDOPitchClassLayout_spellsInContext() throws {
+        let work = makeWallWork(noteNumbers: Fixtures.eMajorKeys)
+        let context = Work.ConvertContext()
+            .keyboardLayout(.piano)
+            .tuningSystem(EqualTemperament.edo12)
+
+        let pitches = try standardWallPitches(of: work.convert(timeBasis: .wall,
+                                                               pitchNotation: .standard,
+                                                               context: context))
 
         #expect(pitches[6] == "D#5")
     }

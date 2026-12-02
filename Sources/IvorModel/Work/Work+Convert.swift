@@ -38,7 +38,7 @@ extension Work {
     ///                                         `PitchNotation.isConversionSupported(to:)` to check that
     ///                                         converting this work’s pitch notation to it is supported.
     /// - Parameter context:                    The conversion dependencies. Defaults to `.default`
-    ///                                         (12-EDO, A4 = 440 Hz, Meredith pitch speller).
+    ///                                         (piano layout, 12-EDO, A4 = 440 Hz).
     /// - Parameter dropsUnconvertibleNotes:    Whether to leave out of the new work any note
     ///                                         whose start or end pitch has no counterpart in
     ///                                         `pitchNotation`, rather than throwing. Defaults to
@@ -56,8 +56,6 @@ extension Work {
     ///             does not support standard pitch notation and the conversion requires it;
     ///             ``Work/Error/invalidKeyboardLayout(_:)`` if the context’s keyboard layout can’t
     ///             be used for the conversion or is invalid in the context’s tuning system;
-    ///             ``Work/Error/missingPitchSpeller`` if the conversion spells pitches and the
-    ///             context has neither a pitch speller nor a pitch-class keyboard layout;
     ///             ``Work/Error/unconvertiblePitch(partID:)`` if a note’s pitch has no counterpart
     ///             in `pitchNotation` and `dropsUnconvertibleNotes` is `false`; other
     ///             ``Work/Error`` cases for other missing context dependencies.
@@ -471,37 +469,17 @@ extension Work {
     private static func _makeAbsoluteToStandardPitchConverter(with context: ConvertContext) throws -> ([Frequency]) -> [Pitch?] {
         let keyboardLayout = try _keyboardLayout(of: context)
 
-        guard let pitchSpeller = context.pitchSpeller
-        else {
-            // Without a speller, a pitch-class layout spells each key itself.
-            guard case .pitchClasses = keyboardLayout.definition
-            else { throw Error.missingPitchSpeller }
-
-            let pitchConverter = try AbsoluteToStandardPitchConverter(keyboardLayout: keyboardLayout,
-                                                                      tuningSystem: _tuningSystem(of: context),
-                                                                      pitchStandard: _pitchStandard(of: context),
-                                                                      keyMatching: context.keyMatching)
-
-            return { pitchConverter.convert($0) }
+        let pitchConverter = if _isRaw(keyboardLayout) {
+            try AbsoluteToStandardPitchConverter(keyboardLayout: keyboardLayout,
+                                                 keyMatching: context.keyMatching)
+        } else {
+            try AbsoluteToStandardPitchConverter(keyboardLayout: keyboardLayout,
+                                                 tuningSystem: _tuningSystem(of: context),
+                                                 pitchStandard: _pitchStandard(of: context),
+                                                 keyMatching: context.keyMatching)
         }
 
-        func makePitchConverter(_ pitchSpeller: some PitchSpeller) throws -> ([Frequency]) -> [Pitch?] {
-            let pitchConverter = if _isRaw(keyboardLayout) {
-                try AbsoluteToStandardPitchConverter(keyboardLayout: keyboardLayout,
-                                                     pitchSpeller: pitchSpeller,
-                                                     keyMatching: context.keyMatching)
-            } else {
-                try AbsoluteToStandardPitchConverter(keyboardLayout: keyboardLayout,
-                                                     tuningSystem: _tuningSystem(of: context),
-                                                     pitchStandard: _pitchStandard(of: context),
-                                                     pitchSpeller: pitchSpeller,
-                                                     keyMatching: context.keyMatching)
-            }
-
-            return { pitchConverter.convert($0) }
-        }
-
-        return try makePitchConverter(pitchSpeller)
+        return { pitchConverter.convert($0) }
     }
 
     private static func _makeKeyboardToAbsolutePitchConverter(with context: ConvertContext) throws -> ([NoteNumber]) -> [Frequency?] {
@@ -521,26 +499,14 @@ extension Work {
     private static func _makeKeyboardToStandardPitchConverter(with context: ConvertContext) throws -> ([NoteNumber]) -> [Pitch?] {
         let keyboardLayout = try _keyboardLayout(of: context)
 
-        guard let pitchSpeller = context.pitchSpeller
-        else {
-            // Without a speller, a pitch-class layout spells each key itself.
-            guard case .pitchClasses = keyboardLayout.definition
-            else { throw Error.missingPitchSpeller }
-
-            let pitchConverter = try KeyboardToStandardPitchConverter(keyboardLayout: keyboardLayout,
-                                                                      tuningSystem: _tuningSystem(of: context))
-
-            return { pitchConverter.convert($0) }
+        let pitchConverter = if _isRaw(keyboardLayout) {
+            try KeyboardToStandardPitchConverter(keyboardLayout: keyboardLayout)
+        } else {
+            try KeyboardToStandardPitchConverter(keyboardLayout: keyboardLayout,
+                                                 tuningSystem: _tuningSystem(of: context))
         }
 
-        func makePitchConverter(_ pitchSpeller: some PitchSpeller) throws -> ([NoteNumber]) -> [Pitch?] {
-            let pitchConverter = try KeyboardToStandardPitchConverter(keyboardLayout: keyboardLayout,
-                                                                      pitchSpeller: pitchSpeller)
-
-            return { pitchConverter.convert($0) }
-        }
-
-        return try makePitchConverter(pitchSpeller)
+        return { pitchConverter.convert($0) }
     }
 
     private static func _makeStandardToAbsolutePitchConverter(with context: ConvertContext) throws -> ([Pitch]) -> [Frequency?] {

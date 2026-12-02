@@ -52,19 +52,19 @@ public struct Part<TimeType: TimeProtocol, PitchType: PitchProtocol> {
     /// - Parameter extras:             Format-specific data about the part as a whole. Empty
     ///                                 extras are stored as `nil`. Defaults to `nil`.
     public init(name: String,
-                noteTable: NoteTable<TimeType, PitchType>? = nil,
-                dynamicMap: DynamicMap<TimeType>? = nil,
-                instrumentTable: InstrumentTable<TimeType>? = nil,
-                panMap: PanMap<TimeType>? = nil,
+                noteTable: NoteTable<TimeType, PitchType> = NoteTable(),
+                dynamicMap: DynamicMap<TimeType> = DynamicMap(),
+                instrumentTable: InstrumentTable<TimeType> = InstrumentTable(),
+                panMap: PanMap<TimeType> = PanMap(),
                 pedals: [Pedal: PedalTable<TimeType>] = [:],
                 harpPedals: HarpPedalTable<TimeType> = HarpPedalTable(),
                 harpMuffles: HarpMuffleTable<TimeType> = HarpMuffleTable(),
-                markTable: MarkTable<TimeType>? = nil,
+                markTable: MarkTable<TimeType> = MarkTable(),
                 interpretationRules: InterpretationRules? = nil,
                 extras: Extras? = nil) {
         self.init(partID: PartID(),
                   name: name,
-                  strands: [Strand(noteTable: noteTable ?? NoteTable())],
+                  strands: [Strand(noteTable: noteTable)],
                   dynamicMap: dynamicMap,
                   instrumentTable: instrumentTable,
                   panMap: panMap,
@@ -107,13 +107,13 @@ public struct Part<TimeType: TimeProtocol, PitchType: PitchProtocol> {
     /// - Precondition: `strands` is non-empty, and its strands’ IDs are distinct.
     public init(name: String,
                 strands: [Strand<TimeType, PitchType>],
-                dynamicMap: DynamicMap<TimeType>? = nil,
-                instrumentTable: InstrumentTable<TimeType>? = nil,
-                panMap: PanMap<TimeType>? = nil,
+                dynamicMap: DynamicMap<TimeType> = DynamicMap(),
+                instrumentTable: InstrumentTable<TimeType> = InstrumentTable(),
+                panMap: PanMap<TimeType> = PanMap(),
                 pedals: [Pedal: PedalTable<TimeType>] = [:],
                 harpPedals: HarpPedalTable<TimeType> = HarpPedalTable(),
                 harpMuffles: HarpMuffleTable<TimeType> = HarpMuffleTable(),
-                markTable: MarkTable<TimeType>? = nil,
+                markTable: MarkTable<TimeType> = MarkTable(),
                 interpretationRules: InterpretationRules? = nil,
                 extras: Extras? = nil) {
         precondition(Self.strandError(in: strands) == nil,
@@ -209,27 +209,27 @@ public struct Part<TimeType: TimeProtocol, PitchType: PitchProtocol> {
     internal init(partID: PartID,
                   name: String,
                   strands: [Strand<TimeType, PitchType>],
-                  dynamicMap: DynamicMap<TimeType>? = nil,
-                  instrumentTable: InstrumentTable<TimeType>? = nil,
-                  panMap: PanMap<TimeType>? = nil,
+                  dynamicMap: DynamicMap<TimeType> = DynamicMap(),
+                  instrumentTable: InstrumentTable<TimeType> = InstrumentTable(),
+                  panMap: PanMap<TimeType> = PanMap(),
                   pedals: [Pedal: PedalTable<TimeType>] = [:],
                   harpPedals: HarpPedalTable<TimeType> = HarpPedalTable(),
                   harpMuffles: HarpMuffleTable<TimeType> = HarpMuffleTable(),
-                  markTable: MarkTable<TimeType>? = nil,
+                  markTable: MarkTable<TimeType> = MarkTable(),
                   interpretationRules: InterpretationRules? = nil,
                   extras: Extras? = nil) {
-        self.dynamicMap = dynamicMap ?? DynamicMap()
+        self.dynamicMap = dynamicMap
         self.extras = Self._normalized(extras)
         self.harpMuffles = harpMuffles
         self.harpPedals = harpPedals
-        self.instrumentTable = instrumentTable ?? InstrumentTable()
+        self.instrumentTable = instrumentTable
         self.interpretationRules = Self._normalized(interpretationRules)
-        self.markTable = markTable ?? MarkTable()
+        self.markTable = markTable
         //
         // `didSet` doesn't run during initialization, so normalize here too:
         //
         self.name = name.normalizingWhitespace()
-        self.panMap = panMap ?? PanMap()
+        self.panMap = panMap
         self.partID = partID
         self.pedals = Self._normalized(pedals)
         self.strands = strands
@@ -564,7 +564,7 @@ extension Part: Codable {
                   pedals: pedals,
                   harpPedals: harpPedals ?? HarpPedalTable(),
                   harpMuffles: harpMuffles ?? HarpMuffleTable(),
-                  markTable: markTable,
+                  markTable: markTable ?? MarkTable(),
                   interpretationRules: interpretationRules,
                   extras: extras)
     }

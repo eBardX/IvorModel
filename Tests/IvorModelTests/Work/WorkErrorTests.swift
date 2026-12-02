@@ -133,11 +133,6 @@ extension WorkErrorTests {
     }
 
     @Test
-    func message_missingPitchSpeller() {
-        #expect(Work.Error.missingPitchSpeller.message == "A pitch speller is required for this conversion.")
-    }
-
-    @Test
     func message_missingPitchStandard() {
         #expect(Work.Error.missingPitchStandard.message == "A pitch standard is required for this conversion.")
     }

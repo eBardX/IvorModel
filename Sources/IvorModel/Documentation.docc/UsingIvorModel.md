@@ -497,10 +497,13 @@ let midi = try work.convert(timeBasis: .wall, pitchNotation: .keyboard)!
 
 Converting pitches uses IvorTuning’s converters, configured by a
 ``Work/ConvertContext``: a tuning system, a pitch standard, a keyboard layout,
-a pitch speller, and how strictly a pitch must match a key. The
-``Work/ConvertContext/default`` context is the piano layout in 12-tone equal
-temperament at A4 = 440 Hz, spelled with `MeredithPitchSpeller`. Build another
-by changing what you need:
+and how strictly a pitch must match a key. The ``Work/ConvertContext/default``
+context is the piano layout in 12-tone equal temperament at A4 = 440 Hz.
+Converting to standard pitch chooses its spelling from the layout and the
+tuning system: by context in 12-tone equal temperament, and by the layout’s
+own names in a tuning that tells enharmonics apart, such as a meantone. Each
+part is spelled on its own, its strands together. Build another context by
+changing what you need:
 
 ```swift
 let context = Work.ConvertContext.default

@@ -909,6 +909,23 @@ extension WorkRenderTests {
     }
 
     @Test
+    func wall_absoluteContentRendersPlainNotesUnchanged() throws {
+        var table = NoteTable<WallTime, Frequency>()
+
+        table.insert(attack: wallTime(0), duration: wallDuration(500), pitch: Frequency(440))
+        table.insert(attack: wallTime(500), duration: wallDuration(500), pitch: Frequency(660))
+
+        let work = Work(content: .absoluteWall([Part(name: "F", noteTable: table)]))
+
+        guard case let .absoluteWall(parts) = try work.rendered().work.content.cases,
+              let notes = parts.first?.strands[0].noteTable
+        else { Issue.record("Expected absolute wall content"); return }
+
+        #expect(notes.map(\.attack) == [wallTime(0), wallTime(500)])
+        #expect(notes.map(\.startPitch) == [Frequency(440), Frequency(660)])
+    }
+
+    @Test
     func wall_alwaysInsertsTime() throws {
         var table = NoteTable<WallTime, Pitch>()
 
@@ -963,6 +980,23 @@ extension WorkRenderTests {
         // The C4 ends where the second grace note begins.
         //
         #expect(notes.map(\.duration) == [wallDuration(40), wallDuration(960), wallDuration(40), wallDuration(1_000)])
+    }
+
+    @Test
+    func wall_keyboardContentRendersPlainNotesUnchanged() throws {
+        var table = NoteTable<WallTime, NoteNumber>()
+
+        try table.insert(attack: wallTime(0), duration: wallDuration(500), pitch: #require(NoteNumber(uintValue: 60)))
+        try table.insert(attack: wallTime(500), duration: wallDuration(500), pitch: #require(NoteNumber(uintValue: 64)))
+
+        let work = Work(content: .keyboardWall([Part(name: "K", noteTable: table)]))
+
+        guard case let .keyboardWall(parts) = try work.rendered().work.content.cases,
+              let notes = parts.first?.strands[0].noteTable
+        else { Issue.record("Expected keyboard wall content"); return }
+
+        #expect(notes.map(\.attack) == [wallTime(0), wallTime(500)])
+        #expect(notes.map(\.startPitch.uintValue) == [60, 64])
     }
 }
 

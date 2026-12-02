@@ -189,6 +189,29 @@ extension WorkPedalHarpPartTests {
     }
 
     @Test
+    func wallTimeWork_fromATime_keepsTheEntriesBefore() throws {
+        var notes = NoteTable<WallTime, Pitch>()
+
+        notes.insert(attack: wallTime(0), duration: wallDuration(500), pitch: .c4)
+        notes.insert(attack: wallTime(4_000), duration: wallDuration(500), pitch: "C♯4")
+
+        var work = Work(content: .standardWall([Part(name: "Harp", noteTable: notes)]))
+
+        try work.pedalHarpPart(work.partIDs[0])
+
+        let before = try #require(work.part(work.partIDs[0], as: Part<WallTime, Pitch>.self)).harpPedals.first
+
+        try work.pedalHarpPart(work.partIDs[0], from: .wall(wallTime(2_000)))
+
+        let table = try #require(work.part(work.partIDs[0], as: Part<WallTime, Pitch>.self)).harpPedals
+
+        #expect(table.first?.time == before?.time)
+        #expect(table.first?.pedals == before?.pedals)
+        #expect(table.map(\.time) == [wallTime(0), wallTime(4_000)])
+        #expect(table.last?.pedals[letter: .c] == .sharp)
+    }
+
+    @Test
     func wallTimeWork_isPedaled() throws {
         var notes = NoteTable<WallTime, Pitch>()
 
@@ -203,6 +226,19 @@ extension WorkPedalHarpPartTests {
 
         #expect(table.map(\.time) == [wallTime(0), wallTime(4_000)])
         #expect(try work.harpPedalIssues(partID: work.partIDs[0]).isEmpty)
+    }
+
+    @Test
+    func wallTimeWork_withABeatTime_throws() throws {
+        var notes = NoteTable<WallTime, Pitch>()
+
+        notes.insert(attack: wallTime(0), duration: wallDuration(500), pitch: .c4)
+
+        var work = Work(content: .standardWall([Part(name: "Harp", noteTable: notes)]))
+
+        #expect(throws: Work.Error.timeBasisMismatch(expected: .wall)) {
+            try work.pedalHarpPart(work.partIDs[0], from: .beat(beatTime(0)))
+        }
     }
 
     @Test

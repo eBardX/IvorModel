@@ -171,4 +171,26 @@ extension WorkNoteEditingTests {
         #expect(piano.strands[0].noteTable.map(\.noteID) == [g4])
         #expect(piano.strands[1].noteTable.map(\.startPitch) == [.e4])
     }
+
+    @Test
+    func splitStrand_wholePartOfOneStrand_takesEveryNote() throws {
+        var work = StrandFixture.work()
+        let flute = try #require(StrandFixture.flute(work).strandIDs.first)
+        let newStrand = try work.splitStrand(flute, scope: Work.Scope(parts: [StrandFixture.fluteID(work)]))
+        let strands = StrandFixture.flute(work).strands
+
+        #expect(Set(strands.map(\.strandID)) == [flute, newStrand])
+        #expect(strands.first { $0.strandID == newStrand }?.noteTable.map(\.startPitch) == [.c5, .d5])
+        #expect(strands.first { $0.strandID == flute }?.noteTable.isEmpty == true)
+    }
+
+    @Test
+    func splitStrand_wholePartOfSeveralStrands_throws() throws {
+        var work = StrandFixture.work()
+        let (rightHand, _) = StrandFixture.hands(work)
+
+        #expect(throws: Work.Error.scopeOutsideStrand(rightHand)) {
+            try work.splitStrand(rightHand, scope: Work.Scope(parts: [StrandFixture.pianoID(work)]))
+        }
+    }
 }

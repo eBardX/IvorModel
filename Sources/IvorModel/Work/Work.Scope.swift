@@ -176,11 +176,11 @@ extension Work.Scope {
         var strandSelections: [StrandID: Work.StrandSelection]
 
         switch selections[partID] {
-        case .whole:
-            return
-
         case let .strands(existing):
             strandSelections = existing
+
+        case .whole:
+            return
 
         case nil:
             strandSelections = [:]

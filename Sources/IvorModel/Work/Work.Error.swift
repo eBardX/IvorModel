@@ -66,9 +66,6 @@ extension Work {
         /// The conversion context is missing a keyboard layout.
         case missingKeyboardLayout
 
-        /// The conversion context is missing a pitch speller.
-        case missingPitchSpeller
-
         /// The conversion context is missing a pitch standard.
         case missingPitchStandard
 
@@ -196,9 +193,6 @@ extension Work.Error: EnhancedError {
 
         case .missingKeyboardLayout:
             "A keyboard layout is required for this conversion."
-
-        case .missingPitchSpeller:
-            "A pitch speller is required for this conversion."
 
         case .missingPitchStandard:
             "A pitch standard is required for this conversion."

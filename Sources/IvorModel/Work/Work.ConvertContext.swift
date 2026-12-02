@@ -20,7 +20,6 @@ extension Work {
         public init() {
             self.keyboardLayout = nil
             self.keyMatching = .nearest
-            self.pitchSpeller = nil
             self.pitchStandard = nil
             self.tuningSystem = nil
         }
@@ -35,10 +34,6 @@ extension Work {
         /// `standard → keyboard`, `absolute → keyboard`, and `absolute → standard`.
         public let keyMatching: KeyMatching
 
-        /// The pitch speller used for absolute/keyboard → standard pitch conversions. Without one,
-        /// a pitch-class keyboard layout spells each key with its own fixed name.
-        public let pitchSpeller: (any PitchSpeller)?
-
         /// The pitch standard used to tune standard pitches and the keys of a pitch-class or
         /// degree keyboard layout.
         public let pitchStandard: PitchStandard?
@@ -51,12 +46,10 @@ extension Work {
 
         private init(keyboardLayout: KeyboardLayout?,
                      keyMatching: KeyMatching,
-                     pitchSpeller: (any PitchSpeller)?,
                      pitchStandard: PitchStandard?,
                      tuningSystem: (any TuningSystem)?) {
             self.keyboardLayout = keyboardLayout
             self.keyMatching = keyMatching
-            self.pitchSpeller = pitchSpeller
             self.pitchStandard = pitchStandard
             self.tuningSystem = tuningSystem
         }
@@ -69,11 +62,10 @@ extension Work.ConvertContext {
 
     // MARK: Public Type Properties
 
-    /// The default convert context: the piano keyboard layout, 12-EDO, A4 = 440 Hz, Meredith
-    /// pitch speller, and nearest-key matching.
+    /// The default convert context: the piano keyboard layout, 12-EDO, A4 = 440 Hz, and
+    /// nearest-key matching.
     public static let `default` = Work.ConvertContext()
         .keyboardLayout(.piano)
-        .pitchSpeller(MeredithPitchSpeller())
         .pitchStandard(.a440)
         .tuningSystem(EqualTemperament.edo12)
 
@@ -88,7 +80,6 @@ extension Work.ConvertContext {
     public func keyboardLayout(_ keyboardLayout: KeyboardLayout) -> Work.ConvertContext {
         Work.ConvertContext(keyboardLayout: keyboardLayout,
                             keyMatching: keyMatching,
-                            pitchSpeller: pitchSpeller,
                             pitchStandard: pitchStandard,
                             tuningSystem: tuningSystem)
     }
@@ -101,22 +92,6 @@ extension Work.ConvertContext {
     public func keyMatching(_ keyMatching: KeyMatching) -> Work.ConvertContext {
         Work.ConvertContext(keyboardLayout: keyboardLayout,
                             keyMatching: keyMatching,
-                            pitchSpeller: pitchSpeller,
-                            pitchStandard: pitchStandard,
-                            tuningSystem: tuningSystem)
-    }
-
-    /// Returns a copy of this convert context with the given pitch speller.
-    ///
-    /// - Parameter pitchSpeller:   The pitch speller used for
-    ///                             absolute/keyboard → standard pitch
-    ///                             conversions.
-    ///
-    /// - Returns:  A new ``Work/ConvertContext`` with `pitchSpeller` set.
-    public func pitchSpeller(_ pitchSpeller: any PitchSpeller) -> Work.ConvertContext {
-        Work.ConvertContext(keyboardLayout: keyboardLayout,
-                            keyMatching: keyMatching,
-                            pitchSpeller: pitchSpeller,
                             pitchStandard: pitchStandard,
                             tuningSystem: tuningSystem)
     }
@@ -130,7 +105,6 @@ extension Work.ConvertContext {
     public func pitchStandard(_ pitchStandard: PitchStandard) -> Work.ConvertContext {
         Work.ConvertContext(keyboardLayout: keyboardLayout,
                             keyMatching: keyMatching,
-                            pitchSpeller: pitchSpeller,
                             pitchStandard: pitchStandard,
                             tuningSystem: tuningSystem)
     }
@@ -144,7 +118,6 @@ extension Work.ConvertContext {
     public func tuningSystem(_ tuningSystem: any TuningSystem) -> Work.ConvertContext {
         Work.ConvertContext(keyboardLayout: keyboardLayout,
                             keyMatching: keyMatching,
-                            pitchSpeller: pitchSpeller,
                             pitchStandard: pitchStandard,
                             tuningSystem: tuningSystem)
     }

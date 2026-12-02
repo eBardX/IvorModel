@@ -28,6 +28,14 @@ extension PartErrorTests {
     }
 
     @Test
+    func message_harpMuffleTableFailure() {
+        let msg = PartSB.Error.harpMuffleTableFailure(.invalidAnchor).message
+
+        #expect(msg.contains("Harp muffle table"))
+        #expect(msg.contains("anchor"))
+    }
+
+    @Test
     func message_harpPedalTableFailure() {
         let msg = PartSB.Error.harpPedalTableFailure(.invalidAnchor).message
 
@@ -40,6 +48,14 @@ extension PartErrorTests {
         let msg = PartSB.Error.instrumentTableFailure(.invalidAnchor).message
 
         #expect(msg.contains("Instrument table"))
+        #expect(msg.contains("anchor"))
+    }
+
+    @Test
+    func message_markTableFailure() {
+        let msg = PartSB.Error.markTableFailure(.invalidAnchor).message
+
+        #expect(msg.contains("Mark table"))
         #expect(msg.contains("anchor"))
     }
 

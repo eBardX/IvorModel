@@ -82,6 +82,26 @@ extension TemplateGenerateTests {
         #expect(part.strands[0].dynamicMap == nil)
     }
 
+    @Test(arguments: [Template.MorphCurve.cosine, .linear, .logistic(steepness: 6), .power(2)])
+    func generateWork_morph_everyCurveEndsInOtherTemplate(curve: Template.MorphCurve) throws {
+        let cs = try analyzeMixTemplate(makeOneBeatWork(Array(repeating: .c4, count: 6)))
+        let ds = try analyzeMixTemplate(makeOneBeatWork(Array(repeating: .d4, count: 6)))
+        let options = StandardBeatOptions(length: .noteCount(30),
+                                          stopsAtEnd: false,
+                                          backsOff: true,
+                                          templateMix: .morph(to: .init(ds), over: 10, curve: curve))
+
+        let pitches = try standardBeatPitches(of: cs.generateWork(name: "G",
+                                                                  partName: "Part",
+                                                                  options: .standardBeat(options),
+                                                                  seed: 5,
+                                                                  mixingWith: [ds]))
+
+        #expect(pitches.count == 30)
+        #expect(pitches.first == .c4)
+        #expect(pitches.suffix(10).allSatisfy { $0 == .d4 })
+    }
+
     @Test
     func generateWork_order1_noRepeatedStates_reproducesSource() throws {
         // Overlapping notes, a chord with staggered releases, and leading and
