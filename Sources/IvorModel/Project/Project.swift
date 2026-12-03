@@ -22,12 +22,12 @@ public struct Project {
 
     // MARK: Public Instance Properties
 
-    /// The display name of this project.
-    public private(set) var name: String
-
     /// The templates left out when this project was loaded, because they couldn’t be read, in the
     /// order its file lists them. Empty for a new project.
     public let skippedTemplates: [SkippedTemplate]
+
+    /// The display name of this project.
+    public private(set) var name: String
 
     /// The works in this project’s file that couldn’t be read, in the order its file lists them.
     /// Saving keeps them as they were — see ``UnreadableWork``.

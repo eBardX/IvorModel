@@ -1,0 +1,196 @@
+// © 2026 John Gary Pusey (see LICENSE.md)
+
+import Foundation
+@testable import IvorModel
+import IvorTiming
+import IvorTuning
+import Testing
+import XestiNumbers
+import XestiTools
+
+struct WorkDetectKeysTests {
+}
+
+// MARK: -
+
+extension WorkDetectKeysTests {
+    @Test
+    func detectedKeys_changes_landOnBarStarts() throws {
+        let work = try makeKeyDetectionWork([makeKeyboardScalePart(majorScaleBars(tonic: 2, count: 24) + majorScaleBars(tonic: 9, count: 24))],
+                                            meterTable: fourFourMeterTable())
+        let table = try work.detectedKeys(options: Work.KeyDetectionOptions(changes: .allowed(.usual)))
+
+        #expect(table.map(\.beatTime) == [beatTime(0), beatTime(24)])
+        #expect(table.map(\.key) == [key(2, .major), key(3, .major)])
+        #expect(!table.hasExtras)
+    }
+
+    @Test
+    func detectedKeys_changes_withoutBars_landOnWholeNotes() throws {
+        // The music starts half a bar in, so its change, at 24½, is in mid-segment.
+        let work = makeKeyDetectionWork([makeKeyboardScalePart(majorScaleBars(tonic: 2, count: 24) + majorScaleBars(tonic: 9, count: 24),
+                                                               from: Number(1) / 2)])
+        let table = try work.detectedKeys(options: Work.KeyDetectionOptions(changes: .allowed(.usual)))
+
+        #expect(table.count == 2)
+        #expect(table.first?.beatTime == beatTime(0))
+
+        let change = try #require(table.last?.beatTime.numberValue)
+
+        #expect(change == 24 || change == 25)
+    }
+
+    @Test
+    func detectedKeys_empty() throws {
+        #expect(try makeKeyDetectionWork([]).detectedKeys().isEmpty)
+        #expect(try makeKeyDetectionWork([Part(name: "Empty", noteTable: NoteTable<BeatTime, NoteNumber>())]).detectedKeys().isEmpty)
+    }
+
+    @Test
+    func detectedKeys_none_givesOneEntryAtTheFirstBarWithNotes() throws {
+        // Two parts in D major, from bar 2.
+        let work = try makeKeyDetectionWork([makeKeyboardScalePart(majorScaleBars(tonic: 2, count: 8), from: 1),
+                                             makeKeyboardScalePart(majorScaleBars(tonic: 2 - 12, count: 8), from: 1, name: "Bass")],
+                                            meterTable: fourFourMeterTable())
+        let table = try work.detectedKeys()
+
+        #expect(table.map(\.beatTime) == [beatTime(1)])
+        #expect(table.map(\.key) == [key(2, .major)])
+    }
+
+    @Test
+    func detectedKeys_pickup_putsTheEntryAtZero() throws {
+        var meterTable = try fourFourMeterTable()
+
+        try meterTable.setPickup(beats(Number(1) / 4))
+
+        let work = makeKeyDetectionWork([makeKeyboardScalePart([(2 + 7, Number(1) / 4)] + majorScaleBars(tonic: 2, count: 4), from: 0)],
+                                        meterTable: meterTable)
+
+        #expect(try work.detectedKeys().map(\.beatTime) == [beatTime(0)])
+    }
+
+    @Test
+    func detectedKeys_pitchNotations_agree() throws {
+        let music = majorScaleBars(tonic: 2, count: 4)
+        var standard = NoteTable<BeatTime, Pitch>()
+        var absolute = NoteTable<BeatTime, Frequency>()
+        let spelling: [Int: Pitch] = [62: .d4, 64: .e4, 66: .fSharp4, 67: .g4, 69: .a4, 71: .b4, 73: .cSharp5, 74: .d5]
+        var time: Number = 0
+
+        for (number, duration) in music {
+            let pitch = try #require(spelling[number + 60])
+
+            standard.insert(attack: beatTime(time), duration: beats(duration), pitch: pitch)
+            absolute.insert(attack: beatTime(time),
+                            duration: beats(duration),
+                            pitch: Frequency(uintValue: UInt(440_000_000 * pow(2, Double(number + 60 - 69) / 12))).require())
+
+            time += duration
+        }
+
+        let keyboardWork = makeKeyDetectionWork([makeKeyboardScalePart(music)])
+        let standardWork = Work(content: .standardBeat([Part(name: "Flute", noteTable: standard)], TempoMap(), MeterTable(), KeyTable()))
+        let absoluteWork = Work(content: .absoluteBeat([Part(name: "Flute", noteTable: absolute)], TempoMap(), MeterTable(), KeyTable()))
+
+        #expect(try keyboardWork.detectedKeys().map(\.key) == [key(2, .major)])
+        #expect(try standardWork.detectedKeys().map(\.key) == [key(2, .major)])
+        #expect(try absoluteWork.detectedKeys().map(\.key) == [key(2, .major)])
+    }
+
+    @Test
+    func detectedKeys_scope_choosesTheParts() throws {
+        let work = makeKeyDetectionWork([makeKeyboardScalePart(majorScaleBars(tonic: 2, count: 8)),
+                                         makeKeyboardScalePart(majorScaleBars(tonic: 10, count: 8), name: "Horn")])
+        let first = try work.detectedKeys(options: Work.KeyDetectionOptions(scope: Work.Scope(parts: [work.partIDs[0]])))
+        let second = try work.detectedKeys(options: Work.KeyDetectionOptions(scope: Work.Scope(parts: [work.partIDs[1]])))
+
+        #expect(first.map(\.key) == [key(2, .major)])
+        #expect(second.map(\.key) == [key(-2, .major)])
+    }
+
+    @Test
+    func detectedKeys_tiedNote_countsInEveryBar() throws {
+        // Eight bars of C major, then a G-major chord from the last sixteenth of bar 8, held
+        // through bars 9 to 16. Only the held notes can put a key on bars 9 to 16.
+        var notes = makeKeyboardScaleNotes(majorScaleBars(tonic: 0, count: 8))
+
+        for number in [67, 71, 74, 78] {
+            notes.insert(attack: beatTime(Number(127) / 16), duration: beats(Number(129) / 16), pitch: NoteNumber(uintValue: UInt(number)).require())
+        }
+
+        let work = try makeKeyDetectionWork([Part(name: "Organ", noteTable: notes)],
+                                            meterTable: fourFourMeterTable())
+        let table = try work.detectedKeys(options: Work.KeyDetectionOptions(changes: .allowed(.more)))
+
+        #expect(table.map(\.beatTime) == [beatTime(0), beatTime(8)])
+    }
+
+    @Test
+    func detectedKeys_unknownPart_throws() {
+        let work = makeKeyDetectionWork([makeKeyboardScalePart(majorScaleBars(tonic: 2, count: 1))])
+        let partID = PartID()
+
+        #expect(throws: Work.Error.unknownPartID(partID)) {
+            _ = try work.detectedKeys(options: Work.KeyDetectionOptions(scope: Work.Scope(parts: [partID])))
+        }
+    }
+
+    @Test
+    func detectedKeys_wallTime_throws() {
+        let work = Work(content: .keyboardWall([]))
+
+        #expect(throws: Work.Error.timeBasisMismatch(expected: .beat)) {
+            _ = try work.detectedKeys()
+        }
+        #expect(throws: Work.Error.timeBasisMismatch(expected: .beat)) {
+            _ = try work.simplifiedKeys(sensitivity: .usual)
+        }
+    }
+
+    @Test
+    func simplifiedKeys_changeInEveryBar_keepsThePredominantKey() throws {
+        var keyTable = KeyTable()
+        let extras = Extras(elements: [Extra(name: "editorial")])
+        let firstID = try keyTable.insert(beatTime: beatTime(0), key: key(2, .major), extras: extras)
+
+        for bar in 1..<16 {
+            try keyTable.insert(beatTime: beatTime(Number(bar)), key: key(bar.isMultiple(of: 2) ? 2 : 3, .major))
+        }
+
+        let work = try makeKeyDetectionWork([makeKeyboardScalePart(majorScaleBars(tonic: 2, count: 16))],
+                                            meterTable: fourFourMeterTable(),
+                                            keyTable: keyTable)
+        let simplified = try work.simplifiedKeys(sensitivity: .usual)
+
+        #expect(simplified.map(\.entryID) == [firstID])
+        #expect(simplified.first?.extras == extras)
+    }
+
+    @Test
+    func simplifiedKeys_keepsRealChanges_inMidBar() throws {
+        var keyTable = KeyTable()
+        let firstID = try keyTable.insert(beatTime: beatTime(0), key: key(2, .major))
+        let secondID = try keyTable.insert(beatTime: beatTime(Number(49) / 2), key: key(3, .major))
+
+        let work = try makeKeyDetectionWork([makeKeyboardScalePart(majorScaleBars(tonic: 2, count: 24) + majorScaleBars(tonic: 9, count: 24))],
+                                            meterTable: fourFourMeterTable(),
+                                            keyTable: keyTable)
+        let simplified = try work.simplifiedKeys(sensitivity: .usual)
+
+        #expect(simplified.map(\.entryID) == [firstID, secondID])
+        #expect(simplified.map(\.beatTime) == [beatTime(0), beatTime(Number(49) / 2)])
+    }
+
+    @Test
+    func simplifiedKeys_smallTables_comeBackUnchanged() throws {
+        var keyTable = KeyTable()
+
+        try keyTable.insert(beatTime: beatTime(1), key: key(-3, .minor))
+
+        let music = [makeKeyboardScalePart(majorScaleBars(tonic: 2, count: 4))]
+
+        #expect(try makeKeyDetectionWork(music).simplifiedKeys(sensitivity: .fewer) == KeyTable())
+        #expect(try makeKeyDetectionWork(music, keyTable: keyTable).simplifiedKeys(sensitivity: .fewer) == keyTable)
+    }
+}

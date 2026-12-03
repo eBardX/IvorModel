@@ -19,6 +19,18 @@ func absoluteWallNoteEvents(of template: Template) throws -> [NoteEvent<WallTime
     return try makeNoteEvents(#require(model.chains.chain(for: .joint)).states).sorted { $0.duration < $1.duration }
 }
 
+// A note of each frequency, one per second from 0, as a part named `name`.
+func absoluteWallPart(_ frequencies: [Number],
+                      name: String) -> Part<WallTime, Frequency> {
+    var table = NoteTable<WallTime, Frequency>()
+
+    for (index, frequency) in frequencies.enumerated() {
+        table.insert(attack: WallTime(UInt(index)), duration: 1, pitch: Frequency(frequency))
+    }
+
+    return Part(name: name, noteTable: table)
+}
+
 func absoluteWallPitches(of work: Work?) throws -> [Frequency] {
     guard case let .absoluteWall(parts) = try #require(work).content.cases
     else { Issue.record("Expected absolute-wall content"); return [] }
@@ -428,6 +440,15 @@ func firstNoteSB(_ pitch: Pitch,
     part.strands[0].noteTable.first { $0.startPitch == pitch }
 }
 
+// A meter table of 4/4 from time 0.
+func fourFourMeterTable() throws -> MeterTable {
+    var meterTable = MeterTable()
+
+    try meterTable.insert(beatTime: beatTime(0), meter: #require(Meter(plain: "4/4")))
+
+    return meterTable
+}
+
 func frac(_ numerator: Int,
           _ denominator: Int) -> Number {
     Number(numerator: numerator, denominator: denominator)
@@ -600,6 +621,25 @@ func key(_ fifths: Int,
     Key.diatonic(fifths: fifths, mode: mode)!
 }
 
+// A beat-long key at each beat, for each pitch's 12-TET key.
+func keyboardBeatNotes(_ notes: [(Int, Pitch)]) -> NoteTable<BeatTime, NoteNumber> {
+    var table = NoteTable<BeatTime, NoteNumber>()
+
+    for (beat, pitch) in notes {
+        table.insert(attack: beatTime(Number(beat)), duration: beats(1), pitch: keyboardKey(of: pitch))
+    }
+
+    return table
+}
+
+// One key per beat, from `start`, for each pitch's 12-TET key.
+func keyboardBeatPart(_ pitches: [Pitch],
+                      from start: Int = 0,
+                      name: String) -> Part<BeatTime, NoteNumber> {
+    Part(name: name,
+         noteTable: keyboardBeatNotes(pitches.enumerated().map { (start + $0.offset, $0.element) }))
+}
+
 // A middle C (60) at 0, lasting a beat, with a figure of one grace note before it.
 func keyboardGraceTable(grace: UInt) throws -> NoteTable<BeatTime, NoteNumber> {
     let gracePitch = try #require(NoteNumber(uintValue: grace))
@@ -616,11 +656,28 @@ func keyboardGraceTable(grace: UInt) throws -> NoteTable<BeatTime, NoteNumber> {
     return table
 }
 
+// The 12-TET key of `pitch`.
+func keyboardKey(of pitch: Pitch) -> NoteNumber {
+    StandardToKeyboardPitchConverter().convert(pitch).require()
+}
+
 func keyboardWallNotes(of work: Work) throws -> [NoteTable<WallTime, NoteNumber>.Note] {
     guard case let .keyboardWall(parts) = work.content.cases
     else { throw Work.Error.unsupportedStandardConversion }
 
     return try Array(#require(parts.first).strands[0].noteTable)
+}
+
+// A second-long key at each second, for each pitch's 12-TET key.
+func keyboardWallPart(_ notes: [(Int, Pitch)],
+                      name: String) -> Part<WallTime, NoteNumber> {
+    var table = NoteTable<WallTime, NoteNumber>()
+
+    for (second, pitch) in notes {
+        table.insert(attack: WallTime(UInt(second)), duration: 1, pitch: keyboardKey(of: pitch))
+    }
+
+    return Part(name: name, noteTable: table)
 }
 
 func keyboardWallPitches(of work: Work?) throws -> [NoteNumber] {
@@ -662,6 +719,22 @@ func longFermataMark(_ span: BeatDuration) -> Mark<BeatTime> {
 
 func lowerMordentOrnamentation(written: Pitch?) throws -> BeatNotes.Ornamentation {
     try BeatNotes.Ornamentation(ornament: ornament(.mordent, .step(.below, written: written)))
+}
+
+// `count` bars of 4/4 of the major scale on `tonic` (semitones above C4), as (semitone,
+// whole notes): tonic, third and fifth held longest.
+func majorScaleBars(tonic: Int,
+                    count: Int) -> [(Int, Number)] {
+    let bar: [(Int, Number)] = [(0, Number(1) / 4),
+                                (4, Number(1) / 8),
+                                (7, Number(1) / 4),
+                                (2, Number(1) / 16),
+                                (5, Number(1) / 16),
+                                (9, Number(1) / 16),
+                                (11, Number(1) / 16),
+                                (12, Number(1) / 8)]
+
+    return Array(repeating: bar.map { (tonic + $0, $1) }, count: count).flatMap(\.self)
 }
 
 func makeAbsoluteKeyWork() throws -> Work {
@@ -823,6 +896,36 @@ func makeKeyboardBeatWork(_ noteNumbers: [UInt]) -> Work {
     }
 
     return Work(content: .keyboardBeat([Part(name: "Piano", noteTable: noteTable)], TempoMap(), MeterTable(), KeyTable()))
+}
+
+// Notes one after another from `start`, as (semitone above C4, whole notes).
+func makeKeyboardScaleNotes(_ music: [(Int, Number)],
+                            from start: Number = 0) -> NoteTable<BeatTime, NoteNumber> {
+    var notes = NoteTable<BeatTime, NoteNumber>()
+    var time = start
+
+    for (semitone, duration) in music {
+        notes.insert(attack: beatTime(time),
+                     duration: beats(duration),
+                     pitch: NoteNumber(uintValue: UInt(60 + semitone)).require())
+
+        time += duration
+    }
+
+    return notes
+}
+
+func makeKeyboardScalePart(_ music: [(Int, Number)],
+                           from start: Number = 0,
+                           name: String = "Flute") -> Part<BeatTime, NoteNumber> {
+    Part(name: name,
+         noteTable: makeKeyboardScaleNotes(music, from: start))
+}
+
+func makeKeyDetectionWork(_ parts: [Part<BeatTime, NoteNumber>],
+                          meterTable: MeterTable = MeterTable(),
+                          keyTable: KeyTable = KeyTable()) -> Work {
+    Work(content: .keyboardBeat(parts, TempoMap(), meterTable, keyTable))
 }
 
 // The plain source part's first attack is at 2.

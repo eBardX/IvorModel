@@ -426,6 +426,21 @@ try work.modifyKeyTable { table in
 work.keyTable?.key(at: 4)   // F♯ minor
 ```
 
+A work can also work out its keys from its notes.
+``Work/detectedKeys(options:)`` returns a key table without changing the work:
+one key for the whole work by default, or, with changes allowed, a key per bar
+that changes where the music does. A ``Work/KeyDetectionOptions`` scope chooses
+which parts and strands count. ``Work/simplifiedKeys(sensitivity:scope:)``
+instead returns the work’s own key table with only its predominant keys kept,
+never adding or moving an entry. Neither needs the work unlocked; apply the
+result with ``Work/modifyKeyTable(_:)``. Both use IvorTuning’s `KeyDetector`.
+
+```swift
+let detected = try work.detectedKeys(options: .init(changes: .allowed(.usual)))
+
+try work.modifyKeyTable { $0 = detected }
+```
+
 ## Transforming a work
 
 A work transforms its notes in place. Each transform applies to the notes a
