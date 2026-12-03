@@ -9,10 +9,9 @@ extension Renderer {
     // MARK: Internal Instance Methods
 
     //
-    // A main note's span, from `start` to `end`, cut into the pieces its ornament sounds: the
-    // main note alternating with its partner (resolution 15 of the grace-notes plan), then the
-    // main note held for the rest. With no ornament, or a partner that can't be found, the note
-    // is one piece.
+    // A main note's span, from `start` to `end`, cut into the pieces its ornament sounds: the main
+    // note alternating with its partner, then the main note held for the rest. With no ornament, or
+    // a partner that can't be found, the note is one piece.
     //
     // A span fill with a step partner is the odd number of equal notes nearest its time times
     // the rate, at least three, so it starts and ends on the main note (an even number, at least

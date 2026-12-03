@@ -126,6 +126,25 @@ extension NoteTableStandardTests {
     }
 
     @Test
+    func augmentAndDiminish_someNotes_keepTheTableSorted() throws {
+        var table = NoteTableSB()
+
+        table.insert(attack: 0, duration: 1, pitch: .c4)
+
+        let noteID2 = table.insert(attack: 1, duration: 1, pitch: .d4)
+
+        table.insert(attack: 2, duration: 1, pitch: .e4)
+
+        try table.augment(by: 3, anchor: 0, noteIDs: [noteID2])
+
+        #expect(table.map(\.attack) == [0, 2, 3])
+
+        try table.diminish(by: 3, anchor: 0, noteIDs: [noteID2])
+
+        #expect(table.map(\.attack) == [0, 1, 2])
+    }
+
+    @Test
     func diminish_invalidFactor() {
         var table = NoteTableSB()
 
@@ -334,6 +353,19 @@ extension NoteTableStandardTests {
         try table.move(by: directedDuration)
 
         #expect(table.timeRange?.lowerBound == 2)
+    }
+
+    @Test
+    func move_someNotesPastOthers_keepsTheTableSorted() throws {
+        var table = NoteTableSB()
+
+        let noteID1 = table.insert(attack: 0, duration: 1, pitch: .c4)
+
+        table.insert(attack: 4, duration: 1, pitch: .d4)
+
+        try table.move(by: later(6), noteIDs: [noteID1])
+
+        #expect(table.map(\.attack) == [4, 6])
     }
 
     @Test
@@ -643,5 +675,18 @@ extension NoteTableStandardTests {
         try table.transpose(by: interval)
 
         #expect(table.pitchRange?.lowerBound == .e4)
+    }
+
+    @Test
+    func transpose_someNotes_keepsTheTableSorted() throws {
+        var table = NoteTableSB()
+
+        table.insert(attack: 0, duration: 1, pitch: .c4)
+
+        let noteID2 = table.insert(attack: 0, duration: 1, pitch: .e4)
+
+        try table.transpose(by: #require(Pitch.e4.interval(to: .e3)), noteIDs: [noteID2])
+
+        #expect(table.map(\.startPitch) == [.c4, .e3])
     }
 }

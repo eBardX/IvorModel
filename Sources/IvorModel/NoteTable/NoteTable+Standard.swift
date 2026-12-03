@@ -60,6 +60,8 @@ extension NoteTable {
                                     ornamentation: newOrnamentation)
         }
 
+        notes.sort()
+
         timeRange = Self.timeRange(in: notes)
     }
 
@@ -113,6 +115,8 @@ extension NoteTable {
                                     extras: note.extras,
                                     ornamentation: newOrnamentation)
         }
+
+        notes.sort()
 
         timeRange = Self.timeRange(in: notes)
     }
@@ -210,6 +214,8 @@ extension NoteTable {
                                     ornamentation: note.ornamentation)
         }
 
+        notes.sort()
+
         timeRange = Self.timeRange(in: notes)
     }
 
@@ -306,15 +312,17 @@ extension NoteTable {
                                                                        startPitch: newStartPitch))
         }
 
+        notes.sort()
+
         pitchRange = Self.pitchRange(in: notes)
     }
 
     // MARK: Internal Instance Methods
 
     //
-    // Exposed beyond this file (module-internal, not file-private) so `Part`'s wrapper (Phase 3)
-    // can derive a carried map's `entryIDs` from the same selected-notes range these methods
-    // resolve their own anchor against, rather than recomputing it independently.
+    // Exposed beyond this file (module-internal, not file-private) so `Part`'s wrapper can derive a
+    // carried map's `entryIDs` from the same selected-notes range these methods resolve their own
+    // anchor against, rather than recomputing it independently.
     //
     internal func selectedPitchRange(noteIDs: Set<NoteID>?) -> ClosedRange<PitchType>? {
         guard let noteIDs

@@ -149,6 +149,94 @@ extension WorkDetectKeysTests {
     }
 
     @Test
+    func keyDetectionSegments_beforeTheFirstBar_usesWholeNotesFromZero() throws {
+        var meterTable = MeterTable()
+
+        try meterTable.insert(beatTime: beatTime(2), meter: #require(Meter(plain: "4/4")))
+
+        let work = makeKeyDetectionWork([makeKeyboardScalePart([(0, 2)], from: Number(1) / 2)],
+                                        meterTable: meterTable)
+        let segments = try work.keyDetectionSegments(as: NoteNumber.self)
+        let result = try #require(segments)
+
+        #expect(result.starts == [beatTime(0), beatTime(1), beatTime(2)])
+        #expect(result.segments == [keyboardSegment([(60, 0.5)]),
+                                    keyboardSegment([(60, 1)]),
+                                    keyboardSegment([(60, 0.5)])])
+    }
+
+    @Test
+    func keyDetectionSegments_freeBar_splitsIntoWholeNotes() throws {
+        var meterTable = try fourFourMeterTable()
+
+        try meterTable.insert(beatTime: beatTime(1), meter: .free)
+        try meterTable.insert(beatTime: beatTime(4), meter: #require(Meter(plain: "4/4")))
+
+        let work = makeKeyDetectionWork([makeKeyboardScalePart([(0, 5)])],
+                                        meterTable: meterTable)
+        let segments = try work.keyDetectionSegments(as: NoteNumber.self)
+        let result = try #require(segments)
+
+        #expect(result.starts == [beatTime(0), beatTime(1), beatTime(2), beatTime(3), beatTime(4)])
+        #expect(result.segments == Array(repeating: keyboardSegment([(60, 1)]),
+                                         count: 5))
+    }
+
+    @Test
+    func keyDetectionSegments_glide_countsHalfAtEachPitch() throws {
+        var notes = NoteTable<BeatTime, NoteNumber>()
+
+        notes.insert(attack: beatTime(0),
+                     duration: beats(1),
+                     startPitch: NoteNumber(uintValue: 60).require(),
+                     endPitch: NoteNumber(uintValue: 62).require())
+
+        let work = makeKeyDetectionWork([Part(name: "Trombone", noteTable: notes)])
+        let segments = try work.keyDetectionSegments(as: NoteNumber.self)
+        let result = try #require(segments)
+
+        #expect(result.starts == [beatTime(0)])
+        #expect(result.segments == [keyboardSegment([(60, 0.5), (62, 0.5)])])
+    }
+
+    @Test
+    func keyDetectionSegments_noNotes_isEmpty() throws {
+        let segments = try makeKeyDetectionWork([]).keyDetectionSegments(as: NoteNumber.self)
+        let result = try #require(segments)
+
+        #expect(result.starts.isEmpty)
+        #expect(result.segments.isEmpty)
+    }
+
+    @Test
+    func keyDetectionSegments_noteAcrossABarLine_countsInBoth() throws {
+        let work = try makeKeyDetectionWork([makeKeyboardScalePart([(0, 1)], from: Number(1) / 2)],
+                                            meterTable: fourFourMeterTable())
+        let segments = try work.keyDetectionSegments(as: NoteNumber.self)
+        let result = try #require(segments)
+
+        #expect(result.starts == [beatTime(0), beatTime(1)])
+        #expect(result.segments == [keyboardSegment([(60, 0.5)]),
+                                    keyboardSegment([(60, 0.5)])])
+    }
+
+    @Test
+    func keyDetectionSegments_otherPitchType_isNil() throws {
+        let work = makeKeyDetectionWork([makeKeyboardScalePart(majorScaleBars(tonic: 2, count: 1))])
+
+        #expect(try work.keyDetectionSegments(as: Pitch.self) == nil)
+    }
+
+    @Test
+    func keyDetectionSegments_wallTime_throws() {
+        let work = Work(content: .keyboardWall([]))
+
+        #expect(throws: Work.Error.timeBasisMismatch(expected: .beat)) {
+            _ = try work.keyDetectionSegments(as: NoteNumber.self)
+        }
+    }
+
+    @Test
     func simplifiedKeys_changeInEveryBar_keepsThePredominantKey() throws {
         var keyTable = KeyTable()
         let extras = Extras(elements: [Extra(name: "editorial")])
@@ -192,5 +280,16 @@ extension WorkDetectKeysTests {
 
         #expect(try makeKeyDetectionWork(music).simplifiedKeys(sensitivity: .fewer) == KeyTable())
         #expect(try makeKeyDetectionWork(music, keyTable: keyTable).simplifiedKeys(sensitivity: .fewer) == keyTable)
+    }
+
+    @Test
+    func simplifiedKeys_unknownPart_throws() {
+        let work = makeKeyDetectionWork([makeKeyboardScalePart(majorScaleBars(tonic: 2, count: 1))])
+        let partID = PartID()
+
+        #expect(throws: Work.Error.unknownPartID(partID)) {
+            _ = try work.simplifiedKeys(sensitivity: .usual,
+                                        scope: Work.Scope(parts: [partID]))
+        }
     }
 }

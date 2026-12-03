@@ -9,8 +9,7 @@ extension NoteNumber: RenderablePitch {
     // MARK: Internal Instance Methods
 
     //
-    // Note numbers have no spelling, so a diatonic step is a whole tone (resolution 6 of the
-    // grace-notes plan).
+    // Note numbers have no spelling, so a diatonic step is a whole tone.
     //
     internal func partner(on side: PartnerSide,
                           rule: PartnerRule,

@@ -10,8 +10,8 @@ extension Frequency: RenderablePitch {
     // MARK: Internal Instance Methods
 
     //
-    // Frequencies have no spelling, so a diatonic step is a whole tone (resolution 6 of the
-    // grace-notes plan): 200 cents, or 100 for a half step.
+    // Frequencies have no spelling, so a diatonic step is a whole tone: 200 cents, or 100 for a
+    // half step.
     //
     internal func partner(on side: PartnerSide,
                           rule: PartnerRule,

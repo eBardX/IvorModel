@@ -131,10 +131,10 @@ extension NoteTable.Ornament {
     // MARK: Internal Instance Methods
 
     //
-    // This ornament as it reads once its note is inverted: a step partner moves to the other
-    // side. A trill whose partner ends up below loses its sign, becoming an unnotated lower
-    // trill (resolution 19 of the grace-notes plan); a mordent keeps its sign, since it allows
-    // either side. Written pitches are mapped separately, by `mapPitches(_:)`.
+    // This ornament as it reads once its note is inverted: a step partner moves to the other side.
+    // A trill whose partner ends up below loses its sign, becoming an unnotated lower trill; a
+    // mordent keeps its sign, since it allows either side. Written pitches are mapped separately,
+    // by `mapPitches(_:)`.
     //
     internal func flippingPartnerSide() -> Self {
         guard case let .step(side, written) = partner

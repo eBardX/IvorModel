@@ -148,6 +148,47 @@ extension KeyTable {
         hasExtras = false
     }
 
+    /// Replaces this key table’s entries within a range with another table’s entries there.
+    ///
+    /// The entries of this table within `range` are removed, and the entries of `other` within
+    /// `range` are inserted, keeping their identities and extras. Entries outside `range` keep
+    /// their identities and extras.
+    ///
+    /// So that the music after the range keeps its key, when no entry begins at the range’s end
+    /// and the key in effect there before the change differs from the key in effect just before
+    /// the end after it, an entry for the old key, with no extras, is inserted at the end. If no
+    /// key was in effect at the end, none is inserted, and the last new key carries on.
+    ///
+    /// - Parameter range:  The beat times whose entries are replaced. An empty range changes
+    ///                     nothing.
+    /// - Parameter other:  The table whose entries within `range` take their place.
+    public mutating func replaceEntries(within range: Range<BeatTime>,
+                                        with other: KeyTable) {
+        guard !range.isEmpty
+        else { return }
+
+        let oldKeyAtEnd = key(at: range.upperBound)
+        let hasEntryAtEnd = entryIndex(at: range.upperBound) != nil
+
+        entries.removeAll { range.contains($0.beatTime) }
+
+        for entry in other.entries where range.contains(entry.beatTime) {
+            entries.insert(entry,
+                           at: insertionIndex(for: entry.beatTime))
+        }
+
+        if !hasEntryAtEnd,
+           let oldKeyAtEnd,
+           key(at: range.upperBound) != oldKeyAtEnd {
+            entries.insert(StoredEntry(beatTime: range.upperBound,
+                                       key: oldKeyAtEnd,
+                                       extras: nil),
+                           at: insertionIndex(for: range.upperBound))
+        }
+
+        hasExtras = Self.hasExtras(in: entries)
+    }
+
     /// Replaces the key and extras of the entry with the given identity, in place,
     /// keeping its identity and beat time.
     ///

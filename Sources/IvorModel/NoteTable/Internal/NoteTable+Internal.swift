@@ -18,9 +18,8 @@ extension NoteTable {
     }
 
     //
-    // A step partner’s written pitch must lie strictly on its side of the note’s start pitch
-    // (resolution 19 of the grace-notes plan): a contradiction is an error, never silently
-    // reinterpreted.
+    // A step partner’s written pitch must lie strictly on its side of the note’s start pitch: a
+    // contradiction is an error, never silently reinterpreted.
     //
     internal static func hasPartnerOnWrongSide(_ ornamentation: Ornamentation?,
                                                startPitch: PitchType) -> Bool {

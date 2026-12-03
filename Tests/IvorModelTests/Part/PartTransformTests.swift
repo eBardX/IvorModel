@@ -133,8 +133,8 @@ extension PartTransformTests {
         part.dynamicMap.insert(time: 4, dynamic: .ff)
 
         //
-        // Calling the map's own Phase 2 method directly, with an explicit `entryIDs`,
-        // rather than going through `Part`'s `noteIDs`-driven derivation:
+        // Calling the map's own method directly, with an explicit `entryIDs`, rather than going
+        // through `Part`'s `noteIDs`-driven derivation:
         //
         try part.dynamicMap.augment(by: Number(2), entryIDs: [entryID1])
 

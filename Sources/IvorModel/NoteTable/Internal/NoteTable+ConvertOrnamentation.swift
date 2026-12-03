@@ -9,10 +9,10 @@ extension NoteTable {
     // MARK: Internal Type Methods
 
     //
-    // `ornamentation` with its ornament's written partner dropped if it isn't strictly on its
-    // side of `startPitch`, so the partner falls back to its rule (resolution 19 of the
-    // grace-notes plan). A conversion that collapses pitches (enharmonically, or onto a keyboard)
-    // can do that; transposition, inversion and varispeed keep the order by construction.
+    // `ornamentation` with its ornament's written partner dropped if it isn't strictly on its side
+    // of `startPitch`, so the partner falls back to its rule. A conversion that collapses pitches
+    // (enharmonically, or onto a keyboard) can do that; transposition, inversion and varispeed keep
+    // the order by construction.
     //
     internal static func fittingPartner(_ ornamentation: Ornamentation?,
                                         startPitch: PitchType) -> Ornamentation? {
@@ -101,9 +101,8 @@ extension NoteTable where TimeType == BeatTime {
 
     //
     // The rate, in notes per second at the tempo in effect at `attack`, of a measured tremolo's
-    // subdivision: a whole note divided by 2^(strokes + 2) (resolution 8 of the grace-notes
-    // plan). Taken from the tempo itself, which is exact, rather than from converted times,
-    // which are rounded.
+    // subdivision: a whole note divided by 2^(strokes + 2). Taken from the tempo itself, which is
+    // exact, rather than from converted times, which are rounded.
     //
     internal static func measuredTremoloRate(_ strokes: TremoloStrokes,
                                              at attack: BeatTime,

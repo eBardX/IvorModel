@@ -9,11 +9,10 @@ extension Pitch: RenderablePitch {
     // MARK: Internal Instance Methods
 
     //
-    // A diatonic step is the next letter up (or the one before, down) with the accidental the
-    // key's signature gives that letter (resolution 7 of the grace-notes plan): no IvorTuning
-    // interval is involved. With no key, or an atonal one, it's a whole tone instead
-    // (resolution 6). The accidental comes from the key's `accidentals`, which every kind of key
-    // lists; `Key.Signature` only describes custom signatures.
+    // A diatonic step is the next letter up (or the one before, down) with the accidental the key's
+    // signature gives that letter: no IvorTuning interval is involved. With no key, or an atonal
+    // one, it's a whole tone instead. The accidental comes from the key's `accidentals`, which
+    // every kind of key lists; `Key.Signature` only describes custom signatures.
     //
     internal func partner(on side: PartnerSide,
                           rule: PartnerRule,

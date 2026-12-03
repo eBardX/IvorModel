@@ -199,6 +199,114 @@ extension KeyTableTests {
     }
 
     @Test
+    func replaceEntries_atTheEnd_withNoKeyBeforeIt_addsNone() throws {
+        var table = try makeKeyTable([(0, 1)])
+
+        try table.replaceEntries(within: 4..<8, with: makeKeyTable([(4, 2)]))
+
+        #expect(table.map(\.beatTime) == [0, 4, 8])
+        #expect(table.map(\.key) == [key(1), key(2), key(1)])
+
+        var empty = KeyTable()
+
+        try empty.replaceEntries(within: 4..<8, with: makeKeyTable([(4, 2)]))
+
+        #expect(empty.map(\.beatTime) == [4])
+    }
+
+    @Test
+    func replaceEntries_atTheStart_takesTheEntryOnTheLowerBound() throws {
+        var table = try makeKeyTable([(0, 1), (2, 2)])
+
+        try table.replaceEntries(within: 0..<1, with: makeKeyTable([(0, 3)]))
+
+        #expect(table.map(\.beatTime) == [0, 1, 2])
+        #expect(table.map(\.key) == [key(3), key(1), key(2)])
+    }
+
+    @Test
+    func replaceEntries_emptyRange_changesNothing() throws {
+        var table = try makeKeyTable([(0, 1), (4, 2)])
+        let before = table
+
+        try table.replaceEntries(within: 2..<2, with: makeKeyTable([(2, 5)]))
+
+        #expect(table == before)
+    }
+
+    @Test
+    func replaceEntries_emptyTables() throws {
+        var table = KeyTable()
+
+        table.replaceEntries(within: 0..<4, with: KeyTable())
+
+        #expect(table.isEmpty)
+
+        try table.replaceEntries(within: 0..<4, with: makeKeyTable([(0, 3), (6, 4)]))
+
+        #expect(table.map(\.beatTime) == [0])
+        #expect(table.map(\.key) == [key(3)])
+    }
+
+    @Test
+    func replaceEntries_entryAtTheEnd_isKept_andAddsNone() throws {
+        var table = try makeKeyTable([(0, 1), (6, 2)])
+
+        try table.replaceEntries(within: 0..<6, with: makeKeyTable([(0, 4)]))
+
+        #expect(table.map(\.beatTime) == [0, 6])
+        #expect(table.map(\.key) == [key(4), key(2)])
+    }
+
+    @Test
+    func replaceEntries_inTheMiddle_restoresTheOldKeyAtTheEnd() throws {
+        var table = KeyTable()
+        let first = try table.insert(beatTime: 0, key: key(1), extras: sampleExtras("first"))
+        let last = try table.insert(beatTime: 8, key: key(2))
+
+        try table.insert(beatTime: 3, key: key(-1))
+
+        try table.replaceEntries(within: 2..<6, with: makeKeyTable([(0, 5), (2, 4), (4, 3), (6, 5)]))
+
+        #expect(table.map(\.beatTime) == [0, 2, 4, 6, 8])
+        #expect(table.map(\.key) == [key(1), key(4), key(3), key(-1), key(2)])
+        #expect(table.first?.entryID == first)
+        #expect(table.first?.extras == sampleExtras("first"))
+        #expect(table.last?.entryID == last)
+        #expect(table[table.index(table.startIndex, offsetBy: 3)].extras == nil)
+        #expect(table.hasExtras)
+    }
+
+    @Test
+    func replaceEntries_recomputesHasExtras() throws {
+        var table = try makeKeyTable([(0, 1)])
+
+        try table.insert(beatTime: 2, key: key(-1), extras: sampleExtras("old"))
+
+        try table.replaceEntries(within: 0..<4, with: makeKeyTable([(0, 1)]))
+
+        #expect(!table.hasExtras)
+
+        var other = KeyTable()
+        let newID = try other.insert(beatTime: 1, key: key(3), extras: sampleExtras("new"))
+
+        table.replaceEntries(within: 0..<4, with: other)
+
+        #expect(table.hasExtras)
+        #expect(table.map(\.entryID).contains(newID))
+        #expect(table.first { $0.entryID == newID }?.extras == sampleExtras("new"))
+    }
+
+    @Test
+    func replaceEntries_sameKeyAtTheEnd_addsNoEntry() throws {
+        var table = try makeKeyTable([(0, 1)])
+
+        try table.replaceEntries(within: 2..<6, with: makeKeyTable([(2, 4), (4, 1)]))
+
+        #expect(table.map(\.beatTime) == [0, 2, 4])
+    }
+
+    @Test
     func update_replacesKeyAndExtras() throws {
         var table = KeyTable()
         let entryID = try table.insert(beatTime: 3, key: key(1), extras: sampleExtras("major"))

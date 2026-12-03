@@ -75,9 +75,9 @@ extension Renderer {
     }
 
     //
-    // How far apart a roll's tones start: its execution's spread, else the rules', else the
-    // chord's shortest tone divided by its number of tones, at most 60 milliseconds. A total
-    // spread is shared among the gaps between tones (resolution 9 of the grace-notes plan).
+    // How far apart a roll's tones start: its execution's spread, else the rules', else the chord's
+    // shortest tone divided by its number of tones, at most 60 milliseconds. A total spread is
+    // shared among the gaps between tones.
     //
     private func _spread(_ tones: [Int],
                          of arpeggio: NoteTable<TimeType, PitchType>.Arpeggio,

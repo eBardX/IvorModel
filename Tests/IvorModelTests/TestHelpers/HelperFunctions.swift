@@ -661,6 +661,18 @@ func keyboardKey(of pitch: Pitch) -> NoteNumber {
     StandardToKeyboardPitchConverter().convert(pitch).require()
 }
 
+// A key-detection segment of (note number, weight) pairs, added in order.
+func keyboardSegment(_ weights: [(UInt, Double)]) -> KeyDetector.Segment<NoteNumber> {
+    var segment = KeyDetector.Segment<NoteNumber>()
+
+    for (number, weight) in weights {
+        segment.add(NoteNumber(uintValue: number).require(),
+                    weight: weight)
+    }
+
+    return segment
+}
+
 func keyboardWallNotes(of work: Work) throws -> [NoteTable<WallTime, NoteNumber>.Note] {
     guard case let .keyboardWall(parts) = work.content.cases
     else { throw Work.Error.unsupportedStandardConversion }
