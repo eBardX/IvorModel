@@ -286,13 +286,13 @@ extension WorkTests {
 
     @Test
     func isLocked_unlockingAllowsContentReplacement() throws {
-        var work = Work(content: .standardWall([]))
+        var work = Work(content: .standardWall([], KeyTable()))
         let part = Part<WallTime, Pitch>(name: "Cello")
 
         work.isLocked = true
         work.isLocked = false
 
-        try work.replaceContent(with: .standardWall([part]))
+        try work.replaceContent(with: .standardWall([part], KeyTable()))
 
         #expect(work.partCount == 1)
     }
@@ -390,14 +390,14 @@ extension WorkTests {
 
     @Test
     func pitchNotation_absolute() {
-        let work = Work(content: .absoluteWall([]))
+        let work = Work(content: .absoluteWall([], KeyTable()))
 
         #expect(work.pitchNotation == .absolute)
     }
 
     @Test
     func pitchNotation_keyboard() {
-        let work = Work(content: .keyboardWall([]))
+        let work = Work(content: .keyboardWall([], KeyTable()))
 
         #expect(work.pitchNotation == .keyboard)
     }
@@ -441,10 +441,10 @@ extension WorkTests {
 
     @Test
     func replaceContent() throws {
-        var work = Work(content: .standardWall([]))
+        var work = Work(content: .standardWall([], KeyTable()))
         let part = Part<WallTime, Pitch>(name: "Cello")
 
-        try work.replaceContent(with: .standardWall([part]))
+        try work.replaceContent(with: .standardWall([part], KeyTable()))
 
         #expect(work.partIDs == [part.partID])
     }
@@ -479,11 +479,11 @@ extension WorkTests {
 
     @Test
     func replaceContent_duplicatePartID_throws() {
-        var work = Work(content: .standardWall([]))
+        var work = Work(content: .standardWall([], KeyTable()))
         let part = Part<WallTime, Pitch>(name: "Cello")
 
         #expect(throws: Work.Error.duplicatePartID(part.partID)) {
-            try work.replaceContent(with: .standardWall([part, part]))
+            try work.replaceContent(with: .standardWall([part, part], KeyTable()))
         }
         #expect(work.partIDs.isEmpty)
     }
@@ -503,13 +503,13 @@ extension WorkTests {
 
     @Test
     func replaceContent_lockedWork_throws() {
-        var work = Work(content: .standardWall([]))
+        var work = Work(content: .standardWall([], KeyTable()))
         let part = Part<WallTime, Pitch>(name: "Cello")
 
         work.isLocked = true
 
         #expect(throws: Work.Error.workIsLocked) {
-            try work.replaceContent(with: .standardWall([part]))
+            try work.replaceContent(with: .standardWall([part], KeyTable()))
         }
         #expect(work.partCount == 0)
     }
@@ -618,7 +618,7 @@ extension WorkTests {
 
     @Test
     func smpteStartTime_roundTrips() throws {
-        var work = Work(name: "Cue", content: .standardWall([]))
+        var work = Work(name: "Cue", content: .standardWall([], KeyTable()))
 
         try work.setSMPTEStartTime(#require(SMPTETime(string: "01:00:00;02", frameRate: .fps2997Drop)))
 
@@ -636,7 +636,7 @@ extension WorkTests {
 
     @Test
     func tempoMap_wall() {
-        let work = Work(content: .standardWall([]))
+        let work = Work(content: .standardWall([], KeyTable()))
 
         #expect(work.tempoMap == nil)
     }
@@ -650,7 +650,7 @@ extension WorkTests {
 
     @Test
     func timeBasis_wall() {
-        let work = Work(content: .standardWall([]))
+        let work = Work(content: .standardWall([], KeyTable()))
 
         #expect(work.timeBasis == .wall)
     }
@@ -668,7 +668,7 @@ extension WorkTests {
 
         noteTable.insert(attack: wallTime(250), duration: wallDuration(500), pitch: .c4)
 
-        let work = Work(content: .standardWall([Part(name: "Flute", noteTable: noteTable)]))
+        let work = Work(content: .standardWall([Part(name: "Flute", noteTable: noteTable)], KeyTable()))
 
         #expect(work.wallTimeRange == wallTime(250)...wallTime(750))
     }

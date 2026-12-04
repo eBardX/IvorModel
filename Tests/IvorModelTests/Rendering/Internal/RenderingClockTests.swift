@@ -69,8 +69,8 @@ extension RenderingClockTests {
     }
 
     @Test
-    func initWall_hasNoMeterKeyOrSubdivision() throws {
-        let clock = RenderingClock()
+    func initWall_hasNoMeterOrSubdivision() throws {
+        let clock = RenderingClock(keyTable: KeyTable())
 
         #expect(clock.eighth == nil)
         #expect(!clock.isCompound(0))
@@ -79,8 +79,19 @@ extension RenderingClockTests {
     }
 
     @Test
+    func initWall_keyFollowsTheKeyTableInSeconds() throws {
+        let clock = try RenderingClock(keyTable: makeWallKeyTable([(1_000, 2), (3_000, -3)]))
+
+        #expect(clock.key(frac(1, 2)) == nil)
+        #expect(clock.key(1) == key(2))
+        #expect(clock.key(frac(5, 2)) == key(2))
+        #expect(clock.key(3) == key(-3))
+        #expect(clock.key(-1) == nil)
+    }
+
+    @Test
     func initWall_lengthsAreSeconds() {
-        let clock = RenderingClock()
+        let clock = RenderingClock(keyTable: KeyTable())
 
         #expect(clock.defaultGracePerNote == frac(1, 25))
         #expect(clock.length(frac(3, 2), 7) == frac(3, 2))

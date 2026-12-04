@@ -16,7 +16,7 @@ struct WorkQuantizeTests {
 extension WorkQuantizeTests {
     @Test
     func quantize_absoluteWall_wrongTimeBasisThrows() {
-        var work = Work(content: .absoluteWall([]))
+        var work = Work(content: .absoluteWall([], KeyTable()))
 
         #expect(throws: Work.Error.timeBasisMismatch(expected: .beat)) {
             try work.quantize(to: [1])
@@ -43,7 +43,7 @@ extension WorkQuantizeTests {
 
     @Test
     func quantize_keyboardWall_wrongTimeBasisThrows() {
-        var work = Work(content: .keyboardWall([]))
+        var work = Work(content: .keyboardWall([], KeyTable()))
 
         #expect(throws: Work.Error.timeBasisMismatch(expected: .beat)) {
             try work.quantize(to: [1])
@@ -89,7 +89,7 @@ extension WorkQuantizeTests {
 
         try work.quantize(to: [4])
 
-        #expect(work.keyTable == table)
+        #expect(work.beatKeyTable == table)
     }
 
     @Test
@@ -356,7 +356,7 @@ extension WorkQuantizeTests {
 
     @Test
     func quantize_wholeWork_wrongTimeBasisThrows() {
-        var work = Work(content: .standardWall([]))
+        var work = Work(content: .standardWall([], KeyTable()))
 
         #expect(throws: Work.Error.timeBasisMismatch(expected: .beat)) {
             try work.quantize(to: [1])

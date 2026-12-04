@@ -82,22 +82,18 @@ public struct Work {
     /// The unique ID of the work.
     public let workID: WorkID
 
-    /// A Boolean value indicating whether this work is locked.
-    ///
-    /// A locked work cannot be modified until it is unlocked. Every method that would change its
-    /// ``content``, ``extras``, ``info``, ``interpretationRules``, ``name`` or ``smpteStartTime`` throws ``Work/Error/workIsLocked`` instead,
-    /// and ``Project/removeWork(_:)`` refuses to remove it. The lock protects the music only: a
-    /// locked work’s ``realizations`` can still be changed. Methods that return a new work, such
-    /// as ``duplicated()`` or ``warped(appliesFermataHolds:)``, leave this work untouched and so are always permitted.
-    /// Setting `isLocked` itself is always permitted, so a locked work can always be unlocked.
-    public var isLocked: Bool
-
     /// Format-specific data about the work as a whole, or `nil` if there is none, such as the
     /// ``Extra/midiTimeCode`` of the Standard MIDI File it was imported from.
     ///
     /// It describes the whole work rather than any moment in it, so no transform moves or changes
     /// it. Empty extras are stored as `nil`. To change it, use ``modifyExtras(_:)``.
     public internal(set) var extras: Extras?
+
+    /// Descriptive information about this work.
+    ///
+    /// It is about the work, not part of its identity, so it plays no part in comparing works.
+    /// To change it, use ``modifyInfo(_:)``.
+    public internal(set) var info: Info
 
     /// How this work plays its ornaments, fermatas and caesuras, or `nil` for the built-in
     /// defaults. A part’s own ``Part/interpretationRules`` override these field by field (see
@@ -107,11 +103,15 @@ public struct Work {
     /// stored as `nil`. To change them, use ``setInterpretationRules(_:)``.
     public internal(set) var interpretationRules: InterpretationRules?
 
-    /// Descriptive information about this work.
+    /// A Boolean value indicating whether this work is locked.
     ///
-    /// It is about the work, not part of its identity, so it plays no part in comparing works.
-    /// To change it, use ``modifyInfo(_:)``.
-    public internal(set) var info: Info
+    /// A locked work cannot be modified until it is unlocked. Every method that would change its
+    /// ``content``, ``extras``, ``info``, ``interpretationRules``, ``name`` or ``smpteStartTime`` throws ``Work/Error/workIsLocked`` instead,
+    /// and ``Project/removeWork(_:)`` refuses to remove it. The lock protects the music only: a
+    /// locked work’s ``realizations`` can still be changed. Methods that return a new work, such
+    /// as ``duplicated()`` or ``warped(appliesFermataHolds:)``, leave this work untouched and so are always permitted.
+    /// Setting `isLocked` itself is always permitted, so a locked work can always be unlocked.
+    public var isLocked: Bool
 
     /// The display name of the work, with whitespace normalized to a single line.
     ///
@@ -163,6 +163,11 @@ extension Work {
 
     // MARK: Public Instance Properties
 
+    /// The key table of beat-time content, or `nil` for wall-time content.
+    public var beatKeyTable: KeyTable<BeatTime>? {
+        (content.body as? any BeatTimeBody)?.keyTable
+    }
+
     /// The beat-time range spanned by all beat-time parts, or `nil` for wall-time content.
     public var beatTimeRange: ClosedRange<BeatTime>? {
         (content.body as? any BeatTimeBody)?.beatTimeRange
@@ -184,12 +189,6 @@ extension Work {
 
             removeOrphanedPartTables()
         }
-    }
-
-    /// The key table associated with beat-time content, or `nil` for wall-time
-    /// content.
-    public var keyTable: KeyTable? {
-        (content.body as? any BeatTimeBody)?.keyTable
     }
 
     /// The meter table associated with beat-time content, or `nil` for wall-time content.
@@ -228,6 +227,11 @@ extension Work {
     /// The time basis used by this work.
     public var timeBasis: TimeBasis {
         content.timeBasis
+    }
+
+    /// The key table of wall-time content, or `nil` for beat-time content.
+    public var wallKeyTable: KeyTable<WallTime>? {
+        (content.body as? any WallTimeBody)?.keyTable
     }
 
     /// The wall-time range spanned by all wall-time parts, or `nil` for beat-time content.

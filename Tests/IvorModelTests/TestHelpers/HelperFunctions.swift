@@ -32,7 +32,7 @@ func absoluteWallPart(_ frequencies: [Number],
 }
 
 func absoluteWallPitches(of work: Work?) throws -> [Frequency] {
-    guard case let .absoluteWall(parts) = try #require(work).content.cases
+    guard case let .absoluteWall(parts, _) = try #require(work).content.cases
     else { Issue.record("Expected absolute-wall content"); return [] }
 
     return try #require(parts.first).strands[0].noteTable.map(\.startPitch)
@@ -138,7 +138,7 @@ func assembleNoteTable(_ noteEvents: [NoteEvent<BeatTime, Pitch>]) -> NoteTable<
 
 // A rendering clock for a beat work at ♩ = 60.
 func beatRenderingClock(meterTable: MeterTable = MeterTable(),
-                        keyTable: KeyTable = KeyTable()) -> RenderingClock {
+                        keyTable: KeyTable<BeatTime> = KeyTable()) -> RenderingClock {
     RenderingClock(tempoMap: TempoMap(defaultTempo: Tempo(60)),
                    meterTable: meterTable,
                    keyTable: keyTable)
@@ -417,7 +417,7 @@ func fileContents(of root: FileWrapper,
 }
 
 func firstAbsolutePartID(of work: Work) throws -> PartID {
-    guard case let .absoluteWall(parts) = work.content.cases
+    guard case let .absoluteWall(parts, _) = work.content.cases
     else { Issue.record("Expected absolute-wall content"); return PartID() }
 
     return try #require(parts.first).partID
@@ -674,7 +674,7 @@ func keyboardSegment(_ weights: [(UInt, Double)]) -> KeyDetector.Segment<NoteNum
 }
 
 func keyboardWallNotes(of work: Work) throws -> [NoteTable<WallTime, NoteNumber>.Note] {
-    guard case let .keyboardWall(parts) = work.content.cases
+    guard case let .keyboardWall(parts, _) = work.content.cases
     else { throw Work.Error.unsupportedStandardConversion }
 
     return try Array(#require(parts.first).strands[0].noteTable)
@@ -693,7 +693,7 @@ func keyboardWallPart(_ notes: [(Int, Pitch)],
 }
 
 func keyboardWallPitches(of work: Work?) throws -> [NoteNumber] {
-    guard case let .keyboardWall(parts) = try #require(work).content.cases
+    guard case let .keyboardWall(parts, _) = try #require(work).content.cases
     else { Issue.record("Expected keyboard-wall content"); return [] }
 
     return try #require(parts.first).strands[0].noteTable.map(\.startPitch)
@@ -768,7 +768,7 @@ func makeAbsoluteWallWork(_ notes: [(UInt, UInt, [Double])]) throws -> Work {
         }
     }
 
-    return Work(content: .absoluteWall([Part(name: "Violin", noteTable: noteTable)]))
+    return Work(content: .absoluteWall([Part(name: "Violin", noteTable: noteTable)], KeyTable()))
 }
 
 func makeAssignment(program: Int,
@@ -821,7 +821,7 @@ func makeC4WallWork(_ notes: [(UInt, UInt)]) -> Work {
                          pitch: .c4)
     }
 
-    return Work(content: .standardWall([Part(name: "Flute", noteTable: noteTable)]))
+    return Work(content: .standardWall([Part(name: "Flute", noteTable: noteTable)], KeyTable()))
 }
 
 //
@@ -936,7 +936,7 @@ func makeKeyboardScalePart(_ music: [(Int, Number)],
 
 func makeKeyDetectionWork(_ parts: [Part<BeatTime, NoteNumber>],
                           meterTable: MeterTable = MeterTable(),
-                          keyTable: KeyTable = KeyTable()) -> Work {
+                          keyTable: KeyTable<BeatTime> = KeyTable()) -> Work {
     Work(content: .keyboardBeat(parts, TempoMap(), meterTable, keyTable))
 }
 
@@ -946,17 +946,17 @@ func makeKeyedSourceWork(_ entries: [(Number, Int)]) throws -> Work {
              content: .standardBeat([makePlainSourcePart()], TempoMap(), MeterTable(), makeKeyTable(entries)))
 }
 
-func makeKeyTable(_ entries: [(Number, Int)]) throws -> KeyTable {
-    var table = KeyTable()
+func makeKeyTable(_ entries: [(Number, Int)]) throws -> KeyTable<BeatTime> {
+    var table = KeyTable<BeatTime>()
 
     for (time, fifths) in entries {
-        try table.insert(beatTime: beatTime(time), key: key(fifths))
+        try table.insert(time: beatTime(time), key: key(fifths))
     }
 
     return table
 }
 
-func makeKeyWork(_ keyTable: KeyTable,
+func makeKeyWork(_ keyTable: KeyTable<BeatTime>,
                  pitches: [Pitch] = [.c4, .g4]) -> Work {
     var part = Part<BeatTime, Pitch>(name: "Piano")
 
@@ -1143,7 +1143,7 @@ func makeOrnamentedWallWork(graceBefore: Frequency,
                      pitch: Frequency(440),
                      ornamentation: .init(graceBefore: figure, ornament: trill))
 
-    return Work(content: .absoluteWall([Part(name: "Synth", noteTable: table)]))
+    return Work(content: .absoluteWall([Part(name: "Synth", noteTable: table)], KeyTable()))
 }
 
 //
@@ -1189,7 +1189,7 @@ func makePosition(beat: Int?) -> MeterTable.Position {
 func makeRenderer(_ parts: [Part<BeatTime, Pitch>],
                   rules: InterpretationRules? = nil,
                   meterTable: MeterTable = MeterTable(),
-                  keyTable: KeyTable = KeyTable()) -> Renderer<BeatTime, Pitch> {
+                  keyTable: KeyTable<BeatTime> = KeyTable()) -> Renderer<BeatTime, Pitch> {
     Renderer(parts: parts,
              workRules: rules,
              clock: RenderingClock(tempoMap: TempoMap(defaultTempo: Tempo(60)),
@@ -1340,6 +1340,44 @@ func makeTwoHandPiano() -> Part<BeatTime, Pitch> {
                           Strand(name: "LH", noteTable: leftHand, dynamicMap: leftDynamics)])
 }
 
+// A wall-time key table from (milliseconds, fifths) pairs.
+func makeWallKeyTable(_ entries: [(UInt, Int)]) throws -> KeyTable<WallTime> {
+    var table = KeyTable<WallTime>()
+
+    for (time, fifths) in entries {
+        try table.insert(time: wallTime(time), key: key(fifths))
+    }
+
+    return table
+}
+
+// A standard wall-time work with one note a second, each a second long, and this key table.
+func makeWallKeyWork(_ keyTable: KeyTable<WallTime>,
+                     pitches: [Pitch] = [.c4, .g4]) -> Work {
+    var part = Part<WallTime, Pitch>(name: "Piano")
+
+    for (index, pitch) in pitches.enumerated() {
+        part.strands[0].noteTable.insert(attack: wallTime(UInt(index) * 1_000), duration: wallDuration(1_000), pitch: pitch)
+    }
+
+    return Work(content: .standardWall([part], keyTable))
+}
+
+// Four quarter-second notes from time 0, as `makePlainSourcePart()` in wall time.
+func makeWallSourcePart() -> Part<WallTime, Pitch> {
+    var noteTable = NoteTable<WallTime, Pitch>()
+
+    for (offset, pitch) in [Pitch.c4, .e4, .g4, .c4].enumerated() {
+        noteTable.insert(attack: wallTime(UInt(offset) * 250),
+                         // swiftlint:disable:next force_unwrapping
+                         duration: WallDuration(uintValue: 250_000)!,
+                         pitch: pitch)
+    }
+
+    return Part(name: "Piano",
+                noteTable: noteTable)
+}
+
 func makeWallWork(frequencies: [Frequency]) -> Work {
     var table = NoteTable<WallTime, Frequency>()
 
@@ -1347,7 +1385,7 @@ func makeWallWork(frequencies: [Frequency]) -> Work {
         table.insert(attack: WallTime(UInt(index)), duration: 1, pitch: frequency)
     }
 
-    return Work(content: .absoluteWall([Part(name: "Synth", noteTable: table)]))
+    return Work(content: .absoluteWall([Part(name: "Synth", noteTable: table)], KeyTable()))
 }
 
 func makeWallWork(noteNumbers: [NoteNumber]) -> Work {
@@ -1357,7 +1395,7 @@ func makeWallWork(noteNumbers: [NoteNumber]) -> Work {
         table.insert(attack: WallTime(UInt(index)), duration: 1, pitch: noteNumber)
     }
 
-    return Work(content: .keyboardWall([Part(name: "Piano", noteTable: table)]))
+    return Work(content: .keyboardWall([Part(name: "Piano", noteTable: table)], KeyTable()))
 }
 
 func makeWorkInfo() -> Work.Info {
@@ -1512,7 +1550,7 @@ func quarterFermataMark(_ quarters: Int) -> Mark<BeatTime> {
 func render(_ notes: [WrittenNote],
             rules: InterpretationRules? = nil,
             meterTable: MeterTable = MeterTable(),
-            keyTable: KeyTable = KeyTable()) throws -> [RenderedNote] {
+            keyTable: KeyTable<BeatTime> = KeyTable()) throws -> [RenderedNote] {
     let work = try renderingWork([renderingPart(notes)],
                                  meterTable: meterTable,
                                  keyTable: keyTable,
@@ -1560,6 +1598,19 @@ func renderedStrandNotes(_ rendering: Work.Rendering) throws -> [[[RenderedNote]
     }
 }
 
+// The start pitches of a one-part standard wall work of these notes and keys, once rendered, in
+// attack order; empty if the rendering isn't standard wall time.
+func renderedWallPitches(_ noteTable: NoteTable<WallTime, Pitch>,
+                         keyTable: KeyTable<WallTime>) throws -> [Pitch] {
+    let work = Work(content: .standardWall([Part(name: "W", noteTable: noteTable)], keyTable))
+
+    guard case let .standardWall(parts, _) = try work.rendered().work.content.cases,
+          let notes = parts.first?.strands[0].noteTable
+    else { return [] }
+
+    return notes.sorted { $0.attack < $1.attack }.map(\.startPitch)
+}
+
 // When a beat time sounds in a rendered work, in seconds, rounded to the millisecond.
 func renderedWallSeconds(_ rendering: Work.Rendering,
                          at time: Number) throws -> Number {
@@ -1595,7 +1646,7 @@ func renderingStrandedPart(_ strands: [[WrittenNote]]) throws -> Part<BeatTime, 
 
 func renderingWork(_ parts: [Part<BeatTime, Pitch>],
                    meterTable: MeterTable = MeterTable(),
-                   keyTable: KeyTable = KeyTable(),
+                   keyTable: KeyTable<BeatTime> = KeyTable(),
                    rules: InterpretationRules? = nil) -> Work {
     Work(content: .standardBeat(parts, TempoMap(defaultTempo: Tempo(60)), meterTable, keyTable),
          interpretationRules: rules)
@@ -1775,7 +1826,7 @@ func standardSpellings(of work: Work) throws -> Set<String> {
 }
 
 func standardWallDurations(of work: Work) throws -> [WallDuration] {
-    guard case let .standardWall(parts) = work.content.cases
+    guard case let .standardWall(parts, _) = work.content.cases
     else { throw Template.Error.incompatibleOptions }
 
     return try #require(parts.first).strands[0].noteTable.extractNoteEvents().map(\.duration)
@@ -1789,7 +1840,7 @@ func standardWallNoteEvents(of template: Template) throws -> [NoteEvent<WallTime
 }
 
 func standardWallPitches(of work: Work?) throws -> [Pitch] {
-    guard case let .standardWall(parts) = try #require(work).content.cases
+    guard case let .standardWall(parts, _) = try #require(work).content.cases
     else { Issue.record("Expected standard-wall content"); return [] }
 
     return try #require(parts.first).strands[0].noteTable.map(\.startPitch)

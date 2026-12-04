@@ -49,6 +49,8 @@ extension Work {
 
     private typealias MergedHolds = (holds: [TimelineHold], pauses: [TimelinePause])
 
+    private typealias WallTimeline<P: PitchProtocol> = (parts: [Part<WallTime, P>], keyTable: KeyTable<WallTime>, times: [Number])
+
     // MARK: Private Type Methods
 
     //
@@ -104,7 +106,7 @@ extension Work {
                                 from start: Number,
                                 to end: Number,
                                 adding seconds: Number) -> TempoMap {
-        let clock = RenderingClock(tempoMap: tempoMap, meterTable: MeterTable(), keyTable: KeyTable())
+        let clock = RenderingClock(tempoMap: tempoMap, meterTable: MeterTable(), keyTable: KeyTable<BeatTime>())
         let length = clock.seconds(start, end)
 
         guard length > 0,
@@ -186,33 +188,37 @@ extension Work {
     }
 
     //
-    // Applies the timeline to a wall-time body's parts, and returns the fermata times.
+    // Applies the timeline to a wall-time body's parts and key table, and returns the fermata
+    // times.
     //
     private func _applyWallTimeline(to body: inout some WallTimeBody,
                                     mode: RenderingOptions.FermataMode) -> [WorkTime] {
         let result = _timeline(body.parts,
+                               keyTable: body.keyTable,
                                mode: mode)
 
         body.parts = result.parts
+        body.keyTable = result.keyTable
 
         return result.times.compactMap { WallTime(numberValue: $0).map(WorkTime.wall) }
     }
 
-    private func _timeline<TimeType: RenderableTime,
-                           PitchType: PitchProtocol>(_ parts: [Part<TimeType, PitchType>],
-                                                     mode: RenderingOptions.FermataMode) -> (parts: [Part<TimeType, PitchType>], times: [Number]) {
-        let collector = HoldCollector(parts: parts, workRules: interpretationRules, clock: RenderingClock())
+    private func _timeline<PitchType: PitchProtocol>(_ parts: [Part<WallTime, PitchType>],
+                                                     keyTable: KeyTable<WallTime>,
+                                                     mode: RenderingOptions.FermataMode) -> WallTimeline<PitchType> {
+        let collector = HoldCollector(parts: parts, workRules: interpretationRules, clock: RenderingClock(keyTable: keyTable))
         let (holds, pauses) = Self._merged(collector)
         let map = Self._map(mode == .notRealized ? [] : Self._insertions(holds, pauses))
 
         return (Self._withoutSigns(parts.map { Self.retimed($0, by: map) }),
+                Self.retimed(keyTable, by: map),
                 collector.fermataTimes.map { map($0, false) })
     }
 
     private func _timeline<PitchType: PitchProtocol>(_ parts: [Part<BeatTime, PitchType>],
                                                      tempoMap: TempoMap,
                                                      meterTable: MeterTable,
-                                                     keyTable: KeyTable,
+                                                     keyTable: KeyTable<BeatTime>,
                                                      mode: RenderingOptions.FermataMode) -> BeatTimeline<PitchType> {
         let clock = RenderingClock(tempoMap: tempoMap, meterTable: meterTable, keyTable: keyTable)
         let collector = HoldCollector(parts: parts, workRules: interpretationRules, clock: clock)

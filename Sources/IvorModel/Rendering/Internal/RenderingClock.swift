@@ -9,18 +9,20 @@ internal import XestiTools
 // What rendering needs to know about a work's time at a given position (in the work's own
 // numbers: whole notes or seconds): how long a number of seconds lasts there, the meter and
 // key in effect, and the built-in note values. A beat work answers from its tempo map, meter
-// table and key table; a wall work has none of them, so seconds are its own units and it has
-// no meter, no key and no written note values.
+// table and key table; a wall work answers the key from its key table, but has no tempo map or
+// meter table, so seconds are its own units and it has no meter and no written note values.
 //
 internal struct RenderingClock {
 
     // MARK: Internal Initializers
 
-    internal init() {
+    internal init(keyTable: KeyTable<WallTime>) {
         self.defaultGracePerNote = RenderingDefaults.gracePerNoteWall.duration.numberValue
         self.eighth = nil
         self.isCompound = { _ in false }
-        self.key = { _ in nil }
+        self.key = { position in
+            WallTime(numberValue: max(position, 0)).flatMap(keyTable.key(at:))
+        }
         self.length = { seconds, _ in seconds }
         self.seconds = { from, to in to - from }
         self.subdivision = { _ in nil }
@@ -28,7 +30,7 @@ internal struct RenderingClock {
 
     internal init(tempoMap: TempoMap,
                   meterTable: MeterTable,
-                  keyTable: KeyTable) {
+                  keyTable: KeyTable<BeatTime>) {
         let converter = TimeConverter(tempoMap: tempoMap)
 
         self.defaultGracePerNote = RenderingDefaults.gracePerNoteBeat.duration.numberValue

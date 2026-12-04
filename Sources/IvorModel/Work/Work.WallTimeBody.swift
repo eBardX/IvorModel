@@ -6,7 +6,7 @@ extension Work {
 
     // MARK: Public Nested Types
 
-    /// The body of wall-time content, whatever its pitch notation: its parts.
+    /// The body of wall-time content, whatever its pitch notation: its parts and key table.
     ///
     /// ``Work/WallBody`` is the one conforming type. Code for every wall-time work casts a
     /// content’s body to `any Work.WallTimeBody` and opens that, so it is written once for all

@@ -19,7 +19,7 @@ extension WorkTransposeTests {
 
         try work.transpose(by: interval, movesKeys: false)
 
-        #expect(work.keyTable?.map(\.key) == [key(2)])
+        #expect(work.beatKeyTable?.map(\.key) == [key(2)])
     }
 
     @Test
@@ -29,7 +29,7 @@ extension WorkTransposeTests {
 
         try work.transpose(by: fifth)
 
-        #expect(work.keyTable?.map(\.key) == [key(3)])
+        #expect(work.beatKeyTable?.map(\.key) == [key(3)])
     }
 
     @Test
@@ -40,7 +40,7 @@ extension WorkTransposeTests {
 
             try work.transpose(by: interval)
 
-            #expect(work.keyTable?.isEmpty == true)
+            #expect(work.beatKeyTable?.isEmpty == true)
         }
     }
 
@@ -51,7 +51,7 @@ extension WorkTransposeTests {
 
         try work.transpose(by: up)
 
-        #expect(work.keyTable?.map(\.key) == [key(-6)])
+        #expect(work.beatKeyTable?.map(\.key) == [key(-6)])
     }
 
     @Test
@@ -90,22 +90,22 @@ extension WorkTransposeTests {
 
         try work.transpose(by: #require(Pitch.c4.interval(to: .d4)), movesKeys: false)
 
-        #expect(try work.keyTable == makeKeyTable([(0, 2)]))
+        #expect(try work.beatKeyTable == makeKeyTable([(0, 2)]))
         #expect(work.pitchRange?.lowerBound as? Pitch == .d4)
     }
 
     @Test
     func transpose_standard_movesKeysKeepingMode() throws {
-        var table = KeyTable()
+        var table = KeyTable<BeatTime>()
 
-        try table.insert(beatTime: 0, key: key(-3), extras: sampleExtras("minor"))
+        try table.insert(time: 0, key: key(-3), extras: sampleExtras("minor"))
 
         var work = makeKeyWork(table)
 
         try work.transpose(by: #require(Pitch.c4.interval(to: .d4)))
 
-        #expect(work.keyTable?.first?.key == key(-1))
-        #expect(work.keyTable?.first?.extras == sampleExtras("minor"))
+        #expect(work.beatKeyTable?.first?.key == key(-1))
+        #expect(work.beatKeyTable?.first?.extras == sampleExtras("minor"))
     }
 
     @Test
@@ -121,6 +121,25 @@ extension WorkTransposeTests {
         #expect(piano.strands[1].noteTable.map(\.startPitch) == [.c3])
         #expect(piano.dynamicMap.map(\.dynamic) == [.p])
         #expect(piano.strands[1].dynamicMap?.map(\.dynamic) == [.f])
+    }
+
+    @Test
+    func transpose_wallTime_flagOffKeepsKeys() throws {
+        var work = try makeWallKeyWork(makeWallKeyTable([(0, 0)]))
+
+        try work.transpose(by: #require(Pitch.c4.interval(to: .d4)), movesKeys: false)
+
+        #expect(try work.wallKeyTable == makeWallKeyTable([(0, 0)]))
+    }
+
+    @Test
+    func transpose_wallTime_movesKeys() throws {
+        var work = try makeWallKeyWork(makeWallKeyTable([(0, 0), (1_000, -1)]))
+
+        try work.transpose(by: #require(Pitch.c4.interval(to: .d4)))
+
+        #expect(work.wallKeyTable?.map(\.key) == [key(2), key(1)])
+        #expect(work.wallKeyTable?.map(\.time) == [wallTime(0), wallTime(1_000)])
     }
 
     @Test

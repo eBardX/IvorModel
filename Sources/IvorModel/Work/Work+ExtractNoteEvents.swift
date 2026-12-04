@@ -27,7 +27,7 @@ extension Work {
     /// - Returns:  The tagged note events, or `nil` if this work’s content is not
     ///             wall-time, absolute-pitch content.
     public func extractNoteEvents() -> [TaggedNoteEvent<WallTime, Frequency>]? {
-        guard case let .absoluteWall(parts) = content.cases
+        guard case let .absoluteWall(parts, _) = content.cases
         else { return nil }
 
         return Self._extractNoteEvents(from: parts)
@@ -53,7 +53,7 @@ extension Work {
     /// - Returns:  The tagged note events, or `nil` if this work’s content is not
     ///             wall-time, keyboard-pitch content.
     public func extractNoteEvents() -> [TaggedNoteEvent<WallTime, NoteNumber>]? {
-        guard case let .keyboardWall(parts) = content.cases
+        guard case let .keyboardWall(parts, _) = content.cases
         else { return nil }
 
         return Self._extractNoteEvents(from: parts)
@@ -79,7 +79,7 @@ extension Work {
     /// - Returns:  The tagged note events, or `nil` if this work’s content is not
     ///             wall-time, standard-pitch content.
     public func extractNoteEvents() -> [TaggedNoteEvent<WallTime, Pitch>]? {
-        guard case let .standardWall(parts) = content.cases
+        guard case let .standardWall(parts, _) = content.cases
         else { return nil }
 
         return Self._extractNoteEvents(from: parts)

@@ -4,21 +4,21 @@ public import IvorTiming
 public import IvorTuning
 public import XestiTools
 
-/// A beat-time table of keys: where each key takes effect.
+/// A table of keys: where each key takes effect, in beat time or wall time.
 ///
-/// Each entry’s `Key` is in effect from its beat time until the next entry. Before the
-/// first entry nothing is said about the key, which is distinct from an atonal key and from a
-/// key with no sharps or flats. The first entry needn’t be at time 0.
+/// Each entry’s `Key` is in effect from its time until the next entry. Before the first entry
+/// nothing is said about the key, which is distinct from an atonal key and from a key with no
+/// sharps or flats. The first entry needn’t be at time 0.
 ///
-/// A key is descriptive: it never decides how a note is spelled, shown or played, and
-/// nothing checks that notes fit it. It’s work-wide and at concert pitch, and, like the meter
-/// table, it lives on the work, not on a part, and only in beat time. Entries may fall at any beat
-/// time, with nothing tying them to the meter table’s barlines, and an entry may repeat the key
-/// before it.
+/// A key is descriptive: it never decides how a note is spelled, shown or played, and nothing
+/// checks that notes fit it. It’s work-wide and at concert pitch, so it lives on the work, not on
+/// a part, in the work’s own time basis. Nothing about a key needs beats, so a wall-time work has
+/// one as a beat-time work does. Entries may fall at any time, with nothing tying them to a meter
+/// table’s barlines, and an entry may repeat the key before it.
 ///
 /// Its one invariant holds after every mutating method, and decoding rejects a table that breaks
-/// it: there’s at most one entry per beat time.
-public struct KeyTable {
+/// it: there’s at most one entry per time.
+public struct KeyTable<TimeType: TimeProtocol> {
 
     // MARK: Public Initializers
 
@@ -51,29 +51,29 @@ extension KeyTable {
 
     // MARK: Public Instance Methods
 
-    /// Inserts a key entry into this key table at the given beat time.
+    /// Inserts a key entry into this key table at the given time.
     ///
-    /// - Parameter beatTime:       The beat time at which the key takes effect.
+    /// - Parameter time:           The time at which the key takes effect.
     /// - Parameter key:            The key to insert.
     /// - Parameter extras:         Optional extra data attached to the entry. Defaults to `nil`.
     ///
     /// - Returns:  The identity of the new entry.
     ///
     /// - Throws:   ``KeyTable/Error/entryExists(_:)`` if an entry already sits at
-    ///             `beatTime`.
+    ///             `time`.
     @discardableResult
-    public mutating func insert(beatTime: BeatTime,
+    public mutating func insert(time: TimeType,
                                 key: Key,
                                 extras: Extras? = nil) throws(Error) -> EntryID {
-        guard entryIndex(at: beatTime) == nil
-        else { throw Error.entryExists(beatTime) }
+        guard entryIndex(at: time) == nil
+        else { throw Error.entryExists(time) }
 
-        let entry = StoredEntry(beatTime: beatTime,
+        let entry = StoredEntry(time: time,
                                 key: key,
                                 extras: extras)
 
         entries.insert(entry,
-                       at: insertionIndex(for: beatTime))
+                       at: insertionIndex(for: time))
 
         if entry.extras != nil {
             hasExtras = true
@@ -82,44 +82,43 @@ extension KeyTable {
         return entry.entryID
     }
 
-    /// Returns the key in effect at the given beat time.
+    /// Returns the key in effect at the given time.
     ///
-    /// - Parameter beatTime:   The beat time at which to query the key.
+    /// - Parameter time:   The time at which to query the key.
     ///
-    /// - Returns:  The key of the last entry at or before `beatTime`, or `nil` if
-    ///             there’s none.
-    public func key(at beatTime: BeatTime) -> Key? {
-        governingIndex(at: beatTime).map { entries[$0].key }
+    /// - Returns:  The key of the last entry at or before `time`, or `nil` if there’s none.
+    public func key(at time: TimeType) -> Key? {
+        governingIndex(at: time).map { entries[$0].key }
     }
 
-    /// Moves the key entry with the given identity to a new beat time, keeping its
-    /// identity, key and extras.
+    /// Moves the key entry with the given identity to a new time, keeping its identity, key and
+    /// extras.
     ///
     /// - Parameter entryID:    The identity of the entry to move.
-    /// - Parameter beatTime:   The new beat time for the entry.
+    /// - Parameter time:       The new time for the entry.
     ///
     /// - Returns:  `true` if `entryID` identified an entry, `false` if it named no entry and
     ///             nothing happened.
     ///
     /// - Throws:   ``KeyTable/Error/entryExists(_:)`` if another entry already sits at
-    ///             `beatTime`.
+    ///             `time`.
     @discardableResult
     public mutating func move(entryID: EntryID,
-                              to beatTime: BeatTime) throws(Error) -> Bool {
+                              to time: TimeType) throws(Error) -> Bool {
         guard let position = firstIndex(entryID: entryID)
         else { return false }
 
         let entry = entries[position]
 
-        guard entry.beatTime != beatTime
+        guard entry.time != time
         else { return true }
 
-        guard entryIndex(at: beatTime) == nil
-        else { throw Error.entryExists(beatTime) }
+        guard entryIndex(at: time) == nil
+        else { throw Error.entryExists(time) }
 
         entries.remove(at: position)
-        entries.insert(entry.moved(to: beatTime),
-                       at: insertionIndex(for: beatTime))
+        entries.insert(entry.moved(to: time),
+                       at: insertionIndex(for: time))
 
         return true
     }
@@ -159,28 +158,27 @@ extension KeyTable {
     /// the end after it, an entry for the old key, with no extras, is inserted at the end. If no
     /// key was in effect at the end, none is inserted, and the last new key carries on.
     ///
-    /// - Parameter range:  The beat times whose entries are replaced. An empty range changes
-    ///                     nothing.
+    /// - Parameter range:  The times whose entries are replaced. An empty range changes nothing.
     /// - Parameter other:  The table whose entries within `range` take their place.
-    public mutating func replaceEntries(within range: Range<BeatTime>,
-                                        with other: KeyTable) {
+    public mutating func replaceEntries(within range: Range<TimeType>,
+                                        with other: Self) {
         guard !range.isEmpty
         else { return }
 
         let oldKeyAtEnd = key(at: range.upperBound)
         let hasEntryAtEnd = entryIndex(at: range.upperBound) != nil
 
-        entries.removeAll { range.contains($0.beatTime) }
+        entries.removeAll { range.contains($0.time) }
 
-        for entry in other.entries where range.contains(entry.beatTime) {
+        for entry in other.entries where range.contains(entry.time) {
             entries.insert(entry,
-                           at: insertionIndex(for: entry.beatTime))
+                           at: insertionIndex(for: entry.time))
         }
 
         if !hasEntryAtEnd,
            let oldKeyAtEnd,
            key(at: range.upperBound) != oldKeyAtEnd {
-            entries.insert(StoredEntry(beatTime: range.upperBound,
+            entries.insert(StoredEntry(time: range.upperBound,
                                        key: oldKeyAtEnd,
                                        extras: nil),
                            at: insertionIndex(for: range.upperBound))
@@ -190,7 +188,7 @@ extension KeyTable {
     }
 
     /// Replaces the key and extras of the entry with the given identity, in place,
-    /// keeping its identity and beat time.
+    /// keeping its identity and time.
     ///
     /// - Parameter entryID:        The identity of the entry to update.
     /// - Parameter key:            The new key for the entry.
@@ -206,7 +204,7 @@ extension KeyTable {
         else { return false }
 
         entries[position] = StoredEntry(entryID: entryID,
-                                        beatTime: entries[position].beatTime,
+                                        time: entries[position].time,
                                         key: key,
                                         extras: extras)
         hasExtras = Self.hasExtras(in: entries)
@@ -226,17 +224,17 @@ extension KeyTable: Codable {
     /// - Parameter decoder:    The decoder to read from.
     ///
     /// - Throws:   `DecodingError` if the encoded data is invalid or corrupted, or if its entries
-    ///             are out of order or share a beat time.
+    ///             are out of order or share a time.
     public init(from decoder: any Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
 
         let decodedEntries = try container.decode([StoredEntry].self,
                                                   forKey: .entries)
 
-        guard zip(decodedEntries, decodedEntries.dropFirst()).allSatisfy({ $0.beatTime < $1.beatTime })
+        guard zip(decodedEntries, decodedEntries.dropFirst()).allSatisfy({ $0.time < $1.time })
         else { throw DecodingError.dataCorruptedError(forKey: .entries,
                                                       in: container,
-                                                      debugDescription: "Key table entries out of order or sharing a beat time") }
+                                                      debugDescription: "Key table entries out of order or sharing a time") }
 
         self.init(entries: decodedEntries)
     }
@@ -269,7 +267,7 @@ extension KeyTable: Equatable {
     // MARK: Public Type Methods
 
     /// Returns a Boolean value indicating whether two key tables have the same content:
-    /// the same entries — beat times, keys and extras — in the same order. Entry
+    /// the same entries — times, keys and extras — in the same order. Entry
     /// identities aren’t compared.
     ///
     /// - Parameter lhs:    The left-hand key table.
@@ -288,7 +286,7 @@ extension KeyTable: Hashable {
 
     // MARK: Public Instance Methods
 
-    /// Hashes the content of this key table — its entries’ beat times and keys — into
+    /// Hashes the content of this key table — its entries’ times and keys — into
     /// the given hasher.
     ///
     /// - Parameter hasher: The hasher to use when combining the components of this key
@@ -297,7 +295,7 @@ extension KeyTable: Hashable {
         hasher.combine(entries.count)
 
         for entry in entries {
-            hasher.combine(entry.beatTime)
+            hasher.combine(entry.time)
             hasher.combine(entry.key)
         }
     }

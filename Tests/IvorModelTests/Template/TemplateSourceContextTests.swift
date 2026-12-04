@@ -138,7 +138,8 @@ extension TemplateSourceContextTests {
     func analyze_wallWork_hasNoMeter() {
         let work = Work(name: "Wall",
                         content: .standardWall([Part(name: "Voice",
-                                                     noteTable: NoteTable<WallTime, Pitch>())]))
+                                                     noteTable: NoteTable<WallTime, Pitch>())],
+                                               KeyTable()))
         let context = Template.SourceContext(content: work.content,
                                              source: Template.SourceScope(partID: work.partIDs[0], selection: .whole))
 
@@ -160,11 +161,23 @@ extension TemplateSourceContextTests {
         let work = Work(name: "Wall",
                         content: .standardWall([Part(name: "Voice",
                                                      noteTable: noteTable,
-                                                     dynamicMap: dynamicMap)]))
+                                                     dynamicMap: dynamicMap)],
+                                               KeyTable()))
         let template = try Template.analyzeNoteEvents(in: work, scope: .all, maximumOrder: 1, name: "Test")
 
         #expect(template.sourceContext.tempo == nil)
         #expect(template.sourceContext.dynamic == .pp)
+    }
+
+    @Test
+    func analyze_wallWork_keepsKeyUnlessAsked() throws {
+        let work = try Work(name: "Wall",
+                            content: .standardWall([makeWallSourcePart()],
+                                                   makeWallKeyTable([(0, 2), (500, -1)])))
+        let source = Template.SourceScope(partID: work.partIDs[0], selection: .whole)
+
+        #expect(Template.SourceContext(content: work.content, source: source).key == key(2))
+        #expect(Template.SourceContext(content: work.content, source: source, keepsKey: false).key == nil)
     }
 
     @Test
@@ -268,24 +281,37 @@ extension TemplateSourceContextTests {
     }
 
     @Test
-    func generate_writesSourceKeyAtZero() throws {
-        var table = KeyTable()
+    func generate_wallWork_writesSourceKeyAtZero() throws {
+        let work = try Work(content: .standardWall([makeWallSourcePart()],
+                                                   makeWallKeyTable([(0, 3)])))
+        let template = try Template.analyzeNoteEvents(in: work, scope: .all, maximumOrder: 1, name: "Test")
+        let generated = try template.generateWork(name: "Out", partName: "Part", order: 1, limit: 4)
 
-        try table.insert(beatTime: 0, key: key(-2), extras: sampleExtras("minor"))
+        #expect(template.sourceContext.key == key(3))
+        #expect(try generated.wallKeyTable == makeWallKeyTable([(0, 3)]))
+    }
+
+    @Test
+    func generate_writesSourceKeyAtZero() throws {
+        var table = KeyTable<BeatTime>()
+
+        try table.insert(time: .zero, key: key(-2), extras: sampleExtras("minor"))
 
         let work = Work(content: .standardBeat([makePlainSourcePart()], TempoMap(), MeterTable(), table))
         let template = try Template.analyzeNoteEvents(in: work, scope: .all, maximumOrder: 1, name: "Test")
         let generated = try template.generateWork(name: "Out", partName: "Part", order: 1, limit: 4)
 
         // The mode extra isn't carried, so the generated key has no name.
-        #expect(try generated.keyTable == makeKeyTable([(0, -2)]))
+        #expect(try generated.beatKeyTable == makeKeyTable([(0, -2)]))
     }
 
     @Test
     func keyTable_emptyWithoutKey() {
-        #expect(Template.SourceContext().keyTable().isEmpty)
+        #expect(Template.SourceContext().keyTable() == KeyTable<BeatTime>())
         #expect(Template.SourceContext(key: key(4)).keyTable()
                     == (try? makeKeyTable([(0, 4)])))
+        #expect(Template.SourceContext(key: key(4)).keyTable()
+                    == (try? makeWallKeyTable([(0, 4)])))
     }
 
     @Test

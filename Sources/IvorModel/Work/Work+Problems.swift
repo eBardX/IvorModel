@@ -231,7 +231,7 @@ extension Work {
 
     private func _wallProblems(_ body: some WallTimeBody) -> [Problem] {
         _problems(body.parts,
-                  clock: RenderingClock(),
+                  clock: RenderingClock(keyTable: body.keyTable),
                   time: Self._wallTime)
     }
 }

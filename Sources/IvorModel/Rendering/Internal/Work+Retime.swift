@@ -11,14 +11,9 @@ extension Work {
     //
     // `keyTable` with each entry's time mapped.
     //
-    internal static func retimed(_ keyTable: KeyTable,
-                                 by map: PositionMap) -> KeyTable {
-        KeyTable(entries: keyTable.entries.map { entry in
-            KeyTable.StoredEntry(entryID: entry.entryID,
-                                 beatTime: _beatTime(map(entry.beatTime.numberValue, false)) ?? entry.beatTime,
-                                 key: entry.key,
-                                 extras: entry.extras)
-        })
+    internal static func retimed<TimeType: RenderableTime>(_ keyTable: KeyTable<TimeType>,
+                                                           by map: PositionMap) -> KeyTable<TimeType> {
+        keyTable.mapTimes { TimeType(number: map($0.number, false)) ?? $0 }
     }
 
     //

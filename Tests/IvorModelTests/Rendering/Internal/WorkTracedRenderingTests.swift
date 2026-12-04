@@ -149,7 +149,7 @@ extension WorkTracedRenderingTests {
 
         let part = Part(name: "W", noteTable: table)
         let main = try #require(table.first?.noteID)
-        let traced = try Work(content: .standardWall([part])).tracedRendering()
+        let traced = try Work(content: .standardWall([part], KeyTable())).tracedRendering()
         let notes = try #require(traced.tracedNotes(partID: part.partID, as: Part<WallTime, Pitch>.self))
 
         #expect(notes.map(\.note.startPitch) == [.d4, .c4])

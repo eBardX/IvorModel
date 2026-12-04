@@ -18,7 +18,7 @@ extension WorkWallBodyTests {
 
         notes.insert(attack: wallTime(500), duration: wallDuration(1_000), pitch: .c4)
 
-        let content = Work.Content.standardWall([Part(name: "Flute", noteTable: notes)])
+        let content = Work.Content.standardWall([Part(name: "Flute", noteTable: notes)], KeyTable())
         let body = try #require(content.body as? any Work.WallTimeBody)
 
         #expect(!(content.body is any Work.BeatTimeBody))

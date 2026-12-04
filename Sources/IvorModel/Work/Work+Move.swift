@@ -54,6 +54,7 @@ extension Work {
     ///
     /// A table is carried only when `scope` covers everything that shares it (see
     /// ``Work/Scope``), and `applyTo` names its kind; `alsoCarry` opts shared tables in anyway.
+    /// The work’s key table needs the whole work.
     ///
     /// - Parameter directedDuration:   The directed duration by which to move the attack times.
     /// - Parameter applyTo:            The kinds of table to move along with the notes. Defaults
@@ -77,11 +78,11 @@ extension Work {
         guard var body = content.body as? any WallTimeBody
         else { throw Error.timeBasisMismatch(expected: .wall) }
 
-        try Self._moveParts(&body,
-                            by: directedDuration,
-                            applyTo: applyTo,
-                            alsoCarry: alsoCarry,
-                            resolution: scope.resolved(in: body))
+        try Self._move(&body,
+                       by: directedDuration,
+                       applyTo: applyTo,
+                       alsoCarry: alsoCarry,
+                       scope: scope)
 
         content.body = body
     }
@@ -115,7 +116,29 @@ extension Work {
         }
         body.keyTable = try carried(keyTable: body.keyTable,
                                     applyTo: workTargets,
-                                    kind: .move) { (key: inout KeyTable) throws(KeyTable.Error) in
+                                    kind: .move) { (key: inout KeyTable<BeatTime>) throws(KeyTable<BeatTime>.Error) in
+            key.move(by: directedDuration)
+        }
+    }
+
+    private static func _move(_ body: inout some WallTimeBody,
+                              by directedDuration: DirectedDuration<WallDuration>,
+                              applyTo: TransformTargets,
+                              alsoCarry: TransformTargets,
+                              scope: Scope) throws(Error) {
+        let resolution = try scope.resolved(in: body)
+        let workTargets = resolution.workTargets(applyTo: applyTo,
+                                                 alsoCarry: alsoCarry)
+
+        try _moveParts(&body,
+                       by: directedDuration,
+                       applyTo: applyTo,
+                       alsoCarry: alsoCarry,
+                       resolution: resolution)
+
+        body.keyTable = try carried(keyTable: body.keyTable,
+                                    applyTo: workTargets,
+                                    kind: .move) { (key: inout KeyTable<WallTime>) throws(KeyTable<WallTime>.Error) in
             key.move(by: directedDuration)
         }
     }

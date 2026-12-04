@@ -16,24 +16,24 @@ extension Work.Content {
     public enum Cases {
         /// Beat-time parts using absolute (frequency) pitch notation, with an associated tempo map,
         /// meter table and key table.
-        case absoluteBeat([Part<BeatTime, Frequency>], TempoMap, MeterTable, KeyTable)
+        case absoluteBeat([Part<BeatTime, Frequency>], TempoMap, MeterTable, KeyTable<BeatTime>)
 
-        /// Wall-time parts using absolute (frequency) pitch notation.
-        case absoluteWall([Part<WallTime, Frequency>])
+        /// Wall-time parts using absolute (frequency) pitch notation, with an associated key table.
+        case absoluteWall([Part<WallTime, Frequency>], KeyTable<WallTime>)
 
         /// Beat-time parts using keyboard (MIDI note number) pitch notation, with an associated tempo map,
         /// meter table and key table.
-        case keyboardBeat([Part<BeatTime, NoteNumber>], TempoMap, MeterTable, KeyTable)
+        case keyboardBeat([Part<BeatTime, NoteNumber>], TempoMap, MeterTable, KeyTable<BeatTime>)
 
-        /// Wall-time parts using keyboard (MIDI note number) pitch notation.
-        case keyboardWall([Part<WallTime, NoteNumber>])
+        /// Wall-time parts using keyboard (MIDI note number) pitch notation, with an associated key table.
+        case keyboardWall([Part<WallTime, NoteNumber>], KeyTable<WallTime>)
 
         /// Beat-time parts using standard (staff) pitch notation, with an associated tempo map,
         /// meter table and key table.
-        case standardBeat([Part<BeatTime, Pitch>], TempoMap, MeterTable, KeyTable)
+        case standardBeat([Part<BeatTime, Pitch>], TempoMap, MeterTable, KeyTable<BeatTime>)
 
-        /// Wall-time parts using standard (staff) pitch notation.
-        case standardWall([Part<WallTime, Pitch>])
+        /// Wall-time parts using standard (staff) pitch notation, with an associated key table.
+        case standardWall([Part<WallTime, Pitch>], KeyTable<WallTime>)
     }
 }
 

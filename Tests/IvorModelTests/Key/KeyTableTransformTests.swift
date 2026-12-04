@@ -17,7 +17,7 @@ extension KeyTableTransformTests {
     func augment_invalidFactorThrows() throws {
         var table = try makeKeyTable([(1, 2)])
 
-        #expect(throws: KeyTable.Error.invalidAugmentationFactor(frac(1, 2))) {
+        #expect(throws: KeyTable<BeatTime>.Error.invalidAugmentationFactor(frac(1, 2))) {
             try table.augment(by: frac(1, 2))
         }
     }
@@ -28,7 +28,17 @@ extension KeyTableTransformTests {
 
         try table.augment(by: 2, anchor: 2)
 
-        #expect(table.map(\.beatTime) == [1, 4, 8])
+        #expect(table.map(\.time) == [1, 4, 8])
+        #expect(table.map(\.key) == [key(2), key(-1), key(0)])
+    }
+
+    @Test
+    func augment_wallTime_scalesFromAnchor() throws {
+        var table = try makeWallKeyTable([(1_000, 2), (3_000, -1), (5_000, 0)])
+
+        try table.augment(by: 2, anchor: wallTime(2_000))
+
+        #expect(table.map(\.time) == [wallTime(1_000), wallTime(4_000), wallTime(8_000)])
         #expect(table.map(\.key) == [key(2), key(-1), key(0)])
     }
 
@@ -36,7 +46,7 @@ extension KeyTableTransformTests {
     func diminish_invalidFactorThrows() throws {
         var table = try makeKeyTable([(1, 2)])
 
-        #expect(throws: KeyTable.Error.invalidDiminutionFactor(0)) {
+        #expect(throws: KeyTable<BeatTime>.Error.invalidDiminutionFactor(0)) {
             try table.diminish(by: 0)
         }
     }
@@ -47,14 +57,23 @@ extension KeyTableTransformTests {
 
         try table.diminish(by: 2)
 
-        #expect(table.map(\.beatTime) == [1, 3])
+        #expect(table.map(\.time) == [1, 3])
+    }
+
+    @Test
+    func diminish_wallTime_scalesFromAnchor() throws {
+        var table = try makeWallKeyTable([(2_000, 2), (6_000, -1)])
+
+        try table.diminish(by: 2, anchor: wallTime(2_000))
+
+        #expect(table.map(\.time) == [wallTime(2_000), wallTime(4_000)])
     }
 
     @Test
     func invert_keepsAtonal() throws {
-        var table = KeyTable()
+        var table = KeyTable<BeatTime>()
 
-        try table.insert(beatTime: 0,
+        try table.insert(time: 0,
                          key: .atonal)
 
         let emptied = table.invert(around: Pitch.c4...Pitch.g4)
@@ -66,13 +85,13 @@ extension KeyTableTransformTests {
     @Test
     func invert_mapsModeKeepsExtras() throws {
         let extras = sampleExtras("kept").inserting(Extra(name: "other", values: [.int(1)]))
-        var table = KeyTable()
+        var table = KeyTable<BeatTime>()
 
         // G major inverted around C4…G4 (G ↦ C) is C phrygian.
-        try table.insert(beatTime: 0,
+        try table.insert(time: 0,
                          key: key(1, .major),
                          extras: extras)
-        try table.insert(beatTime: 4,
+        try table.insert(time: 4,
                          key: key(2))
 
         let emptied = table.invert(around: Pitch.c4...Pitch.g4)
@@ -94,10 +113,10 @@ extension KeyTableTransformTests {
 
     @Test
     func invert_noteRange_mapsMode() throws {
-        var table = KeyTable()
+        var table = KeyTable<BeatTime>()
 
         // A minor inverted around C4 is E♭ mixolydian.
-        try table.insert(beatTime: 0,
+        try table.insert(time: 0,
                          key: key(0, .minor))
 
         let emptied = table.invert(around: NoteNumber(uintValue: 60)!...NoteNumber(uintValue: 60)!) // swiftlint:disable:this force_unwrapping
@@ -111,7 +130,7 @@ extension KeyTableTransformTests {
     func invert_unfittableEmptiesTable() throws {
         var table = try makeKeyTable([(0, 1)])
 
-        try table.insert(beatTime: 4,
+        try table.insert(time: 4,
                          key: #require(Key(accidentals: [PitchClass.fFlat, .bSharp])))
 
         let emptied = table.invert(around: Pitch.c4...Pitch.g4)
@@ -121,12 +140,35 @@ extension KeyTableTransformTests {
     }
 
     @Test
+    func mapKeys_nilResultEmptiesTable() throws {
+        var table = try makeKeyTable([(1, 2), (3, -1)])
+
+        let emptied = table.mapKeys { $0 == key(-1) ? nil : $0 }
+
+        #expect(emptied)
+        #expect(table.isEmpty)
+    }
+
+    @Test
+    func mapKeys_replacesEveryKey() throws {
+        var table = try makeKeyTable([(1, 2), (3, -1)])
+        let entryIDs = table.map(\.entryID)
+
+        let emptied = table.mapKeys { _ in key(0) }
+
+        #expect(!emptied)
+        #expect(table.map(\.time) == [1, 3])
+        #expect(table.map(\.key) == [key(0), key(0)])
+        #expect(table.map(\.entryID) == entryIDs)
+    }
+
+    @Test
     func move_earlier_entryLandingOnZeroWins() throws {
         var table = try makeKeyTable([(0, 2), (2, -1), (3, 0)])
 
         table.move(by: DirectedDuration(duration: beats(2), direction: .backward))
 
-        #expect(table.map(\.beatTime) == [0, 1])
+        #expect(table.map(\.time) == [0, 1])
         #expect(table.map(\.key) == [key(-1), key(0)])
     }
 
@@ -136,7 +178,7 @@ extension KeyTableTransformTests {
 
         table.move(by: DirectedDuration(duration: beats(2), direction: .backward))
 
-        #expect(table.map(\.beatTime) == [0, 1])
+        #expect(table.map(\.time) == [0, 1])
         #expect(table.map(\.key) == [key(-1), key(0)])
     }
 
@@ -147,8 +189,18 @@ extension KeyTableTransformTests {
 
         table.move(by: DirectedDuration(duration: beats(frac(1, 2)), direction: .forward))
 
-        #expect(table.map(\.beatTime) == [beatTime(frac(1, 2)), beatTime(frac(9, 2))])
+        #expect(table.map(\.time) == [beatTime(frac(1, 2)), beatTime(frac(9, 2))])
         #expect(table.map(\.entryID) == ids)
+    }
+
+    @Test
+    func move_wallTime_earlier_keepsLastEntryBeforeZeroAtZero() throws {
+        var table = try makeWallKeyTable([(0, 2), (1_000, -1), (3_000, 0)])
+
+        table.move(by: DirectedDuration(duration: wallDuration(2_000), direction: .backward))
+
+        #expect(table.map(\.time) == [wallTime(0), wallTime(1_000)])
+        #expect(table.map(\.key) == [key(-1), key(0)])
     }
 
     @Test
@@ -157,20 +209,20 @@ extension KeyTableTransformTests {
 
         table.reverse(within: 0...8)
 
-        #expect(table.map(\.beatTime) == [0, 4, 8])
+        #expect(table.map(\.time) == [0, 4, 8])
         #expect(table.map(\.key) == [key(-2), key(2), key(-2)])
     }
 
     @Test
     func reverse_keepsExtrasOnLeadingAndAfter() throws {
-        var table = KeyTable()
+        var table = KeyTable<BeatTime>()
 
-        try table.insert(beatTime: 0, key: key(-3), extras: sampleExtras("minor"))
-        try table.insert(beatTime: 2, key: key(0))
+        try table.insert(time: 0, key: key(-3), extras: sampleExtras("minor"))
+        try table.insert(time: 2, key: key(0))
 
         table.reverse(within: 1...4)
 
-        #expect(table.map(\.beatTime) == [0, 1, 3, 4])
+        #expect(table.map(\.time) == [0, 1, 3, 4])
         #expect(table.map(\.key) == [key(-3), key(0), key(-3), key(0)])
         #expect(table.map(\.extras) == [sampleExtras("minor"), nil, sampleExtras("minor"), nil])
     }
@@ -185,7 +237,7 @@ extension KeyTableTransformTests {
 
         table.reverse(within: 2...5)
 
-        #expect(table.map(\.beatTime) == [0, 2, 4, 5, 6])
+        #expect(table.map(\.time) == [0, 2, 4, 5, 6])
         #expect(table.map(\.key) == [key(1),
                                      key(2),
                                      key(1),
@@ -200,7 +252,7 @@ extension KeyTableTransformTests {
         table.reverse(within: 0...8)
 
         // 2♭ was in effect after the range, so it's restated at 8.
-        #expect(table.map(\.beatTime) == [0, 4, 8])
+        #expect(table.map(\.time) == [0, 4, 8])
         #expect(table.map(\.key) == [key(-2), key(2), key(-2)])
     }
 
@@ -215,11 +267,21 @@ extension KeyTableTransformTests {
     }
 
     @Test
+    func reverse_wallTime_mirrorsSteps() throws {
+        var table = try makeWallKeyTable([(0, 2), (1_000, -1)])
+
+        table.reverse(within: wallTime(0)...wallTime(2_000))
+
+        #expect(table.map(\.time) == [wallTime(0), wallTime(1_000), wallTime(2_000)])
+        #expect(table.map(\.key) == [key(-1), key(2), key(-1)])
+    }
+
+    @Test
     func transpose_interval_keepsMode() throws {
-        var table = KeyTable()
+        var table = KeyTable<BeatTime>()
 
         // D minor up a major second is E minor.
-        try table.insert(beatTime: 0, key: key(-1, .minor), extras: sampleExtras("kept"))
+        try table.insert(time: 0, key: key(-1, .minor), extras: sampleExtras("kept"))
 
         let emptied = try table.transpose(by: #require(Pitch.c4.interval(to: .d4)))
 
@@ -257,7 +319,7 @@ extension KeyTableTransformTests {
     func transpose_unfittableEmptiesTable() throws {
         var table = try makeKeyTable([(0, 2)])
 
-        try table.insert(beatTime: 4,
+        try table.insert(time: 4,
                          key: #require(Key(accidentals: [PitchClass.fFlat, .bSharp])))
 
         let emptied = try table.transpose(by: #require(Pitch.c4.interval(to: .g4)))

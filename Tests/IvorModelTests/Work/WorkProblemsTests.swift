@@ -56,9 +56,9 @@ extension WorkProblemsTests {
         let applied = try #require(try work.convert(timeBasis: .wall, pitchNotation: .standard, appliesFermataHolds: true))
         let warped = try #require(work.warped(appliesFermataHolds: true))
 
-        guard case let .standardWall(keptParts) = kept.content.cases,
-              case let .standardWall(appliedParts) = applied.content.cases,
-              case let .standardWall(warpedParts) = warped.content.cases
+        guard case let .standardWall(keptParts, _) = kept.content.cases,
+              case let .standardWall(appliedParts, _) = applied.content.cases,
+              case let .standardWall(warpedParts, _) = warped.content.cases
         else { Issue.record("Expected standard wall content"); return }
 
         //
@@ -160,7 +160,8 @@ extension WorkProblemsTests {
 
         let work = Work(content: .standardWall([Part(name: "Flute", noteTable: heldSecond),
                                                 Part(name: "Oboe", noteTable: heldFirst),
-                                                Part(name: "Clarinet", noteTable: moving)]))
+                                                Part(name: "Clarinet", noteTable: moving)],
+                                               KeyTable()))
         let problems = work.problems()
 
         #expect(problems.map(\.kind) == [.ambiguousHoldSpan, .ambiguousHoldSpan])

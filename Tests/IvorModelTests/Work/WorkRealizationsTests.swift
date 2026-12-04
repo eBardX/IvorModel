@@ -15,7 +15,7 @@ extension WorkRealizationsTests {
     @Test
     func codable_rejectsDuplicatePartIDs() throws {
         let part = Part<WallTime, Pitch>(name: "Cello")
-        let data = try JSONEncoder().encode(Work(content: .standardWall([part, part])))
+        let data = try JSONEncoder().encode(Work(content: .standardWall([part, part], KeyTable())))
 
         #expect(throws: DecodingError.self) {
             try JSONDecoder().decode(Work.self, from: data)
@@ -40,10 +40,10 @@ extension WorkRealizationsTests {
     func codable_rejectsTableForUnknownPart() throws {
         let part = Part<WallTime, Pitch>(name: "Cello")
         let realization = try Realization(partTables: [part.partID: makeOrganPatchTable()])
-        let withPart = try JSONEncoder().encode(Work(content: .standardWall([part]),
+        let withPart = try JSONEncoder().encode(Work(content: .standardWall([part], KeyTable()),
                                                      realizations: [realization]))
         var object = try #require(JSONSerialization.jsonObject(with: withPart) as? [String: Any])
-        let emptyContent = try JSONEncoder().encode(Work.Content.standardWall([]))
+        let emptyContent = try JSONEncoder().encode(Work.Content.standardWall([], KeyTable()))
 
         object["content"] = try JSONSerialization.jsonObject(with: emptyContent)
 
@@ -59,7 +59,7 @@ extension WorkRealizationsTests {
         let part = Part<WallTime, Pitch>(name: "Cello")
         let realization = try Realization(name: "My studio",
                                           partTables: [part.partID: makeOrganPatchTable()])
-        let work = Work(content: .standardWall([part]),
+        let work = Work(content: .standardWall([part], KeyTable()),
                         realizations: [Realization(name: "General MIDI"), realization])
         let decoded = try JSONDecoder().decode(Work.self, from: JSONEncoder().encode(work))
 
@@ -90,7 +90,7 @@ extension WorkRealizationsTests {
 
     @Test
     func duplicatePart_copiesTables() throws {
-        var work = Work(content: .standardWall([]))
+        var work = Work(content: .standardWall([], KeyTable()))
         let partID = try work.addPart(name: "Cello")
         let table = try makeOrganPatchTable()
         let realizationID = try #require(work.realizations.first?.realizationID)
@@ -165,7 +165,7 @@ extension WorkRealizationsTests {
 
     @Test
     func removePart_dropsTables() throws {
-        var work = Work(content: .standardWall([]))
+        var work = Work(content: .standardWall([], KeyTable()))
         let partID = try work.addPart(name: "Cello")
         let realizationID = try #require(work.realizations.first?.realizationID)
         let table = try makeOrganPatchTable()
@@ -180,10 +180,10 @@ extension WorkRealizationsTests {
     @Test
     func replaceContent_dropsTablesForRemovedParts() throws {
         let part = Part<WallTime, Pitch>(name: "Cello")
-        var work = try Work(content: .standardWall([part]),
+        var work = try Work(content: .standardWall([part], KeyTable()),
                             realizations: [Realization(partTables: [part.partID: makeOrganPatchTable()])])
 
-        try work.replaceContent(with: .standardWall([]))
+        try work.replaceContent(with: .standardWall([], KeyTable()))
 
         #expect(work.realizations.first?.partTables.isEmpty == true)
     }

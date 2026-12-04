@@ -17,18 +17,22 @@ extension KeyTable {
     /// `anchor + (time − anchor) × factor`.
     ///
     /// - Parameter factor: A rational number ≥ 1 by which to stretch the key table.
-    /// - Parameter anchor: The beat time to stretch relative to. Defaults to 0.
+    /// - Parameter anchor: The time to stretch relative to. Defaults to 0.
     ///
     /// - Throws:   ``KeyTable/Error/invalidAugmentationFactor(_:)`` if `factor` is not a
-    ///             rational number ≥ 1.
+    ///             rational number ≥ 1; ``KeyTable/Error/augmentFailure(_:)`` if an entry’s new
+    ///             time can’t be represented.
     public mutating func augment(by factor: Number,
-                                 anchor: BeatTime = .zero) throws(Error) {
+                                 anchor: TimeType = .zero) throws(Error) {
         guard factor.isRational,
               factor >= 1
         else { throw Error.invalidAugmentationFactor(factor) }
 
-        _scale(by: factor,
-               anchor: anchor)
+        guard factor > 1
+        else { return }
+
+        try _scale(anchor: anchor,
+                   failure: Error.augmentFailure) { $0.multiplied(by: factor) }
     }
 
     /// Diminishes this key table by a rational factor, so that each key
@@ -38,18 +42,22 @@ extension KeyTable {
     /// ``augment(by:anchor:)``.
     ///
     /// - Parameter factor: A rational number ≥ 1 by which to compress the key table.
-    /// - Parameter anchor: The beat time to compress relative to. Defaults to 0.
+    /// - Parameter anchor: The time to compress relative to. Defaults to 0.
     ///
     /// - Throws:   ``KeyTable/Error/invalidDiminutionFactor(_:)`` if `factor` is not a
-    ///             rational number ≥ 1.
+    ///             rational number ≥ 1; ``KeyTable/Error/diminishFailure(_:)`` if an entry’s new
+    ///             time can’t be represented.
     public mutating func diminish(by factor: Number,
-                                  anchor: BeatTime = .zero) throws(Error) {
+                                  anchor: TimeType = .zero) throws(Error) {
         guard factor.isRational,
               factor >= 1
         else { throw Error.invalidDiminutionFactor(factor) }
 
-        _scale(by: 1 / factor,
-               anchor: anchor)
+        guard factor > 1
+        else { return }
+
+        try _scale(anchor: anchor,
+                   failure: Error.diminishFailure) { $0.divided(by: factor) }
     }
 
     /// Inverts every key in this key table around a range of pitches, as
@@ -65,7 +73,7 @@ extension KeyTable {
     ///             otherwise, `false`.
     @discardableResult
     public mutating func invert(around pitchRange: ClosedRange<Pitch>) -> Bool {
-        _mapKeys { $0.inverted(around: pitchRange) }
+        mapKeys { $0.inverted(around: pitchRange) }
     }
 
     /// Inverts every key in this key table around a range of MIDI note numbers, as
@@ -81,7 +89,7 @@ extension KeyTable {
     ///             otherwise, `false`.
     @discardableResult
     public mutating func invert(around noteRange: ClosedRange<NoteNumber>) -> Bool {
-        _mapKeys { $0.inverted(around: noteRange) }
+        mapKeys { $0.inverted(around: noteRange) }
     }
 
     /// Moves every entry of this key table by a directed duration.
@@ -92,37 +100,38 @@ extension KeyTable {
     /// dropped. Unlike the part tables’ moves, this never fails.
     ///
     /// - Parameter directedDuration:   The directed duration by which to move the entries.
-    public mutating func move(by directedDuration: DirectedDuration<BeatDuration>) {
-        guard !entries.isEmpty
+    public mutating func move(by directedDuration: DirectedDuration<TimeType.DurationType>) {
+        guard !entries.isEmpty,
+              directedDuration.direction != .same
         else { return }
 
-        let distance = directedDuration.duration
+        //
+        // Entries are in time order, so those that would land before 0 — the only ones that
+        // can't move — come first.
+        //
+        var lastBefore: StoredEntry?
+        var rest: [StoredEntry] = []
 
-        switch directedDuration.direction {
-        case .backward:
-            let shift = distance.numberValue
-            let landsBefore = entries.indices.filter { entries[$0].beatTime.numberValue < shift }
-            let rest = entries[(landsBefore.last.map { $0 + 1 } ?? 0)...].map { $0.moved(to: $0.beatTime - distance) }
-
-            if let kept = landsBefore.last,
-               rest.first?.beatTime != .zero {
-                entries = [entries[kept].moved(to: .zero)] + rest
+        for entry in entries {
+            if let time = entry.time.moved(by: directedDuration) {
+                rest.append(entry.moved(to: time))
             } else {
-                entries = rest
+                lastBefore = entry
             }
+        }
 
-        case .forward:
-            entries = entries.map { $0.moved(to: $0.beatTime + distance) }
-
-        case .same:
-            return
+        if let lastBefore,
+           rest.first?.time != .zero {
+            entries = [lastBefore.moved(to: .zero)] + rest
+        } else {
+            entries = rest
         }
 
         hasExtras = Self.hasExtras(in: entries)
     }
 
-    /// Reverses the keys of this key table within a beat-time range,
-    /// mirroring them as the music in that range is mirrored.
+    /// Reverses the keys of this key table within a time range, mirroring them as the music in
+    /// that range is mirrored.
     ///
     /// Each entry is a step: its key holds until the next entry. So reversing mirrors
     /// the stretch each entry in the range governs — up to the next entry, or to the range’s
@@ -136,38 +145,38 @@ extension KeyTable {
     /// For example, D major at 0 and B♭ major at 4, reversed within 0…8, gives B♭ major at 0 and
     /// D major at 4, then B♭ major again at 8, since it was in effect after the range.
     ///
-    /// - Parameter beatTimeRange:  The beat-time range to mirror the keys within.
-    public mutating func reverse(within beatTimeRange: ClosedRange<BeatTime>) {
-        let lower = beatTimeRange.lowerBound
-        let upper = beatTimeRange.upperBound
-        let inside = entries.indices.filter { lower <= entries[$0].beatTime && entries[$0].beatTime < upper }
+    /// - Parameter timeRange:  The time range to mirror the keys within.
+    public mutating func reverse(within timeRange: ClosedRange<TimeType>) {
+        let lower = timeRange.lowerBound
+        let upper = timeRange.upperBound
+        let inside = entries.indices.filter { lower <= entries[$0].time && entries[$0].time < upper }
 
         guard let firstInside = inside.first
         else { return }
 
         let original = self
-        var newEntries = entries.filter { $0.beatTime < lower || $0.beatTime >= upper }
+        var newEntries = entries.filter { $0.time < lower || $0.time >= upper }
 
         for (position, index) in inside.enumerated() {
-            let stretchEnd = position + 1 < inside.count ? entries[inside[position + 1]].beatTime : upper
+            let stretchEnd = position + 1 < inside.count ? entries[inside[position + 1]].time : upper
 
             newEntries.append(entries[index].moved(to: Self._mirrored(stretchEnd,
-                                                                      within: beatTimeRange)))
+                                                                      within: timeRange)))
         }
 
-        let firstTime = entries[firstInside].beatTime
+        let firstTime = entries[firstInside].time
 
         if firstTime > lower,
            firstInside > 0 {
             let leading = entries[firstInside - 1]
 
-            newEntries.append(StoredEntry(beatTime: Self._mirrored(firstTime,
-                                                                   within: beatTimeRange),
+            newEntries.append(StoredEntry(time: Self._mirrored(firstTime,
+                                                               within: timeRange),
                                           key: leading.key,
                                           extras: leading.extras))
         }
 
-        newEntries.sort { $0.beatTime < $1.beatTime }
+        newEntries.sort { $0.time < $1.time }
 
         var result = Self(entries: newEntries)
 
@@ -177,7 +186,7 @@ extension KeyTable {
             let current = result.governingIndex(at: upper).map { result.entries[$0] }
 
             if current?.key != after.key || current?.extras != after.extras {
-                result.entries.insert(StoredEntry(beatTime: upper,
+                result.entries.insert(StoredEntry(time: upper,
                                                   key: after.key,
                                                   extras: after.extras),
                                       at: result.insertionIndex(for: upper))
@@ -201,7 +210,7 @@ extension KeyTable {
     /// - Returns:  `true` if the table was emptied; otherwise, `false`.
     @discardableResult
     public mutating func transpose(by directedInterval: DirectedInterval<Ratio>) -> Bool {
-        _mapKeys { $0.transposed(by: directedInterval) }
+        mapKeys { $0.transposed(by: directedInterval) }
     }
 
     /// Transposes every key in this key table by a directed distance in key
@@ -217,7 +226,7 @@ extension KeyTable {
     ///             otherwise, `false`.
     @discardableResult
     public mutating func transpose(by directedInterval: DirectedInterval<NoteDistance>) -> Bool {
-        _mapKeys { $0.transposed(by: directedInterval) }
+        mapKeys { $0.transposed(by: directedInterval) }
     }
 
     /// Transposes every key in this key table by a directed interval, as
@@ -232,27 +241,16 @@ extension KeyTable {
     ///             otherwise, `false`.
     @discardableResult
     public mutating func transpose(by directedInterval: DirectedInterval<Interval>) -> Bool {
-        _mapKeys { $0.transposed(by: directedInterval) }
+        mapKeys { $0.transposed(by: directedInterval) }
     }
 
-    // MARK: Private Type Methods
-
-    //
-    // `beatTime` mirrored within `range`: as far after its lower bound as it was before its upper
-    // bound.
-    //
-    private static func _mirrored(_ beatTime: BeatTime,
-                                  within range: ClosedRange<BeatTime>) -> BeatTime {
-        range.lowerBound + (range.upperBound - beatTime)
-    }
-
-    // MARK: Private Instance Methods
+    // MARK: Internal Instance Methods
 
     //
     // Replaces every entry's key with `transform`'s result, or empties the table if any
     // result is `nil`. Returns whether the table was emptied.
     //
-    private mutating func _mapKeys(_ transform: (Key) -> Key?) -> Bool {
+    internal mutating func mapKeys(_ transform: (Key) -> Key?) -> Bool {
         var newEntries: [StoredEntry] = []
 
         for entry in entries {
@@ -271,19 +269,45 @@ extension KeyTable {
         return false
     }
 
-    //
-    // Augments (factor > 1) or diminishes (factor < 1) about `anchor`; see `augment(by:anchor:)`.
-    //
-    private mutating func _scale(by factor: Number,
-                                 anchor: BeatTime) {
-        guard factor != 1
-        else { return }
+    // MARK: Private Type Methods
 
-        entries = entries.map { entry in
-            guard entry.beatTime >= anchor
-            else { return entry }
+    //
+    // `time`, which is within `range`, mirrored there: as far after its lower bound as it was
+    // before its upper bound. Neither step can fail for a time within the range.
+    //
+    private static func _mirrored(_ time: TimeType,
+                                  within range: ClosedRange<TimeType>) -> TimeType {
+        range.lowerBound.moved(by: time.duration(to: range.upperBound).require()).require()
+    }
 
-            return entry.moved(to: anchor + (entry.beatTime - anchor) * factor)
+    // MARK: Private Instance Methods
+
+    //
+    // Moves every entry at or after `anchor` so its distance from `anchor` is `scaled`'s result;
+    // see `augment(by:anchor:)`. Scaling keeps entries in order. Throws `failure` with the first
+    // entry's time that can't be scaled, leaving the table unchanged.
+    //
+    private mutating func _scale(anchor: TimeType,
+                                 failure: (TimeType) -> Error,
+                                 _ scaled: (TimeType.DurationType) -> TimeType.DurationType?) throws(Error) {
+        var newEntries: [StoredEntry] = []
+
+        for entry in entries {
+            guard entry.time >= anchor
+            else {
+                newEntries.append(entry)
+                continue
+            }
+
+            guard let distance = anchor.duration(to: entry.time),
+                  let duration = scaled(distance.duration),
+                  let time = anchor.moved(by: DirectedDuration(duration: duration,
+                                                               direction: duration.isZero ? .same : .forward))
+            else { throw failure(entry.time) }
+
+            newEntries.append(entry.moved(to: time))
         }
+
+        entries = newEntries
     }
 }

@@ -58,9 +58,9 @@ extension Work {
                                                             keyTable: keyTable),
                                       options: options)
 
-        case let .absoluteWall(parts):
+        case let .absoluteWall(parts, keyTable):
             return try work._rendered(parts,
-                                      clock: RenderingClock(),
+                                      clock: RenderingClock(keyTable: keyTable),
                                       options: options)
 
         case let .keyboardBeat(parts, tempoMap, meterTable, keyTable):
@@ -70,9 +70,9 @@ extension Work {
                                                             keyTable: keyTable),
                                       options: options)
 
-        case let .keyboardWall(parts):
+        case let .keyboardWall(parts, keyTable):
             return try work._rendered(parts,
-                                      clock: RenderingClock(),
+                                      clock: RenderingClock(keyTable: keyTable),
                                       options: options)
 
         case let .standardBeat(parts, tempoMap, meterTable, keyTable):
@@ -82,9 +82,9 @@ extension Work {
                                                             keyTable: keyTable),
                                       options: options)
 
-        case let .standardWall(parts):
+        case let .standardWall(parts, keyTable):
             return try work._rendered(parts,
-                                      clock: RenderingClock(),
+                                      clock: RenderingClock(keyTable: keyTable),
                                       options: options)
         }
     }

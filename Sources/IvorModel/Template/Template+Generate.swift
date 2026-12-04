@@ -386,7 +386,8 @@ extension Template {
                                                                                     analysisOptions: analysisOptions,
                                                                                     grouping: wallGrouping(durations),
                                                                                     rounding: frequencyRounding(pitches),
-                                                                                    seed: seed))])
+                                                                                    seed: seed))],
+                              sourceContext.keyTable())
 
         case let (.keyboardBeat(model), .keyboardBeat(options)):
             try .keyboardBeat([sourceContext.part(name: partName,
@@ -413,7 +414,8 @@ extension Template {
                                                                                     analysisOptions: analysisOptions,
                                                                                     grouping: wallGrouping(durations),
                                                                                     rounding: exactRounding(pitches),
-                                                                                    seed: seed))])
+                                                                                    seed: seed))],
+                              sourceContext.keyTable())
 
         case let (.standardBeat(model), .standardBeat(options)):
             try .standardBeat([sourceContext.part(name: partName,
@@ -440,7 +442,8 @@ extension Template {
                                                                                     analysisOptions: analysisOptions,
                                                                                     grouping: wallGrouping(durations),
                                                                                     rounding: exactRounding(pitches),
-                                                                                    seed: seed))])
+                                                                                    seed: seed))],
+                              sourceContext.keyTable())
 
         default:
             throw Error.incompatibleOptions

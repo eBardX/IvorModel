@@ -43,7 +43,7 @@ extension WorkExtractNoteEventsTests {
 
         part.strands[0].noteTable.insert(attack: 0, duration: 1, pitch: Frequency(440))
 
-        let work = Work(content: .absoluteWall([part]))
+        let work = Work(content: .absoluteWall([part], KeyTable()))
 
         let matching: [Work.TaggedNoteEvent<WallTime, Frequency>]? = work.extractNoteEvents()
         let mismatch: [Work.TaggedNoteEvent<BeatTime, Frequency>]? = work.extractNoteEvents()
@@ -97,7 +97,7 @@ extension WorkExtractNoteEventsTests {
 
         part.strands[0].noteTable.insert(attack: 0, duration: 1, pitch: NoteNumber(60))
 
-        let work = Work(content: .keyboardWall([part]))
+        let work = Work(content: .keyboardWall([part], KeyTable()))
 
         let matching: [Work.TaggedNoteEvent<WallTime, NoteNumber>]? = work.extractNoteEvents()
         let mismatch: [Work.TaggedNoteEvent<BeatTime, NoteNumber>]? = work.extractNoteEvents()
@@ -189,7 +189,7 @@ extension WorkExtractNoteEventsTests {
 
         part.strands[0].noteTable.insert(attack: 0, duration: 1, pitch: .c4)
 
-        let work = Work(content: .standardWall([part]))
+        let work = Work(content: .standardWall([part], KeyTable()))
 
         let matching: [Work.TaggedNoteEvent<WallTime, Pitch>]? = work.extractNoteEvents()
         let mismatch: [Work.TaggedNoteEvent<BeatTime, Pitch>]? = work.extractNoteEvents()

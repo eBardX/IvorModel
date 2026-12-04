@@ -6,8 +6,8 @@ extension Work {
 
     // MARK: Public Nested Types
 
-    /// The body of beat-time content, whatever its pitch notation: its parts, and the tempo map,
-    /// meter table and key table that only beat time has.
+    /// The body of beat-time content, whatever its pitch notation: its parts and key table, and the
+    /// tempo map and meter table that only beat time has.
     ///
     /// ``Work/BeatBody`` is the one conforming type. Code for every beat-time work casts a
     /// content’s body to `any Work.BeatTimeBody` and opens that, so it is written once for all
@@ -15,9 +15,6 @@ extension Work {
     public protocol BeatTimeBody: Body where TimeType == BeatTime {
 
         // MARK: Public Instance Properties
-
-        /// The body’s key table.
-        var keyTable: KeyTable { get set }
 
         /// The body’s meter table.
         var meterTable: MeterTable { get set }

@@ -29,9 +29,9 @@ extension WorkContentCasesTests {
     @Test
     func cases_keepTheParts() {
         let part = Part<WallTime, NoteNumber>(name: "Organ")
-        let content = Work.Content.keyboardWall([part])
+        let content = Work.Content.keyboardWall([part], KeyTable())
 
-        guard case let .keyboardWall(parts) = content.cases
+        guard case let .keyboardWall(parts, _) = content.cases
         else { Issue.record("Expected keyboard wall content"); return }
 
         #expect(parts.map(\.partID) == [part.partID])
@@ -40,11 +40,11 @@ extension WorkContentCasesTests {
     @Test
     func cases_matchTheFactories() {
         let checks: [(Work.Content, String)] = [(.absoluteBeat([], TempoMap(), MeterTable(), KeyTable()), "absoluteBeat"),
-                                                (.absoluteWall([]), "absoluteWall"),
+                                                (.absoluteWall([], KeyTable()), "absoluteWall"),
                                                 (.keyboardBeat([], TempoMap(), MeterTable(), KeyTable()), "keyboardBeat"),
-                                                (.keyboardWall([]), "keyboardWall"),
+                                                (.keyboardWall([], KeyTable()), "keyboardWall"),
                                                 (.standardBeat([], TempoMap(), MeterTable(), KeyTable()), "standardBeat"),
-                                                (.standardWall([]), "standardWall")]
+                                                (.standardWall([], KeyTable()), "standardWall")]
 
         for (content, name) in checks {
             #expect(caseName(content.cases) == name)

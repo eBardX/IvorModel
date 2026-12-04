@@ -1,6 +1,5 @@
 // © 2026 John Gary Pusey (see LICENSE.md)
 
-public import IvorTiming
 public import XestiNumbers
 public import XestiTools
 
@@ -10,8 +9,14 @@ extension KeyTable {
 
     /// An error thrown by ``KeyTable`` operations.
     public enum Error {
-        /// An entry that would land on a beat time another entry already occupies.
-        case entryExists(BeatTime)
+        /// An entry whose augmented time can’t be represented.
+        case augmentFailure(TimeType)
+
+        /// An entry whose diminished time can’t be represented.
+        case diminishFailure(TimeType)
+
+        /// An entry that would land on a time another entry already occupies.
+        case entryExists(TimeType)
 
         /// An augmentation factor that is not a positive rational number ≥ 1.
         case invalidAugmentationFactor(Number)
@@ -35,8 +40,14 @@ extension KeyTable.Error: EnhancedError {
     /// The human-readable message for this error.
     public var message: String {
         switch self {
-        case let .entryExists(beatTime):
-            "Key table entry already exists, beat time: \(beatTime)"
+        case let .augmentFailure(time):
+            "Unable to augment key table entry, time: \(time)"
+
+        case let .diminishFailure(time):
+            "Unable to diminish key table entry, time: \(time)"
+
+        case let .entryExists(time):
+            "Key table entry already exists, time: \(time)"
 
         case let .invalidAugmentationFactor(factor):
             "Invalid augmentation factor: \(factor)"

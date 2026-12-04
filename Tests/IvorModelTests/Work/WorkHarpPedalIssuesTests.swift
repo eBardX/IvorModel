@@ -99,7 +99,7 @@ extension WorkHarpPedalIssuesTests {
                           pedals: HarpPedalFixture.fSharp.applying(HarpPedals.Changes([.g: .sharp])))
 
         let part = Part(name: "Harp", noteTable: notes, harpPedals: harpPedals)
-        let work = Work(content: .standardWall([part]))
+        let work = Work(content: .standardWall([part], KeyTable()))
         let issues = try work.harpPedalIssues(partID: part.partID)
 
         #expect(issues.map(\.kind) == [.changeTooSoon, .uncoveredNote])

@@ -104,12 +104,12 @@ extension Template.SourceContext {
                       barOffset: { meterTable.barOffset(at: $0) },
                       key: { keepsKey ? keyTable.key(at: $0) : nil })
 
-        case let .absoluteWall(parts):
+        case let .absoluteWall(parts, keyTable):
             self.init(parts: parts,
                       source: source,
                       tempo: { _ in nil },
                       barOffset: { _ in nil },
-                      key: { _ in nil })
+                      key: { keepsKey ? keyTable.key(at: $0) : nil })
 
         case let .keyboardBeat(parts, tempoMap, meterTable, keyTable):
             self.init(parts: parts,
@@ -118,12 +118,12 @@ extension Template.SourceContext {
                       barOffset: { meterTable.barOffset(at: $0) },
                       key: { keepsKey ? keyTable.key(at: $0) : nil })
 
-        case let .keyboardWall(parts):
+        case let .keyboardWall(parts, keyTable):
             self.init(parts: parts,
                       source: source,
                       tempo: { _ in nil },
                       barOffset: { _ in nil },
-                      key: { _ in nil })
+                      key: { keepsKey ? keyTable.key(at: $0) : nil })
 
         case let .standardBeat(parts, tempoMap, meterTable, keyTable):
             self.init(parts: parts,
@@ -132,12 +132,12 @@ extension Template.SourceContext {
                       barOffset: { meterTable.barOffset(at: $0) },
                       key: { keepsKey ? keyTable.key(at: $0) : nil })
 
-        case let .standardWall(parts):
+        case let .standardWall(parts, keyTable):
             self.init(parts: parts,
                       source: source,
                       tempo: { _ in nil },
                       barOffset: { _ in nil },
-                      key: { _ in nil })
+                      key: { keepsKey ? keyTable.key(at: $0) : nil })
         }
     }
 
@@ -147,11 +147,11 @@ extension Template.SourceContext {
     // A key table with this setting's key at 0, or an empty one if it has
     // none.
     //
-    internal func keyTable() -> KeyTable {
-        var keyTable = KeyTable()
+    internal func keyTable<TimeType: TimeProtocol>() -> KeyTable<TimeType> {
+        var keyTable = KeyTable<TimeType>()
 
         if let key {
-            _ = try? keyTable.insert(beatTime: .zero,
+            _ = try? keyTable.insert(time: .zero,
                                      key: key)
         }
 

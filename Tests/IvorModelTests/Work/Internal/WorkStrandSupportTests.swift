@@ -66,7 +66,7 @@ extension WorkStrandSupportTests {
 
         #expect(throws: Work.Error.workIsLocked) {
             try work.editingContent { content throws(Work.Error) in
-                content = .standardWall([])
+                content = .standardWall([], KeyTable())
 
                 throw .workIsLocked
             }

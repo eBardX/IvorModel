@@ -45,7 +45,7 @@ extension WorkWarpTests {
                                              dynamicMap: dynamicMap,
                                              instrumentTable: instrumentTable,
                                              panMap: panMap)
-        let work = Work(name: "Test", content: .absoluteWall([part]))
+        let work = Work(name: "Test", content: .absoluteWall([part], KeyTable()))
 
         let result = try #require(work.unwarped(using: tempoMap))
 
@@ -88,7 +88,7 @@ extension WorkWarpTests {
         sustain.insert(time: 1_000, level: .down)
 
         let part = Part<WallTime, Frequency>(name: "Piano", pedals: [.sustain: sustain])
-        let work = Work(content: .absoluteWall([part]))
+        let work = Work(content: .absoluteWall([part], KeyTable()))
 
         let result = try #require(work.unwarped(using: tempoMap))
 
@@ -104,7 +104,7 @@ extension WorkWarpTests {
     @Test
     func unwarped_keepsExtras() throws {
         let part = Part<WallTime, Pitch>(name: "Violin", extras: makeChannelExtras(3))
-        let work = Work(content: .standardWall([part]),
+        let work = Work(content: .standardWall([part], KeyTable()),
                         extras: makeTimeCodeExtras())
 
         let result = try #require(work.unwarped(using: TempoMap()))
@@ -116,7 +116,7 @@ extension WorkWarpTests {
     @Test
     func unwarped_keepsInfo() throws {
         let part = Part<WallTime, Pitch>(name: "Violin")
-        let work = Work(content: .standardWall([part]),
+        let work = Work(content: .standardWall([part], KeyTable()),
                         info: makeWorkInfo())
 
         let result = try #require(work.unwarped(using: TempoMap()))
@@ -130,7 +130,7 @@ extension WorkWarpTests {
     @Test
     func unwarped_keepsSMPTEStartTime() throws {
         let startTime = try #require(SMPTETime(string: "01:00:00:00", frameRate: .fps24))
-        let work = Work(content: .standardWall([]),
+        let work = Work(content: .standardWall([], KeyTable()),
                         smpteStartTime: startTime)
 
         #expect(work.unwarped(using: TempoMap())?.smpteStartTime == startTime)
@@ -143,14 +143,14 @@ extension WorkWarpTests {
         table.insert(attack: 1_000, duration: 1_000, pitch: NoteNumber(uintValue: 69).require())
 
         let part = Part<WallTime, NoteNumber>(name: "Piano", noteTable: table)
-        let work = Work(content: .keyboardWall([part]))
+        let work = Work(content: .keyboardWall([part], KeyTable()))
 
         #expect(work.unwarped(using: TempoMap())?.timeBasis == .beat)
     }
 
     @Test
     func unwarped_lockedWork_returnsUnlockedResult() throws {
-        var work = Work(content: .standardWall([]))
+        var work = Work(content: .standardWall([], KeyTable()))
 
         work.isLocked = true
 
@@ -166,7 +166,7 @@ extension WorkWarpTests {
         table.insert(attack: 1_000, duration: 1_000, pitch: .a4)
 
         let part = Part<WallTime, Pitch>(name: "Piano", noteTable: table)
-        let work = Work(content: .standardWall([part]))
+        let work = Work(content: .standardWall([part], KeyTable()))
 
         #expect(work.unwarped(using: TempoMap())?.timeBasis == .beat)
     }
@@ -179,6 +179,23 @@ extension WorkWarpTests {
         let unwarped = try #require(wall.unwarped(using: TempoMap()))
 
         #expect(unwarped.meterTable == MeterTable())
+    }
+
+    @Test
+    func varispeeded_convertsKeyTimes() throws {
+        var table = NoteTable<BeatTime, Frequency>()
+
+        table.insert(attack: 0, duration: 1, pitch: Frequency(440))
+
+        let work = try Work(content: .absoluteBeat([Part(name: "Piano", noteTable: table)],
+                                                   TempoMap(),
+                                                   MeterTable(),
+                                                   makeKeyTable([(0, 2), (1, -1)])))
+        let result = try #require(try work.varispeeded())
+        let converter = TimeConverter(tempoMap: TempoMap())
+
+        #expect(result.wallKeyTable?.map(\.time) == [converter.wallTime(at: 0), converter.wallTime(at: 1)])
+        #expect(result.wallKeyTable?.map(\.key) == [key(2), key(-1)])
     }
 
     @Test
@@ -214,7 +231,7 @@ extension WorkWarpTests {
 
         let result = try #require(try work.varispeeded(normalTempo: Tempo(60)))
 
-        guard case let .absoluteWall(parts) = result.content.cases
+        guard case let .absoluteWall(parts, _) = result.content.cases
         else { Issue.record("Expected .absoluteWall content."); return }
 
         let expectedTime = timeConverter.wallTime(at: 1)
@@ -252,7 +269,7 @@ extension WorkWarpTests {
 
         let result = try #require(try work.varispeeded(normalTempo: Tempo(60)))
 
-        guard case let .absoluteWall(parts) = result.content.cases
+        guard case let .absoluteWall(parts, _) = result.content.cases
         else { Issue.record("Expected .absoluteWall content."); return }
 
         #expect(parts[0].pedals[.sustain]?.map(\.time) == [1, 2, 2].map { timeConverter.wallTime(at: BeatTime($0)) })
@@ -321,7 +338,7 @@ extension WorkWarpTests {
         let work = Work(content: .absoluteBeat([part], tempoMap, MeterTable(), KeyTable()))
         let result = try #require(try work.varispeeded(normalTempo: Tempo(60)))
 
-        guard case let .absoluteWall(parts) = result.content.cases
+        guard case let .absoluteWall(parts, _) = result.content.cases
         else { Issue.record("Expected .absoluteWall content."); return }
 
         let timeConverter = TimeConverter(tempoMap: tempoMap)
@@ -332,11 +349,11 @@ extension WorkWarpTests {
 
     @Test
     func varispeeded_nonAbsoluteBeatContent_returnsNil() throws {
-        #expect(try Work(content: .absoluteWall([])).varispeeded() == nil)
+        #expect(try Work(content: .absoluteWall([], KeyTable())).varispeeded() == nil)
         #expect(try Work(content: .keyboardBeat([], TempoMap(), MeterTable(), KeyTable())).varispeeded() == nil)
-        #expect(try Work(content: .keyboardWall([])).varispeeded() == nil)
+        #expect(try Work(content: .keyboardWall([], KeyTable())).varispeeded() == nil)
         #expect(try Work(content: .standardBeat([], TempoMap(), MeterTable(), KeyTable())).varispeeded() == nil)
-        #expect(try Work(content: .standardWall([])).varispeeded() == nil)
+        #expect(try Work(content: .standardWall([], KeyTable())).varispeeded() == nil)
     }
 
     @Test
@@ -381,7 +398,7 @@ extension WorkWarpTests {
 
         let result = try #require(try work.varispeeded(normalTempo: Tempo(60)))
 
-        guard case let .absoluteWall(parts) = result.content.cases
+        guard case let .absoluteWall(parts, _) = result.content.cases
         else { Issue.record("Expected .absoluteWall content."); return }
 
         let attackPitch = parts[0].strands[0].noteTable.notes.first?.startPitch
@@ -404,7 +421,7 @@ extension WorkWarpTests {
 
         let result = try #require(try work.varispeeded(normalTempo: Tempo(60)))
 
-        guard case let .absoluteWall(parts) = result.content.cases
+        guard case let .absoluteWall(parts, _) = result.content.cases
         else { Issue.record("Expected .absoluteWall content."); return }
 
         let attackPitch = parts[0].strands[0].noteTable.notes.first?.startPitch
@@ -427,20 +444,25 @@ extension WorkWarpTests {
 
         let result = try #require(try work.varispeeded(normalTempo: Tempo(60)))
 
-        guard case let .absoluteWall(parts) = result.content.cases
+        guard case let .absoluteWall(parts, _) = result.content.cases
         else { Issue.record("Expected .absoluteWall content."); return }
 
         #expect(parts[0].strands[0].noteTable.notes.first?.startPitch == Frequency(440))
     }
 
     @Test
-    func warp_dropsKeysAndUnwarpStartsEmpty() throws {
-        let work = try makeKeyWork(makeKeyTable([(0, 2)]))
+    func warp_andUnwarp_convertKeyTimes() throws {
+        let work = try makeKeyWork(makeKeyTable([(0, 2), (1, -1)]))
         let warped = try #require(work.warped())
-        let unwarped = try #require(warped.unwarped(using: TempoMap()))
+        let converter = TimeConverter(tempoMap: TempoMap())
+        let slower = TempoMap(defaultTempo: Tempo(60))
+        let unwarped = try #require(warped.unwarped(using: slower))
 
-        #expect(warped.keyTable == nil)
-        #expect(unwarped.keyTable == KeyTable())
+        #expect(warped.beatKeyTable == nil)
+        #expect(warped.wallKeyTable?.map(\.time) == [converter.wallTime(at: 0), converter.wallTime(at: 1)])
+        #expect(unwarped.beatKeyTable?.map(\.time) == [beatTime(0),
+                                                       TimeConverter(tempoMap: slower).beatTime(at: converter.wallTime(at: 1))])
+        #expect(unwarped.beatKeyTable?.map(\.key) == [key(2), key(-1)])
     }
 
     @Test
@@ -479,7 +501,7 @@ extension WorkWarpTests {
         #expect(result.name == "Test")
         #expect(result.timeBasis == .wall)
 
-        guard case let .absoluteWall(parts) = result.content.cases
+        guard case let .absoluteWall(parts, _) = result.content.cases
         else { Issue.record("Expected .absoluteWall content."); return }
 
         let expectedTime = timeConverter.wallTime(at: 1)
@@ -565,9 +587,9 @@ extension WorkWarpTests {
 
     @Test
     func warped_wallTimeContent_returnsNil() {
-        #expect(Work(content: .absoluteWall([])).warped() == nil)
-        #expect(Work(content: .keyboardWall([])).warped() == nil)
-        #expect(Work(content: .standardWall([])).warped() == nil)
+        #expect(Work(content: .absoluteWall([], KeyTable())).warped() == nil)
+        #expect(Work(content: .keyboardWall([], KeyTable())).warped() == nil)
+        #expect(Work(content: .standardWall([], KeyTable())).warped() == nil)
     }
 
     @Test

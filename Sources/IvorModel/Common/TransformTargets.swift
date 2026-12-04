@@ -45,8 +45,8 @@ extension TransformTargets {
     /// The instrument table.
     public static let instrument = Self(rawValue: 1 << 1)
 
-    /// The work’s own key table. Only meaningful to a whole-work transform — a `Part`
-    /// has no key table of its own, so this target is ignored wherever
+    /// The work’s own key table, in either time basis. Only meaningful to a whole-work
+    /// transform — a `Part` has no key table of its own, so this target is ignored wherever
     /// `TransformTargets` selects among a single part’s maps and table.
     ///
     /// Quantize never carries the key table, as it never carries the meter table: keys

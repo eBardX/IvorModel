@@ -23,8 +23,8 @@ extension WorkMoveTests {
         try carried.move(by: later)
         try left.move(by: later, applyTo: TransformTargets.all.subtracting(.key))
 
-        #expect(carried.keyTable?.map(\.beatTime) == [1, 3])
-        #expect(left.keyTable?.map(\.beatTime) == [0, 2])
+        #expect(carried.beatKeyTable?.map(\.time) == [1, 3])
+        #expect(left.beatKeyTable?.map(\.time) == [0, 2])
     }
 
     @Test
@@ -43,6 +43,31 @@ extension WorkMoveTests {
 
         #expect(work.beatTimeRange == beatTimeRange)
         #expect(work.pitchRange?.lowerBound as? Pitch == .c4)
+    }
+
+    @Test
+    func move_wallTime_carriesKeysOnlyWithKeyTarget() throws {
+        let work = try makeWallKeyWork(makeWallKeyTable([(0, 2), (2_000, -1)]))
+        let later = DirectedDuration(duration: wallDuration(1_000), direction: .forward)
+        var carried = work
+        var left = work
+
+        try carried.move(by: later)
+        try left.move(by: later, applyTo: TransformTargets.all.subtracting(.key))
+
+        #expect(carried.wallKeyTable?.map(\.time) == [wallTime(1_000), wallTime(3_000)])
+        #expect(left.wallKeyTable?.map(\.time) == [wallTime(0), wallTime(2_000)])
+    }
+
+    @Test
+    func move_wallTime_partOfTheWorkLeavesKeys() throws {
+        var work = try makeWallKeyWork(makeWallKeyTable([(0, 2), (2_000, -1)]))
+        let noteID = try #require(work.part(work.partIDs[0], as: Part<WallTime, Pitch>.self)?.strands[0].noteTable.notes.first).noteID
+
+        try work.move(by: DirectedDuration(duration: wallDuration(1_000), direction: .forward),
+                      scope: Work.Scope(notes: [noteID]))
+
+        #expect(work.wallKeyTable?.map(\.time) == [wallTime(0), wallTime(2_000)])
     }
 
     @Test

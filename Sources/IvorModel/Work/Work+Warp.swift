@@ -13,10 +13,10 @@ extension Work {
     /// wall-time content, which has no tempo map to convert with. The new work keeps this
     /// work’s ``Work/smpteStartTime``, ``Work/info``, ``Work/extras``,
     /// ``Work/interpretationRules`` and ``Work/realizations``, and its parts keep their IDs,
-    /// extras and interpretation rules. The meter table and key table are dropped, since wall
-    /// time has no bars. Marks and ornamentation convert with the notes, each written
-    /// length at the tempo where it starts, and a measured tremolo gains a rate in notes per
-    /// second, so it keeps its speed.
+    /// extras and interpretation rules. The key table converts with the notes; the meter table is
+    /// dropped, since wall time has no bars. Marks and ornamentation convert with the notes, each
+    /// written length at the tempo where it starts, and a measured tremolo gains a rate in notes
+    /// per second, so it keeps its speed.
     ///
     /// Always succeeds, even on a locked work: this returns an independent, unlocked copy rather
     /// than mutating `self`, so ``Work/isLocked`` — which only protects `self` from being
@@ -77,8 +77,8 @@ extension Work {
     /// wall-to-beat conversion, which always produces content backed by a fresh, empty tempo map,
     /// the beat-time content this method returns carries `tempoMap` itself forward as its own tempo
     /// map — the point of this method is to hand back editable beat-time content that stays
-    /// coherent with the very tempo curve used to derive its beat positions. Its meter table and
-    /// key table start out empty.
+    /// coherent with the very tempo curve used to derive its beat positions. Its key table converts
+    /// with the notes, and its meter table starts out empty.
     ///
     /// Always succeeds, even on a locked work — see ``warped(appliesFermataHolds:)``’s doc comment for why.
     ///
@@ -118,8 +118,8 @@ extension Work {
     // MARK: Private Type Methods
 
     //
-    // A beat-time body with `body`'s parts converted to beat time with `tempoMap`, which becomes
-    // its tempo map; its meter and key tables start out empty.
+    // A beat-time body with `body`'s parts and key table converted to beat time with `tempoMap`,
+    // which becomes its tempo map; its meter table starts out empty.
     //
     private static func _unwarpedBody(_ body: some WallTimeBody,
                                       using tempoMap: TempoMap) -> any Work.Body {
@@ -131,11 +131,13 @@ extension Work {
         }
 
         return Work.BeatBody(parts: parts,
-                             tempoMap: tempoMap)
+                             tempoMap: tempoMap,
+                             keyTable: body.keyTable.mapTimes(timeConverter.beatTime(at:)))
     }
 
     //
-    // A wall-time body with `body`'s parts, converted to wall time with its own tempo map.
+    // A wall-time body with `body`'s parts and key table, converted to wall time with its own
+    // tempo map.
     //
     private static func _warpedBody(_ body: some BeatTimeBody) -> any Work.Body {
         let timeConverter = TimeConverter(tempoMap: body.tempoMap)
@@ -146,7 +148,8 @@ extension Work {
                              tempoMap: body.tempoMap)
         }
 
-        return Work.WallBody(parts: parts)
+        return Work.WallBody(parts: parts,
+                             keyTable: body.keyTable.mapTimes(timeConverter.wallTime(at:)))
     }
 }
 
@@ -167,9 +170,10 @@ extension Work {
     /// own: a figure before it by the tempo at the attack, a figure after it by the tempo at the
     /// release.
     ///
-    /// The parameter maps (`dynamicMap`, `panMap`) and the instrument table go through the same plain time
-    /// conversion ``warped(appliesFermataHolds:)`` uses — none of them carries a pitch axis, so none is
-    /// varispeed-shifted; only note pitches are.
+    /// The parameter maps (`dynamicMap`, `panMap`), the instrument table and the key table go
+    /// through the same plain time conversion ``warped(appliesFermataHolds:)`` uses; only note
+    /// pitches are varispeed-shifted. Like harp pedals, keys aren’t shifted, so away from
+    /// `normalTempo` they describe the music as written rather than as it sounds.
     ///
     /// Works even on a locked work — see ``warped(appliesFermataHolds:)``’s doc comment for why.
     ///
@@ -182,7 +186,7 @@ extension Work {
     ///             ``Work/TransformKind/varispeed`` if shifting any note’s pitch by the tempo
     ///             ratio in effect produces a frequency outside the representable range.
     public func varispeeded(normalTempo: Tempo = .default) throws(Error) -> Work? {
-        guard case let .absoluteBeat(parts, tempoMap, _, _) = content.cases
+        guard case let .absoluteBeat(parts, tempoMap, _, keyTable) = content.cases
         else { return nil }
 
         let timeConverter = TimeConverter(tempoMap: tempoMap)
@@ -220,7 +224,8 @@ extension Work {
         }
 
         return Work(name: name,
-                    content: .absoluteWall(newParts),
+                    content: .absoluteWall(newParts,
+                                           keyTable.mapTimes(timeConverter.wallTime(at:))),
                     smpteStartTime: smpteStartTime,
                     info: info,
                     extras: extras,

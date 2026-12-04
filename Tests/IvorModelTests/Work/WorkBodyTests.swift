@@ -42,7 +42,7 @@ extension WorkBodyTests {
 
     @Test
     func work_editsTheBodyInPlace() throws {
-        var work = Work(content: .standardWall([]))
+        var work = Work(content: .standardWall([], KeyTable()))
         let first = try work.addPart(name: "Flute")
         let second = try work.addPart(name: "Oboe")
 

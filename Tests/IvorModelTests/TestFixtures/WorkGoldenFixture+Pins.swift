@@ -123,7 +123,7 @@ extension WorkGoldenFixture {
         """#
 
     static let absoluteWallGolden = #"""
-        ((workID W$6XptM9buQfhaQxklqH9Xws)
+        ((workID W$6Gt4rMvtSzhzN3sidX1nYg)
          (version 1)
          (isLocked #f)
          (name Golden)
@@ -158,13 +158,13 @@ extension WorkGoldenFixture {
              (pauseAfter 500000)))
            (caesura 2000000)))
          (realizations
-          (((realizationID R$70oFbNZaKVmAcc0DOKvGTb)
+          (((realizationID R$46XKHiPveoJtdYaS7wW9A9)
             (name Default)
             (defaults
              ((Flute
                ((patch ((generalMIDI1 ((program 74)))))))))
             (partTables
-             ((P$06W8E6bGgOx06pfToL2e9A
+             ((P$4Em7wl5VDGmVNbGfQ0W8yy
                ((Oboe
                  ((patch ((generalMIDI1 ((program 69)))))
                   (channel 3))))))))))
@@ -172,10 +172,10 @@ extension WorkGoldenFixture {
           ((pitchNotation absolute)
            (timeBasis wall)
            (parts
-            (((partID P$06W8E6bGgOx06pfToL2e9A)
+            (((partID P$4Em7wl5VDGmVNbGfQ0W8yy)
               (name Golden)
               (strands
-               (((strandID S$01tX4655lKyGZhtwwt9I6U)
+               (((strandID S$7IXnqu5q7mbHZQVcUHTrVd)
                  (name "")
                  (noteTable
                   ((notes
@@ -215,7 +215,11 @@ extension WorkGoldenFixture {
                ((entries ((2000000 ((caesura #t)))))))
               (interpretationRules ((caesura 500000)))
               (extras
-               ((entries (sample (sample part)))))))))))
+               ((entries (sample (sample part))))))))
+           (keyTable
+            ((entries
+              ((0 ((fifths 2)))
+               (2000000 ((fifths -1))))))))))
         """#
 
     static let keyboardBeatGolden = #"""
@@ -332,7 +336,7 @@ extension WorkGoldenFixture {
         """#
 
     static let keyboardWallGolden = #"""
-        ((workID W$62GQDUehEvwlJa3vnQqf33)
+        ((workID W$4si76b44ESX5OOpwWfjHqv)
          (version 1)
          (isLocked #f)
          (name Golden)
@@ -367,13 +371,13 @@ extension WorkGoldenFixture {
              (pauseAfter 500000)))
            (caesura 2000000)))
          (realizations
-          (((realizationID R$6R3SJA3eXt5ObN5eC6rkfG)
+          (((realizationID R$4Rdk4qBaeyn3wOIvLsWdRS)
             (name Default)
             (defaults
              ((Flute
                ((patch ((generalMIDI1 ((program 74)))))))))
             (partTables
-             ((P$0UezhaGtl6SpzlUugVv9GH
+             ((P$4ObL9k1izo1Z5utHmVv4R7
                ((Oboe
                  ((patch ((generalMIDI1 ((program 69)))))
                   (channel 3))))))))))
@@ -381,10 +385,10 @@ extension WorkGoldenFixture {
           ((pitchNotation keyboard)
            (timeBasis wall)
            (parts
-            (((partID P$0UezhaGtl6SpzlUugVv9GH)
+            (((partID P$4ObL9k1izo1Z5utHmVv4R7)
               (name Golden)
               (strands
-               (((strandID S$4IL7a3a74ip1CeDOWVBzxK)
+               (((strandID S$3laniuH7qGM7VvMboSGQvp)
                  (name "")
                  (noteTable
                   ((notes
@@ -424,7 +428,11 @@ extension WorkGoldenFixture {
                ((entries ((2000000 ((caesura #t)))))))
               (interpretationRules ((caesura 500000)))
               (extras
-               ((entries (sample (sample part)))))))))))
+               ((entries (sample (sample part))))))))
+           (keyTable
+            ((entries
+              ((0 ((fifths 2)))
+               (2000000 ((fifths -1))))))))))
         """#
 
     static let standardBeatGolden = #"""
@@ -560,7 +568,7 @@ extension WorkGoldenFixture {
         """#
 
     static let standardWallGolden = #"""
-        ((workID W$6Pt54snFCcnHBOMln8RA3r)
+        ((workID W$22FEDjAEeuvHEUVwRUISdq)
          (version 1)
          (isLocked #f)
          (name Golden)
@@ -595,13 +603,13 @@ extension WorkGoldenFixture {
              (pauseAfter 500000)))
            (caesura 2000000)))
          (realizations
-          (((realizationID R$2ndnf9uraNMbjTyO9TLyvD)
+          (((realizationID R$7dCJcZFu0kAISAsQzzeVyy)
             (name Default)
             (defaults
              ((Flute
                ((patch ((generalMIDI1 ((program 74)))))))))
             (partTables
-             ((P$28LgpF1KlFoyh9atFH5Vrl
+             ((P$7db7vmgd3uuNsney4WxA64
                ((Oboe
                  ((patch ((generalMIDI1 ((program 69)))))
                   (channel 3))))))))))
@@ -609,10 +617,10 @@ extension WorkGoldenFixture {
           ((pitchNotation standard)
            (timeBasis wall)
            (parts
-            (((partID P$28LgpF1KlFoyh9atFH5Vrl)
+            (((partID P$7db7vmgd3uuNsney4WxA64)
               (name Golden)
               (strands
-               (((strandID S$1po0XWOqEgxL3QKd52R1X1)
+               (((strandID S$7IRHnPgg9XJZ3yDyTjQa1C)
                  (name "")
                  (noteTable
                   ((notes
@@ -652,7 +660,11 @@ extension WorkGoldenFixture {
                ((entries ((2000000 ((caesura #t)))))))
               (interpretationRules ((caesura 500000)))
               (extras
-               ((entries (sample (sample part)))))))))))
+               ((entries (sample (sample part))))))))
+           (keyTable
+            ((entries
+              ((0 ((fifths 2)))
+               (2000000 ((fifths -1))))))))))
         """#
 }
 

@@ -915,9 +915,9 @@ extension WorkRenderTests {
         table.insert(attack: wallTime(0), duration: wallDuration(500), pitch: Frequency(440))
         table.insert(attack: wallTime(500), duration: wallDuration(500), pitch: Frequency(660))
 
-        let work = Work(content: .absoluteWall([Part(name: "F", noteTable: table)]))
+        let work = Work(content: .absoluteWall([Part(name: "F", noteTable: table)], KeyTable()))
 
-        guard case let .absoluteWall(parts) = try work.rendered().work.content.cases,
+        guard case let .absoluteWall(parts, _) = try work.rendered().work.content.cases,
               let notes = parts.first?.strands[0].noteTable
         else { Issue.record("Expected absolute wall content"); return }
 
@@ -935,12 +935,12 @@ extension WorkRenderTests {
                          ornamentation: .init(fermata: Fermata()))
         table.insert(attack: wallTime(2_000), duration: wallDuration(2_000), pitch: .d4)
 
-        let work = Work(content: .standardWall([Part(name: "W", noteTable: table)]))
+        let work = Work(content: .standardWall([Part(name: "W", noteTable: table)], KeyTable()))
 
         for mode in [RenderingOptions.FermataMode.tempoChanges, .stretchedNotes] {
             let rendering = try work.rendered(options: RenderingOptions(fermataMode: mode))
 
-            guard case let .standardWall(parts) = rendering.work.content.cases,
+            guard case let .standardWall(parts, _) = rendering.work.content.cases,
                   let notes = parts.first?.strands[0].noteTable
             else { Issue.record("Expected standard wall content"); return }
 
@@ -948,6 +948,23 @@ extension WorkRenderTests {
             #expect(notes.map(\.duration) == [wallDuration(4_000), wallDuration(2_000)])
             #expect(rendering.fermataTimes == [.wall(wallTime(0))])
         }
+    }
+
+    @Test
+    func wall_fermataMovesLaterKeys() throws {
+        var table = NoteTable<WallTime, Pitch>()
+
+        try table.insert(attack: wallTime(0),
+                         duration: wallDuration(2_000),
+                         pitch: .c4,
+                         ornamentation: .init(fermata: Fermata()))
+        table.insert(attack: wallTime(2_000), duration: wallDuration(2_000), pitch: .d4)
+
+        let work = try Work(content: .standardWall([Part(name: "W", noteTable: table)],
+                                                   makeWallKeyTable([(0, 0), (2_000, 2)])))
+        let rendering = try work.rendered(options: RenderingOptions(fermataMode: .stretchedNotes))
+
+        #expect(rendering.work.wallKeyTable?.map(\.time) == [wallTime(0), wallTime(4_000)])
     }
 
     @Test
@@ -966,10 +983,10 @@ extension WorkRenderTests {
                          ornamentation: .init(graceBefore: figure))
 
         let rules = InterpretationRules(grace: GraceRules(slashedPlacement: .beforeBeat))
-        let work = Work(content: .standardWall([Part(name: "W", noteTable: table)]), interpretationRules: rules)
+        let work = Work(content: .standardWall([Part(name: "W", noteTable: table)], KeyTable()), interpretationRules: rules)
         let rendering = try work.rendered()
 
-        guard case let .standardWall(parts) = rendering.work.content.cases,
+        guard case let .standardWall(parts, _) = rendering.work.content.cases,
               let notes = parts.first?.strands[0].noteTable
         else { Issue.record("Expected standard wall content"); return }
 
@@ -989,14 +1006,28 @@ extension WorkRenderTests {
         try table.insert(attack: wallTime(0), duration: wallDuration(500), pitch: #require(NoteNumber(uintValue: 60)))
         try table.insert(attack: wallTime(500), duration: wallDuration(500), pitch: #require(NoteNumber(uintValue: 64)))
 
-        let work = Work(content: .keyboardWall([Part(name: "K", noteTable: table)]))
+        let work = Work(content: .keyboardWall([Part(name: "K", noteTable: table)], KeyTable()))
 
-        guard case let .keyboardWall(parts) = try work.rendered().work.content.cases,
+        guard case let .keyboardWall(parts, _) = try work.rendered().work.content.cases,
               let notes = parts.first?.strands[0].noteTable
         else { Issue.record("Expected keyboard wall content"); return }
 
         #expect(notes.map(\.attack) == [wallTime(0), wallTime(500)])
         #expect(notes.map(\.startPitch.uintValue) == [60, 64])
+    }
+
+    @Test
+    func wall_trill_diatonicStepInTheKey() throws {
+        let trill = try #require(NoteTable<WallTime, Pitch>.Ornament(sign: .trill, partner: .step(.above, written: nil)))
+        var table = NoteTable<WallTime, Pitch>()
+
+        try table.insert(attack: wallTime(0),
+                         duration: wallDuration(250),
+                         pitch: .e4,
+                         ornamentation: .init(ornament: trill))
+
+        #expect(try renderedWallPitches(table, keyTable: makeWallKeyTable([(0, -1)])) == [.e4, .f4, .e4])
+        #expect(try renderedWallPitches(table, keyTable: KeyTable()) == [.e4, "F♯4", .e4])
     }
 }
 

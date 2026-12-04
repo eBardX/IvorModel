@@ -40,7 +40,7 @@ extension Work {
                 return { converter.wallTime(at: $0).numberValue }
             }
 
-        case let .standardWall(parts):
+        case let .standardWall(parts, _):
             return try _harpPedalIssues(part: Self.harpPart(partID, in: parts),
                                         rules: rules,
                                         workTime: WorkTime.wall) { _ in

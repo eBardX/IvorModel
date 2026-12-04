@@ -1,6 +1,5 @@
 // © 2026 John Gary Pusey (see LICENSE.md)
 
-public import IvorTiming
 public import IvorTuning
 public import XestiTools
 
@@ -18,9 +17,6 @@ extension KeyTable {
 
         // MARK: Public Instance Properties
 
-        /// The beat time at which the entry’s key takes effect.
-        public let beatTime: BeatTime
-
         /// The stable identity of the entry.
         public let entryID: EntryID
 
@@ -30,13 +26,16 @@ extension KeyTable {
         /// The key in effect from the entry on.
         public let key: Key
 
+        /// The time at which the entry’s key takes effect.
+        public let time: TimeType
+
         // MARK: Internal Initializers
 
         internal init(_ entry: StoredEntry) {
-            self.beatTime = entry.beatTime
             self.entryID = entry.entryID
             self.extras = entry.extras
             self.key = entry.key
+            self.time = entry.time
         }
     }
 }

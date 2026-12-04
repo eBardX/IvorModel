@@ -20,7 +20,7 @@ extension WorkRetimeTests {
             TimelineOperation.insert(at: 1, length: 1).mapped(position, isRelease: isRelease)
         }
 
-        #expect(retimed.map(\.beatTime) == [0, 3])
+        #expect(retimed.map(\.time) == [0, 3])
         #expect(retimed.map(\.entryID) == keyTable.map(\.entryID))
     }
 
@@ -88,5 +88,16 @@ extension WorkRetimeTests {
         #expect(retimed.map(\.beatTime) == [2, 2])
         #expect(retimed.map(\.tempo) == [Tempo(60), Tempo(30)])
         #expect(retimed.defaultTempo == tempoMap.defaultTempo)
+    }
+
+    @Test
+    func retimed_wallKeyTableMovesEachEntry() throws {
+        let keyTable = try makeWallKeyTable([(0, 0), (2_000, -1)])
+        let retimed = Work.retimed(keyTable) { position, isRelease in
+            TimelineOperation.insert(at: 1, length: 1).mapped(position, isRelease: isRelease)
+        }
+
+        #expect(retimed.map(\.time) == [wallTime(0), wallTime(3_000)])
+        #expect(retimed.map(\.entryID) == keyTable.map(\.entryID))
     }
 }

@@ -48,8 +48,8 @@ extension WorkAugmentTests {
         try carried.augment(by: 2, anchor: BeatTime.zero)
         try left.augment(by: 2, anchor: BeatTime.zero, applyTo: [.dynamic])
 
-        #expect(carried.keyTable?.map(\.beatTime) == [0, 2])
-        #expect(left.keyTable?.map(\.beatTime) == [0, 1])
+        #expect(carried.beatKeyTable?.map(\.time) == [0, 2])
+        #expect(left.beatKeyTable?.map(\.time) == [0, 1])
     }
 
     @Test
@@ -81,7 +81,7 @@ extension WorkAugmentTests {
         try work.augment(by: 2, anchor: nil as BeatTime?)
 
         // The anchor resolves to the key entry at 1, before the first note.
-        #expect(work.keyTable?.map(\.beatTime) == [1])
+        #expect(work.beatKeyTable?.map(\.time) == [1])
         #expect(work.beatTimeRange?.lowerBound == 3)
     }
 
@@ -335,7 +335,7 @@ extension WorkAugmentTests {
 
         try work.augment(by: Number(2), anchor: nil as WallTime?)
 
-        guard case let .standardWall(parts) = work.content.cases
+        guard case let .standardWall(parts, _) = work.content.cases
         else { Issue.record("Expected standard wall-time content"); return }
 
         let notes = try #require(parts.first).strands[0].noteTable
@@ -350,7 +350,7 @@ extension WorkAugmentTests {
 
         try work.augment(by: Number(2), anchor: WallTime.zero)
 
-        guard case let .standardWall(parts) = work.content.cases
+        guard case let .standardWall(parts, _) = work.content.cases
         else { Issue.record("Expected standard wall-time content"); return }
 
         let notes = try #require(parts.first).strands[0].noteTable
@@ -376,6 +376,36 @@ extension WorkAugmentTests {
         #expect(throws: Work.Error.timeBasisMismatch(expected: .wall)) {
             try work.augment(by: Number(2), anchor: nil as WallTime?)
         }
+    }
+
+    @Test
+    func augment_wallTime_carriesKeysOnlyWithKeyTarget() throws {
+        let work = try makeWallKeyWork(makeWallKeyTable([(0, 2), (1_000, -1)]))
+        var carried = work
+        var left = work
+
+        try carried.augment(by: 2, anchor: WallTime.zero)
+        try left.augment(by: 2, anchor: WallTime.zero, applyTo: [.dynamic])
+
+        #expect(carried.wallKeyTable?.map(\.time) == [wallTime(0), wallTime(2_000)])
+        #expect(left.wallKeyTable?.map(\.time) == [wallTime(0), wallTime(1_000)])
+    }
+
+    @Test
+    func augment_wallTime_defaultAnchorIncludesKeys() throws {
+        //
+        // The notes start at 1 s, the first key at 0.5 s: with keys carried, the anchor is 0.5 s.
+        //
+        var part = Part<WallTime, Pitch>(name: "Piano")
+
+        part.strands[0].noteTable.insert(attack: wallTime(1_000), duration: wallDuration(1_000), pitch: .c4)
+
+        var work = try Work(content: .standardWall([part], makeWallKeyTable([(500, 2)])))
+
+        try work.augment(by: 2)
+
+        #expect(work.wallKeyTable?.map(\.time) == [wallTime(500)])
+        #expect(try #require(work.part(work.partIDs[0], as: Part<WallTime, Pitch>.self)).strands[0].noteTable.map(\.attack) == [wallTime(1_500)])
     }
 
     @Test
@@ -520,7 +550,7 @@ extension WorkAugmentTests {
 
     @Test
     func augment_wholeWorkBeat_wrongTimeBasisThrows() {
-        var work = Work(content: .standardWall([]))
+        var work = Work(content: .standardWall([], KeyTable()))
 
         #expect(throws: Work.Error.timeBasisMismatch(expected: .beat)) {
             try work.augment(by: Number(2), anchor: nil as BeatTime?)

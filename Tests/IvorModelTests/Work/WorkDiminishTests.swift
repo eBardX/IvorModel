@@ -23,8 +23,8 @@ extension WorkDiminishTests {
         try carried.diminish(by: 2, anchor: BeatTime.zero)
         try left.diminish(by: 2, anchor: BeatTime.zero, applyTo: [.meter, .tempo])
 
-        #expect(carried.keyTable?.map(\.beatTime) == [0, 1])
-        #expect(left.keyTable?.map(\.beatTime) == [0, 2])
+        #expect(carried.beatKeyTable?.map(\.time) == [0, 1])
+        #expect(left.beatKeyTable?.map(\.time) == [0, 2])
     }
 
     @Test
@@ -124,7 +124,7 @@ extension WorkDiminishTests {
 
         try work.diminish(by: Number(2), anchor: nil as WallTime?)
 
-        guard case let .standardWall(parts) = work.content.cases
+        guard case let .standardWall(parts, _) = work.content.cases
         else { Issue.record("Expected standard wall-time content"); return }
 
         let notes = try #require(parts.first).strands[0].noteTable
@@ -139,7 +139,7 @@ extension WorkDiminishTests {
 
         try work.diminish(by: Number(2), anchor: WallTime.zero)
 
-        guard case let .standardWall(parts) = work.content.cases
+        guard case let .standardWall(parts, _) = work.content.cases
         else { Issue.record("Expected standard wall-time content"); return }
 
         let notes = try #require(parts.first).strands[0].noteTable
@@ -165,6 +165,19 @@ extension WorkDiminishTests {
         #expect(throws: Work.Error.timeBasisMismatch(expected: .wall)) {
             try work.diminish(by: Number(2), anchor: nil as WallTime?)
         }
+    }
+
+    @Test
+    func diminish_wallTime_carriesKeysOnlyWithKeyTarget() throws {
+        let work = try makeWallKeyWork(makeWallKeyTable([(0, 2), (2_000, -1)]))
+        var carried = work
+        var left = work
+
+        try carried.diminish(by: 2, anchor: WallTime.zero)
+        try left.diminish(by: 2, anchor: WallTime.zero, applyTo: [.dynamic])
+
+        #expect(carried.wallKeyTable?.map(\.time) == [wallTime(0), wallTime(1_000)])
+        #expect(left.wallKeyTable?.map(\.time) == [wallTime(0), wallTime(2_000)])
     }
 
     @Test
@@ -194,7 +207,7 @@ extension WorkDiminishTests {
 
     @Test
     func diminish_wrongTimeBasisThrows() {
-        var work = Work(content: .standardWall([]))
+        var work = Work(content: .standardWall([], KeyTable()))
 
         #expect(throws: Work.Error.timeBasisMismatch(expected: .beat)) {
             try work.diminish(by: Number(2), anchor: nil as BeatTime?)

@@ -18,22 +18,22 @@ extension WorkPartAccessTests {
         let keyTable = try makeKeyTable([(0, 2)])
         let work = Work(content: .standardBeat([makeTwoHandPiano()], TempoMap(), MeterTable(), keyTable))
 
-        #expect(work.keyTable(for: allStrandIDs(of: work)[1]) == keyTable)
-        #expect(Work(content: .standardWall([])).keyTable(for: StrandID()) == nil)
+        #expect(work.beatKeyTable(for: allStrandIDs(of: work)[1]) == keyTable)
+        #expect(Work(content: .standardWall([], KeyTable())).beatKeyTable(for: StrandID()) == nil)
     }
 
     @Test
     func modifyKeyTable_beatWork() throws {
         var work = makeKeyWork(KeyTable())
 
-        let result = try work.modifyKeyTable { table in
-            _ = try? table.insert(beatTime: 0, key: key(3))
+        let result = try work.modifyBeatKeyTable { table in
+            _ = try? table.insert(time: 0, key: key(3))
 
             return table.count
         }
 
         #expect(result == 1)
-        #expect(work.keyTable?.first?.key == key(3))
+        #expect(work.beatKeyTable?.first?.key == key(3))
     }
 
     @Test
@@ -43,7 +43,7 @@ extension WorkPartAccessTests {
         work.isLocked = true
 
         #expect(throws: Work.Error.workIsLocked) {
-            try work.modifyKeyTable { _ in }
+            try work.modifyBeatKeyTable { _ in }
         }
     }
 
@@ -52,11 +52,11 @@ extension WorkPartAccessTests {
         var work = makeC4WallWork([(0, 1)])
         var called = false
 
-        let result: Void? = try work.modifyKeyTable { _ in called = true }
+        let result: Void? = try work.modifyBeatKeyTable { _ in called = true }
 
         #expect(result == nil)
         #expect(!called)
-        #expect(work.keyTable == nil)
+        #expect(work.beatKeyTable == nil)
     }
 
     @Test
@@ -183,7 +183,7 @@ extension WorkPartAccessTests {
     @Test
     func modifyPart_wallContent_editsPart() throws {
         let part = Part<WallTime, Frequency>(name: "Violin")
-        var work = Work(content: .absoluteWall([part]))
+        var work = Work(content: .absoluteWall([part], KeyTable()))
 
         try work.modifyPart(part.partID, as: Part<WallTime, Frequency>.self) {
             $0.name = "Cello"
@@ -281,7 +281,7 @@ extension WorkPartAccessTests {
 
     @Test
     func modifyTempoMap_wallContent_returnsNil() throws {
-        var work = Work(content: .standardWall([]))
+        var work = Work(content: .standardWall([], KeyTable()))
         var bodyCalled = false
 
         let result: Void? = try work.modifyTempoMap { _ in
@@ -296,14 +296,14 @@ extension WorkPartAccessTests {
     func part_found() {
         let part1 = Part<WallTime, NoteNumber>(name: "Violin")
         let part2 = Part<WallTime, NoteNumber>(name: "Cello")
-        let work = Work(content: .keyboardWall([part1, part2]))
+        let work = Work(content: .keyboardWall([part1, part2], KeyTable()))
 
         #expect(work.part(part2.partID, as: Part<WallTime, NoteNumber>.self)?.name == "Cello")
     }
 
     @Test
     func part_missingID_returnsNil() {
-        let work = Work(content: .keyboardWall([Part(name: "Violin")]))
+        let work = Work(content: .keyboardWall([Part(name: "Violin")], KeyTable()))
 
         #expect(work.part(PartID(), as: Part<WallTime, NoteNumber>.self) == nil)
     }
@@ -311,7 +311,7 @@ extension WorkPartAccessTests {
     @Test
     func part_wrongType_returnsNil() {
         let part = Part<WallTime, NoteNumber>(name: "Violin")
-        let work = Work(content: .keyboardWall([part]))
+        let work = Work(content: .keyboardWall([part], KeyTable()))
 
         #expect(work.part(part.partID, as: Part<WallTime, Pitch>.self) == nil)
     }

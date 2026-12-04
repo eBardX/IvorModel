@@ -1,6 +1,7 @@
 // © 2026 John Gary Pusey (see LICENSE.md)
 
 @testable import IvorModel
+import IvorTiming
 import Testing
 import XestiNumbers
 
@@ -23,7 +24,7 @@ extension KeyTableIndexTests {
 
     @Test
     func comparable() {
-        #expect(KeyTable.Index(0) < KeyTable.Index(1))
-        #expect(KeyTable.Index(1) == KeyTable.Index(1))   // swiftlint:disable:this identical_operands
+        #expect(KeyTable<BeatTime>.Index(0) < KeyTable<BeatTime>.Index(1))
+        #expect(KeyTable<BeatTime>.Index(1) == KeyTable<BeatTime>.Index(1))   // swiftlint:disable:this identical_operands
     }
 }

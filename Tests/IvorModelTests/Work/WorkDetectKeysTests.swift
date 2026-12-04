@@ -18,9 +18,9 @@ extension WorkDetectKeysTests {
     func detectedKeys_changes_landOnBarStarts() throws {
         let work = try makeKeyDetectionWork([makeKeyboardScalePart(majorScaleBars(tonic: 2, count: 24) + majorScaleBars(tonic: 9, count: 24))],
                                             meterTable: fourFourMeterTable())
-        let table = try work.detectedKeys(options: Work.KeyDetectionOptions(changes: .allowed(.usual)))
+        let table = try work.detectedBeatKeys(options: Work.KeyDetectionOptions(changes: .allowed(.usual)))
 
-        #expect(table.map(\.beatTime) == [beatTime(0), beatTime(24)])
+        #expect(table.map(\.time) == [beatTime(0), beatTime(24)])
         #expect(table.map(\.key) == [key(2, .major), key(3, .major)])
         #expect(!table.hasExtras)
     }
@@ -30,20 +30,20 @@ extension WorkDetectKeysTests {
         // The music starts half a bar in, so its change, at 24½, is in mid-segment.
         let work = makeKeyDetectionWork([makeKeyboardScalePart(majorScaleBars(tonic: 2, count: 24) + majorScaleBars(tonic: 9, count: 24),
                                                                from: Number(1) / 2)])
-        let table = try work.detectedKeys(options: Work.KeyDetectionOptions(changes: .allowed(.usual)))
+        let table = try work.detectedBeatKeys(options: Work.KeyDetectionOptions(changes: .allowed(.usual)))
 
         #expect(table.count == 2)
-        #expect(table.first?.beatTime == beatTime(0))
+        #expect(table.first?.time == beatTime(0))
 
-        let change = try #require(table.last?.beatTime.numberValue)
+        let change = try #require(table.last?.time.numberValue)
 
         #expect(change == 24 || change == 25)
     }
 
     @Test
     func detectedKeys_empty() throws {
-        #expect(try makeKeyDetectionWork([]).detectedKeys().isEmpty)
-        #expect(try makeKeyDetectionWork([Part(name: "Empty", noteTable: NoteTable<BeatTime, NoteNumber>())]).detectedKeys().isEmpty)
+        #expect(try makeKeyDetectionWork([]).detectedBeatKeys().isEmpty)
+        #expect(try makeKeyDetectionWork([Part(name: "Empty", noteTable: NoteTable<BeatTime, NoteNumber>())]).detectedBeatKeys().isEmpty)
     }
 
     @Test
@@ -52,9 +52,9 @@ extension WorkDetectKeysTests {
         let work = try makeKeyDetectionWork([makeKeyboardScalePart(majorScaleBars(tonic: 2, count: 8), from: 1),
                                              makeKeyboardScalePart(majorScaleBars(tonic: 2 - 12, count: 8), from: 1, name: "Bass")],
                                             meterTable: fourFourMeterTable())
-        let table = try work.detectedKeys()
+        let table = try work.detectedBeatKeys()
 
-        #expect(table.map(\.beatTime) == [beatTime(1)])
+        #expect(table.map(\.time) == [beatTime(1)])
         #expect(table.map(\.key) == [key(2, .major)])
     }
 
@@ -67,7 +67,7 @@ extension WorkDetectKeysTests {
         let work = makeKeyDetectionWork([makeKeyboardScalePart([(2 + 7, Number(1) / 4)] + majorScaleBars(tonic: 2, count: 4), from: 0)],
                                         meterTable: meterTable)
 
-        #expect(try work.detectedKeys().map(\.beatTime) == [beatTime(0)])
+        #expect(try work.detectedBeatKeys().map(\.time) == [beatTime(0)])
     }
 
     @Test
@@ -93,17 +93,17 @@ extension WorkDetectKeysTests {
         let standardWork = Work(content: .standardBeat([Part(name: "Flute", noteTable: standard)], TempoMap(), MeterTable(), KeyTable()))
         let absoluteWork = Work(content: .absoluteBeat([Part(name: "Flute", noteTable: absolute)], TempoMap(), MeterTable(), KeyTable()))
 
-        #expect(try keyboardWork.detectedKeys().map(\.key) == [key(2, .major)])
-        #expect(try standardWork.detectedKeys().map(\.key) == [key(2, .major)])
-        #expect(try absoluteWork.detectedKeys().map(\.key) == [key(2, .major)])
+        #expect(try keyboardWork.detectedBeatKeys().map(\.key) == [key(2, .major)])
+        #expect(try standardWork.detectedBeatKeys().map(\.key) == [key(2, .major)])
+        #expect(try absoluteWork.detectedBeatKeys().map(\.key) == [key(2, .major)])
     }
 
     @Test
     func detectedKeys_scope_choosesTheParts() throws {
         let work = makeKeyDetectionWork([makeKeyboardScalePart(majorScaleBars(tonic: 2, count: 8)),
                                          makeKeyboardScalePart(majorScaleBars(tonic: 10, count: 8), name: "Horn")])
-        let first = try work.detectedKeys(options: Work.KeyDetectionOptions(scope: Work.Scope(parts: [work.partIDs[0]])))
-        let second = try work.detectedKeys(options: Work.KeyDetectionOptions(scope: Work.Scope(parts: [work.partIDs[1]])))
+        let first = try work.detectedBeatKeys(options: Work.KeyDetectionOptions(scope: Work.Scope(parts: [work.partIDs[0]])))
+        let second = try work.detectedBeatKeys(options: Work.KeyDetectionOptions(scope: Work.Scope(parts: [work.partIDs[1]])))
 
         #expect(first.map(\.key) == [key(2, .major)])
         #expect(second.map(\.key) == [key(-2, .major)])
@@ -121,9 +121,9 @@ extension WorkDetectKeysTests {
 
         let work = try makeKeyDetectionWork([Part(name: "Organ", noteTable: notes)],
                                             meterTable: fourFourMeterTable())
-        let table = try work.detectedKeys(options: Work.KeyDetectionOptions(changes: .allowed(.more)))
+        let table = try work.detectedBeatKeys(options: Work.KeyDetectionOptions(changes: .allowed(.more)))
 
-        #expect(table.map(\.beatTime) == [beatTime(0), beatTime(8)])
+        #expect(table.map(\.time) == [beatTime(0), beatTime(8)])
     }
 
     @Test
@@ -132,20 +132,57 @@ extension WorkDetectKeysTests {
         let partID = PartID()
 
         #expect(throws: Work.Error.unknownPartID(partID)) {
-            _ = try work.detectedKeys(options: Work.KeyDetectionOptions(scope: Work.Scope(parts: [partID])))
+            _ = try work.detectedBeatKeys(options: Work.KeyDetectionOptions(scope: Work.Scope(parts: [partID])))
         }
     }
 
     @Test
     func detectedKeys_wallTime_throws() {
-        let work = Work(content: .keyboardWall([]))
+        let work = Work(content: .keyboardWall([], KeyTable()))
 
         #expect(throws: Work.Error.timeBasisMismatch(expected: .beat)) {
-            _ = try work.detectedKeys()
+            _ = try work.detectedBeatKeys()
         }
         #expect(throws: Work.Error.timeBasisMismatch(expected: .beat)) {
-            _ = try work.simplifiedKeys(sensitivity: .usual)
+            _ = try work.simplifiedBeatKeys(sensitivity: .usual)
         }
+    }
+
+    @Test
+    func detectedWallKeys_beatTime_throws() {
+        let work = makeKeyDetectionWork([])
+
+        #expect(throws: Work.Error.timeBasisMismatch(expected: .wall)) {
+            _ = try work.detectedWallKeys()
+        }
+        #expect(throws: Work.Error.timeBasisMismatch(expected: .wall)) {
+            _ = try work.simplifiedWallKeys(sensitivity: .usual)
+        }
+    }
+
+    @Test
+    func detectedWallKeys_changes_landOnSegmentStarts() throws {
+        // The change, at whole note 24, falls on a segment start.
+        let beatWork = makeKeyDetectionWork([makeKeyboardScalePart(majorScaleBars(tonic: 2, count: 24) + majorScaleBars(tonic: 9, count: 24))])
+        let work = try #require(beatWork.warped())
+        let table = try work.detectedWallKeys(options: Work.KeyDetectionOptions(changes: .allowed(.usual)))
+        let converter = TimeConverter(tempoMap: TempoMap())
+
+        #expect(table.map(\.time) == [wallTime(0), converter.wallTime(at: beatTime(24))])
+        #expect(table.map(\.key) == [key(2, .major), key(3, .major)])
+    }
+
+    @Test
+    func detectedWallKeys_segmentLength_isAdjustable() throws {
+        let beatWork = makeKeyDetectionWork([makeKeyboardScalePart(majorScaleBars(tonic: 2, count: 24) + majorScaleBars(tonic: 9, count: 24))])
+        let work = try #require(beatWork.warped())
+        // The change, at 96 s, falls mid-segment, so it can only be found at 90 s or 100 s.
+        let length = try #require(PositiveDuration(wallDuration(10_000)))
+        let table = try work.detectedWallKeys(options: Work.KeyDetectionOptions(changes: .allowed(.more),
+                                                                                wallSegmentLength: length))
+
+        #expect(table.map(\.key) == [key(2, .major), key(3, .major)])
+        #expect(table.allSatisfy { ($0.time.numberValue / 10).isInteger })
     }
 
     @Test
@@ -229,7 +266,7 @@ extension WorkDetectKeysTests {
 
     @Test
     func keyDetectionSegments_wallTime_throws() {
-        let work = Work(content: .keyboardWall([]))
+        let work = Work(content: .keyboardWall([], KeyTable()))
 
         #expect(throws: Work.Error.timeBasisMismatch(expected: .beat)) {
             _ = try work.keyDetectionSegments(as: NoteNumber.self)
@@ -238,18 +275,18 @@ extension WorkDetectKeysTests {
 
     @Test
     func simplifiedKeys_changeInEveryBar_keepsThePredominantKey() throws {
-        var keyTable = KeyTable()
+        var keyTable = KeyTable<BeatTime>()
         let extras = Extras(elements: [Extra(name: "editorial")])
-        let firstID = try keyTable.insert(beatTime: beatTime(0), key: key(2, .major), extras: extras)
+        let firstID = try keyTable.insert(time: beatTime(0), key: key(2, .major), extras: extras)
 
         for bar in 1..<16 {
-            try keyTable.insert(beatTime: beatTime(Number(bar)), key: key(bar.isMultiple(of: 2) ? 2 : 3, .major))
+            try keyTable.insert(time: beatTime(Number(bar)), key: key(bar.isMultiple(of: 2) ? 2 : 3, .major))
         }
 
         let work = try makeKeyDetectionWork([makeKeyboardScalePart(majorScaleBars(tonic: 2, count: 16))],
                                             meterTable: fourFourMeterTable(),
                                             keyTable: keyTable)
-        let simplified = try work.simplifiedKeys(sensitivity: .usual)
+        let simplified = try work.simplifiedBeatKeys(sensitivity: .usual)
 
         #expect(simplified.map(\.entryID) == [firstID])
         #expect(simplified.first?.extras == extras)
@@ -257,29 +294,29 @@ extension WorkDetectKeysTests {
 
     @Test
     func simplifiedKeys_keepsRealChanges_inMidBar() throws {
-        var keyTable = KeyTable()
-        let firstID = try keyTable.insert(beatTime: beatTime(0), key: key(2, .major))
-        let secondID = try keyTable.insert(beatTime: beatTime(Number(49) / 2), key: key(3, .major))
+        var keyTable = KeyTable<BeatTime>()
+        let firstID = try keyTable.insert(time: beatTime(0), key: key(2, .major))
+        let secondID = try keyTable.insert(time: beatTime(Number(49) / 2), key: key(3, .major))
 
         let work = try makeKeyDetectionWork([makeKeyboardScalePart(majorScaleBars(tonic: 2, count: 24) + majorScaleBars(tonic: 9, count: 24))],
                                             meterTable: fourFourMeterTable(),
                                             keyTable: keyTable)
-        let simplified = try work.simplifiedKeys(sensitivity: .usual)
+        let simplified = try work.simplifiedBeatKeys(sensitivity: .usual)
 
         #expect(simplified.map(\.entryID) == [firstID, secondID])
-        #expect(simplified.map(\.beatTime) == [beatTime(0), beatTime(Number(49) / 2)])
+        #expect(simplified.map(\.time) == [beatTime(0), beatTime(Number(49) / 2)])
     }
 
     @Test
     func simplifiedKeys_smallTables_comeBackUnchanged() throws {
-        var keyTable = KeyTable()
+        var keyTable = KeyTable<BeatTime>()
 
-        try keyTable.insert(beatTime: beatTime(1), key: key(-3, .minor))
+        try keyTable.insert(time: beatTime(1), key: key(-3, .minor))
 
         let music = [makeKeyboardScalePart(majorScaleBars(tonic: 2, count: 4))]
 
-        #expect(try makeKeyDetectionWork(music).simplifiedKeys(sensitivity: .fewer) == KeyTable())
-        #expect(try makeKeyDetectionWork(music, keyTable: keyTable).simplifiedKeys(sensitivity: .fewer) == keyTable)
+        #expect(try makeKeyDetectionWork(music).simplifiedBeatKeys(sensitivity: .fewer) == KeyTable())
+        #expect(try makeKeyDetectionWork(music, keyTable: keyTable).simplifiedBeatKeys(sensitivity: .fewer) == keyTable)
     }
 
     @Test
@@ -288,8 +325,22 @@ extension WorkDetectKeysTests {
         let partID = PartID()
 
         #expect(throws: Work.Error.unknownPartID(partID)) {
-            _ = try work.simplifiedKeys(sensitivity: .usual,
-                                        scope: Work.Scope(parts: [partID]))
+            _ = try work.simplifiedBeatKeys(sensitivity: .usual,
+                                            scope: Work.Scope(parts: [partID]))
         }
+    }
+
+    @Test
+    func simplifiedWallKeys_changeInEverySegment_keepsThePredominantKey() throws {
+        let beatWork = makeKeyDetectionWork([makeKeyboardScalePart(majorScaleBars(tonic: 2, count: 8))])
+        var work = try #require(beatWork.warped())
+        let keyTable = try makeWallKeyTable([(0, 2), (2_000, -1), (4_000, 2), (6_000, -1)])
+
+        _ = try work.modifyWallKeyTable { $0 = keyTable }
+
+        let simplified = try work.simplifiedWallKeys(sensitivity: .usual)
+
+        #expect(simplified.map(\.key) == [key(2)])
+        #expect(simplified.first?.entryID == work.wallKeyTable?.first?.entryID)
     }
 }

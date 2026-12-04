@@ -41,16 +41,16 @@ extension KeyTableInternalTests {
 
     @Test
     func hasExtras_in() {
-        let plain = KeyTable.StoredEntry(beatTime: 0,
-                                         key: key(0),
-                                         extras: nil)
-        let extended = KeyTable.StoredEntry(beatTime: 1,
-                                            key: key(0),
-                                            extras: sampleExtras("major"))
+        let plain = KeyTable<BeatTime>.StoredEntry(time: 0,
+                                                   key: key(0),
+                                                   extras: nil)
+        let extended = KeyTable<BeatTime>.StoredEntry(time: 1,
+                                                      key: key(0),
+                                                      extras: sampleExtras("major"))
 
-        #expect(!KeyTable.hasExtras(in: []))
-        #expect(!KeyTable.hasExtras(in: [plain]))
-        #expect(KeyTable.hasExtras(in: [plain, extended]))
+        #expect(!KeyTable<BeatTime>.hasExtras(in: []))
+        #expect(!KeyTable<BeatTime>.hasExtras(in: [plain]))
+        #expect(KeyTable<BeatTime>.hasExtras(in: [plain, extended]))
     }
 
     @Test
@@ -60,5 +60,24 @@ extension KeyTableInternalTests {
         #expect(table.insertionIndex(for: 0) == 1)
         #expect(table.insertionIndex(for: beatTime(frac(1, 2))) == 1)
         #expect(table.insertionIndex(for: 2) == 2)
+    }
+
+    @Test
+    func mapTimes_collidingEntriesKeepTheLater() throws {
+        let table = try makeKeyTable([(0, 2), (1, -1), (2, 0)])
+        let mapped: KeyTable<BeatTime> = table.mapTimes { $0 == beatTime(2) ? $0 : beatTime(0) }
+
+        #expect(mapped.map(\.time) == [beatTime(0), beatTime(2)])
+        #expect(mapped.map(\.key) == [key(-1), key(0)])
+    }
+
+    @Test
+    func mapTimes_convertsEveryEntryKeepingIDs() throws {
+        let table = try makeKeyTable([(0, 2), (1, -1)])
+        let mapped: KeyTable<WallTime> = table.mapTimes { wallTime(UInt(($0.numberValue * 2_000).doubleValue)) }
+
+        #expect(mapped.map(\.time) == [wallTime(0), wallTime(2_000)])
+        #expect(mapped.map(\.key) == [key(2), key(-1)])
+        #expect(mapped.map(\.entryID) == table.map(\.entryID))
     }
 }

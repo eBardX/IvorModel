@@ -11,7 +11,7 @@ extension Work {
     /// Inverts note pitches around a frequency range across the notes of this work that `scope`
     /// takes.
     ///
-    /// In beat time, the work’s keys are removed, when they’re carried, unless `movesKeys` is
+    /// The work’s keys are removed, when they’re carried, unless `movesKeys` is
     /// `false`: inverting them would need an assignment of frequencies to pitch classes, which an
     /// absolute-pitch work doesn’t have.
     ///
@@ -48,13 +48,13 @@ extension Work {
         // Inverting keys needs an assignment of frequencies to pitch classes, which an
         // absolute-pitch work doesn't have, so they're removed instead.
         //
-        _ = try modifyKeyTable { $0.removeAll() }
+        try mapKeys { _ in nil }
     }
 
     /// Inverts note pitches around a note number range across the notes of this work that `scope`
     /// takes.
     ///
-    /// In beat time, the work’s keys are inverted too, when they’re carried, unless `movesKeys`
+    /// The work’s keys are inverted too, when they’re carried, unless `movesKeys`
     /// is `false`, assuming 12 keys to the octave; a diatonic key’s mode is mapped. If any key
     /// can’t be inverted, they’re all removed.
     ///
@@ -87,13 +87,13 @@ extension Work {
               let resolvedRange
         else { return }
 
-        _ = try modifyKeyTable { $0.invert(around: resolvedRange) }
+        try mapKeys { $0.inverted(around: resolvedRange) }
     }
 
     /// Inverts note pitches around a pitch range across the notes of this work that `scope`
     /// takes.
     ///
-    /// In beat time, the work’s keys are inverted too, when they’re carried, unless `movesKeys`
+    /// The work’s keys are inverted too, when they’re carried, unless `movesKeys`
     /// is `false`.
     ///
     /// - Parameter pitchRange:         The pitch range to invert pitches around. `nil`
@@ -125,7 +125,7 @@ extension Work {
               let resolvedRange
         else { return }
 
-        _ = try modifyKeyTable { $0.invert(around: resolvedRange) }
+        try mapKeys { $0.inverted(around: resolvedRange) }
     }
 
     // MARK: Private Type Aliases

@@ -25,9 +25,9 @@ extension WorkReverseTests {
         try carried.reverse(within: range)
         try left.reverse(within: range, applyTo: [.dynamic])
 
-        #expect(carried.keyTable?.map(\.key) == [key(-1), key(2), key(-1)])
-        #expect(carried.keyTable?.map(\.beatTime) == [0, 1, 2])
-        #expect(try left.keyTable == makeKeyTable([(0, 2), (1, -1)]))
+        #expect(carried.beatKeyTable?.map(\.key) == [key(-1), key(2), key(-1)])
+        #expect(carried.beatKeyTable?.map(\.time) == [0, 1, 2])
+        #expect(try left.beatKeyTable == makeKeyTable([(0, 2), (1, -1)]))
     }
 
     @Test
@@ -100,7 +100,7 @@ extension WorkReverseTests {
         part.instrumentTable.insert(time: 0, instrument: flute)
         part.instrumentTable.insert(time: 2, instrument: piccolo)
 
-        var work = Work(content: .standardWall([part]),
+        var work = Work(content: .standardWall([part], KeyTable()),
                         extras: makeTimeCodeExtras())
 
         try work.reverse(within: nil as ClosedRange<WallTime>?)
@@ -410,6 +410,22 @@ extension WorkReverseTests {
         #expect(work.tempoMap?.map(\.beatTime) == [0, 2])
         #expect(optedIn.tempoMap?.map(\.beatTime) == [1, 3])
         #expect(work.part(cello.partID, as: Part<BeatTime, Pitch>.self)?.timeRange == 5...6)
+    }
+
+    @Test
+    func reverse_wallTime_carriesKeysOnlyWithKeyTarget() throws {
+        let work = try makeWallKeyWork(makeWallKeyTable([(0, 2), (1_000, -1)]))
+        var carried = work
+        var left = work
+
+        let range = wallTime(0)...wallTime(2_000)
+
+        try carried.reverse(within: range)
+        try left.reverse(within: range, applyTo: [.dynamic])
+
+        #expect(carried.wallKeyTable?.map(\.key) == [key(-1), key(2), key(-1)])
+        #expect(carried.wallKeyTable?.map(\.time) == [wallTime(0), wallTime(1_000), wallTime(2_000)])
+        #expect(try left.wallKeyTable == makeWallKeyTable([(0, 2), (1_000, -1)]))
     }
 
     @Test

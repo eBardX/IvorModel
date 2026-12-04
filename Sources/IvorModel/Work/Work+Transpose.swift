@@ -11,7 +11,7 @@ extension Work {
     /// Transposes note pitches by a directed ratio across the notes of this work that `scope`
     /// takes.
     ///
-    /// In beat time, the work’s keys move too, when they’re carried, unless `movesKeys` is
+    /// The work’s keys move too, when they’re carried, unless `movesKeys` is
     /// `false`: a ratio within 25 cents of a whole number of semitones moves them by that many
     /// key steps, assuming 12 to the octave. Any other ratio leaves the music between keys, so
     /// they’re all removed, as they are if any key can’t be transposed.
@@ -39,13 +39,13 @@ extension Work {
                        expected: .absolute,
                        movesKeys: movesKeys,
                        alsoCarry: alsoCarry,
-                       scope: scope) { $0.transpose(by: directedInterval) }
+                       scope: scope) { $0.transposed(by: directedInterval) }
     }
 
     /// Transposes note pitches by a directed note distance across the notes of this work that `scope`
     /// takes.
     ///
-    /// In beat time, the work’s keys move too, when they’re carried, unless `movesKeys` is
+    /// The work’s keys move too, when they’re carried, unless `movesKeys` is
     /// `false`.
     ///
     /// - Parameter directedInterval:   The directed note distance by which to transpose the pitches.
@@ -71,13 +71,13 @@ extension Work {
                        expected: .keyboard,
                        movesKeys: movesKeys,
                        alsoCarry: alsoCarry,
-                       scope: scope) { $0.transpose(by: directedInterval) }
+                       scope: scope) { $0.transposed(by: directedInterval) }
     }
 
     /// Transposes note pitches by a directed interval across the notes of this work that `scope`
     /// takes.
     ///
-    /// In beat time, the work’s keys move too, when they’re carried, unless `movesKeys` is
+    /// The work’s keys move too, when they’re carried, unless `movesKeys` is
     /// `false`.
     ///
     /// - Parameter directedInterval:   The directed interval by which to transpose the pitches.
@@ -103,7 +103,7 @@ extension Work {
                        expected: .standard,
                        movesKeys: movesKeys,
                        alsoCarry: alsoCarry,
-                       scope: scope) { $0.transpose(by: directedInterval) }
+                       scope: scope) { $0.transposed(by: directedInterval) }
     }
 
     // MARK: Private Type Methods
@@ -135,15 +135,15 @@ extension Work {
     // MARK: Private Instance Methods
 
     //
-    // Transposes the scope's notes, in a work of the `expected` pitch notation, then the keys
-    // with `keys`, when they're carried and `movesKeys` is set (only a beat-time work has keys).
+    // Transposes the scope's notes, in a work of the `expected` pitch notation, then each key
+    // with `key`, when the key table is carried and `movesKeys` is set.
     //
     private mutating func _transpose(by directedInterval: DirectedInterval<some IntervalProtocol>,
                                      expected: PitchNotation,
                                      movesKeys: Bool,
                                      alsoCarry: TransformTargets,
                                      scope: Scope,
-                                     keys: (inout KeyTable) -> Void) throws(Error) {
+                                     key: (Key) -> Key?) throws(Error) {
         try ensureUnlocked()
 
         guard content.body.pitchNotation == expected
@@ -158,7 +158,7 @@ extension Work {
 
         if movesKeys,
            resolution.workTargets(applyTo: .key, alsoCarry: alsoCarry).contains(.key) {
-            _ = try modifyKeyTable(keys)
+            try mapKeys(key)
         }
     }
 }

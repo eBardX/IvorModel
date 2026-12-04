@@ -58,6 +58,7 @@ extension Work {
     ///
     /// A table is carried only when `scope` covers everything that shares it (see
     /// ``Work/Scope``), and `applyTo` names its kind; `alsoCarry` opts shared tables in anyway.
+    /// The work’s key table needs the whole work.
     ///
     /// - Parameter timeRange:  The wall-time range to mirror attack times around; it must take in
     ///                         every note being reversed. `nil` resolves to the span of
@@ -83,11 +84,11 @@ extension Work {
         guard var body = content.body as? any WallTimeBody
         else { throw Error.timeBasisMismatch(expected: .wall) }
 
-        try Self._reverseParts(&body,
-                               within: timeRange,
-                               applyTo: applyTo,
-                               alsoCarry: alsoCarry,
-                               resolution: scope.resolved(in: body))
+        try Self._reverse(&body,
+                          within: timeRange,
+                          applyTo: applyTo,
+                          alsoCarry: alsoCarry,
+                          scope: scope)
 
         content.body = body
     }
@@ -256,15 +257,43 @@ extension Work {
                                                                               applyTo: workTargets)
     }
 
+    private static func _reverse(_ body: inout some WallTimeBody,
+                                 within timeRange: ClosedRange<WallTime>?,
+                                 applyTo: TransformTargets,
+                                 alsoCarry: TransformTargets,
+                                 scope: Scope) throws(Error) {
+        let resolution = try scope.resolved(in: body)
+        let workTargets = resolution.workTargets(applyTo: applyTo,
+                                                 alsoCarry: alsoCarry)
+        let timeRange = timeRange ?? transformTimeRange(of: body,
+                                                        resolution: resolution,
+                                                        applyTo: applyTo,
+                                                        alsoCarry: alsoCarry)
+
+        try _reverseParts(&body,
+                          within: timeRange,
+                          applyTo: applyTo,
+                          alsoCarry: alsoCarry,
+                          resolution: resolution)
+
+        body.keyTable = try carried(keyTable: body.keyTable,
+                                    applyTo: workTargets,
+                                    kind: .reverse) { (key: inout KeyTable<WallTime>) throws(KeyTable<WallTime>.Error) in
+            if let timeRange {
+                key.reverse(within: timeRange)
+            }
+        }
+    }
+
     //
     // The work-wide tables a beat-time reverse carries along: the tempo map, meter table and key
     // table, each only when `applyTo` (the work targets the scope carries) names it.
     //
     private static func _reversedTables(tempoMap: TempoMap,
                                         meterTable: MeterTable,
-                                        keyTable: KeyTable,
+                                        keyTable: KeyTable<BeatTime>,
                                         within resolvedRange: ClosedRange<BeatTime>?,
-                                        applyTo: TransformTargets) throws(Error) -> (TempoMap, MeterTable, KeyTable) {
+                                        applyTo: TransformTargets) throws(Error) -> (TempoMap, MeterTable, KeyTable<BeatTime>) {
         let newTempoMap = try Self.carried(tempoMap: tempoMap,
                                            applyTo: applyTo,
                                            kind: .reverse) { (tempo: inout TempoMap) throws(TempoMap.Error) in
@@ -288,7 +317,7 @@ extension Work {
         }
         let newKeyTable = try Self.carried(keyTable: keyTable,
                                            applyTo: applyTo,
-                                           kind: .reverse) { (key: inout KeyTable) throws(KeyTable.Error) in
+                                           kind: .reverse) { (key: inout KeyTable<BeatTime>) throws(KeyTable<BeatTime>.Error) in
             if let resolvedRange {
                 key.reverse(within: resolvedRange)
             }

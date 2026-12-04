@@ -29,8 +29,8 @@ extension WorkInvertTests {
         try removed.invert(around: range)
         try kept.invert(around: range, movesKeys: false)
 
-        #expect(removed.keyTable?.isEmpty == true)
-        #expect(kept.keyTable?.map(\.key) == [key(2)])
+        #expect(removed.beatKeyTable?.isEmpty == true)
+        #expect(kept.beatKeyTable?.map(\.key) == [key(2)])
     }
 
     @Test
@@ -45,7 +45,7 @@ extension WorkInvertTests {
 
         try work.invert(around: range)
 
-        #expect(work.keyTable?.map(\.key) == [key(-4)])
+        #expect(work.beatKeyTable?.map(\.key) == [key(-4)])
     }
 
     @Test
@@ -71,21 +71,21 @@ extension WorkInvertTests {
 
         try work.invert(around: Pitch.c4...Pitch.g4, movesKeys: false)
 
-        #expect(work.keyTable?.map(\.key) == [key(1)])
+        #expect(work.beatKeyTable?.map(\.key) == [key(1)])
     }
 
     @Test
     func invert_standard_invertsKeysAndMapsMode() throws {
-        var table = KeyTable()
+        var table = KeyTable<BeatTime>()
 
-        try table.insert(beatTime: 0, key: key(1, .major), extras: sampleExtras("kept"))
+        try table.insert(time: 0, key: key(1, .major), extras: sampleExtras("kept"))
 
         var work = makeKeyWork(table, pitches: [.c4, .g4])
 
         try work.invert(around: Pitch.c4...Pitch.g4)
 
-        #expect(work.keyTable?.first?.key == key(-4, .phrygian))
-        #expect(work.keyTable?.first?.extras == sampleExtras("kept"))
+        #expect(work.beatKeyTable?.first?.key == key(-4, .phrygian))
+        #expect(work.beatKeyTable?.first?.extras == sampleExtras("kept"))
     }
 
     @Test
@@ -110,9 +110,22 @@ extension WorkInvertTests {
         try kept.invert(around: Pitch.c4...Pitch.g4, movesKeys: false, alsoCarry: .key, scope: Work.Scope(parts: [treble.partID]))
         try optedIn.invert(around: Pitch.c4...Pitch.g4, alsoCarry: .key, scope: Work.Scope(parts: [treble.partID]))
 
-        #expect(moved.keyTable?.map(\.key) == [key(0)])
-        #expect(kept.keyTable?.map(\.key) == [key(0)])
-        #expect(optedIn.keyTable?.map(\.key) == [key(-3)])
+        #expect(moved.beatKeyTable?.map(\.key) == [key(0)])
+        #expect(kept.beatKeyTable?.map(\.key) == [key(0)])
+        #expect(optedIn.beatKeyTable?.map(\.key) == [key(-3)])
+    }
+
+    @Test
+    func invert_wallTime_invertsKeys() throws {
+        var table = KeyTable<WallTime>()
+
+        try table.insert(time: .zero, key: key(1, .major))
+
+        var work = makeWallKeyWork(table, pitches: [.c4, .g4])
+
+        try work.invert(around: Pitch.c4...Pitch.g4)
+
+        #expect(work.wallKeyTable?.first?.key == key(-4, .phrygian))
     }
 
     @Test

@@ -219,7 +219,7 @@ extension WorkRespellTests {
             noteTable.insert(attack: wallTime(UInt(index) * 500), duration: wallDuration(500), pitch: pitch)
         }
 
-        var work = Work(content: .standardWall([Part(name: "Flute", noteTable: noteTable)]))
+        var work = Work(content: .standardWall([Part(name: "Flute", noteTable: noteTable)], KeyTable()))
 
         try work.respell()
 

@@ -119,7 +119,7 @@ extension Template {
                                    splitting: _beatSplitting(options.restSplit),
                                    transposing: _ratioTransposing).forms.reduce(0) { $0 + $1.count }
 
-        case let .absoluteWall(parts):
+        case let .absoluteWall(parts, _):
             return try _splitForms(of: parts,
                                    source: source,
                                    options: options,
@@ -135,7 +135,7 @@ extension Template {
                                    splitting: _beatSplitting(options.restSplit),
                                    transposing: _noteDistanceTransposing).forms.reduce(0) { $0 + $1.count }
 
-        case let .keyboardWall(parts):
+        case let .keyboardWall(parts, _):
             return try _splitForms(of: parts,
                                    source: source,
                                    options: options,
@@ -151,7 +151,7 @@ extension Template {
                                    splitting: _beatSplitting(options.restSplit),
                                    transposing: _intervalTransposing).forms.reduce(0) { $0 + $1.count }
 
-        case let .standardWall(parts):
+        case let .standardWall(parts, _):
             return try _splitForms(of: parts,
                                    source: source,
                                    options: options,
@@ -235,7 +235,7 @@ extension Template {
 
             return (.absoluteBeat(model), summary)
 
-        case let .absoluteWall(parts):
+        case let .absoluteWall(parts, _):
             let (model, summary) = try _analyzeNoteEvents(in: parts,
                                                           source: source,
                                                           options: options,
@@ -259,7 +259,7 @@ extension Template {
 
             return (.keyboardBeat(model), summary)
 
-        case let .keyboardWall(parts):
+        case let .keyboardWall(parts, _):
             let (model, summary) = try _analyzeNoteEvents(in: parts,
                                                           source: source,
                                                           options: options,
@@ -283,7 +283,7 @@ extension Template {
 
             return (.standardBeat(model), summary)
 
-        case let .standardWall(parts):
+        case let .standardWall(parts, _):
             let (model, summary) = try _analyzeNoteEvents(in: parts,
                                                           source: source,
                                                           options: options,

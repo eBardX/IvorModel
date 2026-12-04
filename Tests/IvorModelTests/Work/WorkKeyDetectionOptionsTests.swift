@@ -11,6 +11,11 @@ struct WorkKeyDetectionOptionsTests {
 
 extension WorkKeyDetectionOptionsTests {
     @Test
+    func defaultWallSegmentLength_isTwoSeconds() {
+        #expect(Work.KeyDetectionOptions.defaultWallSegmentLength == positiveSeconds(2))
+    }
+
+    @Test
     func equality() {
         let partID = PartID()
         let options = Work.KeyDetectionOptions(changes: .allowed(.usual),
@@ -38,6 +43,7 @@ extension WorkKeyDetectionOptionsTests {
 
         #expect(options.changes == .none)
         #expect(options.scope == .all)
+        #expect(options.wallSegmentLength == Work.KeyDetectionOptions.defaultWallSegmentLength)
     }
 
     @Test

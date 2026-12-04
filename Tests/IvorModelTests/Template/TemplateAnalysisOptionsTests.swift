@@ -180,7 +180,7 @@ extension TemplateAnalysisOptionsTests {
         noteTable.insert(attack: wallTime(0), duration: wallDuration(1_000), pitch: .c4)
         noteTable.insert(attack: wallTime(20), duration: wallDuration(1_000), pitch: .e4)
 
-        let work = Work(content: .standardWall([Part(name: "Piano", noteTable: noteTable)]))
+        let work = Work(content: .standardWall([Part(name: "Piano", noteTable: noteTable)], KeyTable()))
 
         let exact = try standardWallNoteEvents(of: Template.analyzeNoteEvents(in: work,
                                                                               scope: .all,

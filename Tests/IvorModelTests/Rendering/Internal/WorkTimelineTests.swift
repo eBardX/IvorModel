@@ -33,9 +33,9 @@ extension WorkTimelineTests {
         try table.insert(attack: wallTime(0), duration: wallDuration(2_000), pitch: .c4, ornamentation: .init(fermata: Fermata()))
         table.insert(attack: wallTime(2_000), duration: wallDuration(2_000), pitch: .d4)
 
-        let result = Work(content: .standardWall([Part(name: "W", noteTable: table)])).applyingTimeline(mode: .tempoChanges)
+        let result = Work(content: .standardWall([Part(name: "W", noteTable: table)], KeyTable())).applyingTimeline(mode: .tempoChanges)
 
-        guard case let .standardWall(parts) = result.work.content.cases
+        guard case let .standardWall(parts, _) = result.work.content.cases
         else { Issue.record("Expected standard wall content"); return }
 
         let notes = try #require(parts.first).strands[0].noteTable

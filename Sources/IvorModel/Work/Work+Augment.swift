@@ -69,6 +69,7 @@ extension Work {
     ///
     /// A table is carried only when `scope` covers everything that shares it (see
     /// ``Work/Scope``), and `applyTo` names its kind; `alsoCarry` opts shared tables in anyway.
+    /// The work’s key table needs the whole work.
     ///
     /// - Parameter factor:     A rational number ≥ 1 by which to stretch the note timings.
     /// - Parameter anchor:     The low wall-time bound to stretch attack times relative to.
@@ -95,12 +96,12 @@ extension Work {
         guard var body = content.body as? any WallTimeBody
         else { throw Error.timeBasisMismatch(expected: .wall) }
 
-        try Self._augmentParts(&body,
-                               by: factor,
-                               anchor: anchor,
-                               applyTo: applyTo,
-                               alsoCarry: alsoCarry,
-                               resolution: scope.resolved(in: body))
+        try Self._augment(&body,
+                          by: factor,
+                          anchor: anchor,
+                          applyTo: applyTo,
+                          alsoCarry: alsoCarry,
+                          scope: scope)
 
         content.body = body
     }
@@ -138,17 +139,46 @@ extension Work {
                                                                                keepingSound: keepingSound)
     }
 
+    private static func _augment(_ body: inout some WallTimeBody,
+                                 by factor: Number,
+                                 anchor: WallTime?,
+                                 applyTo: TransformTargets,
+                                 alsoCarry: TransformTargets,
+                                 scope: Scope) throws(Error) {
+        let resolution = try scope.resolved(in: body)
+        let workTargets = resolution.workTargets(applyTo: applyTo,
+                                                 alsoCarry: alsoCarry)
+        let anchor = anchor ?? transformTimeRange(of: body,
+                                                  resolution: resolution,
+                                                  applyTo: applyTo,
+                                                  alsoCarry: alsoCarry)?.lowerBound
+
+        try _augmentParts(&body,
+                          by: factor,
+                          anchor: anchor,
+                          applyTo: applyTo,
+                          alsoCarry: alsoCarry,
+                          resolution: resolution)
+
+        body.keyTable = try carried(keyTable: body.keyTable,
+                                    applyTo: workTargets,
+                                    kind: .augment) { (key: inout KeyTable<WallTime>) throws(KeyTable<WallTime>.Error) in
+            try key.augment(by: factor,
+                            anchor: anchor ?? .zero)
+        }
+    }
+
     //
     // The work-wide tables a beat-time augment carries along: the tempo map, meter table and key
     // table, each only when `applyTo` (the work targets the scope carries) names it.
     //
     private static func _augmentedTables(tempoMap: TempoMap,
                                          meterTable: MeterTable,
-                                         keyTable: KeyTable,
+                                         keyTable: KeyTable<BeatTime>,
                                          by factor: Number,
                                          anchor resolvedAnchor: BeatTime?,
                                          applyTo: TransformTargets,
-                                         keepingSound: Bool) throws(Error) -> (TempoMap, MeterTable, KeyTable) {
+                                         keepingSound: Bool) throws(Error) -> (TempoMap, MeterTable, KeyTable<BeatTime>) {
         let newTempoMap = try Self.carried(tempoMap: tempoMap,
                                            applyTo: applyTo,
                                            kind: .augment) { (tempo: inout TempoMap) throws(TempoMap.Error) in
@@ -171,7 +201,7 @@ extension Work {
         }
         let newKeyTable = try Self.carried(keyTable: keyTable,
                                            applyTo: applyTo,
-                                           kind: .augment) { (key: inout KeyTable) throws(KeyTable.Error) in
+                                           kind: .augment) { (key: inout KeyTable<BeatTime>) throws(KeyTable<BeatTime>.Error) in
             try key.augment(by: factor,
                             anchor: resolvedAnchor ?? .zero)
         }

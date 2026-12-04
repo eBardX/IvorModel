@@ -49,7 +49,7 @@ enum WorkGoldenFixture {
                              pitches: [220, 330, 440].map { try #require(Frequency(uintValue: $0)) },
                              mark: .caesura(nil))
 
-        return try _work(.absoluteWall([part]),
+        return try _work(.absoluteWall([part], _wallKeyTable()),
                          partID: part.partID)
     }
 
@@ -92,7 +92,7 @@ enum WorkGoldenFixture {
                              pitches: [60, 64, 67].map { try #require(NoteNumber(uintValue: $0)) },
                              mark: .caesura(nil))
 
-        return try _work(.keyboardWall([part]),
+        return try _work(.keyboardWall([part], _wallKeyTable()),
                          partID: part.partID)
     }
 
@@ -119,13 +119,13 @@ enum WorkGoldenFixture {
                              pitches: [Pitch.c4, .e4, .g4],
                              mark: .caesura(nil))
 
-        return try _work(.standardWall([part]),
+        return try _work(.standardWall([part], _wallKeyTable()),
                          partID: part.partID)
     }
 
     // MARK: Private Type Methods
 
-    private static func _keyTable() throws -> KeyTable {
+    private static func _keyTable() throws -> KeyTable<BeatTime> {
         try makeKeyTable([(0, 2), (2, -1)])
     }
 
@@ -198,6 +198,10 @@ enum WorkGoldenFixture {
         tempoMap.insert(beatTime: beatTime(2), tempo: Fixtures.slowTempo, extras: sampleExtras("tempo"))
 
         return tempoMap
+    }
+
+    private static func _wallKeyTable() throws -> KeyTable<WallTime> {
+        try makeWallKeyTable([(0, 2), (2_000, -1)])
     }
 
     private static func _work(_ content: Work.Content,

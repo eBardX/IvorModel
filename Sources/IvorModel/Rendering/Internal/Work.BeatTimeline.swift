@@ -16,7 +16,7 @@ extension Work {
 
         // MARK: Internal Instance Properties
 
-        internal let keyTable: KeyTable
+        internal let keyTable: KeyTable<BeatTime>
         internal let meterTable: MeterTable
         internal let parts: [Part<BeatTime, PitchType>]
         internal let tempoMap: TempoMap

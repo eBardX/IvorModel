@@ -12,10 +12,10 @@ extension Work {
     // As for the tempo map below, but for the work's own `keyTable`, governed by
     // `.key`.
     //
-    internal static func carried(keyTable: KeyTable,
-                                 applyTo: TransformTargets,
-                                 kind: TransformKind,
-                                 transform: (inout KeyTable) throws(KeyTable.Error) -> Void) throws(Error) -> KeyTable {
+    internal static func carried<TimeType>(keyTable: KeyTable<TimeType>,
+                                           applyTo: TransformTargets,
+                                           kind: TransformKind,
+                                           transform: KeyTransform<TimeType>) throws(Error) -> KeyTable<TimeType> {
         guard applyTo.contains(.key)
         else { return keyTable }
 
@@ -170,24 +170,27 @@ extension Work {
                                             resolution: ResolvedScope,
                                             applyTo: TransformTargets,
                                             alsoCarry: TransformTargets) -> ClosedRange<BeatTime>? {
-        let workTargets = resolution.workTargets(applyTo: applyTo,
-                                                 alsoCarry: alsoCarry)
-        var range = partsTimeRange(of: body,
-                                   resolution: resolution,
-                                   applyTo: applyTo,
-                                   alsoCarry: alsoCarry)
-        let tables: [(TransformTargets, [BeatTime])] = [(.tempo, body.tempoMap.map(\.beatTime)),
-                                                        (.meter, body.meterTable.map(\.beatTime)),
-                                                        (.key, body.keyTable.map(\.beatTime))]
+        _transformTimeRange(of: body,
+                            resolution: resolution,
+                            applyTo: applyTo,
+                            alsoCarry: alsoCarry,
+                            tables: [(.tempo, body.tempoMap.map(\.beatTime)),
+                                     (.meter, body.meterTable.map(\.beatTime)),
+                                     (.key, body.keyTable.map(\.time))])
+    }
 
-        for (kind, times) in tables where workTargets.contains(kind) {
-            if let first = times.min(),
-               let last = times.max() {
-                range = Self._widened(range, by: first...last)
-            }
-        }
-
-        return range
+    //
+    // As above, for wall time, widened by the key table's entries when the transform carries it.
+    //
+    internal static func transformTimeRange(of body: some Work.WallTimeBody,
+                                            resolution: ResolvedScope,
+                                            applyTo: TransformTargets,
+                                            alsoCarry: TransformTargets) -> ClosedRange<WallTime>? {
+        _transformTimeRange(of: body,
+                            resolution: resolution,
+                            applyTo: applyTo,
+                            alsoCarry: alsoCarry,
+                            tables: [(.key, body.keyTable.map(\.time))])
     }
 
     //
@@ -243,7 +246,55 @@ extension Work {
         }
     }
 
+    // MARK: Internal Instance Methods
+
+    //
+    // Replaces every key of this work's key table, in either time basis, with `transform`'s
+    // result, or empties the table if any result is `nil` (see `KeyTable.mapKeys(_:)`).
+    //
+    internal mutating func mapKeys(_ transform: (Key) -> Key?) throws(Error) {
+        try ensureUnlocked()
+
+        var body = content.body
+
+        Self._mapKeys(in: &body,
+                      transform)
+
+        content.body = body
+    }
+
     // MARK: Private Type Methods
+
+    private static func _mapKeys(in body: inout some Work.Body,
+                                 _ transform: (Key) -> Key?) {
+        _ = body.keyTable.mapKeys(transform)
+    }
+
+    //
+    // The parts' time range widened by each of `tables`' entries whose kind the transform
+    // carries.
+    //
+    private static func _transformTimeRange<TimeType: TimeProtocol>(of body: some Work.Body<TimeType, some PitchProtocol>,
+                                                                    resolution: ResolvedScope,
+                                                                    applyTo: TransformTargets,
+                                                                    alsoCarry: TransformTargets,
+                                                                    tables: [(TransformTargets, [TimeType])]) -> ClosedRange<TimeType>? {
+        let workTargets = resolution.workTargets(applyTo: applyTo,
+                                                 alsoCarry: alsoCarry)
+        var range = partsTimeRange(of: body,
+                                   resolution: resolution,
+                                   applyTo: applyTo,
+                                   alsoCarry: alsoCarry)
+
+        for (kind, times) in tables where workTargets.contains(kind) {
+            if let first = times.min(),
+               let last = times.max() {
+                range = Self._widened(range, by: first...last)
+            }
+        }
+
+        return range
+    }
 
     private static func _widened<TimeType: TimeProtocol>(_ range: ClosedRange<TimeType>?,
                                                          by other: ClosedRange<TimeType>) -> ClosedRange<TimeType> {

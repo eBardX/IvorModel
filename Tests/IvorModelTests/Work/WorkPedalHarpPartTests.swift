@@ -195,7 +195,7 @@ extension WorkPedalHarpPartTests {
         notes.insert(attack: wallTime(0), duration: wallDuration(500), pitch: .c4)
         notes.insert(attack: wallTime(4_000), duration: wallDuration(500), pitch: "C♯4")
 
-        var work = Work(content: .standardWall([Part(name: "Harp", noteTable: notes)]))
+        var work = Work(content: .standardWall([Part(name: "Harp", noteTable: notes)], KeyTable()))
 
         try work.pedalHarpPart(work.partIDs[0])
 
@@ -218,7 +218,7 @@ extension WorkPedalHarpPartTests {
         notes.insert(attack: wallTime(0), duration: wallDuration(500), pitch: .c4)
         notes.insert(attack: wallTime(4_000), duration: wallDuration(500), pitch: "C♯4")
 
-        var work = Work(content: .standardWall([Part(name: "Harp", noteTable: notes)]))
+        var work = Work(content: .standardWall([Part(name: "Harp", noteTable: notes)], KeyTable()))
 
         try work.pedalHarpPart(work.partIDs[0])
 
@@ -229,12 +229,31 @@ extension WorkPedalHarpPartTests {
     }
 
     @Test
+    func wallTimeWork_startsFromTheKey() throws {
+        var notes = NoteTable<WallTime, Pitch>()
+
+        notes.insert(attack: wallTime(0), duration: wallDuration(250), pitch: .g4)
+        notes.insert(attack: wallTime(250), duration: wallDuration(250), pitch: "F♯4")
+        notes.insert(attack: wallTime(500), duration: wallDuration(250), pitch: .d4)
+
+        var work = try Work(content: .standardWall([Part(name: "Harp", noteTable: notes)],
+                                                   makeWallKeyTable([(0, 1)])))
+
+        try work.pedalHarpPart(work.partIDs[0])
+
+        let table = try #require(work.part(work.partIDs[0], as: Part<WallTime, Pitch>.self)).harpPedals
+        let key = try #require(Key.diatonic(fifths: 1, mode: .major))
+
+        #expect(table.map(\.pedals) == [HarpPedals(key: key)])
+    }
+
+    @Test
     func wallTimeWork_withABeatTime_throws() throws {
         var notes = NoteTable<WallTime, Pitch>()
 
         notes.insert(attack: wallTime(0), duration: wallDuration(500), pitch: .c4)
 
-        var work = Work(content: .standardWall([Part(name: "Harp", noteTable: notes)]))
+        var work = Work(content: .standardWall([Part(name: "Harp", noteTable: notes)], KeyTable()))
 
         #expect(throws: Work.Error.timeBasisMismatch(expected: .wall)) {
             try work.pedalHarpPart(work.partIDs[0], from: .beat(beatTime(0)))

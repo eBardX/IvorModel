@@ -24,8 +24,8 @@ extension Work {
     /// elsewhere; the checks report those, and any warnings left.
     ///
     /// Pedaling the whole part starts from the key in force at the work’s start (all naturals with
-    /// no key, and in a wall-time work): each letter starts where its first note needs it, since a
-    /// harpist sets the pedals before playing. A part with no harp pedals becomes a harp part.
+    /// no key): each letter starts where its first note needs it, since a harpist sets the pedals
+    /// before playing. A part with no harp pedals becomes a harp part.
     /// Pedaling from a time keeps the entries before it and starts from the setting in force just
     /// before it; with no entry before it, the whole part is pedaled.
     ///
@@ -81,7 +81,7 @@ extension Work {
                                    return { converter.wallTime(at: $0).numberValue }
                                })
 
-        case let .standardWall(parts):
+        case let .standardWall(parts, keyTable):
             let from: WallTime?
 
             switch time {
@@ -97,7 +97,7 @@ extension Work {
 
             try _pedalHarpPart(Self.harpPart(partID, in: parts),
                                from: from,
-                               key: nil,
+                               key: keyTable.key(at: .zero),
                                rules: rules,
                                beatStrength: { _ in 0 },
                                seconds: { _ in { $0.numberValue } })

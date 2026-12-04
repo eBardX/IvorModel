@@ -7,8 +7,8 @@ extension Work {
 
     // MARK: Public Nested Types
 
-    /// The content of a work with its concrete time and pitch types: its parts, and whatever
-    /// else its time basis carries.
+    /// The content of a work with its concrete time and pitch types: its parts, its key table, and
+    /// whatever else its time basis carries.
     ///
     /// A ``Work/Content`` holds one, as `any Work.Body`. Code that works the same way for every
     /// kind of content is written once, as a generic function over `some Work.Body`, and Swift
@@ -34,6 +34,9 @@ extension Work {
         static var timeBasis: TimeBasis { get }
 
         // MARK: Public Instance Properties
+
+        /// The body’s key table.
+        var keyTable: KeyTable<TimeType> { get set }
 
         /// The body’s parts, in score order.
         var parts: [Part<TimeType, PitchType>] { get set }

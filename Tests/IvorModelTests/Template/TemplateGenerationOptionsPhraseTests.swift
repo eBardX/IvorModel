@@ -169,7 +169,7 @@ extension TemplateGenerationOptionsPhraseTests {
             attack += milliseconds
         }
 
-        let template = try Template.analyzeNoteEvents(in: Work(content: .standardWall([Part(name: "Flute", noteTable: noteTable)])),
+        let template = try Template.analyzeNoteEvents(in: Work(content: .standardWall([Part(name: "Flute", noteTable: noteTable)], KeyTable())),
                                                       scope: .all,
                                                       options: .init(maximumOrder: 1,
                                                                      durations: .proportional(0.05)),

@@ -102,7 +102,7 @@ extension WorkConvertTests {
     func absoluteToStandard_unconvertibleCompanion_failsOnlyItsOwnPart() throws {
         let flute = absoluteWallPart([440], name: "Flute")
         let oboe = absoluteWallPart([440, 450], name: "Oboe")
-        let work = Work(content: .absoluteWall([flute, oboe]))
+        let work = Work(content: .absoluteWall([flute, oboe], KeyTable()))
         let context = Work.ConvertContext.default.keyMatching(.within(Ratio(cents: 5)))
 
         #expect(throws: Work.Error.unconvertiblePitch(partID: oboe.partID)) {
@@ -116,7 +116,7 @@ extension WorkConvertTests {
                                                       context: context,
                                                       dropsUnconvertibleNotes: true))
 
-        guard case let .standardWall(parts) = converted.content.cases
+        guard case let .standardWall(parts, _) = converted.content.cases
         else { Issue.record("Expected standard-wall content"); return }
 
         #expect(parts.map { $0.strands[0].noteTable.map(\.startPitch) } == [[.a4], [.a4]])
@@ -163,7 +163,7 @@ extension WorkConvertTests {
         let work = Work(content: .standardBeat([part], tempoMap, MeterTable(), KeyTable()))
         let converted = try #require(try work.convert(timeBasis: .wall, pitchNotation: .standard))
 
-        guard case let .standardWall(parts) = converted.content.cases
+        guard case let .standardWall(parts, _) = converted.content.cases
         else { Issue.record("Expected standard wall content"); return }
 
         let converter = TimeConverter(tempoMap: tempoMap)
@@ -205,7 +205,7 @@ extension WorkConvertTests {
         let converted = try #require(try work.convert(timeBasis: .wall,
                                                       pitchNotation: .standard))
 
-        guard case let .standardWall(parts) = converted.content.cases
+        guard case let .standardWall(parts, _) = converted.content.cases
         else { Issue.record("Expected standard wall content"); return }
 
         let part = try #require(parts.first)
@@ -415,7 +415,7 @@ extension WorkConvertTests {
         let work = makeKeyWork(table)
         let converted = try #require(try work.convert(timeBasis: .beat, pitchNotation: .keyboard))
 
-        #expect(converted.keyTable == table)
+        #expect(converted.beatKeyTable == table)
     }
 
     @Test
@@ -443,6 +443,19 @@ extension WorkConvertTests {
                                                    pitchNotation: .absolute))
 
         #expect(result.part(part.partID, as: Part<BeatTime, Frequency>.self)?.pedals[.soft]?.map(\.time) == [2])
+    }
+
+    @Test
+    func convert_pitchNotationKeepsWallKeys() throws {
+        let keyTable = try makeWallKeyTable([(0, 2), (1_000, -1)])
+        var noteTable = NoteTable<WallTime, Pitch>()
+
+        noteTable.insert(attack: .zero, duration: wallDuration(500), pitch: .d4)
+
+        let work = Work(content: .standardWall([Part(name: "Piano", noteTable: noteTable)], keyTable))
+        let keyboard = try #require(try work.convert(timeBasis: .wall, pitchNotation: .keyboard))
+
+        #expect(keyboard.wallKeyTable == keyTable)
     }
 
     @Test
@@ -533,13 +546,13 @@ extension WorkConvertTests {
         table.insert(attack: 2, duration: 1, pitch: "Cb-1")
 
         let part = Part<WallTime, Pitch>(name: "Piano", noteTable: table)
-        let work = Work(content: .standardWall([part]))
+        let work = Work(content: .standardWall([part], KeyTable()))
 
         let result = try #require(try work.convert(timeBasis: .wall,
                                                    pitchNotation: .keyboard,
                                                    dropsUnconvertibleNotes: true))
 
-        guard case let .keyboardWall(parts) = result.content.cases
+        guard case let .keyboardWall(parts, _) = result.content.cases
         else {
             Issue.record("Expected keyboard-wall content")
             return
@@ -557,7 +570,7 @@ extension WorkConvertTests {
         table.insert(attack: 1, duration: 1, pitch: "G#9")
 
         let part = Part<WallTime, Pitch>(name: "Piano", noteTable: table)
-        let work = Work(content: .standardWall([part]))
+        let work = Work(content: .standardWall([part], KeyTable()))
 
         #expect(throws: Work.Error.unconvertiblePitch(partID: part.partID)) {
             try work.convert(timeBasis: .wall,
@@ -572,12 +585,12 @@ extension WorkConvertTests {
         table.insert(attack: 0, duration: 1, pitch: "C4")
 
         let part = Part<WallTime, Pitch>(name: "Piano", noteTable: table)
-        let work = Work(content: .standardWall([part]))
+        let work = Work(content: .standardWall([part], KeyTable()))
 
         let result = try #require(try work.convert(timeBasis: .wall,
                                                    pitchNotation: .keyboard))
 
-        guard case let .keyboardWall(parts) = result.content.cases
+        guard case let .keyboardWall(parts, _) = result.content.cases
         else {
             Issue.record("Expected keyboard-wall content")
             return
@@ -650,13 +663,32 @@ extension WorkConvertTests {
         table.insert(attack: 0, duration: 1, pitch: .a4)
 
         let part = Part<WallTime, Pitch>(name: "Piano", noteTable: table)
-        let work = Work(content: .standardWall([part]))
+        let work = Work(content: .standardWall([part], KeyTable()))
 
         let result = try #require(try work.convert(timeBasis: .beat,
                                                    pitchNotation: .standard))
 
         #expect(result.timeBasis == .beat)
         #expect(result.partCount == 1)
+    }
+
+    @Test
+    func convert_timeBasisConvertsKeyTimes() throws {
+        let work = try makeKeyWork(makeKeyTable([(0, 2), (1, -1)]))
+        let converter = TimeConverter(tempoMap: TempoMap())
+        let wall = try #require(try work.convert(timeBasis: .wall, pitchNotation: .standard))
+        let wallKeys = try #require(wall.wallKeyTable)
+
+        #expect(wall.beatKeyTable == nil)
+        #expect(wallKeys.map(\.time) == [converter.wallTime(at: 0), converter.wallTime(at: 1)])
+        #expect(wallKeys.map(\.key) == [key(2), key(-1)])
+        #expect(try wallKeys.map(\.entryID) == #require(work.beatKeyTable).map(\.entryID))
+
+        let beat = try #require(try wall.convert(timeBasis: .beat, pitchNotation: .standard))
+
+        #expect(beat.wallKeyTable == nil)
+        #expect(beat.beatKeyTable?.map(\.time) == [beatTime(0), beatTime(1)])
+        #expect(beat.beatKeyTable?.map(\.key) == [key(2), key(-1)])
     }
 
     @Test
@@ -670,7 +702,7 @@ extension WorkConvertTests {
 
         let converted = try #require(try work.convert(timeBasis: .wall, pitchNotation: .standard))
 
-        guard case let .standardWall(parts) = converted.content.cases
+        guard case let .standardWall(parts, _) = converted.content.cases
         else { Issue.record("Expected standard wall content"); return }
 
         let converter = TimeConverter(tempoMap: TempoMap())
@@ -692,20 +724,10 @@ extension WorkConvertTests {
     }
 
     @Test
-    func convert_timeBasisDropsOrStartsEmpty() throws {
-        let work = try makeKeyWork(makeKeyTable([(0, 2)]))
-        let wall = try #require(try work.convert(timeBasis: .wall, pitchNotation: .standard))
-        let beat = try #require(try wall.convert(timeBasis: .beat, pitchNotation: .standard))
-
-        #expect(wall.keyTable == nil)
-        #expect(beat.keyTable == KeyTable())
-    }
-
-    @Test
     func convert_timeBasisKeepsRules() throws {
         let converted = try #require(try makeRuledWork().convert(timeBasis: .wall, pitchNotation: .standard))
 
-        guard case let .standardWall(parts) = converted.content.cases
+        guard case let .standardWall(parts, _) = converted.content.cases
         else { Issue.record("Expected standard wall content"); return }
 
         #expect(converted.interpretationRules == ruledWorkRules())
@@ -726,7 +748,7 @@ extension WorkConvertTests {
     @Test
     func convert_wallToBeat_keepsInfo() throws {
         let part = Part<WallTime, Pitch>(name: "Violin")
-        let work = Work(content: .standardWall([part]),
+        let work = Work(content: .standardWall([part], KeyTable()),
                         info: makeWorkInfo())
 
         let result = try #require(try work.convert(timeBasis: .beat,
@@ -746,7 +768,7 @@ extension WorkConvertTests {
         table.insert(attack: wallTime(0), duration: wallDuration(2_000), pitch: .c4)
         marks.insert(time: wallTime(1_000), mark: .fermata(Fermata(), span: PositiveDuration(wallDuration(500)).unsafelyUnwrapped))
 
-        let work = Work(content: .standardWall([Part(name: "Piano", noteTable: table, markTable: marks)]))
+        let work = Work(content: .standardWall([Part(name: "Piano", noteTable: table, markTable: marks)], KeyTable()))
         let converted = try #require(try work.convert(timeBasis: .beat, pitchNotation: .standard))
 
         guard case let .standardBeat(parts, _, _, _) = converted.content.cases
@@ -768,7 +790,7 @@ extension WorkConvertTests {
         harpPedals.insert(time: wallTime(0), pedals: .allNatural)
         harpPedals.insert(time: wallTime(1_000), pedals: HarpPedalFixture.fSharp)
 
-        let work = Work(content: .standardWall([Part(name: "Harp", harpPedals: harpPedals)]))
+        let work = Work(content: .standardWall([Part(name: "Harp", harpPedals: harpPedals)], KeyTable()))
         let converted = try #require(try work.convert(timeBasis: .beat, pitchNotation: .standard))
 
         guard case let .standardBeat(parts, _, _, _) = converted.content.cases
@@ -847,12 +869,12 @@ extension WorkConvertTests {
 
         table.insert(attack: 0, duration: 1, startPitch: 57, endPitch: 69)
 
-        let work = Work(content: .keyboardWall([Part(name: "Synth", noteTable: table)]))
+        let work = Work(content: .keyboardWall([Part(name: "Synth", noteTable: table)], KeyTable()))
 
         let result = try #require(try work.convert(timeBasis: .wall,
                                                    pitchNotation: .absolute))
 
-        guard case let .absoluteWall(parts) = result.content.cases
+        guard case let .absoluteWall(parts, _) = result.content.cases
         else { Issue.record("Expected absolute-wall content"); return }
 
         let note = try #require(parts.first?.strands[0].noteTable.first)
@@ -1009,10 +1031,10 @@ extension WorkConvertTests {
         let horn = keyboardWallPart([(0, .gSharp4)], name: "Horn")
         let strings = keyboardWallPart(RespellFixture.eFlatContextPitches.enumerated().map { (1 + $0.offset, $0.element) },
                                        name: "Strings")
-        let converted = try #require(try Work(content: .keyboardWall([horn, strings])).convert(timeBasis: .wall,
-                                                                                               pitchNotation: .standard))
+        let converted = try #require(try Work(content: .keyboardWall([horn, strings], KeyTable())).convert(timeBasis: .wall,
+                                                                                                           pitchNotation: .standard))
 
-        guard case let .standardWall(parts) = converted.content.cases
+        guard case let .standardWall(parts, _) = converted.content.cases
         else { Issue.record("Expected standard-wall content"); return }
 
         #expect(parts[0].strands[0].noteTable.map(\.startPitch) == [.aFlat4])
@@ -1021,7 +1043,7 @@ extension WorkConvertTests {
     @Test
     func standardToKeyboard_invalidKeyboardLayout() throws {
         let layout = try KeyboardLayout(pitchClasses: [.c, .d, .cSharp])
-        let work = Work(content: .standardWall([Part<WallTime, Pitch>(name: "Piano")]))
+        let work = Work(content: .standardWall([Part<WallTime, Pitch>(name: "Piano")], KeyTable()))
         let context = Work.ConvertContext.default.keyboardLayout(layout)
 
         #expect(throws: Work.Error.invalidKeyboardLayout(.slotOutsidePeriod(index: 2))) {

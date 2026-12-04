@@ -7,8 +7,7 @@ extension Work {
 
     // MARK: Public Instance Methods
 
-    /// Returns the key table a strand’s notes follow, or `nil` for wall-time content, which has no
-    /// key table.
+    /// Returns the beat-time key table a strand’s notes follow, or `nil` for wall-time content.
     ///
     /// Every strand follows the work’s key table today. The strand is asked for so that callers
     /// need no change if strands come to have keys of their own (polytonality).
@@ -17,21 +16,21 @@ extension Work {
     ///
     /// - Returns:  The key table the strand’s notes follow, or `nil` if this work has wall-time
     ///             content.
-    public func keyTable(for strandID: StrandID) -> KeyTable? {
-        keyTable
+    public func beatKeyTable(for strandID: StrandID) -> KeyTable<BeatTime>? {
+        beatKeyTable
     }
 
-    /// Edits the key table of this work in place.
+    /// Edits the key table of this beat-time work in place.
     ///
     /// - Parameter body:   A closure that edits the key table in place, and whose result
     ///                     is returned.
     ///
     /// - Returns:  The result of `body`, or `nil` (without calling `body`) if this work has
-    ///             wall-time content, which has no key table.
+    ///             wall-time content.
     ///
     /// - Throws:   ``Work/Error/workIsLocked`` if this work is locked, whatever its time basis.
     @discardableResult
-    public mutating func modifyKeyTable<R>(_ body: (inout KeyTable) -> R) throws(Error) -> R? {
+    public mutating func modifyBeatKeyTable<R>(_ body: (inout KeyTable<BeatTime>) -> R) throws(Error) -> R? {
         try ensureUnlocked()
 
         guard var beatBody = content.body as? any BeatTimeBody
@@ -180,6 +179,29 @@ extension Work {
         return result
     }
 
+    /// Edits the key table of this wall-time work in place.
+    ///
+    /// - Parameter body:   A closure that edits the key table in place, and whose result
+    ///                     is returned.
+    ///
+    /// - Returns:  The result of `body`, or `nil` (without calling `body`) if this work has
+    ///             beat-time content.
+    ///
+    /// - Throws:   ``Work/Error/workIsLocked`` if this work is locked, whatever its time basis.
+    @discardableResult
+    public mutating func modifyWallKeyTable<R>(_ body: (inout KeyTable<WallTime>) -> R) throws(Error) -> R? {
+        try ensureUnlocked()
+
+        guard var wallBody = content.body as? any WallTimeBody
+        else { return nil }
+
+        let result = body(&wallBody.keyTable)
+
+        content.body = wallBody
+
+        return result
+    }
+
     /// Returns one part of this work.
     ///
     /// The caller names the part’s concrete type, which must match this work’s time basis and
@@ -212,6 +234,18 @@ extension Work {
         Self._strand(strandID,
                      in: content.body,
                      as: type)
+    }
+
+    /// Returns the wall-time key table a strand’s notes follow, or `nil` for beat-time content.
+    ///
+    /// Every strand follows the work’s key table today; see ``beatKeyTable(for:)``.
+    ///
+    /// - Parameter strandID:   The ID of a strand of this work.
+    ///
+    /// - Returns:  The key table the strand’s notes follow, or `nil` if this work has beat-time
+    ///             content.
+    public func wallKeyTable(for strandID: StrandID) -> KeyTable<WallTime>? {
+        wallKeyTable
     }
 
     // MARK: Private Type Methods

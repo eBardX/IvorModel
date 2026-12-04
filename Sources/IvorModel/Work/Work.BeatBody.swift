@@ -22,7 +22,7 @@ extension Work {
         public init(parts: [Part<BeatTime, PitchType>] = [],
                     tempoMap: TempoMap = TempoMap(),
                     meterTable: MeterTable = MeterTable(),
-                    keyTable: KeyTable = KeyTable()) {
+                    keyTable: KeyTable<BeatTime> = KeyTable()) {
             self.keyTable = keyTable
             self.meterTable = meterTable
             self.parts = parts
@@ -32,7 +32,7 @@ extension Work {
         // MARK: Public Instance Properties
 
         /// The body’s key table.
-        public var keyTable: KeyTable
+        public var keyTable: KeyTable<BeatTime>
 
         /// The body’s meter table.
         public var meterTable: MeterTable

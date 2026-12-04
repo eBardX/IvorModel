@@ -9,8 +9,8 @@ extension KeyTable {
     // MARK: Internal Nested Types
 
     internal enum StoredEntry {
-        case extended(EntryID, BeatTime, Key, Extras)
-        case simple(EntryID, BeatTime, Key)
+        case extended(EntryID, TimeType, Key, Extras)
+        case simple(EntryID, TimeType, Key)
 
         // MARK: Internal Initializers
 
@@ -21,13 +21,13 @@ extension KeyTable {
         // transforms do.
         //
         internal init(entryID: EntryID = EntryID(),
-                      beatTime: BeatTime,
+                      time: TimeType,
                       key: Key,
                       extras: Extras?) {
             if let extras, !extras.isEmpty {
-                self = .extended(entryID, beatTime, key, extras)
+                self = .extended(entryID, time, key, extras)
             } else {
-                self = .simple(entryID, beatTime, key)
+                self = .simple(entryID, time, key)
             }
         }
     }
@@ -38,14 +38,6 @@ extension KeyTable {
 extension KeyTable.StoredEntry {
 
     // MARK: Internal Instance Properties
-
-    internal var beatTime: BeatTime {
-        switch self {
-        case let .extended(_, beatTime, _, _),
-            let .simple(_, beatTime, _):
-            beatTime
-        }
-    }
 
     internal var entryID: EntryID {
         switch self {
@@ -73,24 +65,32 @@ extension KeyTable.StoredEntry {
         }
     }
 
+    internal var time: TimeType {
+        switch self {
+        case let .extended(_, time, _, _),
+            let .simple(_, time, _):
+            time
+        }
+    }
+
     // MARK: Internal Instance Methods
 
     //
-    // This entry, keeping its identity, key and extras, at another beat time.
+    // This entry, keeping its identity, key and extras, at another time.
     //
-    internal func moved(to beatTime: BeatTime) -> Self {
+    internal func moved(to time: TimeType) -> Self {
         Self(entryID: entryID,
-             beatTime: beatTime,
+             time: time,
              key: key,
              extras: extras)
     }
 
     //
-    // This entry, keeping its identity, beat time and extras, with another key.
+    // This entry, keeping its identity, time and extras, with another key.
     //
     internal func with(_ key: Key) -> Self {
         Self(entryID: entryID,
-             beatTime: beatTime,
+             time: time,
              key: key,
              extras: extras)
     }
@@ -110,11 +110,11 @@ extension KeyTable.StoredEntry: Codable {
     internal init(from decoder: any Decoder) throws {
         var container = try decoder.unkeyedContainer()
 
-        let beatTime = try container.decode(BeatTime.self)
+        let time = try container.decode(TimeType.self)
         let key = try container.decode(Key.self)
         let extras = try container.decodeIfPresent(Extras.self)?.normalizingNames()
 
-        self.init(beatTime: beatTime,
+        self.init(time: time,
                   key: key,
                   extras: extras)
     }
@@ -124,7 +124,7 @@ extension KeyTable.StoredEntry: Codable {
     internal func encode(to encoder: any Encoder) throws {
         var container = encoder.unkeyedContainer()
 
-        try container.encode(beatTime)
+        try container.encode(time)
         try container.encode(key)
 
         if let extras {
@@ -141,12 +141,12 @@ extension KeyTable.StoredEntry: Equatable {
 
     //
     // Identity is deliberately excluded: two entries are equal here exactly when they carry
-    // the same beat time, key, and extras, regardless of which `EntryID` each holds —
+    // the same time, key, and extras, regardless of which `EntryID` each holds —
     // so two key tables with the same content compare equal.
     //
     internal static func == (lhs: Self,
                              rhs: Self) -> Bool {
-        (lhs.beatTime, lhs.key, lhs.extras) == (rhs.beatTime, rhs.key, rhs.extras)
+        (lhs.time, lhs.key, lhs.extras) == (rhs.time, rhs.key, rhs.extras)
     }
 }
 

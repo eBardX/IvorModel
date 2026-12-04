@@ -106,6 +106,39 @@ extension WorkTransformSupportTests {
     }
 
     @Test
+    func mapKeys_beat_replacesEveryKey() throws {
+        var work = try makeKeyWork(makeKeyTable([(0, 2), (1, -1)]))
+
+        try work.mapKeys { _ in key(0) }
+
+        let keyTable = try #require(work.beatKeyTable)
+
+        #expect(keyTable.map(\.key) == [key(0), key(0)])
+    }
+
+    @Test
+    func mapKeys_lockedWorkThrows() throws {
+        var work = try makeKeyWork(makeKeyTable([(0, 2)]))
+
+        work.isLocked = true
+
+        #expect(throws: Work.Error.workIsLocked) {
+            try work.mapKeys { $0 }
+        }
+    }
+
+    @Test
+    func mapKeys_wall_nilResultEmptiesTable() throws {
+        var work = try makeWallKeyWork(makeWallKeyTable([(0, 2), (1_000, -1)]))
+
+        try work.mapKeys { _ in nil }
+
+        let keyTable = try #require(work.wallKeyTable)
+
+        #expect(keyTable.isEmpty)
+    }
+
+    @Test
     func scaleRampDurations_leavesEntriesWithoutRamp() {
         var tempoMap = TempoMap()
 

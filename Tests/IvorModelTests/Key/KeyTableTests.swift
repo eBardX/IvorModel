@@ -16,13 +16,13 @@ struct KeyTableTests {
 extension KeyTableTests {
     @Test
     func codable_encodesEntries() throws {
-        var table = KeyTable()
+        var table = KeyTable<BeatTime>()
 
-        try table.insert(beatTime: 0, key: key(2))
-        try table.insert(beatTime: 2, key: key(-3, .minor))
-        try table.insert(beatTime: 4,
+        try table.insert(time: 0, key: key(2))
+        try table.insert(time: 2, key: key(-3, .minor))
+        try table.insert(time: 4,
                          key: #require(Key(accidentals: [PitchClass.bFlat, .fSharp])))
-        try table.insert(beatTime: 6, key: .atonal)
+        try table.insert(time: 6, key: .atonal)
 
         let encoder = JSONEncoder()
 
@@ -41,7 +41,7 @@ extension KeyTableTests {
                       #"{}"#])                                                  // entries missing
     func codable_rejectsInvalidTable(_ json: String) {
         #expect(throws: DecodingError.self) {
-            try JSONDecoder().decode(KeyTable.self, from: Data(json.utf8))
+            try JSONDecoder().decode(KeyTable<BeatTime>.self, from: Data(json.utf8))
         }
     }
 
@@ -49,10 +49,10 @@ extension KeyTableTests {
     func codable_roundTrips() throws {
         var table = try makeKeyTable([(0, 2), (frac(7, 2), -3)])
 
-        try table.insert(beatTime: 8, key: key(1), extras: sampleExtras("minor"))
+        try table.insert(time: 8, key: key(1), extras: sampleExtras("minor"))
 
         let data = try JSONEncoder().encode(table)
-        let decoded = try JSONDecoder().decode(KeyTable.self, from: data)
+        let decoded = try JSONDecoder().decode(KeyTable<BeatTime>.self, from: data)
 
         #expect(decoded == table)
         #expect(decoded.hasExtras)
@@ -60,11 +60,11 @@ extension KeyTableTests {
 
     @Test
     func entry_snapshotsStoredEntry() throws {
-        var table = KeyTable()
-        let entryID = try table.insert(beatTime: 2, key: key(-1), extras: sampleExtras("minor"))
+        var table = KeyTable<BeatTime>()
+        let entryID = try table.insert(time: 2, key: key(-1), extras: sampleExtras("minor"))
         let entry = try #require(table.first)
 
-        #expect(entry.beatTime == 2)
+        #expect(entry.time == 2)
         #expect(entry.entryID == entryID)
         #expect(entry.extras == sampleExtras("minor"))
         #expect(entry.key == key(-1))
@@ -82,7 +82,7 @@ extension KeyTableTests {
 
     @Test
     func init_isEmpty() {
-        let table = KeyTable()
+        let table = KeyTable<BeatTime>()
 
         #expect(table.isEmpty)
         #expect(!table.hasExtras)
@@ -93,7 +93,7 @@ extension KeyTableTests {
     func insert_keepsOrder() throws {
         let table = try makeKeyTable([(4, 1), (0, 2), (2, -3)])
 
-        #expect(table.map(\.beatTime) == [0, 2, 4])
+        #expect(table.map(\.time) == [0, 2, 4])
         #expect(table.map(\.key) == [key(2), key(-3), key(1)])
     }
 
@@ -108,8 +108,8 @@ extension KeyTableTests {
     func insert_sameTimeThrows() throws {
         var table = try makeKeyTable([(1, 2)])
 
-        #expect(throws: KeyTable.Error.entryExists(1)) {
-            try table.insert(beatTime: 1, key: key(3))
+        #expect(throws: KeyTable<BeatTime>.Error.entryExists(1)) {
+            try table.insert(time: 1, key: key(3))
         }
 
         #expect(table.count == 1)
@@ -117,9 +117,9 @@ extension KeyTableTests {
 
     @Test
     func insert_withExtrasSetsHasExtras() throws {
-        var table = KeyTable()
+        var table = KeyTable<BeatTime>()
 
-        try table.insert(beatTime: 0, key: key(0), extras: sampleExtras("none"))
+        try table.insert(time: 0, key: key(0), extras: sampleExtras("none"))
 
         #expect(table.hasExtras)
     }
@@ -143,7 +143,7 @@ extension KeyTableTests {
         let moved = try table.move(entryID: entryID, to: 6)
 
         #expect(moved)
-        #expect(table.map(\.beatTime) == [4, 6])
+        #expect(table.map(\.time) == [4, 6])
         #expect(table.last?.entryID == entryID)
         #expect(table.last?.key == key(2))
     }
@@ -153,7 +153,7 @@ extension KeyTableTests {
         var table = try makeKeyTable([(0, 2), (4, -1)])
         let entryID = try #require(table.first?.entryID)
 
-        #expect(throws: KeyTable.Error.entryExists(4)) {
+        #expect(throws: KeyTable<BeatTime>.Error.entryExists(4)) {
             try table.move(entryID: entryID, to: 4)
         }
     }
@@ -168,13 +168,13 @@ extension KeyTableTests {
 
         #expect(!movedUnknown)
         #expect(movedSame)
-        #expect(table.first?.beatTime == 0)
+        #expect(table.first?.time == 0)
     }
 
     @Test
     func remove_entry() throws {
-        var table = KeyTable()
-        let entryID = try table.insert(beatTime: 0, key: key(1), extras: sampleExtras("major"))
+        var table = KeyTable<BeatTime>()
+        let entryID = try table.insert(time: 0, key: key(1), extras: sampleExtras("major"))
 
         let removedUnknown = table.remove(entryID: EntryID())
         let removed = table.remove(entryID: entryID)
@@ -187,10 +187,10 @@ extension KeyTableTests {
 
     @Test
     func removeAll_emptiesTable() throws {
-        var table = KeyTable()
+        var table = KeyTable<BeatTime>()
 
-        try table.insert(beatTime: 0, key: key(1), extras: sampleExtras("major"))
-        try table.insert(beatTime: 4, key: key(2))
+        try table.insert(time: 0, key: key(1), extras: sampleExtras("major"))
+        try table.insert(time: 4, key: key(2))
 
         table.removeAll()
 
@@ -204,14 +204,14 @@ extension KeyTableTests {
 
         try table.replaceEntries(within: 4..<8, with: makeKeyTable([(4, 2)]))
 
-        #expect(table.map(\.beatTime) == [0, 4, 8])
+        #expect(table.map(\.time) == [0, 4, 8])
         #expect(table.map(\.key) == [key(1), key(2), key(1)])
 
-        var empty = KeyTable()
+        var empty = KeyTable<BeatTime>()
 
         try empty.replaceEntries(within: 4..<8, with: makeKeyTable([(4, 2)]))
 
-        #expect(empty.map(\.beatTime) == [4])
+        #expect(empty.map(\.time) == [4])
     }
 
     @Test
@@ -220,7 +220,7 @@ extension KeyTableTests {
 
         try table.replaceEntries(within: 0..<1, with: makeKeyTable([(0, 3)]))
 
-        #expect(table.map(\.beatTime) == [0, 1, 2])
+        #expect(table.map(\.time) == [0, 1, 2])
         #expect(table.map(\.key) == [key(3), key(1), key(2)])
     }
 
@@ -236,15 +236,15 @@ extension KeyTableTests {
 
     @Test
     func replaceEntries_emptyTables() throws {
-        var table = KeyTable()
+        var table = KeyTable<BeatTime>()
 
-        table.replaceEntries(within: 0..<4, with: KeyTable())
+        table.replaceEntries(within: 0..<4, with: KeyTable<BeatTime>())
 
         #expect(table.isEmpty)
 
         try table.replaceEntries(within: 0..<4, with: makeKeyTable([(0, 3), (6, 4)]))
 
-        #expect(table.map(\.beatTime) == [0])
+        #expect(table.map(\.time) == [0])
         #expect(table.map(\.key) == [key(3)])
     }
 
@@ -254,21 +254,21 @@ extension KeyTableTests {
 
         try table.replaceEntries(within: 0..<6, with: makeKeyTable([(0, 4)]))
 
-        #expect(table.map(\.beatTime) == [0, 6])
+        #expect(table.map(\.time) == [0, 6])
         #expect(table.map(\.key) == [key(4), key(2)])
     }
 
     @Test
     func replaceEntries_inTheMiddle_restoresTheOldKeyAtTheEnd() throws {
-        var table = KeyTable()
-        let first = try table.insert(beatTime: 0, key: key(1), extras: sampleExtras("first"))
-        let last = try table.insert(beatTime: 8, key: key(2))
+        var table = KeyTable<BeatTime>()
+        let first = try table.insert(time: 0, key: key(1), extras: sampleExtras("first"))
+        let last = try table.insert(time: 8, key: key(2))
 
-        try table.insert(beatTime: 3, key: key(-1))
+        try table.insert(time: 3, key: key(-1))
 
         try table.replaceEntries(within: 2..<6, with: makeKeyTable([(0, 5), (2, 4), (4, 3), (6, 5)]))
 
-        #expect(table.map(\.beatTime) == [0, 2, 4, 6, 8])
+        #expect(table.map(\.time) == [0, 2, 4, 6, 8])
         #expect(table.map(\.key) == [key(1), key(4), key(3), key(-1), key(2)])
         #expect(table.first?.entryID == first)
         #expect(table.first?.extras == sampleExtras("first"))
@@ -281,14 +281,14 @@ extension KeyTableTests {
     func replaceEntries_recomputesHasExtras() throws {
         var table = try makeKeyTable([(0, 1)])
 
-        try table.insert(beatTime: 2, key: key(-1), extras: sampleExtras("old"))
+        try table.insert(time: 2, key: key(-1), extras: sampleExtras("old"))
 
         try table.replaceEntries(within: 0..<4, with: makeKeyTable([(0, 1)]))
 
         #expect(!table.hasExtras)
 
-        var other = KeyTable()
-        let newID = try other.insert(beatTime: 1, key: key(3), extras: sampleExtras("new"))
+        var other = KeyTable<BeatTime>()
+        let newID = try other.insert(time: 1, key: key(3), extras: sampleExtras("new"))
 
         table.replaceEntries(within: 0..<4, with: other)
 
@@ -303,20 +303,20 @@ extension KeyTableTests {
 
         try table.replaceEntries(within: 2..<6, with: makeKeyTable([(2, 4), (4, 1)]))
 
-        #expect(table.map(\.beatTime) == [0, 2, 4])
+        #expect(table.map(\.time) == [0, 2, 4])
     }
 
     @Test
     func update_replacesKeyAndExtras() throws {
-        var table = KeyTable()
-        let entryID = try table.insert(beatTime: 3, key: key(1), extras: sampleExtras("major"))
+        var table = KeyTable<BeatTime>()
+        let entryID = try table.insert(time: 3, key: key(1), extras: sampleExtras("major"))
 
         let updatedUnknown = table.update(entryID: EntryID(), key: key(2))
         let updated = table.update(entryID: entryID, key: key(-3))
 
         #expect(!updatedUnknown)
         #expect(updated)
-        #expect(table.first?.beatTime == 3)
+        #expect(table.first?.time == 3)
         #expect(table.first?.entryID == entryID)
         #expect(table.first?.key == key(-3))
         #expect(table.first?.extras == nil)

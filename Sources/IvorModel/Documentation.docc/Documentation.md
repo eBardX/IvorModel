@@ -191,8 +191,10 @@ maps, pedals, harp pedals, meters, transforms, conversion, realizations, templat
 ### Keys
 
 - ``KeyTable``
-- ``Work/detectedKeys(options:)``
-- ``Work/simplifiedKeys(sensitivity:scope:)``
+- ``Work/detectedBeatKeys(options:)``
+- ``Work/detectedWallKeys(options:)``
+- ``Work/simplifiedBeatKeys(sensitivity:scope:)``
+- ``Work/simplifiedWallKeys(sensitivity:wallSegmentLength:scope:)``
 - ``Work/KeyDetectionOptions``
 
 ### Instruments

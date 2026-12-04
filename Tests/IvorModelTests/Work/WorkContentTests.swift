@@ -29,7 +29,7 @@ extension WorkContentTests {
 
     @Test
     func codable_wall() throws {
-        let original: Work.Content = .standardWall([Part<WallTime, Pitch>(name: "Piano")])
+        let original: Work.Content = .standardWall([Part<WallTime, Pitch>(name: "Piano")], KeyTable())
         let data = try JSONEncoder().encode(original)
         let decoded = try JSONDecoder().decode(Work.Content.self,
                                                from: data)
@@ -42,7 +42,7 @@ extension WorkContentTests {
     func content_codable_roundTripsKeyTable() throws {
         var table = try makeKeyTable([(0, 2)])
 
-        try table.insert(beatTime: 4, key: key(-3), extras: sampleExtras("minor"))
+        try table.insert(time: 4, key: key(-3), extras: sampleExtras("minor"))
 
         let content = Work.Content.keyboardBeat([], TempoMap(), MeterTable(), table)
         let decoded = try JSONDecoder().decode(Work.Content.self, from: JSONEncoder().encode(content))
@@ -66,6 +66,33 @@ extension WorkContentTests {
 
         #expect(decodedTable == meterTable)
         #expect(decodedTable.pickup == beats(frac(1, 4)))
+    }
+
+    @Test
+    func content_codable_roundTripsWallKeyTable() throws {
+        let table = try makeWallKeyTable([(0, 2), (1_500, -3)])
+        let content = Work.Content.standardWall([], table)
+        let decoded = try JSONDecoder().decode(Work.Content.self, from: JSONEncoder().encode(content))
+
+        guard case let .standardWall(_, decodedTable) = decoded.cases
+        else { Issue.record("not standard wall"); return }
+
+        #expect(decodedTable == table)
+    }
+
+    @Test
+    func content_decode_wallWithoutKeyTable_fails() throws {
+        let content = Work.Content.absoluteWall([], KeyTable())
+        let data = try JSONEncoder().encode(content)
+        var object = try #require(JSONSerialization.jsonObject(with: data) as? [String: Any])
+
+        #expect(object.removeValue(forKey: "keyTable") != nil)
+
+        let stripped = try JSONSerialization.data(withJSONObject: object)
+
+        #expect(throws: DecodingError.self) {
+            try JSONDecoder().decode(Work.Content.self, from: stripped)
+        }
     }
 
     @Test
@@ -144,21 +171,21 @@ extension WorkContentTests {
 
     @Test
     func pitchNotation_absolute() {
-        let content: Work.Content = .absoluteWall([])
+        let content: Work.Content = .absoluteWall([], KeyTable())
 
         #expect(content.pitchNotation == .absolute)
     }
 
     @Test
     func pitchNotation_keyboard() {
-        let content: Work.Content = .keyboardWall([])
+        let content: Work.Content = .keyboardWall([], KeyTable())
 
         #expect(content.pitchNotation == .keyboard)
     }
 
     @Test
     func pitchNotation_standard() {
-        let content: Work.Content = .standardWall([])
+        let content: Work.Content = .standardWall([], KeyTable())
 
         #expect(content.pitchNotation == .standard)
     }
@@ -172,7 +199,7 @@ extension WorkContentTests {
 
     @Test
     func timeBasis_wall() {
-        let content: Work.Content = .standardWall([])
+        let content: Work.Content = .standardWall([], KeyTable())
 
         #expect(content.timeBasis == .wall)
     }

@@ -25,9 +25,10 @@ extension Work {
     /// companion only fills the context: a pitch that can’t be converted fails, or is dropped
     /// from, the part that holds it.
     ///
-    /// Converting between pitch notations keeps the tempo map, meter table and key
-    /// table. Converting beat time to wall time drops all three, and wall time to beat time starts
-    /// them out empty.
+    /// Converting between pitch notations keeps the tempo map, meter table and key table.
+    /// Converting between time bases converts the key table’s times with the notes. Beat time to
+    /// wall time drops the tempo map and meter table, and wall time to beat time starts them out
+    /// empty.
     ///
     /// Fermatas and caesuras are kept as signs by default, for playback to realize. With
     /// `appliesFermataHolds`, a time-basis conversion first turns their holds and pauses into time
@@ -307,17 +308,19 @@ extension Work {
                               meterTable,
                               keyTable)
 
-        case let (.absoluteWall(parts), .keyboard):
+        case let (.absoluteWall(parts, keyTable), .keyboard):
             // Absolute/Wall → Keyboard/Wall
             try .keyboardWall(_convertPitches(in: parts,
                                               using: _makeAbsoluteToKeyboardPitchConverter(with: context),
-                                              dropsUnconvertibleNotes: dropsUnconvertibleNotes))
+                                              dropsUnconvertibleNotes: dropsUnconvertibleNotes),
+                              keyTable)
 
-        case let (.absoluteWall(parts), .standard):
+        case let (.absoluteWall(parts, keyTable), .standard):
             // Absolute/Wall → Standard/Wall
             try .standardWall(_convertPitches(in: parts,
                                               using: _makeAbsoluteToStandardPitchConverter(with: context),
-                                              dropsUnconvertibleNotes: dropsUnconvertibleNotes))
+                                              dropsUnconvertibleNotes: dropsUnconvertibleNotes),
+                              keyTable)
 
         case let (.keyboardBeat(parts, tempoMap, meterTable, keyTable), .absolute):
             // Keyboard/Beat → Absolute/Beat
@@ -337,17 +340,19 @@ extension Work {
                               meterTable,
                               keyTable)
 
-        case let (.keyboardWall(parts), .absolute):
+        case let (.keyboardWall(parts, keyTable), .absolute):
             // Keyboard/Wall → Absolute/Wall
             try .absoluteWall(_convertPitches(in: parts,
                                               using: _makeKeyboardToAbsolutePitchConverter(with: context),
-                                              dropsUnconvertibleNotes: dropsUnconvertibleNotes))
+                                              dropsUnconvertibleNotes: dropsUnconvertibleNotes),
+                              keyTable)
 
-        case let (.keyboardWall(parts), .standard):
+        case let (.keyboardWall(parts, keyTable), .standard):
             // Keyboard/Wall → Standard/Wall
             try .standardWall(_convertPitches(in: parts,
                                               using: _makeKeyboardToStandardPitchConverter(with: context),
-                                              dropsUnconvertibleNotes: dropsUnconvertibleNotes))
+                                              dropsUnconvertibleNotes: dropsUnconvertibleNotes),
+                              keyTable)
 
         case let (.standardBeat(parts, tempoMap, meterTable, keyTable), .absolute):
             // Standard/Beat → Absolute/Beat
@@ -367,17 +372,19 @@ extension Work {
                               meterTable,
                               keyTable)
 
-        case let (.standardWall(parts), .absolute):
+        case let (.standardWall(parts, keyTable), .absolute):
             // Standard/Wall → Absolute/Wall
             try .absoluteWall(_convertPitches(in: parts,
                                               using: _makeStandardToAbsolutePitchConverter(with: context),
-                                              dropsUnconvertibleNotes: dropsUnconvertibleNotes))
+                                              dropsUnconvertibleNotes: dropsUnconvertibleNotes),
+                              keyTable)
 
-        case let (.standardWall(parts), .keyboard):
+        case let (.standardWall(parts, keyTable), .keyboard):
             // Standard/Wall → Keyboard/Wall
             try .keyboardWall(_convertPitches(in: parts,
                                               using: _makeStandardToKeyboardPitchConverter(with: context),
-                                              dropsUnconvertibleNotes: dropsUnconvertibleNotes))
+                                              dropsUnconvertibleNotes: dropsUnconvertibleNotes),
+                              keyTable)
 
         default:
             content

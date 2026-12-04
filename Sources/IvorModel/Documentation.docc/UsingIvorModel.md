@@ -47,9 +47,9 @@ A ``Work`` holds its parts as ``Work/Content``, which keeps a ``Work/Body`` of
 the work’s concrete time and pitch types: one of six, one for each combination of
 time basis and pitch notation. Read it through ``Work/Content/body`` with a
 generic function, or through ``Work/Content/cases`` to handle each combination
-in its own way. A beat-time body also carries the work’s `TempoMap`, its
-``MeterTable`` (see [Meters](#Meters)), and its ``KeyTable`` (see
-[Keys](#Keys)).
+in its own way. Every body carries the work’s ``KeyTable`` (see [Keys](#Keys)),
+and a beat-time body also carries its `TempoMap` and its ``MeterTable`` (see
+[Meters](#Meters)).
 
 ```swift
 var work = Work(name: "Etude",
@@ -106,9 +106,10 @@ Both return `nil` when no part has the ID, or when the type doesn’t match the
 work’s content. ``Work/addPart(name:)``, ``Work/duplicatePart(_:)``,
 ``Work/removePart(_:)``, ``Work/renamePart(_:to:)``, and
 ``Work/shiftPart(_:to:)`` edit the list of parts, and ``Work/partIDs`` lists
-them in order. ``Work/modifyTempoMap(_:)``, ``Work/modifyMeterTable(_:)``, and
-``Work/modifyKeyTable(_:)`` edit a beat-time work’s tempo map, meter
-table, and key table.
+them in order. ``Work/modifyTempoMap(_:)`` and ``Work/modifyMeterTable(_:)``
+edit a beat-time work’s tempo map and meter table.
+``Work/modifyBeatKeyTable(_:)`` and ``Work/modifyWallKeyTable(_:)`` edit the
+key table of a beat-time or a wall-time work.
 
 ## Strands
 
@@ -264,7 +265,7 @@ part. Before the first entry nothing is in force, which is different from all
 naturals, so the table’s subscript returns `nil` there.
 
 ```swift
-let start = HarpPedals(key: work.keyTable?.key(at: 0) ?? .atonal)   // from the key
+let start = HarpPedals(key: work.beatKeyTable?.key(at: 0) ?? .atonal)   // from the key
 let change = try HarpPedals.Changes(parsing: "F♯ G♭")
 
 try work.modifyPart(harp, as: Part<BeatTime, Pitch>.self) { part in
@@ -410,7 +411,8 @@ is a restart (``MeterTable/isRestart(entryID:)``).
 
 ## Keys
 
-A beat-time work’s ``KeyTable`` says which key is in effect where. Each entry
+A work’s ``KeyTable`` says which key is in effect where, in either time basis:
+``Work/beatKeyTable`` and ``Work/wallKeyTable`` read it. Each entry
 is a `Key` (from IvorTuning): atonal, diatonic (one of the 15 diatonic
 signatures, with a mode (F♯ minor, say) or without one), or custom (any other
 signature, such as {B♭, F♯}). A key is descriptive: it never changes how a note
@@ -418,27 +420,32 @@ is spelled or played. Before the first entry nothing is said about the key, and
 entries can fall anywhere, not only on barlines.
 
 ```swift
-try work.modifyKeyTable { table in
-    _ = try? table.insert(beatTime: .zero,
+try work.modifyBeatKeyTable { table in
+    _ = try? table.insert(time: .zero,
                           key: Key.diatonic(tonic: .fSharp, mode: .minor)!)
 }
 
-work.keyTable?.key(at: 4)   // F♯ minor
+work.beatKeyTable?.key(at: 4)   // F♯ minor
 ```
 
 A work can also work out its keys from its notes.
-``Work/detectedKeys(options:)`` returns a key table without changing the work:
-one key for the whole work by default, or, with changes allowed, a key per bar
-that changes where the music does. A ``Work/KeyDetectionOptions`` scope chooses
-which parts and strands count. ``Work/simplifiedKeys(sensitivity:scope:)``
-instead returns the work’s own key table with only its predominant keys kept,
-never adding or moving an entry. Neither needs the work unlocked; apply the
-result with ``Work/modifyKeyTable(_:)``. Both use IvorTuning’s `KeyDetector`.
+``Work/detectedBeatKeys(options:)`` returns a key table without changing the
+work: one key for the whole work by default, or, with changes allowed, a key per
+bar that changes where the music does. A ``Work/KeyDetectionOptions`` scope
+chooses which parts and strands count. ``Work/detectedWallKeys(options:)`` does
+the same for a wall-time work, which has no bars, in segments of
+``Work/KeyDetectionOptions/wallSegmentLength`` (2 seconds by default).
+``Work/simplifiedBeatKeys(sensitivity:scope:)`` and
+``Work/simplifiedWallKeys(sensitivity:wallSegmentLength:scope:)`` instead return
+the work’s own key table with only its predominant keys kept, never adding or
+moving an entry. None needs the work unlocked; apply the result with
+``Work/modifyBeatKeyTable(_:)`` or ``Work/modifyWallKeyTable(_:)``. All use
+IvorTuning’s `KeyDetector`.
 
 ```swift
-let detected = try work.detectedKeys(options: .init(changes: .allowed(.usual)))
+let detected = try work.detectedBeatKeys(options: .init(changes: .allowed(.usual)))
 
-try work.modifyKeyTable { $0 = detected }
+try work.modifyBeatKeyTable { $0 = detected }
 ```
 
 ## Transforming a work
@@ -471,7 +478,7 @@ try work.augment(by: 2, anchor: BeatTime.zero)  // twice as slow, from the start
 The time transforms come in a beat-time and a wall-time form, so give the anchor
 (or the duration, or the range) in the work’s own time type. They carry tables along
 with the notes, but only a table when the scope covers everything that shares it: the
-work’s tempo map, meter table, and key table need the whole work; a part’s pedals,
+work’s tempo map, meter table, and key table (in either time basis) need the whole work; a part’s pedals,
 harp pedals and muffles, pan, and marks need the whole part; the part’s instrument table and dynamic map
 need every strand that uses them; and a strand’s own need the whole strand (for
 some of its notes, only the entries within their time range go). Wholes add up
@@ -545,11 +552,12 @@ their context.
 Three more conversions change only the time basis, using a tempo map:
 
 - ``Work/warped(appliesFermataHolds:)`` converts beat time to wall time with the work’s own tempo
-  map — a fixed-media rendering of the tempo curve. Wall time has no bars, so
-  the meter table is dropped.
+  map — a fixed-media rendering of the tempo curve. The key table’s times
+  convert with the notes’. Wall time has no bars, so the meter table is
+  dropped.
 - ``Work/unwarped(using:)`` converts wall time to beat time with a tempo map
-  you supply, such as a tapped-in or detected one. The meter table starts out
-  empty.
+  you supply, such as a tapped-in or detected one. The key table’s times
+  convert with the notes’, and the meter table starts out empty.
 - ``Work/varispeeded(normalTempo:)`` converts beat-time, absolute-pitch music to
   wall time like ``Work/warped(appliesFermataHolds:)``, and also shifts each note’s pitch with the
   tempo in effect, as a tape played faster or slower would.
