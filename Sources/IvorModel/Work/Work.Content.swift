@@ -270,6 +270,16 @@ extension Work.Content {
     internal var partIDs: [PartID] {
         body.partIDs
     }
+
+    // MARK: Internal Instance Methods
+
+    //
+    // The first instrument identity, in part order, that one of this content's instrument tables
+    // refers to but that isn't among `instrumentIDs`, or `nil` if there is none.
+    //
+    internal func firstUnknownInstrumentID(in instrumentIDs: Set<InstrumentID>) -> InstrumentID? {
+        body.referencedInstrumentIDs.first { !instrumentIDs.contains($0) }
+    }
 }
 
 // MARK: - Codable

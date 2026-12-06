@@ -22,8 +22,9 @@ extension InstrumentTable {
         /// The extra data attached to the entry, if any.
         public let extras: Extras?
 
-        /// The instrument of the entry.
-        public let instrument: Instrument
+        /// The identity of the entry’s instrument definition, or `nil` for the work’s default
+        /// instrument.
+        public let instrumentID: InstrumentID?
 
         /// The time at which the instrument takes effect.
         public let time: TimeType
@@ -33,7 +34,7 @@ extension InstrumentTable {
         internal init(_ entry: StoredEntry) {
             self.entryID = entry.entryID
             self.extras = entry.extras
-            self.instrument = entry.instrument
+            self.instrumentID = entry.instrumentID
             self.time = entry.time
         }
     }

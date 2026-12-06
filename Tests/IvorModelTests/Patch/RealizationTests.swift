@@ -16,25 +16,25 @@ extension RealizationTests {
         let partID = PartID()
         let organ = try makeAssignment(program: 20)
         let piano = try makeAssignment(program: 1)
-        let realization = Realization(defaults: PatchTable([.vanilla: piano]),
-                                      partTables: [partID: PatchTable([.vanilla: organ])])
+        let realization = Realization(defaults: PatchTable([Fixtures.vanilla: piano]),
+                                      partTables: [partID: PatchTable([Fixtures.vanilla: organ])])
 
-        #expect(realization.assignment(for: .vanilla, in: partID) == organ)
-        #expect(realization.assignment(for: .vanilla, in: PartID()) == piano)
+        #expect(realization.assignment(for: Fixtures.vanilla, in: partID) == organ)
+        #expect(realization.assignment(for: Fixtures.vanilla, in: PartID()) == piano)
     }
 
     @Test
     func assignment_unassigned() {
         let realization = Realization()
 
-        #expect(realization.assignment(for: .vanilla, in: PartID()) == nil)
+        #expect(realization.assignment(for: Fixtures.vanilla, in: PartID()) == nil)
     }
 
     @Test
     func codable_encodesInPartIDOrder() throws {
         let lowID = try #require(PartID(stringValue: "P$" + String(repeating: "A", count: 22)))
         let highID = try #require(PartID(stringValue: "P$" + String(repeating: "z", count: 22)))
-        let table = try PatchTable([.vanilla: makeAssignment(program: 1)])
+        let table = try PatchTable([Fixtures.vanilla: makeAssignment(program: 1)])
         let realization = Realization(partTables: [highID: table, lowID: table])
 
         let json = try #require(String(data: JSONEncoder().encode(realization), encoding: .utf8))
@@ -47,7 +47,7 @@ extension RealizationTests {
     @Test
     func codable_rejectsDuplicatePart() throws {
         let partID = PartID()
-        let table = try PatchTable([.vanilla: makeAssignment(program: 1)])
+        let table = try PatchTable([Fixtures.vanilla: makeAssignment(program: 1)])
         let data = try JSONEncoder().encode(Realization(partTables: [partID: table]))
         var object = try #require(JSONSerialization.jsonObject(with: data) as? [String: Any])
         let pairs = try #require(object["partTables"] as? [Any])
@@ -64,9 +64,9 @@ extension RealizationTests {
     @Test
     func codable_roundTrip() throws {
         let original = try Realization(name: "My studio",
-                                       defaults: PatchTable([.vanilla: makeAssignment(program: 1)]),
-                                       partTables: [PartID(): PatchTable(["Chocolate": makeAssignment(program: 20,
-                                                                                                      channel: 4)])])
+                                       defaults: PatchTable([Fixtures.vanilla: makeAssignment(program: 1)]),
+                                       partTables: [PartID(): PatchTable([instrumentID("Chocolate"): makeAssignment(program: 20,
+                                                                                                                    channel: 4)])])
         let data = try JSONEncoder().encode(original)
         let decoded = try JSONDecoder().decode(Realization.self, from: data)
 
@@ -76,7 +76,7 @@ extension RealizationTests {
     @Test
     func duplicated() throws {
         let original = try Realization(name: "General MIDI",
-                                       partTables: [PartID(): PatchTable([.vanilla: makeAssignment(program: 1)])])
+                                       partTables: [PartID(): PatchTable([Fixtures.vanilla: makeAssignment(program: 1)])])
         let copy = original.duplicated()
         let renamed = original.duplicated(name: "My studio")
 
@@ -117,9 +117,38 @@ extension RealizationTests {
     }
 
     @Test
+    func removeAssignments_forInstrument() throws {
+        let partID = PartID()
+        let organ = try makeAssignment(program: 20)
+        var realization = Realization(defaults: PatchTable([Fixtures.flute: organ,
+                                                            Fixtures.oboe: organ]),
+                                      partTables: [partID: PatchTable([Fixtures.flute: organ])])
+
+        realization.removeAssignments(for: Fixtures.flute)
+
+        #expect(realization.defaults.instrumentIDs == [Fixtures.oboe])
+        #expect(realization.partTables.isEmpty)
+    }
+
+    @Test
+    func removeAssignments_notIn() throws {
+        let partID = PartID()
+        let organ = try makeAssignment(program: 20)
+        var realization = Realization(defaults: PatchTable([Fixtures.flute: organ,
+                                                            Fixtures.oboe: organ]),
+                                      partTables: [partID: PatchTable([Fixtures.flute: organ,
+                                                                       Fixtures.oboe: organ])])
+
+        realization.removeAssignments(notIn: [Fixtures.oboe])
+
+        #expect(realization.defaults.instrumentIDs == [Fixtures.oboe])
+        #expect(realization[partID].instrumentIDs == [Fixtures.oboe])
+    }
+
+    @Test
     func subscript_getAndSet() throws {
         let partID = PartID()
-        let table = try PatchTable([.vanilla: makeAssignment(program: 1)])
+        let table = try PatchTable([Fixtures.vanilla: makeAssignment(program: 1)])
         var realization = Realization()
 
         #expect(realization[partID].isEmpty)

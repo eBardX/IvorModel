@@ -50,6 +50,7 @@ extension UniqueIDTests {
     @Test
     func validPrefix_isDistinctForEveryConformer() {
         let prefixes = [EntryID.validPrefix,
+                        InstrumentID.validPrefix,
                         NoteID.validPrefix,
                         PartID.validPrefix,
                         RealizationID.validPrefix,
@@ -63,6 +64,7 @@ extension UniqueIDTests {
     @Test
     func validPrefix_matchesEveryConformersNewIDs() {
         #expect(EntryID().stringValue.hasPrefix(EntryID.validPrefix))
+        #expect(InstrumentID().stringValue.hasPrefix(InstrumentID.validPrefix))
         #expect(NoteID().stringValue.hasPrefix(NoteID.validPrefix))
         #expect(PartID().stringValue.hasPrefix(PartID.validPrefix))
         #expect(RealizationID().stringValue.hasPrefix(RealizationID.validPrefix))

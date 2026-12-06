@@ -20,9 +20,9 @@ extension Work.HarpPedalIssue {
         /// The time since the same foot’s previous change, or since the wire string sounded.
         public let elapsed: WallDuration
 
-        /// The time the rules recommend: ``HarpPedalRules/changeTime``, or
-        /// ``HarpPedalRules/samePedalTime`` when both changes move only the same pedal; for a wire
-        /// string, ``HarpPedalRules/wireRingTime``.
+        /// The time the rules recommend: `HarpPedalRules.changeTime`, or
+        /// `HarpPedalRules.samePedalTime` when both changes move only the same pedal; for a wire
+        /// string, `HarpPedalRules.wireRingTime`.
         public let recommended: WallDuration
 
         // MARK: Internal Initializers

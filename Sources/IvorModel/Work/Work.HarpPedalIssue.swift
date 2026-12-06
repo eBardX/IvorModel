@@ -1,5 +1,7 @@
 // © 2026 John Gary Pusey (see LICENSE.md)
 
+public import IvorInstrument
+
 extension Work {
 
     // MARK: Public Nested Types
@@ -40,7 +42,7 @@ extension Work {
         public let noteID: NoteID?
 
         /// For a wire string still ringing, the string: what a muffle at the change must damp to
-        /// clear the issue (see ``HarpMuffle``). `nil` for every other kind.
+        /// clear the issue (see `HarpMuffle`). `nil` for every other kind.
         public let ringingString: HarpString?
 
         /// The issue’s severity, which follows from its ``kind``.

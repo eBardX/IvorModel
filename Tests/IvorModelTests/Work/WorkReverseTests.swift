@@ -1,6 +1,7 @@
 // © 2025–2026 John Gary Pusey (see LICENSE.md)
 
 import Foundation
+import IvorInstrument
 @testable import IvorModel
 import IvorTiming
 import IvorTuning
@@ -92,16 +93,18 @@ extension WorkReverseTests {
         // `midiTimeCode` describes the whole file, so it lives on the work, where reversing an
         // instrument table can't move it away from time zero.
         //
-        let flute = try #require(Instrument(stringValue: "Flute"))
-        let piccolo = try #require(Instrument(stringValue: "Piccolo"))
+        let flute = instrumentID("Flute")
+        let piccolo = instrumentID("Piccolo")
         var part = Part<WallTime, Pitch>(name: "Flute")
 
         part.strands[0].noteTable.insert(attack: 0, duration: 4, pitch: .c4)
-        part.instrumentTable.insert(time: 0, instrument: flute)
-        part.instrumentTable.insert(time: 2, instrument: piccolo)
+        part.instrumentTable.insert(time: 0, instrumentID: flute)
+        part.instrumentTable.insert(time: 2, instrumentID: piccolo)
 
         var work = Work(content: .standardWall([part], KeyTable()),
-                        extras: makeTimeCodeExtras())
+                        extras: makeTimeCodeExtras(),
+                        instruments: Fixtures.instruments,
+                        defaultInstrumentID: Fixtures.vanilla)
 
         try work.reverse(within: nil as ClosedRange<WallTime>?)
 

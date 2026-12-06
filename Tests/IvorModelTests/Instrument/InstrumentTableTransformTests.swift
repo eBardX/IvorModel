@@ -1,5 +1,6 @@
 // © 2025–2026 John Gary Pusey (see LICENSE.md)
 
+import IvorInstrument
 @testable import IvorModel
 import IvorTiming
 import Testing
@@ -16,11 +17,11 @@ extension InstrumentTableTransformTests {
     @Test
     func augment_entryIDsRestrictsAffectedEntries() throws {
         var table = InstrumentTableSB()
-        let guitar = try #require(Instrument(stringValue: "Guitar"))
+        let guitar = instrumentID("Guitar")
 
-        let entryID1 = table.insert(time: 0, instrument: .vanilla).entryID
+        let entryID1 = table.insert(time: 0, instrumentID: nil).entryID
 
-        table.insert(time: 4, instrument: guitar)
+        table.insert(time: 4, instrumentID: guitar)
 
         try table.augment(by: Number(2), entryIDs: [entryID1])
 
@@ -37,7 +38,7 @@ extension InstrumentTableTransformTests {
     func augment_invalidAnchorThrows() {
         var table = InstrumentTableSB()
 
-        table.insert(time: 2, instrument: .vanilla)
+        table.insert(time: 2, instrumentID: nil)
 
         #expect(throws: InstrumentTableSB.Error.invalidAnchor) {
             try table.augment(by: Number(2), anchor: 3)
@@ -56,13 +57,13 @@ extension InstrumentTableTransformTests {
     @Test
     func augment_nilAnchorWithEntryIDsUsesSelectedRange() throws {
         var table = InstrumentTableSB()
-        let guitar = try #require(Instrument(stringValue: "Guitar"))
-        let piano = try #require(Instrument(stringValue: "Piano"))
+        let guitar = instrumentID("Guitar")
+        let piano = instrumentID("Piano")
 
-        table.insert(time: 0, instrument: .vanilla)
+        table.insert(time: 0, instrumentID: nil)
 
-        let entryID10 = table.insert(time: 10, instrument: guitar).entryID
-        let entryID14 = table.insert(time: 14, instrument: piano).entryID
+        let entryID10 = table.insert(time: 10, instrumentID: guitar).entryID
+        let entryID14 = table.insert(time: 14, instrumentID: piano).entryID
 
         try table.augment(by: Number(2), entryIDs: [entryID10, entryID14])
 
@@ -91,11 +92,11 @@ extension InstrumentTableTransformTests {
     @Test
     func augment_scalesTimes() throws {
         var table = InstrumentTableSB()
-        let guitar = try #require(Instrument(stringValue: "Guitar"))
-        let piano = try #require(Instrument(stringValue: "Piano"))
+        let guitar = instrumentID("Guitar")
+        let piano = instrumentID("Piano")
 
-        table.insert(time: 1, instrument: guitar)
-        table.insert(time: 3, instrument: piano)
+        table.insert(time: 1, instrumentID: guitar)
+        table.insert(time: 3, instrumentID: piano)
 
         try table.augment(by: Number(2))
 
@@ -112,7 +113,7 @@ extension InstrumentTableTransformTests {
     func augment_validAnchorDoesNotThrow() throws {
         var table = InstrumentTableSB()
 
-        table.insert(time: 2, instrument: .vanilla)
+        table.insert(time: 2, instrumentID: nil)
 
         try table.augment(by: Number(2), anchor: 2)
 
@@ -137,11 +138,11 @@ extension InstrumentTableTransformTests {
     @Test
     func diminish_scalesTimes() throws {
         var table = InstrumentTableSB()
-        let guitar = try #require(Instrument(stringValue: "Guitar"))
-        let piano = try #require(Instrument(stringValue: "Piano"))
+        let guitar = instrumentID("Guitar")
+        let piano = instrumentID("Piano")
 
-        table.insert(time: 2, instrument: guitar)
-        table.insert(time: 6, instrument: piano)
+        table.insert(time: 2, instrumentID: guitar)
+        table.insert(time: 6, instrumentID: piano)
 
         try table.diminish(by: Number(2))
 
@@ -157,11 +158,11 @@ extension InstrumentTableTransformTests {
     @Test
     func move_entryIDsRestrictsAffectedEntries() throws {
         var table = InstrumentTableSB()
-        let guitar = try #require(Instrument(stringValue: "Guitar"))
+        let guitar = instrumentID("Guitar")
 
-        let entryID1 = table.insert(time: 0, instrument: .vanilla).entryID
+        let entryID1 = table.insert(time: 0, instrumentID: nil).entryID
 
-        table.insert(time: 4, instrument: guitar)
+        table.insert(time: 4, instrumentID: guitar)
 
         let directedDuration = try #require(BeatTime(0).duration(to: 2))
 
@@ -180,7 +181,7 @@ extension InstrumentTableTransformTests {
     func move_shiftsTimes() throws {
         var table = InstrumentTableSB()
 
-        table.insert(time: 0, instrument: .vanilla)
+        table.insert(time: 0, instrumentID: nil)
 
         let directedDuration = try #require(BeatTime(0).duration(to: 2))
 
@@ -198,10 +199,10 @@ extension InstrumentTableTransformTests {
     @Test
     func quantize_entryIDsRestrictsAffectedEntries() throws {
         var table = InstrumentTableSB()
-        let guitar = try #require(Instrument(stringValue: "Guitar"))
+        let guitar = instrumentID("Guitar")
 
-        let entryID1 = table.insert(time: 0.49, instrument: .vanilla).entryID
-        let entryID2 = table.insert(time: 4.49, instrument: guitar).entryID
+        let entryID1 = table.insert(time: 0.49, instrumentID: nil).entryID
+        let entryID2 = table.insert(time: 4.49, instrumentID: guitar).entryID
 
         let quantizer = try BeatQuantizer(factors: [1])
 
@@ -221,11 +222,11 @@ extension InstrumentTableTransformTests {
     func quantize_snapsTimesToGrid() throws {
         var table = InstrumentTableSB()
 
-        table.insert(time: 0.49, instrument: .vanilla)
+        table.insert(time: 0.49, instrumentID: nil)
 
-        let guitar = try #require(Instrument(stringValue: "Guitar"))
+        let guitar = instrumentID("Guitar")
 
-        table.insert(time: 3.6, instrument: guitar)
+        table.insert(time: 3.6, instrumentID: guitar)
 
         let quantizer = try BeatQuantizer(factors: [1])
 
@@ -243,15 +244,15 @@ extension InstrumentTableTransformTests {
     @Test
     func reverse_entryIDsSelectionIsSelfContained() throws {
         var table = InstrumentTableSB()
-        let guitar = try #require(Instrument(stringValue: "Guitar"))
-        let piano = try #require(Instrument(stringValue: "Piano"))
+        let guitar = instrumentID("Guitar")
+        let piano = instrumentID("Piano")
 
-        table.insert(time: 0, instrument: .vanilla)
+        table.insert(time: 0, instrumentID: nil)
 
-        let phraseID1 = table.insert(time: 10, instrument: guitar).entryID
-        let phraseID2 = table.insert(time: 12, instrument: piano).entryID
+        let phraseID1 = table.insert(time: 10, instrumentID: guitar).entryID
+        let phraseID2 = table.insert(time: 12, instrumentID: piano).entryID
 
-        table.insert(time: 20, instrument: .vanilla)
+        table.insert(time: 20, instrumentID: nil)
 
         try table.reverse(entryIDs: [phraseID1, phraseID2])
 
@@ -288,10 +289,10 @@ extension InstrumentTableTransformTests {
     @Test
     func reverse_invalidAnchorThrows() throws {
         var table = InstrumentTableSB()
-        let guitar = try #require(Instrument(stringValue: "Guitar"))
+        let guitar = instrumentID("Guitar")
 
-        table.insert(time: 0, instrument: .vanilla)
-        table.insert(time: 2, instrument: guitar)
+        table.insert(time: 0, instrumentID: nil)
+        table.insert(time: 2, instrumentID: guitar)
 
         #expect(throws: InstrumentTableSB.Error.invalidAnchor) {
             try table.reverse(within: BeatTime(1)...3)
@@ -306,20 +307,20 @@ extension InstrumentTableTransformTests {
         // the default) begins the stretch it mirrors to, 6–8.
         //
         var table = InstrumentTableSB()
-        let flute = try #require(Instrument(stringValue: "Flute"))
-        let oboe = try #require(Instrument(stringValue: "Oboe"))
-        let piccolo = try #require(Instrument(stringValue: "Piccolo"))
+        let flute = instrumentID("Flute")
+        let oboe = instrumentID("Oboe")
+        let piccolo = instrumentID("Piccolo")
 
-        table.insert(time: 0, instrument: flute)
+        table.insert(time: 0, instrumentID: flute)
 
-        let piccoloID = table.insert(time: 4, instrument: piccolo).entryID
-        let oboeID = table.insert(time: 6, instrument: oboe).entryID
+        let piccoloID = table.insert(time: 4, instrumentID: piccolo).entryID
+        let oboeID = table.insert(time: 6, instrumentID: oboe).entryID
 
         try table.reverse(within: BeatTime(2)...8,
                           entryIDs: [piccoloID, oboeID])
 
         #expect(table.map(\.time) == [0, 2, 4, 6])
-        #expect(table.map(\.instrument) == [flute, oboe, piccolo, flute])
+        #expect(table.map(\.instrumentID) == [flute, oboe, piccolo, flute])
     }
 
     @Test
@@ -329,16 +330,16 @@ extension InstrumentTableTransformTests {
         // 4–8, reversed within 0…8, is piccolo for 0–4, then flute for 4–8.
         //
         var table = InstrumentTableSB()
-        let flute = try #require(Instrument(stringValue: "Flute"))
-        let piccolo = try #require(Instrument(stringValue: "Piccolo"))
+        let flute = instrumentID("Flute")
+        let piccolo = instrumentID("Piccolo")
 
-        table.insert(time: 0, instrument: flute)
-        table.insert(time: 4, instrument: piccolo)
+        table.insert(time: 0, instrumentID: flute)
+        table.insert(time: 4, instrumentID: piccolo)
 
         try table.reverse(within: BeatTime(0)...8)
 
         #expect(table.map(\.time) == [0, 4])
-        #expect(table.map(\.instrument) == [piccolo, flute])
+        #expect(table.map(\.instrumentID) == [piccolo, flute])
     }
 
     @Test
@@ -349,16 +350,16 @@ extension InstrumentTableTransformTests {
         // 4–6, then vanilla for 6–8. A new entry begins the vanilla stretch.
         //
         var table = InstrumentTableSB()
-        let flute = try #require(Instrument(stringValue: "Flute"))
-        let piccolo = try #require(Instrument(stringValue: "Piccolo"))
+        let flute = instrumentID("Flute")
+        let piccolo = instrumentID("Piccolo")
 
-        table.insert(time: 2, instrument: flute)
-        table.insert(time: 4, instrument: piccolo)
+        table.insert(time: 2, instrumentID: flute)
+        table.insert(time: 4, instrumentID: piccolo)
 
         try table.reverse(within: BeatTime(0)...8)
 
         #expect(table.map(\.time) == [0, 4, 6])
-        #expect(table.map(\.instrument) == [piccolo, flute, .vanilla])
+        #expect(table.map(\.instrumentID) == [piccolo, flute, nil])
     }
 
     @Test
@@ -369,28 +370,28 @@ extension InstrumentTableTransformTests {
         // ahead of oboe, which takes over from it.
         //
         var table = InstrumentTableSB()
-        let flute = try #require(Instrument(stringValue: "Flute"))
-        let oboe = try #require(Instrument(stringValue: "Oboe"))
-        let piccolo = try #require(Instrument(stringValue: "Piccolo"))
+        let flute = instrumentID("Flute")
+        let oboe = instrumentID("Oboe")
+        let piccolo = instrumentID("Piccolo")
 
-        table.insert(time: 0, instrument: oboe)
-        table.insert(time: 4, instrument: flute)
-        table.insert(time: 4, instrument: piccolo)
+        table.insert(time: 0, instrumentID: oboe)
+        table.insert(time: 4, instrumentID: flute)
+        table.insert(time: 4, instrumentID: piccolo)
 
         try table.reverse(within: BeatTime(0)...8)
 
         #expect(table.map(\.time) == [0, 4, 4])
-        #expect(table.map(\.instrument) == [piccolo, flute, oboe])
+        #expect(table.map(\.instrumentID) == [piccolo, flute, oboe])
         #expect(table[BeatTime(4)] == oboe)
     }
 
     @Test
     func reverse_validAnchorDoesNotThrow() throws {
         var table = InstrumentTableSB()
-        let guitar = try #require(Instrument(stringValue: "Guitar"))
+        let guitar = instrumentID("Guitar")
 
-        table.insert(time: 0, instrument: .vanilla)
-        table.insert(time: 2, instrument: guitar)
+        table.insert(time: 0, instrumentID: nil)
+        table.insert(time: 2, instrumentID: guitar)
 
         try table.reverse(within: BeatTime(0)...2)
 
@@ -399,6 +400,6 @@ extension InstrumentTableTransformTests {
         // range does, so it has no length and mirrors to 0 as well, ahead of vanilla:
         //
         #expect(table.map(\.time) == [0, 0])
-        #expect(table[BeatTime(0)] == .vanilla)
+        #expect(table[BeatTime(0)] == nil)
     }
 }

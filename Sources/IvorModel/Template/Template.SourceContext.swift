@@ -1,5 +1,6 @@
 // © 2026 John Gary Pusey (see LICENSE.md)
 
+public import IvorInstrument
 public import IvorTiming
 public import IvorTuning
 
@@ -7,8 +8,8 @@ extension Template {
 
     // MARK: Public Nested Types
 
-    /// The setting a template’s first source started in: its dynamic level, instrument and
-    /// pan position, and — in beat time — its work’s tempo, meter and key, and where in
+    /// The setting a template’s first source started in: its dynamic level, instrument definition
+    /// and pan position, and — in beat time — its work’s tempo, meter and key, and where in
     /// the bar it started.
     ///
     /// Analysis learns only pitches and durations; the source context carries the rest of the
@@ -17,7 +18,8 @@ extension Template {
     /// notes it chose, from any of its strands), or at time zero if it has no notes. The dynamic
     /// and instrument are read through the strand that attack belongs to — its own dynamic map
     /// and instrument table if it has them, the part’s otherwise — or, where several strands
-    /// attack first together, through the first of them in score order.
+    /// attack first together, through the first of them in score order. A gap in the instrument
+    /// table gives a copy of the source work’s default instrument.
     public struct SourceContext {
 
         // MARK: Public Initializers
@@ -27,7 +29,8 @@ extension Template {
         /// Each value defaults to the one an empty map of its kind gives.
         ///
         /// - Parameter dynamic:        The dynamic level. Defaults to `.mp`.
-        /// - Parameter instrument:     The instrument. Defaults to `.vanilla`.
+        /// - Parameter instrument:     The instrument definition. Defaults to
+        ///                             `Instrument.vanilla`.
         /// - Parameter pan:            The pan position. Defaults to `.center`.
         /// - Parameter tempo:          The tempo, or `nil` for a wall-time source. Defaults to
         ///                             `nil`.
@@ -38,7 +41,7 @@ extension Template {
         /// - Parameter barPosition:    The distance from the start of the bar to the first
         ///                             attack, in whole notes. Defaults to 0.
         public init(dynamic: Dynamic = DynamicMap<BeatTime>.defaultDynamic,
-                    instrument: Instrument = InstrumentTable<BeatTime>.defaultInstrument,
+                    instrument: Instrument = .vanilla,
                     pan: Pan = PanMap<BeatTime>.defaultPan,
                     tempo: Tempo? = nil,
                     meter: Meter? = nil,
@@ -63,7 +66,7 @@ extension Template {
         /// The dynamic level.
         public let dynamic: Dynamic
 
-        /// The instrument.
+        /// The instrument definition, which a generated work takes as its default.
         public let instrument: Instrument
 
         /// The key in effect at the first attack: `nil` for a wall-time source, a source
@@ -90,16 +93,19 @@ extension Template.SourceContext {
     // MARK: Internal Initializers
 
     //
-    // The setting of `source` in `content` at its first attack — or the defaults, if its part
-    // isn't there. The key is left out unless `keepsKey` is set.
+    // The setting of `source` in `work` at its first attack — or the defaults, if its part isn't
+    // there. The key is left out unless `keepsKey` is set.
     //
-    internal init(content: Work.Content,
+    internal init(work: Work,
                   source: Template.SourceScope,
                   keepsKey: Bool = true) {
-        switch content.cases {
+        let instrument = { (instrumentID: InstrumentID?) in work.instrument(work.resolvedInstrumentID(instrumentID)) ?? work.defaultInstrument }
+
+        switch work.content.cases {
         case let .absoluteBeat(parts, tempoMap, meterTable, keyTable):
             self.init(parts: parts,
                       source: source,
+                      instrument: instrument,
                       tempo: { tempoMap[$0] },
                       barOffset: { meterTable.barOffset(at: $0) },
                       key: { keepsKey ? keyTable.key(at: $0) : nil })
@@ -107,6 +113,7 @@ extension Template.SourceContext {
         case let .absoluteWall(parts, keyTable):
             self.init(parts: parts,
                       source: source,
+                      instrument: instrument,
                       tempo: { _ in nil },
                       barOffset: { _ in nil },
                       key: { keepsKey ? keyTable.key(at: $0) : nil })
@@ -114,6 +121,7 @@ extension Template.SourceContext {
         case let .keyboardBeat(parts, tempoMap, meterTable, keyTable):
             self.init(parts: parts,
                       source: source,
+                      instrument: instrument,
                       tempo: { tempoMap[$0] },
                       barOffset: { meterTable.barOffset(at: $0) },
                       key: { keepsKey ? keyTable.key(at: $0) : nil })
@@ -121,6 +129,7 @@ extension Template.SourceContext {
         case let .keyboardWall(parts, keyTable):
             self.init(parts: parts,
                       source: source,
+                      instrument: instrument,
                       tempo: { _ in nil },
                       barOffset: { _ in nil },
                       key: { keepsKey ? keyTable.key(at: $0) : nil })
@@ -128,6 +137,7 @@ extension Template.SourceContext {
         case let .standardBeat(parts, tempoMap, meterTable, keyTable):
             self.init(parts: parts,
                       source: source,
+                      instrument: instrument,
                       tempo: { tempoMap[$0] },
                       barOffset: { meterTable.barOffset(at: $0) },
                       key: { keepsKey ? keyTable.key(at: $0) : nil })
@@ -135,6 +145,7 @@ extension Template.SourceContext {
         case let .standardWall(parts, keyTable):
             self.init(parts: parts,
                       source: source,
+                      instrument: instrument,
                       tempo: { _ in nil },
                       barOffset: { _ in nil },
                       key: { keepsKey ? keyTable.key(at: $0) : nil })
@@ -184,21 +195,17 @@ extension Template.SourceContext {
     //
     // A new part, named `name`, with `noteTable` and maps that start out in this setting.  A value
     // that an empty map already gives is left to it, so that the maps stay empty where they can.
+    // The instrument table is always empty: the generated work's default is this setting's
+    // instrument.
     //
     internal func part<T, P>(name: String,
                              noteTable: NoteTable<T, P>) -> Part<T, P> {
         var dynamicMap = DynamicMap<T>()
-        var instrumentTable = InstrumentTable<T>()
         var panMap = PanMap<T>()
 
         if dynamic != DynamicMap<T>.defaultDynamic {
             dynamicMap.insert(time: .zero,
                               dynamic: dynamic)
-        }
-
-        if instrument != InstrumentTable<T>.defaultInstrument {
-            instrumentTable.insert(time: .zero,
-                                   instrument: instrument)
         }
 
         if pan != PanMap<T>.defaultPan {
@@ -212,7 +219,6 @@ extension Template.SourceContext {
         return Part(name: name,
                     noteTable: noteTable,
                     dynamicMap: dynamicMap,
-                    instrumentTable: instrumentTable,
                     panMap: panMap)
     }
 
@@ -234,11 +240,13 @@ extension Template.SourceContext {
     // MARK: Private Initializers
 
     //
-    // `tempo` gives the tempo in effect at a time, `barOffset` the meter and the distance from
-    // the start of its bar, and `key` the key; each gives `nil` in wall time.
+    // `instrument` gives the definition an instrument table entry plays, `tempo` the tempo in
+    // effect at a time, `barOffset` the meter and the distance from the start of its bar, and
+    // `key` the key; each of the last three gives `nil` in wall time.
     //
     private init<T>(parts: [Part<T, some Any>],
                     source: Template.SourceScope,
+                    instrument: (InstrumentID?) -> Instrument,
                     tempo: (T) -> Tempo?,
                     barOffset: (T) -> (meter: Meter, offset: BeatDuration)?,
                     key: (T) -> Key?) {
@@ -248,7 +256,8 @@ extension Template.SourceContext {
 
         guard let notes
         else {
-            self.init(tempo: tempo(time),
+            self.init(instrument: instrument(nil),
+                      tempo: tempo(time),
                       meter: meterContext?.meter,
                       key: key(time),
                       barPosition: meterContext?.offset ?? .zero)
@@ -258,7 +267,7 @@ extension Template.SourceContext {
         let leadingStrand = notes.leadingStrand
 
         self.init(dynamic: notes.part.dynamicMap(for: leadingStrand)[time],
-                  instrument: notes.part.instrumentTable(for: leadingStrand)[time],
+                  instrument: instrument(notes.part.instrumentTable(for: leadingStrand)[time]),
                   pan: notes.part.panMap[time],
                   tempo: tempo(time),
                   meter: meterContext?.meter,

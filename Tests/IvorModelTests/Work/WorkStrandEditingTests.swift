@@ -58,7 +58,7 @@ extension WorkStrandEditingTests {
 
         #expect(piano.strands[0].dynamicMap?.map(\.dynamic) == [.p])
         #expect(piano.strands[1].dynamicMap?.map(\.dynamic) == [.f])
-        #expect(piano.strands[0].instrumentTable?.map(\.instrument) == [Fixtures.oboe])
+        #expect(piano.strands[0].instrumentTable?.map(\.instrumentID) == [Fixtures.oboe])
     }
 
     @Test

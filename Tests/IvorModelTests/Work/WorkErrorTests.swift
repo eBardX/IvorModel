@@ -1,5 +1,6 @@
 // © 2025–2026 John Gary Pusey (see LICENSE.md)
 
+import IvorInstrument
 @testable import IvorModel
 import IvorTiming
 import IvorTuning
@@ -15,6 +16,13 @@ extension WorkErrorTests {
     @Test
     func category() {
         #expect(Work.Error.unsupportedVersion(1).category != nil)
+    }
+
+    @Test
+    func message_defaultInstrumentNotRemovable() {
+        let instrumentID = InstrumentID()
+
+        #expect(Work.Error.defaultInstrumentNotRemovable(instrumentID).message.contains(instrumentID.stringValue))
     }
 
     @Test
@@ -71,6 +79,13 @@ extension WorkErrorTests {
 
         #expect(msg.contains("Harp pedal table"))
         #expect(msg.contains("boom"))
+    }
+
+    @Test
+    func message_instrumentInUse() {
+        let instrumentID = InstrumentID()
+
+        #expect(Work.Error.instrumentInUse(instrumentID).message.contains(instrumentID.stringValue))
     }
 
     @Test
@@ -227,10 +242,12 @@ extension WorkErrorTests {
 
     @Test
     func message_unknownIDs() {
+        let instrumentID = InstrumentID()
         let noteID = NoteID()
         let partID = PartID()
         let strandID = StrandID()
 
+        #expect(Work.Error.unknownInstrumentID(instrumentID).message == "No instrument in the work has ID \(instrumentID.stringValue).")
         #expect(Work.Error.unknownNoteID(noteID).message == "No note in the work has ID \(noteID.stringValue).")
         #expect(Work.Error.unknownPartID(partID).message == "No part in the work has ID \(partID.stringValue).")
         #expect(Work.Error.unknownStrandID(strandID).message == "No strand in the work has ID \(strandID.stringValue).")

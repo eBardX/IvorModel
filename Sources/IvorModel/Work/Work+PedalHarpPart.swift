@@ -1,5 +1,7 @@
 // © 2026 John Gary Pusey (see LICENSE.md)
 
+public import IvorInstrument
+
 internal import IvorTiming
 internal import IvorTuning
 internal import XestiNumbers

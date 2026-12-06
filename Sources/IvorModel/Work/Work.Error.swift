@@ -10,6 +10,9 @@ extension Work {
 
     /// An error thrown by ``Work`` operations.
     public enum Error {
+        /// The work’s default instrument can’t be removed or replaced.
+        case defaultInstrumentNotRemovable(InstrumentID)
+
         /// Two notes share a note ID. Within a work, every note has an identity of its own.
         case duplicateNoteID(NoteID)
 
@@ -36,6 +39,9 @@ extension Work {
         /// A failure that occurred in a part’s harp pedal table while carrying it along with a
         /// transform.
         case harpPedalTableTransformFailure(kind: TransformKind, partID: PartID, detail: String)
+
+        /// An instrument definition can’t be removed while an instrument table refers to it.
+        case instrumentInUse(InstrumentID)
 
         /// A failure that occurred in a part’s instrument table while carrying it along with a
         /// transform.
@@ -109,6 +115,9 @@ extension Work {
         /// A note in the part has a pitch with no counterpart in the target pitch notation.
         case unconvertiblePitch(partID: PartID)
 
+        /// No instrument definition in the work has the given ID.
+        case unknownInstrumentID(InstrumentID)
+
         /// A scope names a note that isn’t in the work.
         case unknownNoteID(NoteID)
 
@@ -146,6 +155,9 @@ extension Work.Error: EnhancedError {
     /// The human-readable message for this error.
     public var message: String {
         switch self {
+        case let .defaultInstrumentNotRemovable(instrumentID):
+            "Instrument \(instrumentID.stringValue) is the work’s default instrument."
+
         case let .duplicateNoteID(noteID):
             "Duplicate note ID: \(noteID.stringValue)"
 
@@ -169,6 +181,9 @@ extension Work.Error: EnhancedError {
 
         case let .harpPedalTableTransformFailure(kind, partID, detail):
             "Harp pedal table failure during \(kind) of part \(partID.stringValue): \(detail)"
+
+        case let .instrumentInUse(instrumentID):
+            "Instrument \(instrumentID.stringValue) is in use."
 
         case let .instrumentTableTransformFailure(kind, partID, detail):
             "Instrument table failure during \(kind) of part \(partID.stringValue): \(detail)"
@@ -232,6 +247,9 @@ extension Work.Error: EnhancedError {
 
         case let .unconvertiblePitch(partID):
             "Part \(partID.stringValue) has a pitch with no counterpart in the target pitch notation."
+
+        case let .unknownInstrumentID(instrumentID):
+            "No instrument in the work has ID \(instrumentID.stringValue)."
 
         case let .unknownNoteID(noteID):
             "No note in the work has ID \(noteID.stringValue)."

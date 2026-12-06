@@ -1,8 +1,8 @@
 // © 2026 John Gary Pusey (see LICENSE.md)
 
-/// The patch ``Assignment`` each ``Instrument`` has, so that what an instrument designates can be
-/// realized differently in different places — `Vanilla` as a grand piano in one part, say, and
-/// as a pipe organ in another.
+/// The patch ``Assignment`` each instrument definition has, by ``InstrumentID``, so that one
+/// instrument can be realized differently in different places — `Vanilla` as a grand piano in
+/// one part, say, and as a pipe organ in another.
 ///
 /// A ``Realization`` holds a patch table for each part that needs one, and one more of
 /// work-wide defaults, for the instruments a part’s own table doesn’t assign. An instrument
@@ -14,14 +14,14 @@ public struct PatchTable {
     /// Creates a patch table from the given assignment for each instrument.
     ///
     /// - Parameter assignments:    The patch assignment for each instrument. Defaults to none.
-    public init(_ assignments: [Instrument: Assignment] = [:]) {
+    public init(_ assignments: [InstrumentID: Assignment] = [:]) {
         self.assignments = assignments
     }
 
     // MARK: Public Instance Properties
 
     /// The patch assignment for each instrument.
-    public private(set) var assignments: [Instrument: Assignment]
+    public private(set) var assignments: [InstrumentID: Assignment]
 }
 
 // MARK: -
@@ -35,8 +35,8 @@ extension PatchTable {
         assignments.count
     }
 
-    /// The instruments with a patch assignment, in order.
-    public var instruments: [Instrument] {
+    /// The identities of the instruments with a patch assignment, in order of identity.
+    public var instrumentIDs: [InstrumentID] {
         assignments.keys.sorted()
     }
 
@@ -50,10 +50,21 @@ extension PatchTable {
     /// Accesses the patch assignment for the given instrument, or `nil` if it has none. Setting it
     /// to `nil` removes the instrument’s assignment.
     ///
-    /// - Parameter instrument: The instrument.
-    public subscript(instrument: Instrument) -> Assignment? {
-        get { assignments[instrument] }
-        set { assignments[instrument] = newValue }
+    /// - Parameter instrumentID:   The identity of the instrument.
+    public subscript(instrumentID instrumentID: InstrumentID) -> Assignment? {
+        get { assignments[instrumentID] }
+        set { assignments[instrumentID] = newValue }
+    }
+}
+
+// MARK: -
+
+extension PatchTable {
+
+    // MARK: Internal Instance Methods
+
+    internal func removingAssignments(where shouldRemove: (InstrumentID) -> Bool) -> Self {
+        Self(assignments.filter { !shouldRemove($0.key) })
     }
 }
 
@@ -65,7 +76,7 @@ extension PatchTable: Codable {
 
     /// Creates a patch table by decoding from the provided decoder.
     ///
-    /// A patch table is encoded as an array of instrument and patch assignment pairs.
+    /// A patch table is encoded as an array of instrument identity and patch assignment pairs.
     ///
     /// - Parameter decoder:    The decoder to read from.
     ///
@@ -73,18 +84,18 @@ extension PatchTable: Codable {
     ///             instrument is assigned more than once.
     public init(from decoder: any Decoder) throws {
         var container = try decoder.unkeyedContainer()
-        var assignments: [Instrument: Assignment] = [:]
+        var assignments: [InstrumentID: Assignment] = [:]
 
         while !container.isAtEnd {
             var pair = try container.nestedUnkeyedContainer()
 
-            let instrument = try pair.decode(Instrument.self)
+            let instrumentID = try pair.decode(InstrumentID.self)
             let assignment = try pair.decode(Assignment.self)
 
             guard assignments.updateValue(assignment,
-                                          forKey: instrument) == nil
+                                          forKey: instrumentID) == nil
             else { throw DecodingError.dataCorruptedError(in: container,
-                                                          debugDescription: "Duplicate instrument: \(instrument)") }
+                                                          debugDescription: "Duplicate instrument ID: \(instrumentID.stringValue)") }
         }
 
         self.init(assignments)
@@ -92,7 +103,7 @@ extension PatchTable: Codable {
 
     // MARK: Public Instance Methods
 
-    /// Encodes this patch table into the provided encoder, in order of instrument.
+    /// Encodes this patch table into the provided encoder, in order of instrument identity.
     ///
     /// - Parameter encoder:    The encoder to write to.
     ///
@@ -100,10 +111,10 @@ extension PatchTable: Codable {
     public func encode(to encoder: any Encoder) throws {
         var container = encoder.unkeyedContainer()
 
-        for (instrument, assignment) in assignments.sorted(by: { $0.key < $1.key }) {
+        for (instrumentID, assignment) in assignments.sorted(by: { $0.key < $1.key }) {
             var pair = container.nestedUnkeyedContainer()
 
-            try pair.encode(instrument)
+            try pair.encode(instrumentID)
             try pair.encode(assignment)
         }
     }

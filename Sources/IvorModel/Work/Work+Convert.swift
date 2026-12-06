@@ -12,7 +12,8 @@ extension Work {
     ///
     /// Like ``warped(appliesFermataHolds:)``, the new work has a fresh ``Work/workID``, is unlocked, and keeps this
     /// work’s ``Work/name``, ``Work/smpteStartTime``, ``Work/info``, ``Work/extras``,
-    /// ``Work/interpretationRules`` and ``Work/realizations``; its parts keep their IDs, extras
+    /// ``Work/interpretationRules``, ``Work/instruments``, ``Work/defaultInstrumentID`` and
+    /// ``Work/realizations``; its parts keep their IDs, extras
     /// and interpretation rules. Marks and ornamentation convert with the notes: a
     /// time-basis conversion converts each written length at the tempo where it starts, and a
     /// pitch-notation conversion converts grace and written partner pitches with the note’s own.
@@ -114,6 +115,8 @@ extension Work {
                     info: info,
                     extras: extras,
                     interpretationRules: interpretationRules,
+                    instruments: instruments,
+                    defaultInstrumentID: defaultInstrumentID,
                     realizations: realizations)
     }
 
@@ -134,7 +137,7 @@ extension Work {
                                           using timeConverter: TimeConverter) -> InstrumentTable<WallTime> {
         let entries = instrumentTable.entries.map { entry in
             InstrumentTable<WallTime>.StoredEntry(time: timeConverter.wallTime(at: entry.time),
-                                                  instrument: entry.instrument,
+                                                  instrumentID: entry.instrumentID,
                                                   extras: entry.extras)
         }
 
@@ -418,7 +421,7 @@ extension Work {
                                           using timeConverter: TimeConverter) -> InstrumentTable<BeatTime> {
         let entries = instrumentTable.entries.map { entry in
             InstrumentTable<BeatTime>.StoredEntry(time: timeConverter.beatTime(at: entry.time),
-                                                  instrument: entry.instrument,
+                                                  instrumentID: entry.instrumentID,
                                                   extras: entry.extras)
         }
 

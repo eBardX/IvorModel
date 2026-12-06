@@ -83,7 +83,7 @@ extension Template {
                     analysisSummary: summary,
                     sources: Source(work: work,
                                     source: source).map { [$0] } ?? [],
-                    sourceContext: SourceContext(content: work.content,
+                    sourceContext: SourceContext(work: work,
                                                  source: source,
                                                  keepsKey: options.variants.keepsKeys))
     }

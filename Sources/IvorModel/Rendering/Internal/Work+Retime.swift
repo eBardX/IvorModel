@@ -77,7 +77,7 @@ extension Work {
             InstrumentTable(entries: instrumentTable.entries.map {
                 InstrumentTable.StoredEntry(entryID: $0.entryID,
                                             time: time($0.time),
-                                            instrument: $0.instrument,
+                                            instrumentID: $0.instrumentID,
                                             extras: $0.extras)
             })
         }

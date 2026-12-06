@@ -2,8 +2,10 @@
 
 private import XestiTools
 
-/// A sound on a synthesizer: what an ``Instrument`` — which only designates an instrument — is
-/// realized as when a part plays.
+/// A sound on a synthesizer: what an instrument is realized as when a part plays.
+///
+/// An instrument definition says what’s played — a flute, say — and a patch what sounds: the
+/// synthesizer program that stands in for it.
 ///
 /// A patch is either a General MIDI instrument (Level 1 or Level 2), a General MIDI percussion
 /// kit or drum set, or a custom program and bank, such as one on a hardware synthesizer that

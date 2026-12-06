@@ -48,7 +48,7 @@ extension InstrumentTable {
 
             entries[idx] = StoredEntry(entryID: entry.entryID,
                                        time: newTime,
-                                       instrument: entry.instrument,
+                                       instrumentID: entry.instrumentID,
                                        extras: entry.extras)
         }
 
@@ -97,7 +97,7 @@ extension InstrumentTable {
 
             entries[idx] = StoredEntry(entryID: entry.entryID,
                                        time: newTime,
-                                       instrument: entry.instrument,
+                                       instrumentID: entry.instrumentID,
                                        extras: entry.extras)
         }
 
@@ -127,7 +127,7 @@ extension InstrumentTable {
 
             entries[idx] = StoredEntry(entryID: entry.entryID,
                                        time: newTime,
-                                       instrument: entry.instrument,
+                                       instrumentID: entry.instrumentID,
                                        extras: entry.extras)
         }
 
@@ -140,9 +140,9 @@ extension InstrumentTable {
     /// stretch each selected entry governs — up to the next selected entry, or to the range’s
     /// upper bound — and moves the entry to that stretch’s new start. Flute at 0 and piccolo at
     /// 4, reversed within 0…8, gives piccolo at 0 and flute at 4. The stretch before the first
-    /// selected entry, which holds the instrument in effect before it (``defaultInstrument``
+    /// selected entry, which holds the instrument in effect before it (the work’s default
     /// unless an unselected entry precedes it), moves to the end of the range, and a new entry
-    /// begins it there. Entries that share a time swap order, so a step keeps its order. The
+    /// begins it there — a `nil` entry, if that stretch was a gap. Entries that share a time swap order, so a step keeps its order. The
     /// instrument after the range isn’t restored, just as the interpolating maps don’t restore
     /// their values after it.
     ///
@@ -180,7 +180,7 @@ extension InstrumentTable {
 
             newEntries[idx] = StoredEntry(entryID: entry.entryID,
                                           time: newTime,
-                                          instrument: entry.instrument,
+                                          instrumentID: entry.instrumentID,
                                           extras: entry.extras)
         }
 
@@ -202,14 +202,14 @@ extension InstrumentTable {
         let firstTime = entries[firstIndex].time
 
         if firstTime > anchorRange.lowerBound {
-            let leading = entries[..<firstIndex].last?.instrument ?? Self.defaultInstrument
+            let leading = entries[..<firstIndex].last?.instrumentID
 
             guard let newTime = Self._mirrored(firstTime, within: anchorRange)
             else { throw Error.reverseFailure(firstTime) }
 
-            if !newEntries.contains(where: { $0.time == newTime && $0.instrument == leading && $0.extras == nil }) {
+            if !newEntries.contains(where: { $0.time == newTime && $0.instrumentID == leading && $0.extras == nil }) {
                 newEntries.append(StoredEntry(time: newTime,
-                                              instrument: leading,
+                                              instrumentID: leading,
                                               extras: nil))
             }
         }
@@ -311,7 +311,7 @@ extension InstrumentTable where TimeType == BeatTime {
 
             entries[idx] = StoredEntry(entryID: entry.entryID,
                                        time: quantizer.quantize(entry.time),
-                                       instrument: entry.instrument,
+                                       instrumentID: entry.instrumentID,
                                        extras: entry.extras)
         }
 

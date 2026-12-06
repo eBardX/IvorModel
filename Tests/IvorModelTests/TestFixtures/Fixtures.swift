@@ -1,5 +1,6 @@
 // © 2026 John Gary Pusey (see LICENSE.md)
 
+import IvorInstrument
 @testable import IvorModel
 import IvorTiming
 import IvorTuning
@@ -10,7 +11,7 @@ enum Fixtures {
     /// The keys of an ascending E major scale, from E4 to E5.
     static let eMajorKeys: [NoteNumber] = [64, 66, 68, 69, 71, 73, 75, 76]
 
-    static let flute = Instrument(stringValue: "Flute")! // swiftlint:disable:this force_unwrapping
+    static let flute = instrumentID("Flute")
 
     //
     // The last six rows are the worked example: one bar of 6/8 — 𝅘𝅥𝅮. 𝅘𝅥𝅯 ♪ ♪ ♪ ♪.
@@ -95,6 +96,11 @@ enum Fixtures {
                                           GridTable(entries: [(0, "3/4"), (frac(1, 4), "2/4")], pickup: frac(1, 4))]
 
     //
+    // Every instrument the fixtures and tests refer to by ID, with the definition each names.
+    //
+    static let instruments = makeInstruments("Flute", "Guitar", "Oboe", "Piano", "Piccolo", "Vanilla", "Violin")
+
+    //
     // Down a perfect fourth to up an augmented fourth, without the unison.
     //
     static let keyboardTranspositions: [Template.AnalysisOptions.Transposition] = [5, 4, 3, 2, 1].map { descending($0) }
@@ -110,7 +116,7 @@ enum Fixtures {
                                                             (Number(numerator: 7, denominator: 2), 3, .f4),
                                                             (Number(numerator: 13, denominator: 2), Number(numerator: 5, denominator: 2), .b4)]
 
-    static let oboe = Instrument(stringValue: "Oboe")! // swiftlint:disable:this force_unwrapping
+    static let oboe = instrumentID("Oboe")
 
     //
     // Every pitch and duration different, so each context leads to one place: the source itself.
@@ -160,4 +166,6 @@ enum Fixtures {
     static let slowTempo = Tempo(96)
 
     static let threeNoteMelody: [(Number, Number, Pitch)] = [(0, 1, .c4), (1, 1, .e4), (2, 2, .g4)]
+
+    static let vanilla = instrumentID("Vanilla")
 }

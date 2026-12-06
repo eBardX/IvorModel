@@ -32,7 +32,7 @@ extension StrandTests {
 
         notes.insert(attack: 0, duration: 1, pitch: .c4)
         dynamics.insert(time: 0, dynamic: .f)
-        instruments.insert(time: 0, instrument: Fixtures.oboe)
+        instruments.insert(time: 0, instrumentID: Fixtures.oboe)
 
         let strand = Strand(name: "Great",
                             noteTable: notes,
@@ -45,7 +45,7 @@ extension StrandTests {
         #expect(decoded.strandID == strand.strandID)
         #expect(decoded.name == "Great")
         #expect(decoded.noteTable.count == 1)
-        #expect(decoded.instrumentTable?.map(\.instrument) == [Fixtures.oboe])
+        #expect(decoded.instrumentTable?.map(\.instrumentID) == [Fixtures.oboe])
         #expect(decoded.dynamicMap?.map(\.dynamic) == [.f])
         #expect(decoded.balance == -3)
         #expect(decoded.extras == sampleExtras("strand"))

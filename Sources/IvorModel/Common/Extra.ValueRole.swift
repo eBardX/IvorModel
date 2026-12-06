@@ -10,12 +10,6 @@ extension Extra {
     /// ``Extra/ValueSlot``).
     public enum ValueRole {
 
-        /// An abbreviated name, as of ``Extra/instrumentAbbreviation``.
-        case abbreviation
-
-        /// A combined 14-bit MIDI bank number, as of ``Extra/midiBank``.
-        case bank
-
         /// A MIDI channel, as of ``Extra/midiChannel``.
         case channel
 
@@ -43,9 +37,6 @@ extension Extra {
         /// The text of a mark, as of ``Extra/dynamicMark``.
         case mark
 
-        /// A name, as of ``Extra/instrumentName``.
-        case name
-
         /// A MIDI note number, as of ``Extra/midiUnpitched``.
         case noteNumber
 
@@ -54,9 +45,6 @@ extension Extra {
 
         /// A MIDI key pressure value, as of ``Extra/midiKeyPressure``.
         case pressure
-
-        /// A MIDI program number, as of ``Extra/midiProgram``.
-        case program
 
         /// The id of a slur, matching its start to its end, as of ``Extra/slurStart`` and
         /// ``Extra/slurEnd``.

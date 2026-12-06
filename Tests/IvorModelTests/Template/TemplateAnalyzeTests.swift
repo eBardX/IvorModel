@@ -1,6 +1,7 @@
 // © 2025–2026 John Gary Pusey (see LICENSE.md)
 
 import Foundation
+import IvorInstrument
 @testable import IvorModel
 import IvorTiming
 import IvorTuning
@@ -441,7 +442,7 @@ extension TemplateAnalyzeTests {
                                                      name: "T").sourceContext
 
         #expect(context.dynamic == .f)
-        #expect(context.instrument == Fixtures.oboe)
+        #expect(context.instrument.name == "Oboe")
     }
 
     @Test

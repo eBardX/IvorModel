@@ -1,5 +1,6 @@
 // © 2026 John Gary Pusey (see LICENSE.md)
 
+import IvorInstrument
 @testable import IvorModel
 import IvorTiming
 import IvorTuning
@@ -49,7 +50,7 @@ extension PartJoiningTests {
         #expect(extracted.strandIDs == [leftHand.strandID])
         #expect(extracted.strands[0].dynamicMap == nil)
         #expect(extracted.dynamicMap.map(\.dynamic) == [.f])
-        #expect(extracted.instrumentTable.map(\.instrument) == [Fixtures.oboe])
+        #expect(extracted.instrumentTable.map(\.instrumentID) == [Fixtures.oboe])
         #expect(extracted.pedals.keys.sorted { $0.rawValue < $1.rawValue } == [.sustain])
         #expect(extracted.noteIDs == leftHand.noteTable.map(\.noteID))
     }
@@ -206,13 +207,13 @@ extension PartJoiningTests {
         var other = Part<BeatTime, Pitch>(name: "Other", strands: [Strand(name: "B")])
 
         other.dynamicMap.insert(time: 0, dynamic: .pp)
-        other.instrumentTable.insert(time: 0, instrument: Fixtures.oboe)
+        other.instrumentTable.insert(time: 0, instrumentID: Fixtures.oboe)
 
         let (joined, _) = Part<BeatTime, Pitch>(name: "Mine").joining(other)
 
         #expect(joined.dynamicMap.isEmpty)
         #expect(joined.strands[1].dynamicMap?.map(\.dynamic) == [.pp])
-        #expect(joined.strands[1].instrumentTable?.map(\.instrument) == [Fixtures.oboe])
+        #expect(joined.strands[1].instrumentTable?.map(\.instrumentID) == [Fixtures.oboe])
     }
 
     @Test

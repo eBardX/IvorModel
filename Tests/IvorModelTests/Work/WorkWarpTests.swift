@@ -1,6 +1,7 @@
 // © 2025–2026 John Gary Pusey (see LICENSE.md)
 
 import Foundation
+import IvorInstrument
 @testable import IvorModel
 import IvorSMPTE
 import IvorTiming
@@ -34,7 +35,7 @@ extension WorkWarpTests {
 
         var instrumentTable = InstrumentTable<WallTime>()
 
-        instrumentTable.insert(time: 1_000, instrument: Instrument(stringValue: "Piano").require())
+        instrumentTable.insert(time: 1_000, instrumentID: instrumentID("Piano"))
 
         var panMap = PanMap<WallTime>()
 
@@ -45,7 +46,10 @@ extension WorkWarpTests {
                                              dynamicMap: dynamicMap,
                                              instrumentTable: instrumentTable,
                                              panMap: panMap)
-        let work = Work(name: "Test", content: .absoluteWall([part], KeyTable()))
+        let work = Work(name: "Test",
+                        content: .absoluteWall([part], KeyTable()),
+                        instruments: Fixtures.instruments,
+                        defaultInstrumentID: Fixtures.vanilla)
 
         let result = try #require(work.unwarped(using: tempoMap))
 
@@ -216,7 +220,7 @@ extension WorkWarpTests {
 
         var instrumentTable = InstrumentTable<BeatTime>()
 
-        instrumentTable.insert(time: 1, instrument: Instrument(stringValue: "Piano").require())
+        instrumentTable.insert(time: 1, instrumentID: instrumentID("Piano"))
 
         var panMap = PanMap<BeatTime>()
 
@@ -227,7 +231,9 @@ extension WorkWarpTests {
                                              dynamicMap: dynamicMap,
                                              instrumentTable: instrumentTable,
                                              panMap: panMap)
-        let work = Work(content: .absoluteBeat([part], tempoMap, MeterTable(), KeyTable()))
+        let work = Work(content: .absoluteBeat([part], tempoMap, MeterTable(), KeyTable()),
+                        instruments: Fixtures.instruments,
+                        defaultInstrumentID: Fixtures.vanilla)
 
         let result = try #require(try work.varispeeded(normalTempo: Tempo(60)))
 
@@ -239,7 +245,7 @@ extension WorkWarpTests {
         #expect(parts[0].dynamicMap.entries.first?.time == expectedTime)
         #expect(parts[0].dynamicMap.entries.first?.dynamic == .mf)
         #expect(parts[0].instrumentTable.entries.first?.time == expectedTime)
-        #expect(parts[0].instrumentTable.entries.first?.instrument == Instrument(stringValue: "Piano").require())
+        #expect(parts[0].instrumentTable.entries.first?.instrumentID == instrumentID("Piano"))
         #expect(parts[0].panMap.entries.first?.time == expectedTime)
         #expect(parts[0].panMap.entries.first?.pan == .center)
     }
@@ -483,7 +489,7 @@ extension WorkWarpTests {
 
         var instrumentTable = InstrumentTable<BeatTime>()
 
-        instrumentTable.insert(time: 1, instrument: Instrument(stringValue: "Piano").require())
+        instrumentTable.insert(time: 1, instrumentID: instrumentID("Piano"))
 
         var panMap = PanMap<BeatTime>()
 
@@ -494,7 +500,10 @@ extension WorkWarpTests {
                                              dynamicMap: dynamicMap,
                                              instrumentTable: instrumentTable,
                                              panMap: panMap)
-        let work = Work(name: "Test", content: .absoluteBeat([part], tempoMap, MeterTable(), KeyTable()))
+        let work = Work(name: "Test",
+                        content: .absoluteBeat([part], tempoMap, MeterTable(), KeyTable()),
+                        instruments: Fixtures.instruments,
+                        defaultInstrumentID: Fixtures.vanilla)
 
         let result = try #require(work.warped())
 

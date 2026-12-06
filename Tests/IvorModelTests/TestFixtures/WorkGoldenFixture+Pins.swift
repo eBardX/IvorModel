@@ -10,7 +10,7 @@ extension WorkGoldenFixture {
     // MARK: Internal Type Properties
 
     static let absoluteBeatGolden = #"""
-        ((workID W$7hzX3VHRTRX07c831JGlRV)
+        ((workID W$0AungXYpBgA6ZXGtteigwS)
          (version 1)
          (isLocked #f)
          (name Golden)
@@ -44,25 +44,36 @@ extension WorkGoldenFixture {
             ((holds ((short ((stretch 3/2)))))
              (pauseAfter 500000)))
            (caesura 2000000)))
+         (instruments
+          ((I$Flute00000000000000000
+            ((name Flute)
+             (shortName Fl.)
+             (profile
+              ((family woodwind)
+               (soundID wind.flutes.flute)
+               (defaultProgram ((program 74)))))))
+           (I$Oboe000000000000000000 ((name Oboe) (profile ())))
+           (I$Vanilla000000000000000 ((name Vanilla) (profile ())))))
+         (defaultInstrumentID I$Vanilla000000000000000)
          (realizations
-          (((realizationID R$6PEy1JhqklHPM2j8IguU9A)
+          (((realizationID R$5E8jBEpylpNFTJV0JiRqXq)
             (name Default)
             (defaults
-             ((Flute
+             ((I$Flute00000000000000000
                ((patch ((generalMIDI1 ((program 74)))))))))
             (partTables
-             ((P$6r7321HHgPXxrM8YFAm9Bf
-               ((Oboe
+             ((P$58mCjNacWO1SQChwQRuIa6
+               ((I$Oboe000000000000000000
                  ((patch ((generalMIDI1 ((program 69)))))
                   (channel 3))))))))))
          (content
           ((pitchNotation absolute)
            (timeBasis beat)
            (parts
-            (((partID P$6r7321HHgPXxrM8YFAm9Bf)
+            (((partID P$58mCjNacWO1SQChwQRuIa6)
               (name Golden)
               (strands
-               (((strandID S$3Ul65wbHMP68heAOYmqLjm)
+               (((strandID S$3pWaI5yIvV2WN12tz31pGc)
                  (name "")
                  (noteTable
                   ((notes
@@ -88,10 +99,11 @@ extension WorkGoldenFixture {
                    ((entries (sample (sample dynamic)))))))))
               (instrumentTable
                ((entries
-                 ((0 Flute)
+                 ((0 I$Flute00000000000000000)
                   (2
-                   Oboe
-                   ((entries (sample (sample instrument)))))))))
+                   I$Oboe000000000000000000
+                   ((entries (sample (sample instrument)))))
+                  (3 ())))))
               (panMap
                ((entries ((1 (-45 0))))))
               (pedals
@@ -123,7 +135,7 @@ extension WorkGoldenFixture {
         """#
 
     static let absoluteWallGolden = #"""
-        ((workID W$6Gt4rMvtSzhzN3sidX1nYg)
+        ((workID W$1pKTvWx9CVkJJL4ZkcDF6N)
          (version 1)
          (isLocked #f)
          (name Golden)
@@ -157,25 +169,36 @@ extension WorkGoldenFixture {
             ((holds ((short ((stretch 3/2)))))
              (pauseAfter 500000)))
            (caesura 2000000)))
+         (instruments
+          ((I$Flute00000000000000000
+            ((name Flute)
+             (shortName Fl.)
+             (profile
+              ((family woodwind)
+               (soundID wind.flutes.flute)
+               (defaultProgram ((program 74)))))))
+           (I$Oboe000000000000000000 ((name Oboe) (profile ())))
+           (I$Vanilla000000000000000 ((name Vanilla) (profile ())))))
+         (defaultInstrumentID I$Vanilla000000000000000)
          (realizations
-          (((realizationID R$46XKHiPveoJtdYaS7wW9A9)
+          (((realizationID R$0OK5s71pAnHQDEYu5ZiyE5)
             (name Default)
             (defaults
-             ((Flute
+             ((I$Flute00000000000000000
                ((patch ((generalMIDI1 ((program 74)))))))))
             (partTables
-             ((P$4Em7wl5VDGmVNbGfQ0W8yy
-               ((Oboe
+             ((P$0rL0PBctIwQ2KI5GSNQTx5
+               ((I$Oboe000000000000000000
                  ((patch ((generalMIDI1 ((program 69)))))
                   (channel 3))))))))))
          (content
           ((pitchNotation absolute)
            (timeBasis wall)
            (parts
-            (((partID P$4Em7wl5VDGmVNbGfQ0W8yy)
+            (((partID P$0rL0PBctIwQ2KI5GSNQTx5)
               (name Golden)
               (strands
-               (((strandID S$7IXnqu5q7mbHZQVcUHTrVd)
+               (((strandID S$1AMP8cX3WBfZ1qWzVfBBYg)
                  (name "")
                  (noteTable
                   ((notes
@@ -201,10 +224,11 @@ extension WorkGoldenFixture {
                    ((entries (sample (sample dynamic)))))))))
               (instrumentTable
                ((entries
-                 ((0 Flute)
+                 ((0 I$Flute00000000000000000)
                   (2000000
-                   Oboe
-                   ((entries (sample (sample instrument)))))))))
+                   I$Oboe000000000000000000
+                   ((entries (sample (sample instrument)))))
+                  (3000000 ())))))
               (panMap
                ((entries ((1000000 (-45 0))))))
               (pedals
@@ -223,7 +247,7 @@ extension WorkGoldenFixture {
         """#
 
     static let keyboardBeatGolden = #"""
-        ((workID W$1AfhNou9pEkGyvFbJCFBOU)
+        ((workID W$0ZB6LDQ1czz6uXi7EMJYGg)
          (version 1)
          (isLocked #f)
          (name Golden)
@@ -257,25 +281,36 @@ extension WorkGoldenFixture {
             ((holds ((short ((stretch 3/2)))))
              (pauseAfter 500000)))
            (caesura 2000000)))
+         (instruments
+          ((I$Flute00000000000000000
+            ((name Flute)
+             (shortName Fl.)
+             (profile
+              ((family woodwind)
+               (soundID wind.flutes.flute)
+               (defaultProgram ((program 74)))))))
+           (I$Oboe000000000000000000 ((name Oboe) (profile ())))
+           (I$Vanilla000000000000000 ((name Vanilla) (profile ())))))
+         (defaultInstrumentID I$Vanilla000000000000000)
          (realizations
-          (((realizationID R$2qSTBJ82BkFJac5yXlVOrn)
+          (((realizationID R$74ffTlGQlCdnKXToR4gL2a)
             (name Default)
             (defaults
-             ((Flute
+             ((I$Flute00000000000000000
                ((patch ((generalMIDI1 ((program 74)))))))))
             (partTables
-             ((P$1lrVoiMebJyNKHl9GXAjzr
-               ((Oboe
+             ((P$6phPzNHThto1ji0z3lvfbQ
+               ((I$Oboe000000000000000000
                  ((patch ((generalMIDI1 ((program 69)))))
                   (channel 3))))))))))
          (content
           ((pitchNotation keyboard)
            (timeBasis beat)
            (parts
-            (((partID P$1lrVoiMebJyNKHl9GXAjzr)
+            (((partID P$6phPzNHThto1ji0z3lvfbQ)
               (name Golden)
               (strands
-               (((strandID S$075l8lzQLJbV7Ove1t1FDM)
+               (((strandID S$2nnyKXDLG0cFesiWgl6rWB)
                  (name "")
                  (noteTable
                   ((notes
@@ -301,10 +336,11 @@ extension WorkGoldenFixture {
                    ((entries (sample (sample dynamic)))))))))
               (instrumentTable
                ((entries
-                 ((0 Flute)
+                 ((0 I$Flute00000000000000000)
                   (2
-                   Oboe
-                   ((entries (sample (sample instrument)))))))))
+                   I$Oboe000000000000000000
+                   ((entries (sample (sample instrument)))))
+                  (3 ())))))
               (panMap
                ((entries ((1 (-45 0))))))
               (pedals
@@ -336,7 +372,7 @@ extension WorkGoldenFixture {
         """#
 
     static let keyboardWallGolden = #"""
-        ((workID W$4si76b44ESX5OOpwWfjHqv)
+        ((workID W$2D2FgcLdq7CCte8G00fMSB)
          (version 1)
          (isLocked #f)
          (name Golden)
@@ -370,25 +406,36 @@ extension WorkGoldenFixture {
             ((holds ((short ((stretch 3/2)))))
              (pauseAfter 500000)))
            (caesura 2000000)))
+         (instruments
+          ((I$Flute00000000000000000
+            ((name Flute)
+             (shortName Fl.)
+             (profile
+              ((family woodwind)
+               (soundID wind.flutes.flute)
+               (defaultProgram ((program 74)))))))
+           (I$Oboe000000000000000000 ((name Oboe) (profile ())))
+           (I$Vanilla000000000000000 ((name Vanilla) (profile ())))))
+         (defaultInstrumentID I$Vanilla000000000000000)
          (realizations
-          (((realizationID R$4Rdk4qBaeyn3wOIvLsWdRS)
+          (((realizationID R$5s5doDANkTDZLzfrrhyP72)
             (name Default)
             (defaults
-             ((Flute
+             ((I$Flute00000000000000000
                ((patch ((generalMIDI1 ((program 74)))))))))
             (partTables
-             ((P$4ObL9k1izo1Z5utHmVv4R7
-               ((Oboe
+             ((P$3ZyWmqUpq6P44K5Zy3ivV1
+               ((I$Oboe000000000000000000
                  ((patch ((generalMIDI1 ((program 69)))))
                   (channel 3))))))))))
          (content
           ((pitchNotation keyboard)
            (timeBasis wall)
            (parts
-            (((partID P$4ObL9k1izo1Z5utHmVv4R7)
+            (((partID P$3ZyWmqUpq6P44K5Zy3ivV1)
               (name Golden)
               (strands
-               (((strandID S$3laniuH7qGM7VvMboSGQvp)
+               (((strandID S$6izd8zD7W3LyuWWzAujobp)
                  (name "")
                  (noteTable
                   ((notes
@@ -414,10 +461,11 @@ extension WorkGoldenFixture {
                    ((entries (sample (sample dynamic)))))))))
               (instrumentTable
                ((entries
-                 ((0 Flute)
+                 ((0 I$Flute00000000000000000)
                   (2000000
-                   Oboe
-                   ((entries (sample (sample instrument)))))))))
+                   I$Oboe000000000000000000
+                   ((entries (sample (sample instrument)))))
+                  (3000000 ())))))
               (panMap
                ((entries ((1000000 (-45 0))))))
               (pedals
@@ -436,7 +484,7 @@ extension WorkGoldenFixture {
         """#
 
     static let standardBeatGolden = #"""
-        ((workID W$7ePGMztA2Edu5fl1rfzHwM)
+        ((workID W$5bXPKopxIpxbz4AbJYegHZ)
          (version 1)
          (isLocked #f)
          (name Golden)
@@ -470,25 +518,36 @@ extension WorkGoldenFixture {
             ((holds ((short ((stretch 3/2)))))
              (pauseAfter 500000)))
            (caesura 2000000)))
+         (instruments
+          ((I$Flute00000000000000000
+            ((name Flute)
+             (shortName Fl.)
+             (profile
+              ((family woodwind)
+               (soundID wind.flutes.flute)
+               (defaultProgram ((program 74)))))))
+           (I$Oboe000000000000000000 ((name Oboe) (profile ())))
+           (I$Vanilla000000000000000 ((name Vanilla) (profile ())))))
+         (defaultInstrumentID I$Vanilla000000000000000)
          (realizations
-          (((realizationID R$2yYctaMvmO2b5hlGfYB6SP)
+          (((realizationID R$1XX2C9yTY03UZb3TZbMKtF)
             (name Default)
             (defaults
-             ((Flute
+             ((I$Flute00000000000000000
                ((patch ((generalMIDI1 ((program 74)))))))))
             (partTables
-             ((P$6XL2xvRx1cfnCJ3ObZXNV4
-               ((Oboe
+             ((P$0k19xGDIURa9uBWiEpbcUL
+               ((I$Oboe000000000000000000
                  ((patch ((generalMIDI1 ((program 69)))))
                   (channel 3))))))))))
          (content
           ((pitchNotation standard)
            (timeBasis beat)
            (parts
-            (((partID P$6XL2xvRx1cfnCJ3ObZXNV4)
+            (((partID P$0k19xGDIURa9uBWiEpbcUL)
               (name Golden)
               (strands
-               (((strandID S$4QUkjFlN8Sb32SvpjNscHY)
+               (((strandID S$06L72n5kYFDxpp53Cz8YTW)
                  (name "")
                  (noteTable
                   ((notes
@@ -533,10 +592,11 @@ extension WorkGoldenFixture {
                    ((entries (sample (sample dynamic)))))))))
               (instrumentTable
                ((entries
-                 ((0 Flute)
+                 ((0 I$Flute00000000000000000)
                   (2
-                   Oboe
-                   ((entries (sample (sample instrument)))))))))
+                   I$Oboe000000000000000000
+                   ((entries (sample (sample instrument)))))
+                  (3 ())))))
               (panMap
                ((entries ((1 (-45 0))))))
               (pedals
@@ -568,7 +628,7 @@ extension WorkGoldenFixture {
         """#
 
     static let standardWallGolden = #"""
-        ((workID W$22FEDjAEeuvHEUVwRUISdq)
+        ((workID W$0TMtlOoFc9EDiAzjJ3U8VD)
          (version 1)
          (isLocked #f)
          (name Golden)
@@ -602,25 +662,36 @@ extension WorkGoldenFixture {
             ((holds ((short ((stretch 3/2)))))
              (pauseAfter 500000)))
            (caesura 2000000)))
+         (instruments
+          ((I$Flute00000000000000000
+            ((name Flute)
+             (shortName Fl.)
+             (profile
+              ((family woodwind)
+               (soundID wind.flutes.flute)
+               (defaultProgram ((program 74)))))))
+           (I$Oboe000000000000000000 ((name Oboe) (profile ())))
+           (I$Vanilla000000000000000 ((name Vanilla) (profile ())))))
+         (defaultInstrumentID I$Vanilla000000000000000)
          (realizations
-          (((realizationID R$7dCJcZFu0kAISAsQzzeVyy)
+          (((realizationID R$1iY2vcVtmR0KgVb48uLyVs)
             (name Default)
             (defaults
-             ((Flute
+             ((I$Flute00000000000000000
                ((patch ((generalMIDI1 ((program 74)))))))))
             (partTables
-             ((P$7db7vmgd3uuNsney4WxA64
-               ((Oboe
+             ((P$4R4D7SyzairQNzYInqQA1U
+               ((I$Oboe000000000000000000
                  ((patch ((generalMIDI1 ((program 69)))))
                   (channel 3))))))))))
          (content
           ((pitchNotation standard)
            (timeBasis wall)
            (parts
-            (((partID P$7db7vmgd3uuNsney4WxA64)
+            (((partID P$4R4D7SyzairQNzYInqQA1U)
               (name Golden)
               (strands
-               (((strandID S$7IRHnPgg9XJZ3yDyTjQa1C)
+               (((strandID S$2uqWe3WWNSkxs6ZFrxFbvM)
                  (name "")
                  (noteTable
                   ((notes
@@ -646,10 +717,11 @@ extension WorkGoldenFixture {
                    ((entries (sample (sample dynamic)))))))))
               (instrumentTable
                ((entries
-                 ((0 Flute)
+                 ((0 I$Flute00000000000000000)
                   (2000000
-                   Oboe
-                   ((entries (sample (sample instrument)))))))))
+                   I$Oboe000000000000000000
+                   ((entries (sample (sample instrument)))))
+                  (3000000 ())))))
               (panMap
                ((entries ((1000000 (-45 0))))))
               (pedals

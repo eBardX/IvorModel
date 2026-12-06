@@ -127,7 +127,7 @@ extension Part {
 
     private static func _sameEntries(_ lhs: InstrumentTable<TimeType>,
                                      _ rhs: InstrumentTable<TimeType>) -> Bool {
-        lhs.map(\.time) == rhs.map(\.time) && lhs.map(\.instrument) == rhs.map(\.instrument) && lhs.map(\.extras) == rhs.map(\.extras)
+        lhs.map(\.time) == rhs.map(\.time) && lhs.map(\.instrumentID) == rhs.map(\.instrumentID) && lhs.map(\.extras) == rhs.map(\.extras)
     }
 
     private static func _sameEntries(_ lhs: PanMap<TimeType>,

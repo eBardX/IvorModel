@@ -1,6 +1,7 @@
 // © 2026 John Gary Pusey (see LICENSE.md)
 
 import Foundation
+import IvorInstrument
 @testable import IvorModel
 import IvorTiming
 import IvorTuning
@@ -20,13 +21,13 @@ struct TemplateSourceContextTests {
 extension TemplateSourceContextTests {
     @Test
     func adding_keepsOriginalContext() throws {
-        let original = makeSourceContextWork(instrument: Fixtures.flute)
-        let other = makeSourceContextWork(instrument: Fixtures.oboe)
+        let original = makeSourceContextWork(instrumentID: Fixtures.flute)
+        let other = makeSourceContextWork(instrumentID: Fixtures.oboe)
         let template = try Template.analyzeNoteEvents(in: original, scope: .all, maximumOrder: 1, name: "Test")
         let added = try template.adding(.all, of: other, name: "Both")
 
         #expect(added.sourceContext == template.sourceContext)
-        #expect(added.sourceContext.instrument == Fixtures.flute)
+        #expect(added.sourceContext.instrument.name == "Flute")
     }
 
     @Test
@@ -45,7 +46,7 @@ extension TemplateSourceContextTests {
         let context = template.sourceContext
 
         #expect(context.dynamic == .f)
-        #expect(context.instrument == Fixtures.oboe)
+        #expect(context.instrument.name == "Oboe")
         #expect(context.pan == Fixtures.leftPan)
         #expect(context.tempo == Fixtures.slowTempo)
     }
@@ -140,7 +141,7 @@ extension TemplateSourceContextTests {
                         content: .standardWall([Part(name: "Voice",
                                                      noteTable: NoteTable<WallTime, Pitch>())],
                                                KeyTable()))
-        let context = Template.SourceContext(content: work.content,
+        let context = Template.SourceContext(work: work,
                                              source: Template.SourceScope(partID: work.partIDs[0], selection: .whole))
 
         #expect(context.meter == nil)
@@ -176,8 +177,31 @@ extension TemplateSourceContextTests {
                                                    makeWallKeyTable([(0, 2), (500, -1)])))
         let source = Template.SourceScope(partID: work.partIDs[0], selection: .whole)
 
-        #expect(Template.SourceContext(content: work.content, source: source).key == key(2))
-        #expect(Template.SourceContext(content: work.content, source: source, keepsKey: false).key == nil)
+        #expect(Template.SourceContext(work: work, source: source).key == key(2))
+        #expect(Template.SourceContext(work: work, source: source, keepsKey: false).key == nil)
+    }
+
+    @Test
+    func generate_catalogInstrument_becomesDefaultWithOrigin() throws {
+        let clarinet = InstrumentCatalog.Entry.clarinetInBFlat.instrument()
+        let clarinetID = InstrumentID()
+        var part = makePlainSourcePart()
+
+        part.instrumentTable.insert(time: .zero, instrumentID: clarinetID)
+
+        let work = Work(name: "Clarinet",
+                        content: .standardBeat([part], TempoMap(), MeterTable(), KeyTable()),
+                        instruments: [clarinetID: clarinet])
+        let template = try Template.analyzeNoteEvents(in: work, scope: .all, maximumOrder: 1, name: "Test")
+        let generated = try template.generateWork(name: "Out", partName: "Part", order: 1, limit: 4)
+
+        guard case let .standardBeat(parts, _, _, _) = generated.content.cases
+        else { Issue.record("not standard beat"); return }
+
+        #expect(generated.instruments.count == 1)
+        #expect(generated.defaultInstrument == clarinet)
+        #expect(generated.defaultInstrument.origin?.catalogID == InstrumentCatalog.Entry.clarinetInBFlat.catalogID)
+        #expect(try #require(parts.first).instrumentTable.isEmpty)
     }
 
     @Test
@@ -209,6 +233,21 @@ extension TemplateSourceContextTests {
 
         #expect(generated.meterTable?.map(\.meter) == [.free])
         #expect(generated.meterTable?.pickup == .zero)
+    }
+
+    @Test
+    func generate_gapAtFirstAttack_takesSourceDefault() throws {
+        let flute = try #require(Instrument(name: "Flute"))
+        let fluteID = InstrumentID()
+        let work = Work(name: "Flute",
+                        content: .standardBeat([makePlainSourcePart()], TempoMap(), MeterTable(), KeyTable()),
+                        instruments: [fluteID: flute],
+                        defaultInstrumentID: fluteID)
+        let template = try Template.analyzeNoteEvents(in: work, scope: .all, maximumOrder: 1, name: "Test")
+        let generated = try template.generateWork(name: "Out", partName: "Part", order: 1, limit: 4)
+
+        #expect(template.sourceContext.instrument == flute)
+        #expect(generated.defaultInstrument == flute)
     }
 
     @Test
@@ -272,12 +311,21 @@ extension TemplateSourceContextTests {
 
         #expect(part.dynamicMap.count == 1)
         #expect(part.dynamicMap[.zero] == .f)
-        #expect(part.instrumentTable.count == 1)
-        #expect(part.instrumentTable[.zero] == Fixtures.oboe)
+        #expect(part.instrumentTable.isEmpty)
+        #expect(generated.defaultInstrument.name == "Oboe")
         #expect(part.panMap.count == 1)
         #expect(part.panMap[.zero] == Fixtures.leftPan)
         #expect(tempoMap.count == 1)
         #expect(tempoMap[.zero] == Fixtures.slowTempo)
+    }
+
+    @Test
+    func generate_vanillaSource_givesVanilla() throws {
+        let template = try Template.analyzeNoteEvents(in: makePlainSourceWork(), scope: .all, maximumOrder: 1, name: "Test")
+        let generated = try template.generateWork(name: "Out", partName: "Part", order: 1, limit: 4)
+
+        #expect(generated.instruments.count == 1)
+        #expect(generated.defaultInstrument == .vanilla)
     }
 
     @Test
@@ -325,7 +373,7 @@ extension TemplateSourceContextTests {
 
     @Test
     func missingPart_givesDefaults() {
-        let context = Template.SourceContext(content: makeSourceContextWork().content,
+        let context = Template.SourceContext(work: makeSourceContextWork(),
                                              source: Template.SourceScope(partID: PartID(), selection: .whole))
 
         //

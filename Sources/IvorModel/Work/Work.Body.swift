@@ -122,9 +122,51 @@ extension Work.Body {
     }
 
     //
+    // Every instrument identity any part's or strand's instrument table refers to, each once, in
+    // part order.
+    //
+    internal var referencedInstrumentIDs: [InstrumentID] {
+        var result: [InstrumentID] = []
+
+        for part in parts {
+            for instrumentID in part.referencedInstrumentIDs where !result.contains(instrumentID) {
+                result.append(instrumentID)
+            }
+        }
+
+        return result
+    }
+
+    //
     // The ID of every strand of every part, in part order, and within a part in score order.
     //
     internal var strandIDs: [StrandID] {
         parts.flatMap(\.strandIDs)
+    }
+
+    // MARK: Internal Instance Methods
+
+    //
+    // For each instrument some part plays, the parts that play it, with gaps played by
+    // `defaultID`.
+    //
+    internal func partIDsByInstrument(resolvingGapsTo defaultID: InstrumentID) -> [InstrumentID: Set<PartID>] {
+        var result: [InstrumentID: Set<PartID>] = [:]
+
+        for part in parts {
+            for instrumentID in part.instrumentIDs(resolvingGapsTo: defaultID) {
+                result[instrumentID, default: []].insert(part.partID)
+            }
+        }
+
+        return result
+    }
+
+    internal mutating func replaceInstrumentID(_ oldID: InstrumentID,
+                                               with newID: InstrumentID?) {
+        for index in parts.indices {
+            parts[index].replaceInstrumentID(oldID,
+                                             with: newID)
+        }
     }
 }

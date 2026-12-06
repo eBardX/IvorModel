@@ -1,6 +1,7 @@
 // © 2025–2026 John Gary Pusey (see LICENSE.md)
 
 import Foundation
+import IvorInstrument
 @testable import IvorModel
 import IvorTiming
 import IvorTuning
@@ -22,11 +23,11 @@ extension PartTransformTests {
 
         part.dynamicMap.insert(time: 0, dynamic: .mp)
         part.dynamicMap.insert(time: 2, dynamic: .ff)
-        part.instrumentTable.insert(time: 0, instrument: .vanilla)
+        part.instrumentTable.insert(time: 0, instrumentID: nil)
 
-        let violin = try #require(Instrument(stringValue: "Violin"))
+        let violin = instrumentID("Violin")
 
-        part.instrumentTable.insert(time: 2, instrument: violin)
+        part.instrumentTable.insert(time: 2, instrumentID: violin)
 
         try part.augment(by: Number(2), applyTo: TransformTargets.all.subtracting(.dynamic))
 
@@ -284,7 +285,7 @@ extension PartTransformTests {
         part.strands[0].noteTable.insert(attack: 2, duration: 1, pitch: .d4)
         part.dynamicMap.insert(time: 0, dynamic: .mp)
         part.dynamicMap.insert(time: 2, dynamic: .ff)
-        part.instrumentTable.insert(time: 0, instrument: .vanilla)
+        part.instrumentTable.insert(time: 0, instrumentID: nil)
         part.panMap.insert(time: 0, pan: .center)
         part.panMap.insert(time: 2, pan: .right)
 
@@ -1128,7 +1129,7 @@ extension PartTransformTests {
         var part = PartSB(name: "Test")
 
         part.strands[0].noteTable.insert(attack: 0, duration: 1, pitch: .c4)
-        part.instrumentTable.insert(time: 0, instrument: .vanilla)
+        part.instrumentTable.insert(time: 0, instrumentID: nil)
 
         let interval = try #require(Pitch.c4.interval(to: .e4))
 

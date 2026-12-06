@@ -23,7 +23,7 @@ extension WorkPartJoiningTests {
         let realizationID = try #require(work.realizations.first?.realizationID)
         let assignment = try makeAssignment(program: 1)
 
-        work.modifyRealization(realizationID) { $0[pianoID][Fixtures.oboe] = assignment }
+        work.modifyRealization(realizationID) { $0[pianoID][instrumentID: Fixtures.oboe] = assignment }
 
         try work.setBalance(-4, ofStrand: leftHand)
 
@@ -38,10 +38,10 @@ extension WorkPartJoiningTests {
         #expect(extracted.strands[0].dynamicMap == nil)
         #expect(extracted.strands[0].balance == -4)
         #expect(extracted.dynamicMap.map(\.dynamic) == [.f])
-        #expect(extracted.instrumentTable.map(\.instrument) == [Fixtures.oboe])
+        #expect(extracted.instrumentTable.map(\.instrumentID) == [Fixtures.oboe])
         #expect(extracted.pedals[.sustain]?.map(\.time) == [0, 2])
         #expect(extracted.panMap.count == 1)
-        #expect(work.realization(realizationID)?[newID][Fixtures.oboe] == assignment)
+        #expect(work.realization(realizationID)?[newID][instrumentID: Fixtures.oboe] == assignment)
         #expect(work.content.invariantError == nil)
     }
 
@@ -118,17 +118,17 @@ extension WorkPartJoiningTests {
         let second = try makeAssignment(program: 2)
 
         work.modifyRealization(realizationID) { realization in
-            realization[pianoID][Fixtures.oboe] = first
-            realization[fluteID][Fixtures.oboe] = second
-            realization[fluteID][Fixtures.flute] = second
+            realization[pianoID][instrumentID: Fixtures.oboe] = first
+            realization[fluteID][instrumentID: Fixtures.oboe] = second
+            realization[fluteID][instrumentID: Fixtures.flute] = second
         }
 
         try work.joinParts([pianoID, fluteID])
 
         let realization = try #require(work.realization(realizationID))
 
-        #expect(realization[pianoID][Fixtures.oboe] == first)
-        #expect(realization[pianoID][Fixtures.flute] == second)
+        #expect(realization[pianoID][instrumentID: Fixtures.oboe] == first)
+        #expect(realization[pianoID][instrumentID: Fixtures.flute] == second)
         #expect(realization.partTables[fluteID] == nil)
     }
 

@@ -1,5 +1,6 @@
 // © 2025–2026 John Gary Pusey (see LICENSE.md)
 
+private import IvorInstrument
 private import IvorTiming
 private import XestiMarkov
 private import XestiTools
@@ -13,7 +14,8 @@ extension Template {
     /// Generating from the same template with the same recipe and seed always gives the same
     /// notes. The new work records the recipe and seed in its ``Work/generation``. It has one
     /// part, named `partName`, which starts out in this template’s ``sourceContext``: its
-    /// dynamic level, instrument and pan position, and — in beat time — its tempo.
+    /// dynamic level and pan position, and — in beat time — its tempo. The work’s default
+    /// instrument is a copy of the source context’s, and the part’s instrument table is empty.
     ///
     /// - Parameter name:       The name to assign to the generated work.
     /// - Parameter partName:   The name to assign to the generated work’s part.
@@ -93,19 +95,23 @@ extension Template {
                              options: AnyGenerationOptions,
                              seed: UInt64,
                              mixingWith others: [Template]) throws -> Work {
-        try Work(name: name,
-                 content: Self._generateWorkContent(from: content,
-                                                    partName: partName,
-                                                    mixingWith: _mixedTemplates(for: options,
-                                                                                among: others).map(\.content),
+        let defaultInstrumentID = InstrumentID()
+
+        return try Work(name: name,
+                        content: Self._generateWorkContent(from: content,
+                                                           partName: partName,
+                                                           mixingWith: _mixedTemplates(for: options,
+                                                                                       among: others).map(\.content),
+                                                           options: options,
+                                                           analysisOptions: analysisOptions,
+                                                           sourceContext: sourceContext,
+                                                           seed: seed),
+                        instruments: [defaultInstrumentID: sourceContext.instrument],
+                        defaultInstrumentID: defaultInstrumentID,
+                        generation: Work.Generation(templateID: templateID,
+                                                    templateName: self.name,
                                                     options: options,
-                                                    analysisOptions: analysisOptions,
-                                                    sourceContext: sourceContext,
-                                                    seed: seed),
-                 generation: Work.Generation(templateID: templateID,
-                                             templateName: self.name,
-                                             options: options,
-                                             seed: seed))
+                                                    seed: seed))
     }
 
     /// Returns a new work generated from this template at the given order, with a random seed.

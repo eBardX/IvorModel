@@ -1,5 +1,6 @@
 // © 2025–2026 John Gary Pusey (see LICENSE.md)
 
+import IvorInstrument
 @testable import IvorModel
 import IvorTiming
 import Testing
@@ -7,12 +8,12 @@ import XestiNumbers
 import XestiTools
 
 struct InstrumentTableInternalTests {
-    private let guitar: Instrument
-    private let piano: Instrument
+    private let guitar: InstrumentID
+    private let piano: InstrumentID
 
     init() throws {
-        self.guitar = try #require(Instrument(stringValue: "Guitar"))
-        self.piano = try #require(Instrument(stringValue: "Piano"))
+        self.guitar = instrumentID("Guitar")
+        self.piano = instrumentID("Piano")
     }
 }
 
@@ -26,9 +27,9 @@ extension InstrumentTableInternalTests {
 
     @Test
     func deduplicated_keepsFirstOccurrence() {
-        let first = InstrumentTable<BeatTime>.StoredEntry(time: 1, instrument: guitar, extras: nil)
-        let duplicate = InstrumentTable<BeatTime>.StoredEntry(time: 1, instrument: guitar, extras: nil)
-        let distinct = InstrumentTable<BeatTime>.StoredEntry(time: 2, instrument: piano, extras: nil)
+        let first = InstrumentTable<BeatTime>.StoredEntry(time: 1, instrumentID: guitar, extras: nil)
+        let duplicate = InstrumentTable<BeatTime>.StoredEntry(time: 1, instrumentID: guitar, extras: nil)
+        let distinct = InstrumentTable<BeatTime>.StoredEntry(time: 2, instrumentID: piano, extras: nil)
         let result = InstrumentTable<BeatTime>.deduplicated([first, duplicate, distinct])
 
         #expect(result.count == 2)
@@ -41,7 +42,7 @@ extension InstrumentTableInternalTests {
         var table = InstrumentTable<BeatTime>()
         var foundEntryID: EntryID?
 
-        table.insert(time: 1, instrument: guitar)
+        table.insert(time: 1, instrumentID: guitar)
 
         for entry in table {
             foundEntryID = entry.entryID
@@ -62,19 +63,19 @@ extension InstrumentTableInternalTests {
     func firstIndex_found() {
         var table = InstrumentTable<BeatTime>()
 
-        table.insert(time: 1, instrument: guitar)
-        table.insert(time: 2, instrument: piano)
+        table.insert(time: 1, instrumentID: guitar)
+        table.insert(time: 2, instrumentID: piano)
 
-        #expect(table.firstIndex(time: 2, instrument: piano, extras: nil) == 1)
+        #expect(table.firstIndex(time: 2, instrumentID: piano, extras: nil) == 1)
     }
 
     @Test
     func firstIndex_notFound() {
         var table = InstrumentTable<BeatTime>()
 
-        table.insert(time: 1, instrument: guitar)
+        table.insert(time: 1, instrumentID: guitar)
 
-        let index = table.firstIndex(time: 2, instrument: piano, extras: nil)
+        let index = table.firstIndex(time: 2, instrumentID: piano, extras: nil)
 
         #expect(index == nil)
     }
@@ -82,7 +83,7 @@ extension InstrumentTableInternalTests {
     @Test
     func hasExtras_withExtras() {
         let entries = [InstrumentTable<BeatTime>.StoredEntry(time: 1,
-                                                             instrument: guitar,
+                                                             instrumentID: guitar,
                                                              extras: Extras(elements: [Extra(name: "muted")]))]
 
         #expect(InstrumentTable<BeatTime>.hasExtras(in: entries))
@@ -90,7 +91,7 @@ extension InstrumentTableInternalTests {
 
     @Test
     func hasExtras_withoutExtras() {
-        let entries = [InstrumentTable<BeatTime>.StoredEntry(time: 1, instrument: guitar, extras: nil)]
+        let entries = [InstrumentTable<BeatTime>.StoredEntry(time: 1, instrumentID: guitar, extras: nil)]
 
         #expect(!InstrumentTable<BeatTime>.hasExtras(in: entries))
     }
@@ -106,9 +107,72 @@ extension InstrumentTableInternalTests {
     func insertionIndex_middle() {
         var table = InstrumentTable<BeatTime>()
 
-        table.insert(time: 1, instrument: guitar)
-        table.insert(time: 3, instrument: piano)
+        table.insert(time: 1, instrumentID: guitar)
+        table.insert(time: 3, instrumentID: piano)
 
         #expect(table.insertionIndex(for: 2) == 1)
+    }
+
+    @Test
+    func instrumentIDsResolvingGaps_empty() {
+        let vanilla = instrumentID("Vanilla")
+
+        #expect(InstrumentTable<BeatTime>().instrumentIDs(resolvingGapsTo: vanilla) == [vanilla])
+    }
+
+    @Test
+    func instrumentIDsResolvingGaps_leadingGapAndNilEntry() {
+        let vanilla = instrumentID("Vanilla")
+        var table = InstrumentTable<BeatTime>()
+
+        table.insert(time: 1, instrumentID: guitar)
+        table.insert(time: 2, instrumentID: nil)
+        table.insert(time: 3, instrumentID: piano)
+
+        #expect(table.instrumentIDs(resolvingGapsTo: vanilla) == [vanilla, guitar, piano])
+    }
+
+    @Test
+    func instrumentIDsResolvingGaps_noGap() {
+        let vanilla = instrumentID("Vanilla")
+        var table = InstrumentTable<BeatTime>()
+
+        table.insert(time: 0, instrumentID: guitar)
+        table.insert(time: 3, instrumentID: piano)
+        table.insert(time: 5, instrumentID: guitar)
+
+        #expect(table.instrumentIDs(resolvingGapsTo: vanilla) == [guitar, piano])
+    }
+
+    @Test
+    func replacingInstrumentID_collapsesExactDuplicates() {
+        var table = InstrumentTable<BeatTime>()
+
+        table.insert(time: 1, instrumentID: guitar)
+        table.insert(time: 1, instrumentID: piano)
+        table.insert(time: 2, instrumentID: guitar)
+
+        let replaced = table.replacingInstrumentID(piano, with: guitar)
+
+        #expect(replaced.map(\.time) == [1, 2])
+        #expect(replaced.map(\.instrumentID) == [guitar, guitar])
+    }
+
+    @Test
+    func replacingInstrumentID_keepsIdentitiesAndExtras() {
+        var table = InstrumentTable<BeatTime>()
+        let extras = Extras(elements: [Extra(name: "muted")])
+
+        let entryID = table.insert(time: 1, instrumentID: piano, extras: extras).entryID
+
+        table.insert(time: 2, instrumentID: guitar)
+
+        let replaced = table.replacingInstrumentID(piano, with: nil)
+
+        #expect(replaced.first?.entryID == entryID)
+        #expect(replaced.first?.instrumentID == nil)
+        #expect(replaced.first?.extras == extras)
+        #expect(replaced.last?.instrumentID == guitar)
+        #expect(replaced.hasExtras)
     }
 }

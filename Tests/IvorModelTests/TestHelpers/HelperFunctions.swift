@@ -1,6 +1,7 @@
 // © 2025–2026 John Gary Pusey (see LICENSE.md)
 
 import Foundation
+import IvorInstrument
 @testable import IvorModel
 import IvorTiming
 import IvorTuning
@@ -216,6 +217,10 @@ func decodeJSON<Value: Decodable>(_ type: Value.Type,
     try JSONDecoder().decode(type, from: Data(json.utf8))
 }
 
+func decodeWork(fromJSONObject object: [String: Any]) throws {
+    _ = try JSONDecoder().decode(Work.self, from: JSONSerialization.data(withJSONObject: object))
+}
+
 func descending(_ interval: Interval) -> Template.AnalysisOptions.Transposition {
     .interval(DirectedInterval(interval: interval,
                                direction: .descending))
@@ -423,6 +428,10 @@ func firstAbsolutePartID(of work: Work) throws -> PartID {
     return try #require(parts.first).partID
 }
 
+func firstBeatPart(of work: Work) throws -> Part<BeatTime, Pitch> {
+    try #require(work.part(work.partIDs[0], as: Part<BeatTime, Pitch>.self))
+}
+
 func firstID(of table: MeterTable) throws -> EntryID {
     try #require(table.first).entryID
 }
@@ -599,6 +608,15 @@ func hasJointState(in template: Template,
     }
 
     return found
+}
+
+//
+// A fixed instrument ID spelled from `name`, so tests can name the same definition everywhere.
+//
+func instrumentID(_ name: String) -> InstrumentID {
+    let digits = String(name.filter { $0.isASCII && ($0.isLetter || $0.isNumber) }.prefix(22))
+
+    return InstrumentID(uncheckedStringValue: "I$" + digits + String(repeating: "0", count: 22 - digits.count))
 }
 
 // Whether two numbers agree to within a millionth, for times that pass through a tempo map's
@@ -885,6 +903,36 @@ func makeHarpPedaler(_ notes: [WrittenNote],
                            rules: HarpPedalRules())
 }
 
+//
+// One part whose table leaves a gap before 1, plays the flute from 1, returns to the default at 2
+// and plays the oboe from 3. The work holds every fixture instrument, Vanilla the default.
+//
+func makeInstrumentGapWork() -> Work {
+    var part = Part<BeatTime, Pitch>(name: "Winds")
+
+    part.strands[0].noteTable.insert(attack: 0, duration: 4, pitch: .c4)
+    part.instrumentTable.insert(time: 1, instrumentID: Fixtures.flute)
+    part.instrumentTable.insert(time: 2, instrumentID: nil)
+    part.instrumentTable.insert(time: 3, instrumentID: Fixtures.oboe)
+
+    return Work(content: .standardBeat([part], TempoMap(), MeterTable(), KeyTable()),
+                instruments: Fixtures.instruments,
+                defaultInstrumentID: Fixtures.vanilla)
+}
+
+//
+// A definition named after each of `names`, under the ID `instrumentID(_:)` spells from it.
+//
+func makeInstruments(_ names: String...) -> [InstrumentID: Instrument] {
+    var instruments: [InstrumentID: Instrument] = [:]
+
+    for name in names {
+        instruments[instrumentID(name)] = Instrument(name: name)
+    }
+
+    return instruments
+}
+
 func makeKeyboardBeatNotes(_ notes: [(Int, UInt)]) -> NoteTable<BeatTime, NoteNumber> {
     var table = NoteTable<BeatTime, NoteNumber>()
 
@@ -1103,7 +1151,7 @@ func makeOrganPatchTable() throws -> PatchTable {
     let patch = try #require(Patch(.generalMIDI1(program: 20)))
     let assignment = try #require(PatchTable.Assignment(patch: patch))
 
-    return PatchTable([.vanilla: assignment])
+    return PatchTable([Fixtures.vanilla: assignment])
 }
 
 //
@@ -1244,12 +1292,12 @@ func makeRuledWork() -> Work {
 // A melody starting at beat 2, in a part whose maps change before then — so that the setting at
 // its first attack differs from the setting at time zero.
 //
-func makeSourceContextWork(instrument: Instrument = Fixtures.oboe) -> Work {
+func makeSourceContextWork(instrumentID: InstrumentID = Fixtures.oboe) -> Work {
     var part = makePlainSourcePart()
 
     part.dynamicMap.insert(time: .zero, dynamic: .f)
-    part.instrumentTable.insert(time: .zero, instrument: Fixtures.flute)
-    part.instrumentTable.insert(time: beatTime(1), instrument: instrument)
+    part.instrumentTable.insert(time: .zero, instrumentID: Fixtures.flute)
+    part.instrumentTable.insert(time: beatTime(1), instrumentID: instrumentID)
     part.panMap.insert(time: .zero, pan: Pan(horizontal: 30))
     part.panMap.insert(time: beatTime(1), pan: Fixtures.leftPan)
 
@@ -1259,7 +1307,9 @@ func makeSourceContextWork(instrument: Instrument = Fixtures.oboe) -> Work {
     tempoMap.insert(beatTime: beatTime(1), tempo: Fixtures.slowTempo)
 
     return Work(name: "Tune",
-                content: .standardBeat([part], tempoMap, MeterTable(), KeyTable()))
+                content: .standardBeat([part], tempoMap, MeterTable(), KeyTable()),
+                instruments: Fixtures.instruments,
+                defaultInstrumentID: Fixtures.vanilla)
 }
 
 func makeStandardBeatBody(_ parts: [Part<BeatTime, Pitch>]) throws -> Work.BeatBody<Pitch> {
@@ -1914,4 +1964,8 @@ func wallDuration(_ milliseconds: UInt) -> WallDuration {
 
 func wallTime(_ milliseconds: UInt) -> WallTime {
     WallTime(uintValue: milliseconds * 1_000)! // swiftlint:disable:this force_unwrapping
+}
+
+func workJSONObject(_ work: Work) throws -> [String: Any] {
+    try #require(JSONSerialization.jsonObject(with: JSONEncoder().encode(work)) as? [String: Any])
 }

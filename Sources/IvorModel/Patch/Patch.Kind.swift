@@ -6,9 +6,9 @@ extension Patch {
 
     /// The kind of sound a ``Patch`` selects, and the numbers that select it.
     ///
-    /// Program numbers run from 1 to 128, matching the conventions of the MIDI ``Extra`` values
-    /// (such as ``Extra/midiProgram``); a custom bank runs from 0 to 16,383, and a variation
-    /// from 0 to 127. Only a ``Patch`` checks that they’re in range.
+    /// Program numbers run from 1 to 128, matching the 1-based convention of MusicXML and ABC; a
+    /// custom bank runs from 0 to 16,383 (Bank Select MSB × 128 + LSB), and a variation from 0
+    /// to 127. Only a ``Patch`` checks that they’re in range.
     public enum Kind {
         /// A custom patch, such as one on a hardware synthesizer that doesn’t follow General MIDI,
         /// selected by its program and, optionally, its bank.

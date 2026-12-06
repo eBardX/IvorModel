@@ -7,8 +7,8 @@ extension InstrumentTable {
     // MARK: Internal Nested Types
 
     internal enum StoredEntry {
-        case extended(EntryID, TimeType, Instrument, Extras)
-        case simple(EntryID, TimeType, Instrument)
+        case extended(EntryID, TimeType, InstrumentID?, Extras)
+        case simple(EntryID, TimeType, InstrumentID?)
 
         // MARK: Internal Initializers
 
@@ -16,16 +16,16 @@ extension InstrumentTable {
         // `entryID` defaults to a fresh identity — the common case, a newly inserted or
         // decoded entry. Passing one explicitly is for the one caller that needs to
         // keep an existing identity across a content change:
-        // `update(entryID:instrument:extras:)`.
+        // `update(entryID:instrumentID:extras:)`.
         //
         internal init(entryID: EntryID = EntryID(),
                       time: TimeType,
-                      instrument: Instrument,
+                      instrumentID: InstrumentID?,
                       extras: Extras?) {
             if let extras, !extras.isEmpty {
-                self = .extended(entryID, time, instrument, extras)
+                self = .extended(entryID, time, instrumentID, extras)
             } else {
-                self = .simple(entryID, time, instrument)
+                self = .simple(entryID, time, instrumentID)
             }
         }
     }
@@ -55,11 +55,11 @@ extension InstrumentTable.StoredEntry {
         }
     }
 
-    internal var instrument: Instrument {
+    internal var instrumentID: InstrumentID? {
         switch self {
-        case let .extended(_, _, instrument, _),
-            let .simple(_, _, instrument):
-            instrument
+        case let .extended(_, _, instrumentID, _),
+            let .simple(_, _, instrumentID):
+            instrumentID
         }
     }
 
@@ -87,11 +87,11 @@ extension InstrumentTable.StoredEntry: Codable {
         var container = try decoder.unkeyedContainer()
 
         let time = try container.decode(TimeType.self)
-        let instrument = try container.decode(Instrument.self)
+        let instrumentID: InstrumentID? = try container.decodeNil() ? nil : container.decode(InstrumentID.self)
         let extras = try container.decodeIfPresent(Extras.self)?.normalizingNames()
 
         self.init(time: time,
-                  instrument: instrument,
+                  instrumentID: instrumentID,
                   extras: extras)
     }
 
@@ -101,7 +101,11 @@ extension InstrumentTable.StoredEntry: Codable {
         var container = encoder.unkeyedContainer()
 
         try container.encode(time)
-        try container.encode(instrument)
+        if let instrumentID {
+            try container.encode(instrumentID)
+        } else {
+            try container.encodeNil()
+        }
 
         if let extras {
             try container.encode(extras)
@@ -129,14 +133,14 @@ extension InstrumentTable.StoredEntry: Equatable {
 
     //
     // Identity is deliberately excluded: two entries are equal here exactly when
-    // they carry the same time, instrument, and extras, regardless of which
+    // they carry the same time, instrument identity, and extras, regardless of which
     // `EntryID` each holds. This is what lets `insert`'s exact-duplicate check keep
     // working — a synthesized `==` that compared identity too would make every
     // content-identical pair unequal, since each gets a fresh, distinct entryID.
     //
     internal static func == (lhs: Self,
                              rhs: Self) -> Bool {
-        (lhs.time, lhs.instrument, lhs.extras) == (rhs.time, rhs.instrument, rhs.extras)
+        (lhs.time, lhs.instrumentID, lhs.extras) == (rhs.time, rhs.instrumentID, rhs.extras)
     }
 }
 

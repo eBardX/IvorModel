@@ -1,5 +1,6 @@
 // © 2026 John Gary Pusey (see LICENSE.md)
 
+import IvorInstrument
 @testable import IvorModel
 import IvorTiming
 import IvorTuning
@@ -164,8 +165,9 @@ enum WorkGoldenFixture {
 
         var instrumentTable = InstrumentTable<TimeType>()
 
-        instrumentTable.insert(time: times[0], instrument: Fixtures.flute)
-        instrumentTable.insert(time: times[2], instrument: Fixtures.oboe, extras: sampleExtras("instrument"))
+        instrumentTable.insert(time: times[0], instrumentID: Fixtures.flute)
+        instrumentTable.insert(time: times[2], instrumentID: Fixtures.oboe, extras: sampleExtras("instrument"))
+        instrumentTable.insert(time: times[3], instrumentID: nil)
 
         var panMap = PanMap<TimeType>()
 
@@ -213,10 +215,23 @@ enum WorkGoldenFixture {
                                           partTables: [partID: PatchTable([Fixtures.oboe: #require(PatchTable.Assignment(patch: oboe,
                                                                                                                          channel: 3))])])
 
+        let fluteProgram = try #require(Instrument.DefaultProgram(program: 74))
+        let fluteSound = try #require(Instrument.SoundID(stringValue: "wind.flutes.flute"))
+        let fluteDefinition = try #require(Instrument(name: "Flute",
+                                                      shortName: "Fl.",
+                                                      profile: Instrument.Profile(family: .woodwind,
+                                                                                  soundID: fluteSound,
+                                                                                  defaultProgram: fluteProgram)))
+        let oboeDefinition = try #require(Instrument(name: "Oboe"))
+
         return Work(name: "Golden",
                     content: content,
                     extras: sampleExtras("work"),
                     interpretationRules: fullInterpretationRules(),
+                    instruments: [Fixtures.flute: fluteDefinition,
+                                  Fixtures.oboe: oboeDefinition,
+                                  Fixtures.vanilla: .vanilla],
+                    defaultInstrumentID: Fixtures.vanilla,
                     realizations: [realization])
     }
 }

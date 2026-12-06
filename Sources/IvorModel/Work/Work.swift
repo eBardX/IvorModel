@@ -1,5 +1,6 @@
 // © 2025–2026 John Gary Pusey (see LICENSE.md)
 
+public import IvorInstrument
 public import IvorSMPTE
 public import IvorTiming
 public import IvorTuning
@@ -13,7 +14,7 @@ public struct Work {
     // MARK: Public Initializers
 
     /// Creates a new work with the given name, content, SMPTE start time, descriptive information,
-    /// extras, interpretation rules, realizations and generation record.
+    /// extras, interpretation rules, instrument definitions, realizations and generation record.
     ///
     /// - Parameter name:                   The display name of the work. Its whitespace is
     ///                                     normalized to a single line. Defaults to an empty
@@ -29,6 +30,15 @@ public struct Work {
     ///                                     extras are stored as `nil`. Defaults to `nil`.
     /// - Parameter interpretationRules:    How the work plays its ornaments, fermatas and caesuras.
     ///                                     Empty rules are stored as `nil`. Defaults to `nil`.
+    /// - Parameter instruments:            The work’s instrument definitions, by identity. Every
+    ///                                     identity `content`’s instrument tables and
+    ///                                     `realizations` refer to must be among them. Defaults
+    ///                                     to none.
+    /// - Parameter defaultInstrumentID:    The identity of the instrument definition that plays
+    ///                                     wherever an instrument table leaves a gap, which must
+    ///                                     be a key of `instruments`; or `nil` to add a copy of
+    ///                                     `Instrument.vanilla` under a fresh identity and make
+    ///                                     it the default. Defaults to `nil`.
     /// - Parameter realizations:           The ways the work can be realized when it plays, in
     ///                                     order. Must be non-empty, with distinct realization IDs.
     ///                                     Part tables for parts not in `content` are dropped.
@@ -38,24 +48,53 @@ public struct Work {
     ///                                     it wasn’t. Defaults to `nil`.
     ///
     /// - Precondition: `realizations` must be non-empty, with distinct realization IDs.
+    /// - Precondition: `defaultInstrumentID`, if given, must be a key of `instruments`, and every
+    ///                 instrument identity that `content` and `realizations` refer to must be one
+    ///                 too.
     public init(name: String = "",
                 content: Content? = nil,
                 smpteStartTime: SMPTETime = Self.defaultSMPTEStartTime,
                 info: Info = Info(),
                 extras: Extras? = nil,
                 interpretationRules: InterpretationRules? = nil,
+                instruments: [InstrumentID: Instrument] = [:],
+                defaultInstrumentID: InstrumentID? = nil,
                 realizations: [Realization] = [Realization(name: Self.defaultRealizationName)],
                 generation: Generation? = nil) {
         precondition(Self.firstRealizationError(in: realizations) == nil,
                      "Realizations must be non-empty, with distinct realization IDs.")
 
-        self.unsafeContent = content ?? .standardBeat([],
-                                                      TempoMap(),
-                                                      MeterTable(),
-                                                      KeyTable())
+        var instruments = instruments
+        let defaultID: InstrumentID
+
+        if let defaultInstrumentID {
+            precondition(instruments[defaultInstrumentID] != nil,
+                         "The default instrument must be one of the work’s instruments.")
+
+            defaultID = defaultInstrumentID
+        } else {
+            defaultID = InstrumentID()
+
+            instruments[defaultID] = .vanilla
+        }
+
+        let content = content ?? .standardBeat([],
+                                               TempoMap(),
+                                               MeterTable(),
+                                               KeyTable())
+        let instrumentIDs = Set(instruments.keys)
+
+        precondition(content.firstUnknownInstrumentID(in: instrumentIDs) == nil,
+                     "Every instrument the content refers to must be one of the work’s instruments.")
+        precondition(Self.firstUnknownInstrumentID(in: realizations, among: instrumentIDs) == nil,
+                     "Every instrument a realization assigns must be one of the work’s instruments.")
+
+        self.unsafeContent = content
+        self.defaultInstrumentID = defaultID
         self.extras = Self._normalized(extras)
         self.generation = generation
         self.info = info
+        self.instruments = instruments
         self.interpretationRules = Self._normalized(interpretationRules)
         self.isLocked = false
         self.name = name.normalizingWhitespace()
@@ -64,7 +103,7 @@ public struct Work {
         self.workID = WorkID()
         self.version = Self.currentVersion
 
-        removeOrphanedPartTables()
+        removeOrphanedTables()
     }
 
     // MARK: Public Instance Properties
@@ -82,6 +121,13 @@ public struct Work {
     /// The unique ID of the work.
     public let workID: WorkID
 
+    /// The identity of the instrument definition that plays wherever an instrument table leaves a
+    /// gap: before its first entry, throughout an empty table, and from an entry that refers to no
+    /// instrument. Always a key of ``instruments``.
+    ///
+    /// To change it, use ``setDefaultInstrument(_:)``.
+    public internal(set) var defaultInstrumentID: InstrumentID
+
     /// Format-specific data about the work as a whole, or `nil` if there is none, such as the
     /// ``Extra/midiTimeCode`` of the Standard MIDI File it was imported from.
     ///
@@ -95,6 +141,15 @@ public struct Work {
     /// To change it, use ``modifyInfo(_:)``.
     public internal(set) var info: Info
 
+    /// The instrument definitions of this work, by identity. Never empty.
+    ///
+    /// Instrument tables and realizations refer to definitions by identity, and every identity
+    /// they refer to is a key here. Definitions are part of the music — their names and programs
+    /// reach every export — so ``isLocked`` covers them. To change them, use
+    /// ``addInstrument(_:)``, ``modifyInstrument(_:_:)``, ``setDefaultInstrument(_:)``,
+    /// ``removeInstrument(_:)`` or ``replaceInstrument(_:with:)``.
+    public internal(set) var instruments: [InstrumentID: Instrument]
+
     /// How this work plays its ornaments, fermatas and caesuras, or `nil` for the built-in
     /// defaults. A part’s own ``Part/interpretationRules`` override these field by field (see
     /// ``InterpretationRules/resolved(work:part:)``).
@@ -106,7 +161,8 @@ public struct Work {
     /// A Boolean value indicating whether this work is locked.
     ///
     /// A locked work cannot be modified until it is unlocked. Every method that would change its
-    /// ``content``, ``extras``, ``info``, ``interpretationRules``, ``name`` or ``smpteStartTime`` throws ``Work/Error/workIsLocked`` instead,
+    /// ``content``, ``extras``, ``info``, ``instruments``, ``defaultInstrumentID``,
+    /// ``interpretationRules``, ``name`` or ``smpteStartTime`` throws ``Work/Error/workIsLocked`` instead,
     /// and ``Project/removeWork(_:)`` refuses to remove it. The lock protects the music only: a
     /// locked work’s ``realizations`` can still be changed. Methods that return a new work, such
     /// as ``duplicated()`` or ``warped(appliesFermataHolds:)``, leave this work untouched and so are always permitted.
@@ -121,8 +177,9 @@ public struct Work {
     /// The ways this work can be realized when it plays, in order. Never empty, and no two share
     /// a realization ID.
     ///
-    /// Not part of the music, so not covered by ``isLocked``, and kept in step with the parts:
-    /// removing a part removes its tables, and duplicating one copies them. To change them, use
+    /// Not part of the music, so not covered by ``isLocked``, and kept in step with the parts and
+    /// instruments: removing a part removes its tables, duplicating one copies them, and removing
+    /// an instrument removes its assignments. To change them, use
     /// ``replaceRealizations(with:)`` or ``modifyRealization(_:_:)``.
     public internal(set) var realizations: [Realization]
 
@@ -187,7 +244,7 @@ extension Work {
 
             unsafeContent = newValue
 
-            removeOrphanedPartTables()
+            removeOrphanedTables()
         }
     }
 
@@ -242,10 +299,11 @@ extension Work {
     // MARK: Public Instance Methods
 
     /// Returns a copy of this work with the same content, ``smpteStartTime``, ``info``,
-    /// ``extras``, ``interpretationRules``, ``realizations`` and ``generation`` but a distinct,
-    /// freshly minted ``WorkID``.
+    /// ``extras``, ``interpretationRules``, ``instruments``, ``defaultInstrumentID``,
+    /// ``realizations`` and ``generation`` but a distinct, freshly minted ``WorkID``.
     ///
-    /// The copy’s parts and realizations keep their IDs, which are unique only within a work.
+    /// The copy’s parts, instruments and realizations keep their IDs, which are unique only
+    /// within a work.
     public func duplicated() -> Self {
         Self(name: name,
              content: content,
@@ -253,6 +311,8 @@ extension Work {
              info: info,
              extras: extras,
              interpretationRules: interpretationRules,
+             instruments: instruments,
+             defaultInstrumentID: defaultInstrumentID,
              realizations: realizations,
              generation: generation)
     }
@@ -318,12 +378,17 @@ extension Work {
     /// - Throws:   ``Work/Error/workIsLocked`` if this work is locked;
     ///             ``Work/Error/duplicatePartID(_:)`` if two of the parts in `content` share a
     ///             part ID; ``Work/Error/duplicateNoteID(_:)`` if two of its notes, in any
-    ///             parts, share a note ID.
+    ///             parts, share a note ID; ``Work/Error/unknownInstrumentID(_:)`` if one of its
+    ///             instrument tables refers to an instrument not in ``instruments``.
     public mutating func replaceContent(with content: Content) throws(Error) {
         try ensureUnlocked()
 
         if let error = content.invariantError {
             throw error
+        }
+
+        if let instrumentID = content.firstUnknownInstrumentID(in: Set(instruments.keys)) {
+            throw Error.unknownInstrumentID(instrumentID)
         }
 
         self.content = content
@@ -440,6 +505,11 @@ extension Work: Codable {
         self.info = try container.decode(Info.self,
                                          forKey: .info)
 
+        self.instruments = try Self._decodeInstruments(from: container)
+
+        self.defaultInstrumentID = try container.decode(InstrumentID.self,
+                                                        forKey: .defaultInstrumentID)
+
         self.interpretationRules = try Self._normalized(container.decodeIfPresent(InterpretationRules.self,
                                                                                   forKey: .interpretationRules))
 
@@ -463,7 +533,7 @@ extension Work: Codable {
         self.workID = try container.decode(WorkID.self,
                                            forKey: .workID)
 
-        try _validateDecodedParts(in: container)
+        try _validateDecodedReferences(in: container)
     }
 
     // MARK: Public Instance Methods
@@ -506,6 +576,18 @@ extension Work: Codable {
         try container.encodeIfPresent(interpretationRules,
                                       forKey: .interpretationRules)
 
+        var instrumentPairs = container.nestedUnkeyedContainer(forKey: .instruments)
+
+        for (instrumentID, instrument) in instruments.sorted(by: { $0.key < $1.key }) {
+            var pair = instrumentPairs.nestedUnkeyedContainer()
+
+            try pair.encode(instrumentID)
+            try pair.encode(instrument)
+        }
+
+        try container.encode(defaultInstrumentID,
+                             forKey: .defaultInstrumentID)
+
         try container.encode(realizations,
                              forKey: .realizations)
 
@@ -517,9 +599,11 @@ extension Work: Codable {
 
     private enum CodingKeys: String, CodingKey {
         case content
+        case defaultInstrumentID
         case extras
         case generation
         case info
+        case instruments
         case interpretationRules
         case isLocked
         case name
@@ -530,6 +614,30 @@ extension Work: Codable {
     }
 
     // MARK: Private Type Methods
+
+    //
+    // Kept as an array of identity and definition pairs, in order of identity, so the encoded
+    // form doesn't depend on dictionary order.
+    //
+    private static func _decodeInstruments(from container: KeyedDecodingContainer<CodingKeys>) throws -> [InstrumentID: Instrument] {
+        var pairs = try container.nestedUnkeyedContainer(forKey: .instruments)
+        var instruments: [InstrumentID: Instrument] = [:]
+
+        while !pairs.isAtEnd {
+            var pair = try pairs.nestedUnkeyedContainer()
+
+            let instrumentID = try pair.decode(InstrumentID.self)
+            let instrument = try pair.decode(Instrument.self)
+
+            guard instruments.updateValue(instrument,
+                                          forKey: instrumentID) == nil
+            else { throw DecodingError.dataCorruptedError(forKey: .instruments,
+                                                          in: container,
+                                                          debugDescription: "Duplicate instrument ID: \(instrumentID.stringValue)") }
+        }
+
+        return instruments
+    }
 
     //
     // Kept as a frame rate and timecode pair of strings, since `SMPTETime` isn't `Codable`.
@@ -552,10 +660,10 @@ extension Work: Codable {
     // MARK: Private Instance Methods
 
     //
-    // Decoding is strict: a work that saved its parts and realizations consistently decodes them
-    // unchanged, so anything else is corruption rather than something to repair.
+    // Decoding is strict: a work that saved its parts, instruments and realizations consistently
+    // decodes them unchanged, so anything else is corruption rather than something to repair.
     //
-    private func _validateDecodedParts(in container: KeyedDecodingContainer<CodingKeys>) throws {
+    private func _validateDecodedReferences(in container: KeyedDecodingContainer<CodingKeys>) throws {
         if let error = content.invariantError {
             throw DecodingError.dataCorruptedError(forKey: .content,
                                                    in: container,
@@ -577,6 +685,30 @@ extension Work: Codable {
             throw DecodingError.dataCorruptedError(forKey: .realizations,
                                                    in: container,
                                                    debugDescription: "Patch table for unknown part: \(partID.stringValue)")
+        }
+
+        let instrumentIDs = Set(instruments.keys)
+
+        guard !instrumentIDs.isEmpty
+        else { throw DecodingError.dataCorruptedError(forKey: .instruments,
+                                                      in: container,
+                                                      debugDescription: "No instruments") }
+
+        guard instrumentIDs.contains(defaultInstrumentID)
+        else { throw DecodingError.dataCorruptedError(forKey: .defaultInstrumentID,
+                                                      in: container,
+                                                      debugDescription: "Unknown default instrument: \(defaultInstrumentID.stringValue)") }
+
+        if let instrumentID = content.firstUnknownInstrumentID(in: instrumentIDs) {
+            throw DecodingError.dataCorruptedError(forKey: .content,
+                                                   in: container,
+                                                   debugDescription: "Instrument table refers to unknown instrument: \(instrumentID.stringValue)")
+        }
+
+        if let instrumentID = Self.firstUnknownInstrumentID(in: realizations, among: instrumentIDs) {
+            throw DecodingError.dataCorruptedError(forKey: .realizations,
+                                                   in: container,
+                                                   debugDescription: "Patch assignment for unknown instrument: \(instrumentID.stringValue)")
         }
     }
 }

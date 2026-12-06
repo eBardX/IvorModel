@@ -125,11 +125,7 @@ maps, pedals, harp pedals, meters, transforms, conversion, realizations, templat
 
 ### Harp pedals
 
-- ``HarpPedals``
 - ``HarpPedalTable``
-- ``HarpPedalRules``
-- ``HarpString``
-- ``HarpMuffle``
 - ``HarpMuffleTable``
 - ``Work/harpPedalIssues(partID:rules:)``
 - ``Work/HarpPedalIssue``
@@ -170,7 +166,6 @@ maps, pedals, harp pedals, meters, transforms, conversion, realizations, templat
 ### Ornamentation values
 
 - ``Proportion``
-- ``PositiveDuration``
 - ``NotesPerSecond``
 - ``AlternationCount``
 - ``TremoloStrokes``
@@ -199,7 +194,9 @@ maps, pedals, harp pedals, meters, transforms, conversion, realizations, templat
 
 ### Instruments
 
-- ``Instrument``
+- ``Work/instruments``
+- ``Work/defaultInstrumentID``
+- ``InstrumentID``
 - ``InstrumentTable``
 
 ### Transforms

@@ -1,5 +1,6 @@
 // © 2026 John Gary Pusey (see LICENSE.md)
 
+public import IvorTiming
 public import XestiNumbers
 
 extension NoteTable.ArpeggioExecution {

@@ -3,10 +3,13 @@
 public import IvorTiming
 public import XestiTools
 
-/// A time-indexed table of instrument designations.
+/// A time-indexed table of instrument references.
 ///
-/// Each entry is a step: its instrument holds from its time until the next entry’s. Before
-/// the first entry, ``defaultInstrument`` is in effect.
+/// Each entry is a step: the instrument definition it refers to, by ``InstrumentID``, holds from
+/// its time until the next entry’s. An entry may also refer to no definition (`nil`), meaning
+/// “the work’s default instrument from here.” The table itself doesn’t know that default: a gap
+/// — before the first entry, throughout an empty table, or from a `nil` entry — plays whatever
+/// instrument the ``Work`` holding the table names as its default.
 public struct InstrumentTable<TimeType: TimeProtocol> {
 
     // MARK: Public Initializers
@@ -38,29 +41,33 @@ public struct InstrumentTable<TimeType: TimeProtocol> {
 
 extension InstrumentTable {
 
-    // MARK: Public Type Properties
-
-    /// The instrument in effect before an instrument table’s first entry, or throughout if it
-    /// contains no entries: vanilla.
-    public static var defaultInstrument: Instrument {
-        .vanilla
-    }
-
     // MARK: Public Instance Properties
 
-    /// Every instrument this instrument table designates, each once, in the
-    /// order they first take effect.
+    /// A Boolean value indicating whether this instrument table leaves any stretch to the work’s
+    /// default instrument.
     ///
-    /// The array starts with ``defaultInstrument`` if this instrument table is
-    /// empty or its first entry comes after time zero.
-    public var instruments: [Instrument] {
-        guard let first = entries.first
-        else { return [Self.defaultInstrument] }
+    /// `true` if this instrument table is empty, its first entry comes after time zero, or any of
+    /// its entries refers to no instrument (`nil`).
+    public var hasGap: Bool {
+        guard let first = entries.first,
+              first.time <= .zero
+        else { return true }
 
-        var result: [Instrument] = first.time > .zero ? [Self.defaultInstrument] : []
+        return entries.contains { $0.instrumentID == nil }
+    }
 
-        for entry in entries where !result.contains(entry.instrument) {
-            result.append(entry.instrument)
+    /// The identities of every instrument definition this instrument table refers to, each once,
+    /// in the order they first take effect.
+    ///
+    /// Gaps are left out; ``hasGap`` says whether there are any.
+    public var instrumentIDs: [InstrumentID] {
+        var result: [InstrumentID] = []
+
+        for entry in entries {
+            if let instrumentID = entry.instrumentID,
+               !result.contains(instrumentID) {
+                result.append(instrumentID)
+            }
         }
 
         return result
@@ -68,20 +75,21 @@ extension InstrumentTable {
 
     // MARK: Public Instance Subscripts
 
-    /// Returns the instrument in effect at the given time.
+    /// Returns the identity of the instrument definition in effect at the given time.
     ///
     /// - Parameter time:   The time at which to query the instrument.
     ///
-    /// - Returns:  The ``Instrument`` value of the last entry at or before
-    ///             `time`, or ``defaultInstrument`` if there is none.
-    public subscript(_ time: TimeType) -> Instrument {
+    /// - Returns:  The instrument identity of the last entry at or before `time`, or `nil` if
+    ///             there is no such entry or it refers to no instrument — either way, the work’s
+    ///             default instrument is in effect.
+    public subscript(_ time: TimeType) -> InstrumentID? {
         guard let idx = entries.firstIndex(where: { time < $0.time })
-        else { return entries.last?.instrument ?? Self.defaultInstrument }
+        else { return entries.last?.instrumentID }
 
         guard idx > 0
-        else { return Self.defaultInstrument }
+        else { return nil }
 
-        return entries[idx - 1].instrument
+        return entries[idx - 1].instrumentID
     }
 
     // MARK: Public Instance Methods
@@ -95,10 +103,11 @@ extension InstrumentTable {
     /// (interpolation jumps instantly at that time), and are unaffected by
     /// this check.
     ///
-    /// - Parameter time:       The time at which the instrument takes effect.
-    /// - Parameter instrument: The instrument to insert.
-    /// - Parameter extras:     Optional extra data attached to the entry.
-    ///                         Defaults to `nil`.
+    /// - Parameter time:           The time at which the instrument takes effect.
+    /// - Parameter instrumentID:   The identity of the instrument definition, or `nil` for the
+    ///                             work’s default instrument.
+    /// - Parameter extras:         Optional extra data attached to the entry.
+    ///                             Defaults to `nil`.
     ///
     /// - Returns:  A pair of the identity that now addresses this entry —
     ///             a freshly generated identity, unless the insertion
@@ -109,11 +118,11 @@ extension InstrumentTable {
     ///             duplicate instead.
     @discardableResult
     public mutating func insert(time: TimeType,
-                                instrument: Instrument,
+                                instrumentID: InstrumentID?,
                                 extras: Extras? = nil) -> (entryID: EntryID, inserted: Bool) {
         _insert(entryID: EntryID(),
                 time: time,
-                instrument: instrument,
+                instrumentID: instrumentID,
                 extras: extras)
     }
 
@@ -137,10 +146,10 @@ extension InstrumentTable {
     /// Moves the instrument entry with the given identity to a new time,
     /// keeping its instrument and extras, and re-sorts it into place.
     ///
-    /// Unlike ``update(entryID:instrument:extras:)``, this is expected to
+    /// Unlike ``update(entryID:instrumentID:extras:)``, this is expected to
     /// reorder entries — that is the point of editing the time itself. Two
     /// entries legitimately ending up at the same time (see
-    /// ``insert(time:instrument:extras:)`` for the discontinuity use case)
+    /// ``insert(time:instrumentID:extras:)`` for the discontinuity use case)
     /// is not treated as a collision to reject; the moved entry simply
     /// takes its place among any others already there, exactly as a fresh
     /// insertion would.
@@ -148,7 +157,7 @@ extension InstrumentTable {
     /// The one case where `entryID` stops identifying the moved entry afterward is
     /// when the move lands it exactly on top of another entry already
     /// present — same time, instrument, and extras — the same
-    /// exact-duplicate case ``insert(time:instrument:extras:)`` silently
+    /// exact-duplicate case ``insert(time:instrumentID:extras:)`` silently
     /// collapses. There, the moved entry merges into that pre-existing one
     /// instead of being kept separately, so `entryID` no longer names anything in
     /// the table; the returned identity is the survivor’s instead, which a
@@ -171,7 +180,7 @@ extension InstrumentTable {
 
         let (newID, _) = _insert(entryID: entryID,
                                  time: time,
-                                 instrument: entry.instrument,
+                                 instrumentID: entry.instrumentID,
                                  extras: entry.extras)
 
         hasExtras = Self.hasExtras(in: entries)
@@ -201,7 +210,7 @@ extension InstrumentTable {
 
     /// Replaces the instrument entry with the given identity, in place.
     ///
-    /// Unlike a ``remove(entryID:)`` followed by an ``insert(time:instrument:extras:)``, this
+    /// Unlike a ``remove(entryID:)`` followed by an ``insert(time:instrumentID:extras:)``, this
     /// keeps the entry’s identity and does not reorder entries. Reordering only matters when more
     /// than one entry shares a time: insertion always lands after every entry already at that
     /// time, so a remove-then-insert edit of one entry among ties silently changes the order of
@@ -211,7 +220,7 @@ extension InstrumentTable {
     ///
     /// The edit can turn this entry into an exact duplicate of another one
     /// already at the same time — same time, instrument, and extras — the
-    /// same combination ``insert(time:instrument:extras:)`` silently
+    /// same combination ``insert(time:instrumentID:extras:)`` silently
     /// collapses. When that happens, `entryID` always keeps addressing the
     /// entry that was just updated; the *other*, pre-existing entry is the
     /// one silently removed instead. That is the only choice consistent
@@ -221,11 +230,12 @@ extension InstrumentTable {
     /// wasn’t referencing has to be the one that gives way, never the one
     /// it was.
     ///
-    /// - Parameter entryID:    The identity of the entry to replace. An
-    ///                         identity naming no entry is ignored.
-    /// - Parameter instrument: The new instrument for the entry.
-    /// - Parameter extras:     The new optional extra data for the entry.
-    ///                         Defaults to `nil`.
+    /// - Parameter entryID:        The identity of the entry to replace. An
+    ///                             identity naming no entry is ignored.
+    /// - Parameter instrumentID:   The identity of the new instrument definition for the entry,
+    ///                             or `nil` for the work’s default instrument.
+    /// - Parameter extras:         The new optional extra data for the entry.
+    ///                             Defaults to `nil`.
     ///
     /// - Returns:  A pair of `updated`, `true` if `entryID` identified an
     ///             entry and it was updated, `false` if `entryID` named no
@@ -236,19 +246,19 @@ extension InstrumentTable {
     ///             occurred.
     @discardableResult
     public mutating func update(entryID: EntryID,
-                                instrument: Instrument,
+                                instrumentID: InstrumentID?,
                                 extras: Extras? = nil) -> (updated: Bool, removedEntryID: EntryID?) {
         guard let position = firstIndex(entryID: entryID)
         else { return (false, nil) }
 
         entries[position] = StoredEntry(entryID: entryID,
                                         time: entries[position].time,
-                                        instrument: instrument,
+                                        instrumentID: instrumentID,
                                         extras: extras)
 
         //
         // The edit may have turned this entry into an exact duplicate of another
-        // one already at the same time — see `insert(time:instrument:extras:)`
+        // one already at the same time — see `insert(time:instrumentID:extras:)`
         // for why that combination carries no information beyond a single
         // entry. Drop the other one rather than leave the duplicate in place.
         // `StoredEntry`'s own `==` already excludes identity, so comparing whole
@@ -275,17 +285,17 @@ extension InstrumentTable {
     @discardableResult
     private mutating func _insert(entryID: EntryID,
                                   time: TimeType,
-                                  instrument: Instrument,
+                                  instrumentID: InstrumentID?,
                                   extras: Extras?) -> (entryID: EntryID, inserted: Bool) {
         if let existing = firstIndex(time: time,
-                                     instrument: instrument,
+                                     instrumentID: instrumentID,
                                      extras: extras) {
             return (entries[existing].entryID, false)
         }
 
         entries.insert(StoredEntry(entryID: entryID,
                                    time: time,
-                                   instrument: instrument,
+                                   instrumentID: instrumentID,
                                    extras: extras),
                        at: insertionIndex(for: time))
 
@@ -307,7 +317,7 @@ extension InstrumentTable: Codable {
     ///
     /// Entries that exactly duplicate one another — same time, instrument,
     /// and extras — are collapsed, keeping the first occurrence, the same
-    /// rule ``insert(time:instrument:extras:)`` applies to a live instrument
+    /// rule ``insert(time:instrumentID:extras:)`` applies to a live instrument
     /// table. This is needed here, not just belt and suspenders: a document saved
     /// before that dedup rule existed can have duplicates already baked into
     /// its encoded form, and decoding is the only place left to catch those.

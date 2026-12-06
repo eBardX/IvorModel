@@ -63,7 +63,7 @@ enum StrandFixture {
         // swiftlint:enable force_try
         partDynamics.insert(time: 0, dynamic: .p)
         leftDynamics.insert(time: 0, dynamic: .f)
-        instruments.insert(time: 0, instrument: Fixtures.oboe)
+        instruments.insert(time: 0, instrumentID: Fixtures.oboe)
         sustain.insert(time: 0, level: .down)
         sustain.insert(time: 2, level: .up)
 
@@ -79,6 +79,8 @@ enum StrandFixture {
         return Work(content: .standardBeat([piano, Part(name: "Flute", noteTable: fluteNotes)],
                                            TempoMap(),
                                            MeterTable(),
-                                           KeyTable()))
+                                           KeyTable()),
+                    instruments: Fixtures.instruments,
+                    defaultInstrumentID: Fixtures.vanilla)
     }
 }

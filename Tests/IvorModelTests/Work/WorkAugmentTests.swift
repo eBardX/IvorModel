@@ -1,6 +1,7 @@
 // © 2025–2026 John Gary Pusey (see LICENSE.md)
 
 import Foundation
+import IvorInstrument
 @testable import IvorModel
 import IvorTiming
 import IvorTuning
@@ -415,12 +416,12 @@ extension WorkAugmentTests {
 
         part1.strands[0].noteTable.insert(attack: 0, duration: 1, pitch: .c4)
         part1.dynamicMap.insert(time: 0, dynamic: .mp)
-        part1.instrumentTable.insert(time: 0, instrument: .vanilla)
+        part1.instrumentTable.insert(time: 0, instrumentID: nil)
         part1.panMap.insert(time: 0, pan: .center)
 
         part2.strands[0].noteTable.insert(attack: 2, duration: 1, pitch: .e4)
         part2.dynamicMap.insert(time: 2, dynamic: .mf)
-        part2.instrumentTable.insert(time: 2, instrument: .vanilla)
+        part2.instrumentTable.insert(time: 2, instrumentID: nil)
         part2.panMap.insert(time: 2, pan: .left)
 
         var tempoMap = TempoMap()
@@ -622,7 +623,7 @@ extension WorkAugmentTests {
         var part = Part<BeatTime, Pitch>(name: "Violin")
 
         part.strands[0].noteTable.insert(attack: 5, duration: 1, pitch: .c4)
-        part.instrumentTable.insert(time: 0, instrument: .vanilla)
+        part.instrumentTable.insert(time: 0, instrumentID: nil)
 
         let partID = part.partID
         let detail = "Invalid anchor: does not contain the range of entries it is being applied to"

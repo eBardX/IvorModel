@@ -4,7 +4,7 @@ extension PatchTable {
 
     // MARK: Public Nested Types
 
-    /// How an ``Instrument`` is realized when a part plays: the ``Patch`` it sounds as and,
+    /// How an instrument is realized when a part plays: the ``Patch`` it sounds as and,
     /// optionally, the MIDI channel it plays on.
     ///
     /// Giving each of a part’s instruments a channel of its own lets the part change instruments

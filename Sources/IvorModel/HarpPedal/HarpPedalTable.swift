@@ -1,11 +1,12 @@
 // © 2026 John Gary Pusey (see LICENSE.md)
 
+public import IvorInstrument
 public import IvorTiming
 public import XestiTools
 
 /// A time-indexed table of a harp part’s pedal settings.
 ///
-/// Each entry is a step: its full setting (``HarpPedals``) is in force from its time until the
+/// Each entry is a step: its full setting (`HarpPedals`) is in force from its time until the
 /// next entry’s. Before the first entry, the part isn’t pedaled yet, which is different from all
 /// naturals, so the table’s subscript returns `nil` there.
 ///

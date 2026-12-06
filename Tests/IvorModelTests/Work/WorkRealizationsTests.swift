@@ -41,6 +41,8 @@ extension WorkRealizationsTests {
         let part = Part<WallTime, Pitch>(name: "Cello")
         let realization = try Realization(partTables: [part.partID: makeOrganPatchTable()])
         let withPart = try JSONEncoder().encode(Work(content: .standardWall([part], KeyTable()),
+                                                     instruments: Fixtures.instruments,
+                                                     defaultInstrumentID: Fixtures.vanilla,
                                                      realizations: [realization]))
         var object = try #require(JSONSerialization.jsonObject(with: withPart) as? [String: Any])
         let emptyContent = try JSONEncoder().encode(Work.Content.standardWall([], KeyTable()))
@@ -60,6 +62,8 @@ extension WorkRealizationsTests {
         let realization = try Realization(name: "My studio",
                                           partTables: [part.partID: makeOrganPatchTable()])
         let work = Work(content: .standardWall([part], KeyTable()),
+                        instruments: Fixtures.instruments,
+                        defaultInstrumentID: Fixtures.vanilla,
                         realizations: [Realization(name: "General MIDI"), realization])
         let decoded = try JSONDecoder().decode(Work.self, from: JSONEncoder().encode(work))
 
@@ -72,6 +76,8 @@ extension WorkRealizationsTests {
         let part = Part<BeatTime, Pitch>(name: "Violin")
         let realization = try Realization(partTables: [part.partID: makeOrganPatchTable()])
         let work = Work(content: .standardBeat([part], TempoMap(), MeterTable(), KeyTable()),
+                        instruments: Fixtures.instruments,
+                        defaultInstrumentID: Fixtures.vanilla,
                         realizations: [realization])
 
         let result = try #require(try work.convert(timeBasis: .wall,
@@ -90,7 +96,7 @@ extension WorkRealizationsTests {
 
     @Test
     func duplicatePart_copiesTables() throws {
-        var work = Work(content: .standardWall([], KeyTable()))
+        var work = Work(content: .standardWall([], KeyTable()), instruments: Fixtures.instruments, defaultInstrumentID: Fixtures.vanilla)
         let partID = try work.addPart(name: "Cello")
         let table = try makeOrganPatchTable()
         let realizationID = try #require(work.realizations.first?.realizationID)
@@ -112,14 +118,16 @@ extension WorkRealizationsTests {
 
     @Test
     func init_dropsTablesForUnknownParts() throws {
-        let work = try Work(realizations: [Realization(partTables: [PartID(): makeOrganPatchTable()])])
+        let work = try Work(instruments: Fixtures.instruments,
+                            defaultInstrumentID: Fixtures.vanilla,
+                            realizations: [Realization(partTables: [PartID(): makeOrganPatchTable()])])
 
         #expect(work.realizations.first?.partTables.isEmpty == true)
     }
 
     @Test
     func modifyRealization_dropsTablesForUnknownParts() throws {
-        var work = Work()
+        var work = Work(instruments: Fixtures.instruments, defaultInstrumentID: Fixtures.vanilla)
         let realizationID = try #require(work.realizations.first?.realizationID)
         let table = try makeOrganPatchTable()
 
@@ -165,7 +173,7 @@ extension WorkRealizationsTests {
 
     @Test
     func removePart_dropsTables() throws {
-        var work = Work(content: .standardWall([], KeyTable()))
+        var work = Work(content: .standardWall([], KeyTable()), instruments: Fixtures.instruments, defaultInstrumentID: Fixtures.vanilla)
         let partID = try work.addPart(name: "Cello")
         let realizationID = try #require(work.realizations.first?.realizationID)
         let table = try makeOrganPatchTable()
@@ -181,6 +189,8 @@ extension WorkRealizationsTests {
     func replaceContent_dropsTablesForRemovedParts() throws {
         let part = Part<WallTime, Pitch>(name: "Cello")
         var work = try Work(content: .standardWall([part], KeyTable()),
+                            instruments: Fixtures.instruments,
+                            defaultInstrumentID: Fixtures.vanilla,
                             realizations: [Realization(partTables: [part.partID: makeOrganPatchTable()])])
 
         try work.replaceContent(with: .standardWall([], KeyTable()))
@@ -234,6 +244,8 @@ extension WorkRealizationsTests {
         let part = Part<BeatTime, Pitch>(name: "Violin")
         let realization = try Realization(partTables: [part.partID: makeOrganPatchTable()])
         let work = Work(content: .standardBeat([part], TempoMap(), MeterTable(), KeyTable()),
+                        instruments: Fixtures.instruments,
+                        defaultInstrumentID: Fixtures.vanilla,
                         realizations: [realization])
 
         let result = try #require(work.warped())

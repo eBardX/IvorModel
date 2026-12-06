@@ -13,11 +13,6 @@ extension Work {
     /// Options for ``Work/detectedBeatKeys(options:)`` and ``Work/detectedWallKeys(options:)``.
     public struct KeyDetectionOptions {
 
-        // MARK: Public Type Properties
-
-        /// The default length of a wall-time segment: 2 seconds, a whole note at ♩ = 120.
-        public static let defaultWallSegmentLength = PositiveDuration(WallDuration(numberValue: 2).require()).require()
-
         // MARK: Public Initializers
 
         /// Creates key-detection options.
@@ -47,6 +42,16 @@ extension Work {
         /// instead.
         public var wallSegmentLength: PositiveDuration<WallDuration>
     }
+}
+
+// MARK: -
+
+extension Work.KeyDetectionOptions {
+
+    // MARK: Public Type Properties
+
+    /// The default length of a wall-time segment: 2 seconds, a whole note at ♩ = 120.
+    public static let defaultWallSegmentLength = PositiveDuration(WallDuration(numberValue: 2).require()).require()
 }
 
 // MARK: - Equatable

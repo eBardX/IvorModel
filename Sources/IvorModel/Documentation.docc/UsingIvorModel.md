@@ -27,6 +27,8 @@ Project
 │  │     └─ interpretationRules: InterpretationRules?
 │  ├─ interpretationRules: InterpretationRules?   // how ornaments play by default
 │  ├─ info:         Work.Info          // titles, credits, rights, remarks
+│  ├─ instruments:  [InstrumentID: Instrument]    // the definitions the tables refer to
+│  ├─ defaultInstrumentID: InstrumentID           // what plays where a table has a gap
 │  └─ realizations: [Realization]      // how instruments sound when played
 └─ templates: [Template]               // analyses that generate new works
 ```
@@ -196,22 +198,58 @@ time, with a default for an empty one. Each entry has an ``EntryID`` that keeps
 naming it across edits, and all three share `insert`, `update`, `move`,
 `remove`, and `merge`.
 
- Type                 | Value              | Default                    | Represents
-:---                  |:-----              |:------                     |:----------
- ``DynamicMap``       | ``Dynamic``        | ``Dynamic/mp``             | A loudness from 0 to 1; presets from `pppp` to `ffff`
- ``InstrumentTable``  | ``Instrument``     | ``Instrument/vanilla``     | An instrument designation, as a name
- ``PanMap``           | ``Pan``            | ``Pan/center``             | A direction in 3-D space, as horizontal and vertical angles
+ Type                 | Value              | Default                      | Represents
+:---                  |:-----              |:------                       |:----------
+ ``DynamicMap``       | ``Dynamic``        | ``Dynamic/mp``               | A loudness from 0 to 1; presets from `pppp` to `ffff`
+ ``InstrumentTable``  | ``InstrumentID``   | ``Work/defaultInstrumentID`` | A reference to one of the work’s instrument definitions
+ ``PanMap``           | ``Pan``            | ``Pan/center``               | A direction in 3-D space, as horizontal and vertical angles
 
 Subscripting a dynamic map with a time gives the level in effect there,
 interpolated between entries. A ``Pan`` can be made from, and folded down to, a
 stereo position from −1 (hard left) to 1 (hard right).
 
 An instrument table doesn’t interpolate. Subscripting it with a time gives the
-instrument of the last entry at or before that time, which holds until the next
-entry.
+``InstrumentID`` of the last entry at or before that time, which holds until the
+next entry.
 
-An ``Instrument`` only designates an instrument; what it sounds like when the
-part plays is up to a realization (see [Realizations](#Realizations)).
+### Instruments
+
+An instrument definition is an `Instrument`, from
+[IvorInstrument](https://github.com/eBardX/IvorInstrument): a name, an optional
+short name, and a profile — family, MusicXML sound ID, and default General MIDI
+program — copied from IvorInstrument’s catalog or made from scratch. A work
+holds its definitions in ``Work/instruments``, keyed by ``InstrumentID``, and
+names one of them its default (``Work/defaultInstrumentID``). A new work has one
+definition, a copy of `Instrument.vanilla`, as its default.
+
+Instrument tables refer to definitions by ID. A table can leave a *gap* — before
+its first entry, throughout when it’s empty, or from an entry whose ID is `nil`
+— and the work’s default plays there; the table itself doesn’t know which
+definition that is, so its subscript returns `nil` in a gap.
+``Work/instrumentID(in:strand:at:)`` and ``Work/instrument(in:strand:at:)``
+resolve gaps to the default, and the `instrumentIDs(playedBy:)` methods and
+``Work/partsByInstrument`` report what plays where.
+
+```swift
+let flute = try work.addInstrument(Instrument(name: "Flute")!)
+
+try work.modifyPart(melody, as: Part<BeatTime, Pitch>.self) { part in
+    part.instrumentTable.insert(time: 2, instrumentID: flute)   // Vanilla, then flute
+}
+
+try work.modifyInstrument(flute) { _ = $0.rename(to: "Flute 1") }
+try work.setDefaultInstrument(flute)
+```
+
+``Work/removeInstrument(_:)`` removes a definition no table refers to, and
+``Work/replaceInstrument(_:with:)`` points every entry at another definition
+first. The default can be neither removed nor replaced. A part or strand edit
+that leaves a table referring to an unknown ID is undone, and throws
+``Work/Error/unknownInstrumentID(_:)``. Definitions are part of the music, so a
+locked work’s can’t change.
+
+What an instrument sounds like when the part plays is up to a realization (see
+[Realizations](#Realizations)).
 
 ## Pedals
 
@@ -258,7 +296,8 @@ removed.
 ## Harp pedals
 
 A pedal harp has seven pedals, one per letter, each setting every string of its
-letter to flat, natural, or sharp. A ``HarpPedals`` value is a full setting, and
+letter to flat, natural, or sharp. A `HarpPedals` value, from IvorInstrument,
+is a full setting, and
 a part’s ``Part/harpPedals`` is a ``HarpPedalTable`` of them: each entry a step
 whose setting holds until the next. A part with an empty table isn’t a harp
 part. Before the first entry nothing is in force, which is different from all
@@ -275,8 +314,8 @@ try work.modifyPart(harp, as: Part<BeatTime, Pitch>.self) { part in
 ```
 
 Harpists read *changes* between settings, such as `F♯ G♭`, and
-``HarpPedals/Changes`` holds them: ``HarpPedalTable/changes(at:)`` gives what an
-entry changes, and ``HarpPedals/Changes/init(parsing:)`` reads them from text.
+`HarpPedals.Changes` holds them: ``HarpPedalTable/changes(at:)`` gives what an
+entry changes, and `HarpPedals.Changes(parsing:)` reads them from text.
 There’s at most one entry per time; inserting at an occupied time replaces that
 entry’s setting, and ``HarpPedalTable/simplify()`` removes entries that repeat
 the setting before them. Time transforms carry the table
@@ -289,7 +328,7 @@ pedals moved while a bass wire string of their letter still rings. It checks
 the rendered work, so ornaments and fermata holds count, and reports each
 ``Work/HarpPedalIssue`` at the written note or entry. An uncovered note’s issue
 also carries a ``Work/HarpPedalIssue/fix``, when there is one: the changes that,
-at the note’s written attack, would cover every pitch it sounds. ``HarpPedalRules``
+at the note’s written attack, would cover every pitch it sounds. `HarpPedalRules`
 sets the thresholds. Like problems, issues are worked out each time, and never stop
 playback or export. A change too soon, and one while a wire string rings, carry a
 ``Work/HarpPedalIssue/timing``: how soon it came, against the time recommended.
@@ -312,10 +351,10 @@ note that a setting can play is covered; what’s left shows in the checks.
 ### Muffles
 
 A harpist muffles ringing strings with the hands, most often before a pedal change, so that
-the moving pedal doesn’t buzz against a string still sounding. A ``HarpMuffle`` is one of
-four flavors: all strings, the bass wire strings (at or below
-``HarpPedalRules/wireStringTop``), a range of strings, or named strings. A string is a
-``HarpString``: a letter and an octave, as spelled, with no accidental of its own. A part’s
+the moving pedal doesn’t buzz against a string still sounding. A `HarpMuffle` is one of
+four flavors: all strings, the bass wire strings (at or below the rules’
+`wireStringTop`), a range of strings, or named strings. A string is a
+`HarpString`: a letter and an octave, as spelled, with no accidental of its own. A part’s
 ``Part/harpMuffles`` is a ``HarpMuffleTable``, where several muffles may share a time:
 
 ```swift
@@ -565,11 +604,12 @@ Three more conversions change only the time basis, using a tempo map:
 ## Realizations
 
 A ``Realization`` is one way of performing a work: which ``Patch`` — a sound on
-a synthesizer — each ``Instrument`` sounds as. It has a work-wide
+a synthesizer — each instrument definition sounds as. It has a work-wide
 ``PatchTable`` of defaults and, for any part that needs one, a patch table of
 the part’s own, so `Vanilla` can be a grand piano in one part and a pipe organ
-in another. A patch table maps each instrument to a ``PatchTable/Assignment``:
-a patch and, optionally, the MIDI channel to play it on.
+in another. A patch table maps each ``InstrumentID`` to a ``PatchTable/Assignment``:
+a patch and, optionally, the MIDI channel to play it on. Removing or replacing
+an instrument removes its assignments.
 
 A patch is a General MIDI 1 or 2 instrument, a General MIDI percussion kit or
 drum set, or a custom program and bank with an optional name. Every work has at
@@ -702,9 +742,7 @@ Thrown errors conform to `EnhancedError` (from
  ``MeterTable/Error``            | Editing and scaling a meter table
  ``KeyTable/Error``     | Editing and scaling a key table
  ``HarpPedalTable/Error`` | Moving and scaling a harp pedal table’s entries
- ``HarpPedals/ParseError`` | Parsing harp pedal changes
  ``HarpMuffleTable/Error`` | Moving and scaling a harp muffle table’s entries
- ``HarpMuffle/ParseError`` | Parsing a harp muffle’s text form
  ``Template/Error``              | Analysis, generation, and renaming a locked template
  ``Project/Error``               | Loading, saving, and removing locked works and templates
 

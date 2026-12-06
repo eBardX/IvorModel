@@ -73,18 +73,6 @@ extension Extra {
     /// payload.
     public static let harmonic = Self(name: "harmonic")
 
-    /// The abbreviated form of ``instrumentName`` (e.g. `"Fl. 1"`), attached
-    /// to an ``InstrumentTable`` entry. Payload: a single `.string`, which
-    /// whoever creates the entry normalizes with `normalizingWhitespace()`.
-    public static let instrumentAbbreviation = Self(name: "instrumentAbbreviation")
-
-    /// The human-readable name of the instrument in effect from an
-    /// ``InstrumentTable`` entry (e.g. `"Flauto 1"`, `"Cl 1 (in A)"`), as
-    /// distinct from the playback ``Instrument`` designation. Payload: a
-    /// single `.string`, which whoever creates the entry normalizes with
-    /// `normalizingWhitespace()`.
-    public static let instrumentName = Self(name: "instrumentName")
-
     /// A marcato articulation on a ``NoteTable`` note. Bare flag, no
     /// payload.
     public static let marcato = Self(name: "marcato")
@@ -93,14 +81,6 @@ extension Extra {
     /// 4/4) or `"cut"` for ¢ (cut time, 2/2). It’s for display only, and never part of the
     /// ``Meter`` itself. Payload: a single `.string`.
     public static let meterSymbol = Self(name: "meterSymbol")
-
-    /// The MIDI bank number in effect for an ``InstrumentTable`` entry, as the
-    /// combined 14-bit Bank Select value (Control Change 0 MSB × 128 +
-    /// Control Change 32 LSB), 0–16,383 — the value sent, and the same
-    /// numbering as ``Patch/Kind/custom(program:bank:name:)``. (MusicXML’s
-    /// `<midi-bank>` numbers banks from 1, so it is converted on import and
-    /// export.) Payload: a single `.int`.
-    public static let midiBank = Self(name: "midiBank")
 
     /// The MIDI channel (1–16) a part plays on. Every format Ivor reads
     /// gives a part one channel, so it’s attached to the part itself, in
@@ -116,12 +96,6 @@ extension Extra {
     /// Control Change 42 LSB, 0–16,383) in effect for a ``PanMap`` entry.
     /// Payload: a single `.int`.
     public static let midiPan = Self(name: "midiPan")
-
-    /// The General MIDI program number (1–128) in effect for an
-    /// ``InstrumentTable`` entry, matching the 1-based convention both
-    /// MusicXML’s `<midi-program>` and ABC 2.1’s `%%MIDI voice
-    /// instrument=` directive use. Payload: a single `.int`.
-    public static let midiProgram = Self(name: "midiProgram")
 
     /// The SMPTE time division of a Standard MIDI File whose event times are
     /// measured in frames rather than beats. It describes the whole file, so

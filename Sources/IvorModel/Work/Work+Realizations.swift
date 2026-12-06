@@ -7,7 +7,8 @@ extension Work {
     /// Edits the realization with the given ID in place.
     ///
     /// Permitted even on a locked work: realizations aren’t part of the music. Afterward, any
-    /// part table for a part not in this work is dropped.
+    /// part table for a part not in this work, and any assignment for an instrument not in
+    /// ``instruments``, is dropped.
     ///
     /// - Parameter realizationID:  The ID of the realization to edit.
     /// - Parameter body:           A closure that edits the realization it is passed.
@@ -22,7 +23,7 @@ extension Work {
 
         let result = body(&realizations[index])
 
-        removeOrphanedPartTables()
+        removeOrphanedTables()
 
         return result
     }
@@ -40,7 +41,8 @@ extension Work {
     /// Replaces the realizations of this work — to add, remove, reorder, or edit several at once.
     ///
     /// Permitted even on a locked work: realizations aren’t part of the music. Any part table for
-    /// a part not in this work is dropped.
+    /// a part not in this work, and any assignment for an instrument not in ``instruments``, is
+    /// dropped.
     ///
     /// - Parameter realizations:   The new realizations, in order.
     ///
@@ -53,7 +55,7 @@ extension Work {
 
         self.realizations = realizations
 
-        removeOrphanedPartTables()
+        removeOrphanedTables()
     }
 
     // MARK: Internal Type Methods
@@ -66,6 +68,21 @@ extension Work {
 
         for realization in realizations where !seen.insert(realization.realizationID).inserted {
             return .duplicateRealizationID(realization.realizationID)
+        }
+
+        return nil
+    }
+
+    internal static func firstUnknownInstrumentID(in realizations: [Realization],
+                                                  among instrumentIDs: Set<InstrumentID>) -> InstrumentID? {
+        for realization in realizations {
+            let tables = [realization.defaults] + realization.partTables.values
+
+            for table in tables {
+                if let instrumentID = table.instrumentIDs.first(where: { !instrumentIDs.contains($0) }) {
+                    return instrumentID
+                }
+            }
         }
 
         return nil
@@ -89,11 +106,17 @@ extension Work {
         }
     }
 
-    internal mutating func removeOrphanedPartTables() {
+    //
+    // Drops every realization's part tables for parts not in this work, and its assignments for
+    // instruments not in it.
+    //
+    internal mutating func removeOrphanedTables() {
+        let instrumentIDs = Set(instruments.keys)
         let partIDs = Set(partIDs)
 
         for index in realizations.indices {
             realizations[index].removePartTables(notIn: partIDs)
+            realizations[index].removeAssignments(notIn: instrumentIDs)
         }
     }
 }

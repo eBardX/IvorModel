@@ -17,7 +17,7 @@ extension Work.HarpPedalIssue {
         case adjacentPedalsOnOneFoot
 
         /// An entry changes a foot’s pedals too soon after that foot’s previous change: under
-        /// ``HarpPedalRules/changeTime``, or under ``HarpPedalRules/samePedalTime`` when both
+        /// `HarpPedalRules.changeTime`, or under `HarpPedalRules.samePedalTime` when both
         /// changes move only the same pedal. The feet work independently, so a change on one
         /// foot puts no limit on the other’s. Measured in seconds, through the tempo map in a
         /// beat work, after fermata holds. A warning.
@@ -39,7 +39,7 @@ extension Work.HarpPedalIssue {
         case uncoveredNote
 
         /// An entry moves a pedal whose letter sounded on a bass wire string (at or below
-        /// ``HarpPedalRules/wireStringTop``) under ``HarpPedalRules/wireRingTime`` before, so
+        /// `HarpPedalRules.wireStringTop`) under `HarpPedalRules.wireRingTime` before, so
         /// the moving disc may buzz against the ringing string. Not reported when the first notes
         /// at or after the change replay that string. A warning.
         case wireStringRinging

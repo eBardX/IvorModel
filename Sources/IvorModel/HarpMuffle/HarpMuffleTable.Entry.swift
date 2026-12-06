@@ -1,5 +1,6 @@
 // © 2026 John Gary Pusey (see LICENSE.md)
 
+public import IvorInstrument
 public import XestiTools
 
 extension HarpMuffleTable {

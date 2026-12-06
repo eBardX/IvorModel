@@ -153,48 +153,6 @@ extension ExtraIvorTests {
     }
 
     @Test
-    func instrumentAbbreviation() {
-        #expect(Extra.instrumentAbbreviation.name == "instrumentAbbreviation")
-        #expect(Extra.instrumentAbbreviation.values.isEmpty)
-    }
-
-    @Test
-    func instrumentName() {
-        #expect(Extra.instrumentName.name == "instrumentName")
-        #expect(Extra.instrumentName.values.isEmpty)
-    }
-
-    @Test
-    func instrumentNameAndAbbreviation_roundTripThroughInstrumentTableEntry() {
-        var instrumentTable = InstrumentTable<BeatTime>()
-
-        instrumentTable.insert(time: 0,
-                               instrument: .vanilla,
-                               extras: Extras(elements: [Extra(name: Extra.instrumentName.name,
-                                                               values: [.string("Flauto 1")]),
-                                                         Extra(name: Extra.instrumentAbbreviation.name,
-                                                               values: [.string("Fl. 1")])]))
-
-        var foundName: String?
-        var foundAbbreviation: String?
-
-        for entry in instrumentTable {
-            for extra in entry.extras?.elements ?? [] {
-                if extra.name == Extra.instrumentName.name,
-                   case let .string(value)? = extra.values.first {
-                    foundName = value
-                } else if extra.name == Extra.instrumentAbbreviation.name,
-                          case let .string(value)? = extra.values.first {
-                    foundAbbreviation = value
-                }
-            }
-        }
-
-        #expect(foundName == "Flauto 1")
-        #expect(foundAbbreviation == "Fl. 1")
-    }
-
-    @Test
     func marcato() {
         #expect(Extra.marcato.name == "marcato")
         #expect(Extra.marcato.values.isEmpty)
@@ -225,45 +183,9 @@ extension ExtraIvorTests {
     }
 
     @Test
-    func midiBank() {
-        #expect(Extra.midiBank.name == "midiBank")
-        #expect(Extra.midiBank.values.isEmpty)
-    }
-
-    @Test
     func midiChannel() {
         #expect(Extra.midiChannel.name == "midiChannel")
         #expect(Extra.midiChannel.values.isEmpty)
-    }
-
-    @Test
-    func midiChannelAndMidiBank_roundTripThroughInstrumentTableEntry() {
-        var instrumentTable = InstrumentTable<BeatTime>()
-
-        instrumentTable.insert(time: 1,
-                               instrument: .vanilla,
-                               extras: Extras(elements: [Extra(name: Extra.midiChannel.name,
-                                                               values: [.int(3)]),
-                                                         Extra(name: Extra.midiBank.name,
-                                                               values: [.int(129)])]))
-
-        var foundChannel: Int?
-        var foundBank: Int?
-
-        for entry in instrumentTable {
-            for extra in entry.extras?.elements ?? [] {
-                if extra.name == Extra.midiChannel.name,
-                   case let .int(value)? = extra.values.first {
-                    foundChannel = value
-                } else if extra.name == Extra.midiBank.name,
-                          case let .int(value)? = extra.values.first {
-                    foundBank = value
-                }
-            }
-        }
-
-        #expect(foundChannel == 3)
-        #expect(foundBank == 129)
     }
 
     @Test
@@ -276,42 +198,6 @@ extension ExtraIvorTests {
     func midiPan() {
         #expect(Extra.midiPan.name == "midiPan")
         #expect(Extra.midiPan.values.isEmpty)
-    }
-
-    @Test
-    func midiProgram() {
-        #expect(Extra.midiProgram.name == "midiProgram")
-        #expect(Extra.midiProgram.values.isEmpty)
-    }
-
-    @Test
-    func midiProgramAndMidiVolume_roundTripThroughInstrumentTableEntry() {
-        var instrumentTable = InstrumentTable<BeatTime>()
-
-        instrumentTable.insert(time: 1,
-                               instrument: .vanilla,
-                               extras: Extras(elements: [Extra(name: Extra.midiProgram.name,
-                                                               values: [.int(41)]),
-                                                         Extra(name: Extra.midiVolume.name,
-                                                               values: [.double(80)])]))
-
-        var foundProgram: Int?
-        var foundVolume: Double?
-
-        for entry in instrumentTable {
-            for extra in entry.extras?.elements ?? [] {
-                if extra.name == Extra.midiProgram.name,
-                   case let .int(value)? = extra.values.first {
-                    foundProgram = value
-                } else if extra.name == Extra.midiVolume.name,
-                          case let .double(value)? = extra.values.first {
-                    foundVolume = value
-                }
-            }
-        }
-
-        #expect(foundProgram == 41)
-        #expect(foundVolume == 80)
     }
 
     @Test
@@ -330,6 +216,36 @@ extension ExtraIvorTests {
     func midiUnpitched() {
         #expect(Extra.midiUnpitched.name == "midiUnpitched")
         #expect(Extra.midiUnpitched.values.isEmpty)
+    }
+
+    @Test
+    func midiUnpitchedAndMidiVolume_roundTripThroughInstrumentTableEntry() {
+        var instrumentTable = InstrumentTable<BeatTime>()
+
+        instrumentTable.insert(time: 1,
+                               instrumentID: nil,
+                               extras: Extras(elements: [Extra(name: Extra.midiUnpitched.name,
+                                                               values: [.int(41)]),
+                                                         Extra(name: Extra.midiVolume.name,
+                                                               values: [.double(80)])]))
+
+        var foundNoteNumber: Int?
+        var foundVolume: Double?
+
+        for entry in instrumentTable {
+            for extra in entry.extras?.elements ?? [] {
+                if extra.name == Extra.midiUnpitched.name,
+                   case let .int(value)? = extra.values.first {
+                    foundNoteNumber = value
+                } else if extra.name == Extra.midiVolume.name,
+                          case let .double(value)? = extra.values.first {
+                    foundVolume = value
+                }
+            }
+        }
+
+        #expect(foundNoteNumber == 41)
+        #expect(foundVolume == 80)
     }
 
     @Test

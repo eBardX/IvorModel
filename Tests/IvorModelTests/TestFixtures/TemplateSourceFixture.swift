@@ -52,7 +52,7 @@ enum TemplateSourceFixture {
         fluteNotes.insert(attack: beatTime(0), duration: beats(1), pitch: .c5)
         leftDynamics.insert(time: .zero, dynamic: .f)
         pianoDynamics.insert(time: .zero, dynamic: .p)
-        instruments.insert(time: .zero, instrument: Fixtures.oboe)
+        instruments.insert(time: .zero, instrumentID: Fixtures.oboe)
 
         let piano = Part(name: "Piano",
                          strands: [Strand(name: "RH", noteTable: rightNotes),
@@ -64,6 +64,8 @@ enum TemplateSourceFixture {
                     content: .standardBeat([piano, Part(name: "Flute", noteTable: fluteNotes)],
                                            TempoMap(),
                                            MeterTable(),
-                                           KeyTable()))
+                                           KeyTable()),
+                    instruments: Fixtures.instruments,
+                    defaultInstrumentID: Fixtures.vanilla)
     }
 }

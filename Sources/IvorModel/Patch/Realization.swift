@@ -87,14 +87,14 @@ extension Realization {
     /// Returns the patch assignment for an instrument in a part: the part’s own, else the
     /// work-wide default.
     ///
-    /// - Parameter instrument: The instrument.
-    /// - Parameter partID:     The ID of the part the instrument plays in.
+    /// - Parameter instrumentID:   The identity of the instrument.
+    /// - Parameter partID:         The ID of the part the instrument plays in.
     ///
     /// - Returns:  The patch assignment, or `nil` if neither the part’s table nor the defaults
-    ///             assign `instrument`.
-    public func assignment(for instrument: Instrument,
+    ///             assign `instrumentID`.
+    public func assignment(for instrumentID: InstrumentID,
                            in partID: PartID) -> PatchTable.Assignment? {
-        partTables[partID]?[instrument] ?? defaults[instrument]
+        partTables[partID]?[instrumentID: instrumentID] ?? defaults[instrumentID: instrumentID]
     }
 
     /// Returns a copy of this realization with the same patch tables but a distinct, freshly
@@ -122,15 +122,33 @@ extension Realization {
                                           into destinationID: PartID) {
         var table = self[destinationID]
 
-        for (instrument, assignment) in self[sourceID].assignments where table[instrument] == nil {
-            table[instrument] = assignment
+        for (instrumentID, assignment) in self[sourceID].assignments where table[instrumentID: instrumentID] == nil {
+            table[instrumentID: instrumentID] = assignment
         }
 
         self[destinationID] = table
     }
 
+    internal mutating func removeAssignments(for instrumentID: InstrumentID) {
+        _removeAssignments { $0 == instrumentID }
+    }
+
+    internal mutating func removeAssignments(notIn instrumentIDs: Set<InstrumentID>) {
+        _removeAssignments { !instrumentIDs.contains($0) }
+    }
+
     internal mutating func removePartTables(notIn partIDs: Set<PartID>) {
         partTables = partTables.filter { partIDs.contains($0.key) }
+    }
+
+    // MARK: Private Instance Methods
+
+    private mutating func _removeAssignments(where shouldRemove: (InstrumentID) -> Bool) {
+        defaults = defaults.removingAssignments(where: shouldRemove)
+
+        for partID in partTables.keys {
+            self[partID] = self[partID].removingAssignments(where: shouldRemove)
+        }
     }
 }
 

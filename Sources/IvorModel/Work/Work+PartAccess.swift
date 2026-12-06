@@ -80,8 +80,10 @@ extension Work {
     ///
     /// - Throws:   ``Work/Error/workIsLocked`` if this work is locked, whether or not the part is
     ///             found; ``Work/Error/duplicateNoteID(_:)`` if `body` leaves two notes of the
-    ///             work sharing a note ID where none did before, in which case the work is left
-    ///             as it was.
+    ///             work sharing a note ID where none did before;
+    ///             ``Work/Error/unknownInstrumentID(_:)`` if `body` leaves an instrument table
+    ///             referring to an instrument not in ``instruments``. Either way, the work is
+    ///             left as it was.
     @discardableResult
     public mutating func modifyPart<T: TimeProtocol, P: PitchProtocol, R>(_ partID: PartID,
                                                                           as type: Part<T, P>.Type,
@@ -107,6 +109,8 @@ extension Work {
             throw error
         }
 
+        try _restoreIfUnknownInstrument(original)
+
         return result
     }
 
@@ -126,8 +130,10 @@ extension Work {
     ///
     /// - Throws:   ``Work/Error/workIsLocked`` if this work is locked, whether or not the strand
     ///             is found; ``Work/Error/duplicateNoteID(_:)`` if `body` leaves two notes of the
-    ///             work sharing a note ID where none did before, in which case the work is left
-    ///             as it was.
+    ///             work sharing a note ID where none did before;
+    ///             ``Work/Error/unknownInstrumentID(_:)`` if `body` leaves an instrument table
+    ///             referring to an instrument not in ``instruments``. Either way, the work is
+    ///             left as it was.
     @discardableResult
     public mutating func modifyStrand<T: TimeProtocol, P: PitchProtocol, R>(_ strandID: StrandID,
                                                                             as type: Strand<T, P>.Type,
@@ -152,6 +158,8 @@ extension Work {
 
             throw error
         }
+
+        try _restoreIfUnknownInstrument(original)
 
         return result
     }
@@ -331,5 +339,18 @@ extension Work {
                         in: &content.body,
                         as: type,
                         body)
+    }
+
+    //
+    // An edit can't add instruments, so a table left referring to one this work doesn't have is
+    // undone.
+    //
+    private mutating func _restoreIfUnknownInstrument(_ original: Content) throws(Error) {
+        guard let instrumentID = content.firstUnknownInstrumentID(in: Set(instruments.keys))
+        else { return }
+
+        content = original
+
+        throw Error.unknownInstrumentID(instrumentID)
     }
 }
