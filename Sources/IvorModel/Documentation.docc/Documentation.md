@@ -198,6 +198,7 @@ maps, pedals, harp pedals, meters, transforms, conversion, realizations, templat
 - ``Work/defaultInstrumentID``
 - ``InstrumentID``
 - ``InstrumentTable``
+- ``Work/WrittenPitchMap``
 
 ### Transforms
 

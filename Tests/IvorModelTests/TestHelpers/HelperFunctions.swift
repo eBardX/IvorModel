@@ -1375,6 +1375,51 @@ func makeTimeCodeExtras() -> Extras {
 // Two strands: a right hand with two notes, and a left hand with one and a dynamic map of its
 // own, with an entry at its note.
 //
+// The vanilla fixtures plus transposing clarinets in B♭ and A, a trumpet in B♭ and a guitar
+// sounding an octave lower.
+func makeTransposingInstruments() throws -> [InstrumentID: Instrument] {
+    var instruments = Fixtures.instruments
+
+    for (name, interval) in [("ClarinetBb", "-M2"), ("ClarinetA", "-m3"), ("TrumpetBb", "-M2"), ("Guitar8vb", "-P8")] {
+        let instrument = try #require(Instrument(name: name,
+                                                 profile: Instrument.Profile(transposition: makeTransposition(interval))))
+
+        instruments[instrumentID(name)] = instrument
+    }
+
+    return instruments
+}
+
+// A part whose gap plays the default clarinet in B♭, with a clarinet in A from beat 4 and a
+// flute from beat 8; concert keys C major, then D major from beat 6.
+func makeTransposingWork() throws -> (Work, Part<BeatTime, Pitch>) {
+    var part = Part<BeatTime, Pitch>(name: "Clarinet")
+
+    part.instrumentTable.insert(time: 4, instrumentID: instrumentID("ClarinetA"))
+    part.instrumentTable.insert(time: 8, instrumentID: Fixtures.flute)
+
+    var instruments = try makeTransposingInstruments()
+
+    instruments[Fixtures.vanilla] = instruments[instrumentID("ClarinetBb")]
+
+    let work = try Work(content: .standardBeat([part], TempoMap(), MeterTable(), makeKeyTable([(0, 0), (6, 2)])),
+                        instruments: instruments,
+                        defaultInstrumentID: Fixtures.vanilla)
+
+    return (work, part)
+}
+
+func makeTransposingWork(_ part: Part<BeatTime, Pitch>,
+                         keys: [(Number, Int)]) throws -> Work {
+    try Work(content: .standardBeat([part], TempoMap(), MeterTable(), makeKeyTable(keys)),
+             instruments: makeTransposingInstruments(),
+             defaultInstrumentID: Fixtures.vanilla)
+}
+
+func makeTransposition(_ stringValue: String) throws -> Instrument.Transposition {
+    try Instrument.Transposition(stringValue: stringValue)
+}
+
 func makeTwoHandPiano() -> Part<BeatTime, Pitch> {
     var rightHand = NoteTable<BeatTime, Pitch>()
     var leftHand = NoteTable<BeatTime, Pitch>()

@@ -182,6 +182,31 @@ extension WorkInstrumentsTests {
     }
 
     @Test
+    func instrumentIDEqualTo() throws {
+        let work = Work(instruments: Fixtures.instruments,
+                        defaultInstrumentID: Fixtures.vanilla)
+        let flute = try #require(Instrument(name: "Flute"))
+        let altoFlute = try #require(Instrument(name: "Flute",
+                                                profile: Instrument.Profile(transposition: Instrument.Transposition(stringValue: "-P4"))))
+
+        #expect(work.instrumentID(equalTo: flute) == Fixtures.flute)
+        #expect(work.instrumentID(equalTo: .vanilla) == Fixtures.vanilla)
+        #expect(work.instrumentID(equalTo: altoFlute) == nil)
+        #expect(try work.instrumentID(equalTo: #require(Instrument(name: "Flute 1"))) == nil)
+    }
+
+    @Test
+    func instrumentIDEqualTo_severalTakesFirstID() throws {
+        let flute = try #require(Instrument(name: "Flute"))
+        let work = Work(instruments: [Fixtures.flute: flute,
+                                      Fixtures.oboe: flute,
+                                      Fixtures.vanilla: .vanilla],
+                        defaultInstrumentID: Fixtures.vanilla)
+
+        #expect(work.instrumentID(equalTo: flute) == Fixtures.flute)
+    }
+
+    @Test
     func instrumentIDsPlayedByPart() throws {
         let work = makeInstrumentGapWork()
 
@@ -430,5 +455,27 @@ extension WorkInstrumentsTests {
             try work.setDefaultInstrument(Fixtures.flute)
         }
         #expect(work.defaultInstrumentID == Fixtures.vanilla)
+    }
+
+    @Test
+    func transpositionAtTime() throws {
+        let clarinet = try #require(Instrument(name: "Clarinet",
+                                               profile: Instrument.Profile(transposition: Instrument.Transposition(stringValue: "-M2"))))
+        var instruments = Fixtures.instruments
+        var part = Part<BeatTime, Pitch>(name: "Winds")
+        var strandTable = InstrumentTable<BeatTime>()
+
+        instruments[instrumentID("Clarinet")] = clarinet
+        part.instrumentTable.insert(time: 1, instrumentID: instrumentID("Clarinet"))
+        strandTable.insert(time: 0, instrumentID: instrumentID("Clarinet"))
+        part.strands[0].instrumentTable = strandTable
+
+        let work = Work(content: .standardBeat([part], TempoMap(), MeterTable(), KeyTable()),
+                        instruments: instruments,
+                        defaultInstrumentID: Fixtures.vanilla)
+
+        #expect(work.transposition(in: part, at: 0) == nil)
+        #expect(work.transposition(in: part, at: 1) == clarinet.profile.transposition)
+        #expect(work.transposition(in: part, strand: part.strands[0], at: 0) == clarinet.profile.transposition)
     }
 }

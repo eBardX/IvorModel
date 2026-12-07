@@ -222,7 +222,8 @@ enum WorkGoldenFixture {
                                                       profile: Instrument.Profile(family: .woodwind,
                                                                                   soundID: fluteSound,
                                                                                   defaultProgram: fluteProgram)))
-        let oboeDefinition = try #require(Instrument(name: "Oboe"))
+        let oboeDefinition = try #require(Instrument(name: "Oboe d'Amore",
+                                                     profile: Instrument.Profile(transposition: Instrument.Transposition(stringValue: "-m3"))))
 
         return Work(name: "Golden",
                     content: content,

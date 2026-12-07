@@ -251,6 +251,39 @@ locked work’s can’t change.
 What an instrument sounds like when the part plays is up to a realization (see
 [Realizations](#Realizations)).
 
+### Transposition
+
+A definition’s profile can give a transposition (`Instrument.Transposition`): the
+interval a transposing instrument, such as a clarinet in B♭ or a guitar, sounds
+from what it reads. Pitches are always stored as they sound, at concert pitch,
+whatever the instrument; the written pitch is derived from them and never
+stored. A standard-notation work (pitches spelled, beat or wall time) has a
+written view of each part; works of frequencies or key numbers don’t.
+
+``Work/writtenPitchMap(for:strand:)-(Part<BeatTime,Pitch>,_)`` gives a part’s
+``Work/WrittenPitchMap``: for each time, the transposition of the instrument in
+effect (a gap counting as the default), the written key, and the written form
+of a concert pitch, or the concert pitch of a written one. With `strand: nil`
+it follows the part’s own instrument table; given a strand, it follows the
+table that strand uses. A map whose instruments don’t transpose is an identity
+(``Work/WrittenPitchMap/isIdentity``).
+
+```swift
+let map = work.writtenPitchMap(for: clarinetPart)
+
+map.writtenPitch(forConcert: .c4, at: 0)        // D4, for a clarinet in B♭
+map.writtenKey(at: 0)                           // D major, in concert C major
+map.writtenKeyChanges                           // where a written score puts key signatures
+```
+
+The written key is the concert key moved by the transposition, respelled
+twelve fifths toward none when that takes it past seven sharps or flats and
+past the concert key’s own count; written pitches are respelled with it by a
+diminished second unless that would give a double accidental. Reading a written
+pitch back gives a concert pitch that sounds the same and writes the same way.
+``Work/transposition(in:strand:at:)`` answers a single lookup, and
+``Work/instrumentID(equalTo:)`` finds a definition the work already has.
+
 ## Pedals
 
 A part’s ``Part/pedals`` is a dictionary of ``PedalTable`` values keyed by

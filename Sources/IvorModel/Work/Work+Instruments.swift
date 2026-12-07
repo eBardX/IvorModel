@@ -66,6 +66,22 @@ extension Work {
                                  at: time)] ?? defaultInstrument
     }
 
+    /// Returns the identity of an instrument definition of this work equal to the given one in
+    /// every field, the name included.
+    ///
+    /// Use it to reuse a definition instead of adding a duplicate.
+    ///
+    /// - Parameter instrument: The definition to look for.
+    ///
+    /// - Returns:  The identity of an equal definition, or `nil` if this work has none. If it has
+    ///             several, the one whose identity sorts first.
+    public func instrumentID(equalTo instrument: Instrument) -> InstrumentID? {
+        instruments
+            .filter { $0.value == instrument }
+            .keys
+            .min { $0.stringValue < $1.stringValue }
+    }
+
     /// Returns the identity of the instrument definition a part, or one of its strands, plays at
     /// the given time.
     ///
@@ -83,16 +99,6 @@ extension Work {
         return resolvedInstrumentID(table[time])
     }
 
-    /// Returns the identities of every instrument definition an instrument table plays, each once,
-    /// in order of first use. A gap in the table counts as ``defaultInstrumentID``.
-    ///
-    /// - Parameter table:  An instrument table of this work.
-    ///
-    /// - Returns:  The identities, never empty.
-    public func instrumentIDs(playedBy table: InstrumentTable<some Any>) -> [InstrumentID] {
-        table.instrumentIDs(resolvingGapsTo: defaultInstrumentID)
-    }
-
     /// Returns the identities of every instrument definition a part plays, through the instrument
     /// table each of its strands uses, each once. A gap in a table counts as
     /// ``defaultInstrumentID``.
@@ -102,6 +108,16 @@ extension Work {
     /// - Returns:  The identities, in strand order, then in order of first use; never empty.
     public func instrumentIDs(playedBy part: Part<some Any, some Any>) -> [InstrumentID] {
         part.instrumentIDs(resolvingGapsTo: defaultInstrumentID)
+    }
+
+    /// Returns the identities of every instrument definition an instrument table plays, each once,
+    /// in order of first use. A gap in the table counts as ``defaultInstrumentID``.
+    ///
+    /// - Parameter table:  An instrument table of this work.
+    ///
+    /// - Returns:  The identities, never empty.
+    public func instrumentIDs(playedBy table: InstrumentTable<some Any>) -> [InstrumentID] {
+        table.instrumentIDs(resolvingGapsTo: defaultInstrumentID)
     }
 
     /// Edits the instrument definition with the given identity in place.
@@ -222,6 +238,25 @@ extension Work {
         else { throw Error.unknownInstrumentID(instrumentID) }
 
         defaultInstrumentID = instrumentID
+    }
+
+    /// Returns the transposition of the instrument definition a part, or one of its strands,
+    /// plays at the given time.
+    ///
+    /// For many lookups in one part, use a ``WrittenPitchMap`` instead.
+    ///
+    /// - Parameter part:   A part of this work.
+    /// - Parameter strand: One of `part`’s strands, to read the instrument table it uses, or
+    ///                     `nil` to read the part’s own. Defaults to `nil`.
+    /// - Parameter time:   The time at which to query the transposition.
+    ///
+    /// - Returns:  The transposition, or `nil` if the instrument in effect sounds as written.
+    public func transposition<T, P>(in part: Part<T, P>,
+                                    strand: Strand<T, P>? = nil,
+                                    at time: T) -> Instrument.Transposition? {
+        instrument(in: part,
+                   strand: strand,
+                   at: time).profile.transposition
     }
 
     // MARK: Private Instance Methods

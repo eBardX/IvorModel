@@ -52,7 +52,9 @@ extension WorkGoldenFixture {
               ((family woodwind)
                (soundID wind.flutes.flute)
                (defaultProgram ((program 74)))))))
-           (I$Oboe000000000000000000 ((name Oboe) (profile ())))
+           (I$Oboe000000000000000000
+            ((name "Oboe d'Amore")
+             (profile ((transposition "-m3")))))
            (I$Vanilla000000000000000 ((name Vanilla) (profile ())))))
          (defaultInstrumentID I$Vanilla000000000000000)
          (realizations
@@ -177,7 +179,9 @@ extension WorkGoldenFixture {
               ((family woodwind)
                (soundID wind.flutes.flute)
                (defaultProgram ((program 74)))))))
-           (I$Oboe000000000000000000 ((name Oboe) (profile ())))
+           (I$Oboe000000000000000000
+            ((name "Oboe d'Amore")
+             (profile ((transposition "-m3")))))
            (I$Vanilla000000000000000 ((name Vanilla) (profile ())))))
          (defaultInstrumentID I$Vanilla000000000000000)
          (realizations
@@ -289,7 +293,9 @@ extension WorkGoldenFixture {
               ((family woodwind)
                (soundID wind.flutes.flute)
                (defaultProgram ((program 74)))))))
-           (I$Oboe000000000000000000 ((name Oboe) (profile ())))
+           (I$Oboe000000000000000000
+            ((name "Oboe d'Amore")
+             (profile ((transposition "-m3")))))
            (I$Vanilla000000000000000 ((name Vanilla) (profile ())))))
          (defaultInstrumentID I$Vanilla000000000000000)
          (realizations
@@ -414,7 +420,9 @@ extension WorkGoldenFixture {
               ((family woodwind)
                (soundID wind.flutes.flute)
                (defaultProgram ((program 74)))))))
-           (I$Oboe000000000000000000 ((name Oboe) (profile ())))
+           (I$Oboe000000000000000000
+            ((name "Oboe d'Amore")
+             (profile ((transposition "-m3")))))
            (I$Vanilla000000000000000 ((name Vanilla) (profile ())))))
          (defaultInstrumentID I$Vanilla000000000000000)
          (realizations
@@ -526,7 +534,9 @@ extension WorkGoldenFixture {
               ((family woodwind)
                (soundID wind.flutes.flute)
                (defaultProgram ((program 74)))))))
-           (I$Oboe000000000000000000 ((name Oboe) (profile ())))
+           (I$Oboe000000000000000000
+            ((name "Oboe d'Amore")
+             (profile ((transposition "-m3")))))
            (I$Vanilla000000000000000 ((name Vanilla) (profile ())))))
          (defaultInstrumentID I$Vanilla000000000000000)
          (realizations
@@ -670,7 +680,9 @@ extension WorkGoldenFixture {
               ((family woodwind)
                (soundID wind.flutes.flute)
                (defaultProgram ((program 74)))))))
-           (I$Oboe000000000000000000 ((name Oboe) (profile ())))
+           (I$Oboe000000000000000000
+            ((name "Oboe d'Amore")
+             (profile ((transposition "-m3")))))
            (I$Vanilla000000000000000 ((name Vanilla) (profile ())))))
          (defaultInstrumentID I$Vanilla000000000000000)
          (realizations
