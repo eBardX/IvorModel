@@ -14,7 +14,8 @@ public struct Work {
     // MARK: Public Initializers
 
     /// Creates a new work with the given name, content, SMPTE start time, descriptive information,
-    /// extras, interpretation rules, instrument definitions, realizations and generation record.
+    /// extras, interpretation rules, target grade, instrument definitions, realizations and
+    /// generation record.
     ///
     /// - Parameter name:                   The display name of the work. Its whitespace is
     ///                                     normalized to a single line. Defaults to an empty
@@ -30,6 +31,8 @@ public struct Work {
     ///                                     extras are stored as `nil`. Defaults to `nil`.
     /// - Parameter interpretationRules:    How the work plays its ornaments, fermatas and caesuras.
     ///                                     Empty rules are stored as `nil`. Defaults to `nil`.
+    /// - Parameter targetGrade:            The players the work is written for, which a part can
+    ///                                     override. Defaults to `.professional`.
     /// - Parameter instruments:            The work’s instrument definitions, by identity. Every
     ///                                     identity `content`’s instrument tables and
     ///                                     `realizations` refer to must be among them. Defaults
@@ -57,6 +60,7 @@ public struct Work {
                 info: Info = Info(),
                 extras: Extras? = nil,
                 interpretationRules: InterpretationRules? = nil,
+                targetGrade: Instrument.TargetGrade = .professional,
                 instruments: [InstrumentID: Instrument] = [:],
                 defaultInstrumentID: InstrumentID? = nil,
                 realizations: [Realization] = [Realization(name: Self.defaultRealizationName)],
@@ -100,6 +104,7 @@ public struct Work {
         self.name = name.normalizingWhitespace()
         self.realizations = realizations
         self.smpteStartTime = smpteStartTime
+        self.targetGrade = targetGrade
         self.workID = WorkID()
         self.version = Self.currentVersion
 
@@ -162,7 +167,7 @@ public struct Work {
     ///
     /// A locked work cannot be modified until it is unlocked. Every method that would change its
     /// ``content``, ``extras``, ``info``, ``instruments``, ``defaultInstrumentID``,
-    /// ``interpretationRules``, ``name`` or ``smpteStartTime`` throws ``Work/Error/workIsLocked`` instead,
+    /// ``interpretationRules``, ``name``, ``smpteStartTime`` or ``targetGrade`` throws ``Work/Error/workIsLocked`` instead,
     /// and ``Project/removeWork(_:)`` refuses to remove it. The lock protects the music only: a
     /// locked work’s ``realizations`` can still be changed. Methods that return a new work, such
     /// as ``duplicated()`` or ``warped(appliesFermataHolds:)``, leave this work untouched and so are always permitted.
@@ -190,6 +195,14 @@ public struct Work {
     /// lost if the content is converted to beat time and back. To change it, use
     /// ``setSMPTEStartTime(_:)``.
     public internal(set) var smpteStartTime: SMPTETime
+
+    /// The players this work is written for: what its notes are checked against beyond the
+    /// possible range (see ``playabilityIssues(context:)``). A part’s own
+    /// ``Part/targetGrade`` overrides it (see ``targetGrade(for:)``).
+    ///
+    /// It’s time-neutral, so no transform or conversion changes it. To change it, use
+    /// ``setTargetGrade(_:)``.
+    public internal(set) var targetGrade: Instrument.TargetGrade
 
     // MARK: Private Instance Properties
 
@@ -299,7 +312,7 @@ extension Work {
     // MARK: Public Instance Methods
 
     /// Returns a copy of this work with the same content, ``smpteStartTime``, ``info``,
-    /// ``extras``, ``interpretationRules``, ``instruments``, ``defaultInstrumentID``,
+    /// ``extras``, ``interpretationRules``, ``targetGrade``, ``instruments``, ``defaultInstrumentID``,
     /// ``realizations`` and ``generation`` but a distinct, freshly minted ``WorkID``.
     ///
     /// The copy’s parts, instruments and realizations keep their IDs, which are unique only
@@ -311,6 +324,7 @@ extension Work {
              info: info,
              extras: extras,
              interpretationRules: interpretationRules,
+             targetGrade: targetGrade,
              instruments: instruments,
              defaultInstrumentID: defaultInstrumentID,
              realizations: realizations,
@@ -415,6 +429,34 @@ extension Work {
         try ensureUnlocked()
 
         self.smpteStartTime = smpteStartTime
+    }
+
+    /// Changes the players this work is written for.
+    ///
+    /// - Parameter targetGrade:    The new target grade.
+    ///
+    /// - Throws:   ``Work/Error/workIsLocked`` if this work is locked.
+    public mutating func setTargetGrade(_ targetGrade: Instrument.TargetGrade) throws(Error) {
+        try ensureUnlocked()
+
+        self.targetGrade = targetGrade
+    }
+
+    /// Returns the players a part is written for: its own ``Part/targetGrade``, else this
+    /// work’s ``targetGrade``.
+    ///
+    /// - Parameter partID: The ID of the part.
+    ///
+    /// - Returns:  The target grade, or `nil` if no part has `partID`.
+    public func targetGrade(for partID: PartID) -> Instrument.TargetGrade? {
+        func partGrade(in body: some Body) -> Instrument.TargetGrade?? {
+            body.parts.first { $0.partID == partID }.map(\.targetGrade)
+        }
+
+        guard let partGrade = partGrade(in: content.body)
+        else { return nil }
+
+        return partGrade ?? targetGrade
     }
 
     // MARK: Internal Type Methods
@@ -524,6 +566,9 @@ extension Work: Codable {
 
         self.smpteStartTime = try Self._decodeSMPTEStartTime(from: container)
 
+        self.targetGrade = try container.decode(Instrument.TargetGrade.self,
+                                                forKey: .targetGrade)
+
         self.version = try container.decode(Int.self,
                                             forKey: .version)
 
@@ -576,6 +621,9 @@ extension Work: Codable {
         try container.encodeIfPresent(interpretationRules,
                                       forKey: .interpretationRules)
 
+        try container.encode(targetGrade,
+                             forKey: .targetGrade)
+
         var instrumentPairs = container.nestedUnkeyedContainer(forKey: .instruments)
 
         for (instrumentID, instrument) in instruments.sorted(by: { $0.key < $1.key }) {
@@ -609,6 +657,7 @@ extension Work: Codable {
         case name
         case realizations
         case smpteStartTime
+        case targetGrade
         case version
         case workID
     }

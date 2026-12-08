@@ -190,6 +190,7 @@ enum WorkGoldenFixture {
                     pedals: [.sustain: sustain],
                     markTable: markTable,
                     interpretationRules: InterpretationRules(caesura: positiveSeconds(1, 2)),
+                    targetGrade: .amateur,
                     extras: sampleExtras("part"))
     }
 

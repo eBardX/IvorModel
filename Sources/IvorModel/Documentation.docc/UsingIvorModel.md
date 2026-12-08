@@ -24,8 +24,10 @@ Project
 │  │     ├─ harpPedals:      HarpPedalTable  // a pedal harp’s settings
 │  │     ├─ harpMuffles:     HarpMuffleTable // the strings a harpist damps
 │  │     ├─ markTable:       MarkTable   // fermatas not on a note, caesuras
-│  │     └─ interpretationRules: InterpretationRules?
+│  │     ├─ interpretationRules: InterpretationRules?
+│  │     └─ targetGrade:     Instrument.TargetGrade?   // its players, over the work’s
 │  ├─ interpretationRules: InterpretationRules?   // how ornaments play by default
+│  ├─ targetGrade:  Instrument.TargetGrade         // professional or amateur players
 │  ├─ info:         Work.Info          // titles, credits, rights, remarks
 │  ├─ instruments:  [InstrumentID: Instrument]    // the definitions the tables refer to
 │  ├─ defaultInstrumentID: InstrumentID           // what plays where a table has a gap
@@ -283,6 +285,57 @@ diminished second unless that would give a double accidental. Reading a written
 pitch back gives a concert pitch that sounds the same and writes the same way.
 ``Work/transposition(in:strand:at:)`` answers a single lookup, and
 ``Work/instrumentID(equalTo:)`` finds a definition the work already has.
+
+### Playability
+
+A definition’s profile can give its ranges (`Instrument.Ranges`): the written
+pitches it can play at all (possible), and those a professional or an amateur
+player can be expected to play, each a list of spans with gaps allowed. A work
+has a ``Work/targetGrade``, professional or amateur, that a part can override
+(``Part/targetGrade``, `nil` to follow the work); ``Work/targetGrade(for:)``
+gives the one in force. A new work targets professionals. Both are time-neutral,
+so no transform changes them, and conversions, duplication and joining carry a
+part’s along (a joined part keeps the first part’s).
+
+``Work/playabilityIssues(context:)`` checks the whole work and returns each
+``Work/PlayabilityIssue`` in part order, then written time, the most serious
+first at one time:
+
+- A note sounding a pitch outside its instrument’s possible range is an error
+  (``Work/PlayabilityIssue/Kind/outsidePossibleRange``); one inside it but
+  outside the part’s target grade’s range is a warning
+  (``Work/PlayabilityIssue/Kind/outsideTargetRange(_:)``). Each says which side
+  (``Work/PlayabilityIssue/side``).
+- A part with harp pedal or muffle entries that never plays a pedal harp gives a
+  notice (``Work/PlayabilityIssue/Kind/harpDataWithoutPedalHarp``), at its first
+  entry. ``Work/playsPedalHarp(_:)`` says whether a part plays one.
+
+The range checks hear the work as it sounds. It’s rendered, so every pitch a
+note sounds counts: both ends of a glide, and the pitches its ornament adds,
+such as a trill’s upper note. The ranges in force are those of the instrument
+at the note’s written attack, through its strand’s table if it has one, with a
+gap played by the default, moved to sounding pitch through its transposition.
+Pitches and range bounds are compared as frequencies through a
+``Work/ConvertContext``, the same one a conversion takes: standard pitches and
+bounds through its tuning system and pitch standard, keyboard pitches through its
+keyboard layout, frequencies as they are. A pitch less than half a 12-TET
+semitone outside a span is in it, so range edges allow for tuning. A note that
+can’t be converted, or an instrument without ranges or with a range the context
+can’t convert, isn’t checked. Each written note gives at most one issue, the most
+serious, at what’s written.
+
+```swift
+let issues = try work.playabilityIssues(context: .default.tuningSystem(meantone))
+
+for issue in issues where issue.severity == .error {
+    print(issue.kind, issue.side, issue.noteID, issue.time)
+}
+```
+
+Like a ``Work/Problem`` or a ``Work/HarpPedalIssue``, issues are worked out each
+time, never stored, and never stop playback or export. They’re kept apart from
+both: problems are about what rendering can’t follow, and harp pedal issues
+about a harp part’s pedaling.
 
 ## Pedals
 

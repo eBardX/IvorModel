@@ -115,6 +115,7 @@ extension Work {
                     info: info,
                     extras: extras,
                     interpretationRules: interpretationRules,
+                    targetGrade: targetGrade,
                     instruments: instruments,
                     defaultInstrumentID: defaultInstrumentID,
                     realizations: realizations)
@@ -174,6 +175,7 @@ extension Work {
              harpMuffles: part.harpMuffles.mapTimes(timeConverter.wallTime(at:)),
              markTable: part.markTable.convertedTimes(timeConverter.wallTime(at:)),
              interpretationRules: part.interpretationRules,
+             targetGrade: part.targetGrade,
              extras: part.extras)
     }
 
@@ -195,7 +197,29 @@ extension Work {
              harpMuffles: part.harpMuffles.mapTimes(timeConverter.beatTime(at:)),
              markTable: part.markTable.convertedTimes(timeConverter.beatTime(at:)),
              interpretationRules: part.interpretationRules,
+             targetGrade: part.targetGrade,
              extras: part.extras)
+    }
+
+    internal static func makeKeyboardToAbsolutePitchConverter(with context: ConvertContext) throws -> ([NoteNumber]) -> [Frequency?] {
+        let keyboardLayout = try _keyboardLayout(of: context)
+
+        let pitchConverter = if _isRaw(keyboardLayout) {
+            try KeyboardToAbsolutePitchConverter(keyboardLayout: keyboardLayout)
+        } else {
+            try KeyboardToAbsolutePitchConverter(keyboardLayout: keyboardLayout,
+                                                 tuningSystem: _tuningSystem(of: context),
+                                                 pitchStandard: _pitchStandard(of: context))
+        }
+
+        return { pitchConverter.convert($0) }
+    }
+
+    internal static func makeStandardToAbsolutePitchConverter(with context: ConvertContext) throws -> ([Pitch]) -> [Frequency?] {
+        let pitchConverter = try StandardToAbsolutePitchConverter(tuningSystem: _tuningSystem(of: context),
+                                                                  pitchStandard: _pitchStandard(of: context))
+
+        return { pitchConverter.convert($0) }
     }
 
     // MARK: Private Type Methods
@@ -261,6 +285,7 @@ extension Work {
                     harpMuffles: part.harpMuffles,
                     markTable: part.markTable,
                     interpretationRules: part.interpretationRules,
+                    targetGrade: part.targetGrade,
                     extras: part.extras)
     }
 
@@ -328,7 +353,7 @@ extension Work {
         case let (.keyboardBeat(parts, tempoMap, meterTable, keyTable), .absolute):
             // Keyboard/Beat → Absolute/Beat
             try .absoluteBeat(_convertPitches(in: parts,
-                                              using: _makeKeyboardToAbsolutePitchConverter(with: context),
+                                              using: makeKeyboardToAbsolutePitchConverter(with: context),
                                               dropsUnconvertibleNotes: dropsUnconvertibleNotes),
                               tempoMap,
                               meterTable,
@@ -346,7 +371,7 @@ extension Work {
         case let (.keyboardWall(parts, keyTable), .absolute):
             // Keyboard/Wall → Absolute/Wall
             try .absoluteWall(_convertPitches(in: parts,
-                                              using: _makeKeyboardToAbsolutePitchConverter(with: context),
+                                              using: makeKeyboardToAbsolutePitchConverter(with: context),
                                               dropsUnconvertibleNotes: dropsUnconvertibleNotes),
                               keyTable)
 
@@ -360,7 +385,7 @@ extension Work {
         case let (.standardBeat(parts, tempoMap, meterTable, keyTable), .absolute):
             // Standard/Beat → Absolute/Beat
             try .absoluteBeat(_convertPitches(in: parts,
-                                              using: _makeStandardToAbsolutePitchConverter(with: context),
+                                              using: makeStandardToAbsolutePitchConverter(with: context),
                                               dropsUnconvertibleNotes: dropsUnconvertibleNotes),
                               tempoMap,
                               meterTable,
@@ -378,7 +403,7 @@ extension Work {
         case let (.standardWall(parts, keyTable), .absolute):
             // Standard/Wall → Absolute/Wall
             try .absoluteWall(_convertPitches(in: parts,
-                                              using: _makeStandardToAbsolutePitchConverter(with: context),
+                                              using: makeStandardToAbsolutePitchConverter(with: context),
                                               dropsUnconvertibleNotes: dropsUnconvertibleNotes),
                               keyTable)
 
@@ -511,20 +536,6 @@ extension Work {
         return { pitchConverter.convert($0) }
     }
 
-    private static func _makeKeyboardToAbsolutePitchConverter(with context: ConvertContext) throws -> ([NoteNumber]) -> [Frequency?] {
-        let keyboardLayout = try _keyboardLayout(of: context)
-
-        let pitchConverter = if _isRaw(keyboardLayout) {
-            try KeyboardToAbsolutePitchConverter(keyboardLayout: keyboardLayout)
-        } else {
-            try KeyboardToAbsolutePitchConverter(keyboardLayout: keyboardLayout,
-                                                 tuningSystem: _tuningSystem(of: context),
-                                                 pitchStandard: _pitchStandard(of: context))
-        }
-
-        return { pitchConverter.convert($0) }
-    }
-
     private static func _makeKeyboardToStandardPitchConverter(with context: ConvertContext) throws -> ([NoteNumber]) -> [Pitch?] {
         let keyboardLayout = try _keyboardLayout(of: context)
 
@@ -534,13 +545,6 @@ extension Work {
             try KeyboardToStandardPitchConverter(keyboardLayout: keyboardLayout,
                                                  tuningSystem: _tuningSystem(of: context))
         }
-
-        return { pitchConverter.convert($0) }
-    }
-
-    private static func _makeStandardToAbsolutePitchConverter(with context: ConvertContext) throws -> ([Pitch]) -> [Frequency?] {
-        let pitchConverter = try StandardToAbsolutePitchConverter(tuningSystem: _tuningSystem(of: context),
-                                                                  pitchStandard: _pitchStandard(of: context))
 
         return { pitchConverter.convert($0) }
     }

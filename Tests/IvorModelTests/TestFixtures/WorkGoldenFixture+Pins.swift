@@ -44,6 +44,7 @@ extension WorkGoldenFixture {
             ((holds ((short ((stretch 3/2)))))
              (pauseAfter 500000)))
            (caesura 2000000)))
+         (targetGrade professional)
          (instruments
           ((I$Flute00000000000000000
             ((name Flute)
@@ -117,6 +118,7 @@ extension WorkGoldenFixture {
                  ((2
                    ((fermata (((shape short)) 1/2))))))))
               (interpretationRules ((caesura 500000)))
+              (targetGrade amateur)
               (extras
                ((entries (sample (sample part))))))))
            (tempoMap
@@ -171,6 +173,7 @@ extension WorkGoldenFixture {
             ((holds ((short ((stretch 3/2)))))
              (pauseAfter 500000)))
            (caesura 2000000)))
+         (targetGrade professional)
          (instruments
           ((I$Flute00000000000000000
             ((name Flute)
@@ -242,6 +245,7 @@ extension WorkGoldenFixture {
               (markTable
                ((entries ((2000000 ((caesura #t)))))))
               (interpretationRules ((caesura 500000)))
+              (targetGrade amateur)
               (extras
                ((entries (sample (sample part))))))))
            (keyTable
@@ -285,6 +289,7 @@ extension WorkGoldenFixture {
             ((holds ((short ((stretch 3/2)))))
              (pauseAfter 500000)))
            (caesura 2000000)))
+         (targetGrade professional)
          (instruments
           ((I$Flute00000000000000000
             ((name Flute)
@@ -358,6 +363,7 @@ extension WorkGoldenFixture {
                  ((2
                    ((fermata (((shape long)) 1/4))))))))
               (interpretationRules ((caesura 500000)))
+              (targetGrade amateur)
               (extras
                ((entries (sample (sample part))))))))
            (tempoMap
@@ -412,6 +418,7 @@ extension WorkGoldenFixture {
             ((holds ((short ((stretch 3/2)))))
              (pauseAfter 500000)))
            (caesura 2000000)))
+         (targetGrade professional)
          (instruments
           ((I$Flute00000000000000000
             ((name Flute)
@@ -483,6 +490,7 @@ extension WorkGoldenFixture {
               (markTable
                ((entries ((2000000 ((caesura #t)))))))
               (interpretationRules ((caesura 500000)))
+              (targetGrade amateur)
               (extras
                ((entries (sample (sample part))))))))
            (keyTable
@@ -526,6 +534,7 @@ extension WorkGoldenFixture {
             ((holds ((short ((stretch 3/2)))))
              (pauseAfter 500000)))
            (caesura 2000000)))
+         (targetGrade professional)
          (instruments
           ((I$Flute00000000000000000
             ((name Flute)
@@ -618,6 +627,7 @@ extension WorkGoldenFixture {
                  ((2
                    ((fermata (((shape short)) 1/2))))))))
               (interpretationRules ((caesura 500000)))
+              (targetGrade amateur)
               (extras
                ((entries (sample (sample part))))))))
            (tempoMap
@@ -672,6 +682,7 @@ extension WorkGoldenFixture {
             ((holds ((short ((stretch 3/2)))))
              (pauseAfter 500000)))
            (caesura 2000000)))
+         (targetGrade professional)
          (instruments
           ((I$Flute00000000000000000
             ((name Flute)
@@ -743,6 +754,7 @@ extension WorkGoldenFixture {
               (markTable
                ((entries ((2000000 ((caesura #t)))))))
               (interpretationRules ((caesura 500000)))
+              (targetGrade amateur)
               (extras
                ((entries (sample (sample part))))))))
            (keyTable

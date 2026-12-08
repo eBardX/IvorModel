@@ -217,6 +217,20 @@ extension WorkConvertTests {
     }
 
     @Test
+    func convert_keepsTargetGrades() throws {
+        var part = try renderingPart([WrittenNote(0, 1, "C4")])
+
+        part.targetGrade = .professional
+
+        let work = Work(content: .standardBeat([part], TempoMap(), MeterTable(), KeyTable()),
+                        targetGrade: .amateur)
+        let wall = try #require(try work.convert(timeBasis: .wall, pitchNotation: .absolute))
+
+        #expect(wall.targetGrade == .amateur)
+        #expect(wall.targetGrade(for: part.partID) == .professional)
+    }
+
+    @Test
     func convert_lockedWork_convertsPitchNotation() throws {
         var work = Work(content: .standardBeat([], TempoMap(), MeterTable(), KeyTable()))
 

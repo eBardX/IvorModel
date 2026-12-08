@@ -1,5 +1,6 @@
 // © 2026 John Gary Pusey (see LICENSE.md)
 
+import IvorInstrument
 @testable import IvorModel
 import IvorTiming
 import IvorTuning
@@ -106,6 +107,21 @@ extension WorkPartJoiningTests {
         #expect(joined.strands[2].dynamicMap == nil)
         #expect(joined.strands[2].instrumentTable == nil)
         #expect(joined.panMap.map(\.time) == [0])
+    }
+
+    @Test
+    func joinParts_keepsTheFirstPartsTargetGrade() throws {
+        var first = try renderingPart([WrittenNote(0, 1, "C4")])
+        var second = try renderingPart([WrittenNote(0, 1, "D4")])
+
+        first.targetGrade = nil
+        second.targetGrade = .amateur
+
+        var work = Work(content: .standardBeat([first, second], TempoMap(), MeterTable(), KeyTable()))
+
+        try work.joinParts([first.partID, second.partID])
+
+        #expect(work.targetGrade(for: first.partID) == .professional)
     }
 
     @Test

@@ -1,5 +1,5 @@
 {
-  "originHash" : "526e417697b1f93cf45bf457e684b1260a145740944d32f8c0bd84822845ce5d",
+  "originHash" : "d059dbf8b40ac49eb1bb4589ceb78d8a6e71477f64bff7100e7e005ac36241fe",
   "pins" : [
     {
       "identity" : "bigint",
@@ -15,8 +15,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/eBardX/IvorInstrument.git",
       "state" : {
-        "revision" : "98397bc5d2d72279033bb53c09cbd14939838b3f",
-        "version" : "0.2.0"
+        "revision" : "e7acd47cf543d3c8f07d37bd57018b95ec05c48e",
+        "version" : "0.3.0"
       }
     },
     {

@@ -38,6 +38,7 @@ extension Part {
                              harpMuffles: harpMuffles,
                              markTable: markTable,
                              interpretationRules: interpretationRules,
+                             targetGrade: targetGrade,
                              extras: extras)
 
         return (remaining, extracted.regroupingArpeggios(from: ArpeggioGroup(uintValue: 1).require()))

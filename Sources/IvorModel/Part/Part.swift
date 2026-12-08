@@ -1,5 +1,6 @@
 // © 2025–2026 John Gary Pusey (see LICENSE.md)
 
+public import IvorInstrument
 public import IvorTiming
 public import IvorTuning
 public import XestiTools
@@ -48,6 +49,9 @@ public struct Part<TimeType: TimeProtocol, PitchType: PitchProtocol> {
     /// - Parameter interpretationRules:    How the part plays its ornaments, fermatas and caesuras,
     ///                                     over the work’s rules. Empty rules are stored as `nil`.
     ///                                     Defaults to `nil`.
+    /// - Parameter targetGrade:            The players the part is written for, over the work’s
+    ///                                     ``Work/targetGrade``, or `nil` to follow the work’s.
+    ///                                     Defaults to `nil`.
     /// - Parameter extras:                 Format-specific data about the part as a whole. Empty
     ///                                     extras are stored as `nil`. Defaults to `nil`.
     public init(name: String,
@@ -60,6 +64,7 @@ public struct Part<TimeType: TimeProtocol, PitchType: PitchProtocol> {
                 harpMuffles: HarpMuffleTable<TimeType> = HarpMuffleTable(),
                 markTable: MarkTable<TimeType> = MarkTable(),
                 interpretationRules: InterpretationRules? = nil,
+                targetGrade: Instrument.TargetGrade? = nil,
                 extras: Extras? = nil) {
         self.init(partID: PartID(),
                   name: name,
@@ -72,6 +77,7 @@ public struct Part<TimeType: TimeProtocol, PitchType: PitchProtocol> {
                   harpMuffles: harpMuffles,
                   markTable: markTable,
                   interpretationRules: interpretationRules,
+                  targetGrade: targetGrade,
                   extras: extras)
     }
 
@@ -99,6 +105,9 @@ public struct Part<TimeType: TimeProtocol, PitchType: PitchProtocol> {
     /// - Parameter interpretationRules:    How the part plays its ornaments, fermatas and caesuras,
     ///                                     over the work’s rules. Empty rules are stored as `nil`.
     ///                                     Defaults to `nil`.
+    /// - Parameter targetGrade:            The players the part is written for, over the work’s
+    ///                                     ``Work/targetGrade``, or `nil` to follow the work’s.
+    ///                                     Defaults to `nil`.
     /// - Parameter extras:                 Format-specific data about the part as a whole. Empty
     ///                                     extras are stored as `nil`. Defaults to `nil`.
     ///
@@ -113,6 +122,7 @@ public struct Part<TimeType: TimeProtocol, PitchType: PitchProtocol> {
                 harpMuffles: HarpMuffleTable<TimeType> = HarpMuffleTable(),
                 markTable: MarkTable<TimeType> = MarkTable(),
                 interpretationRules: InterpretationRules? = nil,
+                targetGrade: Instrument.TargetGrade? = nil,
                 extras: Extras? = nil) {
         precondition(Self.strandError(in: strands) == nil,
                      "A part needs at least one strand, with distinct strand IDs.")
@@ -128,6 +138,7 @@ public struct Part<TimeType: TimeProtocol, PitchType: PitchProtocol> {
                   harpMuffles: harpMuffles,
                   markTable: markTable,
                   interpretationRules: interpretationRules,
+                  targetGrade: targetGrade,
                   extras: extras)
     }
 
@@ -192,6 +203,13 @@ public struct Part<TimeType: TimeProtocol, PitchType: PitchProtocol> {
         didSet { pedals = Self._normalized(pedals) }
     }
 
+    /// The players this part is written for, over the work’s ``Work/targetGrade``, or `nil` to
+    /// follow the work’s. It decides which range its notes are checked against beyond the
+    /// possible range (see ``Work/playabilityIssues(context:)``).
+    ///
+    /// It’s time-neutral, so no transform or conversion changes it.
+    public var targetGrade: Instrument.TargetGrade?
+
     /// The part’s strands, in score order: never empty, and no two sharing a ``StrandID``.
     ///
     /// To change one, use ``modifyStrand(_:_:)``.
@@ -215,6 +233,7 @@ public struct Part<TimeType: TimeProtocol, PitchType: PitchProtocol> {
                   harpMuffles: HarpMuffleTable<TimeType> = HarpMuffleTable(),
                   markTable: MarkTable<TimeType> = MarkTable(),
                   interpretationRules: InterpretationRules? = nil,
+                  targetGrade: Instrument.TargetGrade? = nil,
                   extras: Extras? = nil) {
         self.dynamicMap = dynamicMap
         self.extras = Self._normalized(extras)
@@ -231,6 +250,7 @@ public struct Part<TimeType: TimeProtocol, PitchType: PitchProtocol> {
         self.partID = partID
         self.pedals = Self._normalized(pedals)
         self.strands = strands
+        self.targetGrade = targetGrade
     }
 }
 
@@ -304,7 +324,8 @@ extension Part {
         strands.reduce(into: []) { $0.formUnion($1.noteTable.attackingIn(range)) }
     }
 
-    /// Returns a copy of this part with the same content, ``interpretationRules`` and ``extras``
+    /// Returns a copy of this part with the same content, ``interpretationRules``,
+    /// ``targetGrade`` and ``extras``
     /// but a distinct, freshly minted ``PartID``.
     ///
     /// The copy’s strands are the same strands under fresh ``StrandID``s, and its notes the same
@@ -322,6 +343,7 @@ extension Part {
              harpMuffles: harpMuffles,
              markTable: markTable,
              interpretationRules: interpretationRules,
+             targetGrade: targetGrade,
              extras: extras)
     }
 
@@ -547,6 +569,9 @@ extension Part: Codable {
         let strands = try container.decode([Strand<TimeType, PitchType>].self,
                                            forKey: .strands)
 
+        let targetGrade = try container.decodeIfPresent(Instrument.TargetGrade.self,
+                                                        forKey: .targetGrade)
+
         if let reason = Self.strandError(in: strands) {
             throw DecodingError.dataCorruptedError(forKey: .strands,
                                                    in: container,
@@ -564,14 +589,15 @@ extension Part: Codable {
                   harpMuffles: harpMuffles ?? HarpMuffleTable(),
                   markTable: markTable ?? MarkTable(),
                   interpretationRules: interpretationRules,
+                  targetGrade: targetGrade,
                   extras: extras)
     }
 
     // MARK: Public Instance Methods
 
     /// Encodes this part into the provided encoder. An empty harp pedal table, an empty harp
-    /// muffle table, an empty mark table and `nil` interpretation rules are left out, like `nil`
-    /// extras.
+    /// muffle table, an empty mark table, `nil` interpretation rules and a `nil` target grade
+    /// are left out, like `nil` extras.
     ///
     /// - Parameter encoder:    The encoder to write to.
     ///
@@ -621,6 +647,9 @@ extension Part: Codable {
         try container.encodeIfPresent(interpretationRules,
                                       forKey: .interpretationRules)
 
+        try container.encodeIfPresent(targetGrade,
+                                      forKey: .targetGrade)
+
         try container.encodeIfPresent(extras,
                                       forKey: .extras)
     }
@@ -640,6 +669,7 @@ extension Part: Codable {
         case partID
         case pedals
         case strands
+        case targetGrade
     }
 }
 

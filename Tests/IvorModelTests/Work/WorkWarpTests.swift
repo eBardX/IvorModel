@@ -10,6 +10,8 @@ import Testing
 import XestiNumbers
 import XestiTools
 
+// swiftlint:disable file_length
+
 struct WorkWarpTests {
 }
 
@@ -560,6 +562,20 @@ extension WorkWarpTests {
     }
 
     @Test
+    func warped_keepsTargetGrades() throws {
+        var part = try renderingPart([WrittenNote(0, 1, "C4")])
+
+        part.targetGrade = .professional
+
+        let work = Work(content: .standardBeat([part], TempoMap(), MeterTable(), KeyTable()),
+                        targetGrade: .amateur)
+        let warped = try #require(work.warped())
+
+        #expect(warped.targetGrade == .amateur)
+        #expect(warped.targetGrade(for: part.partID) == .professional)
+    }
+
+    @Test
     func warped_keyboardBeat() {
         var table = NoteTable<BeatTime, NoteNumber>()
 
@@ -631,3 +647,5 @@ extension WorkWarpTests {
         #expect(roundTrippedParts[0].strands[0].noteTable.notes.first?.duration == originalParts[0].strands[0].noteTable.notes.first?.duration)
     }
 }
+
+// swiftlint:enable file_length

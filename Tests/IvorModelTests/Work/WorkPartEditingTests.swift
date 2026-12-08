@@ -1,6 +1,7 @@
 // © 2026 John Gary Pusey (see LICENSE.md)
 
 import Foundation
+import IvorInstrument
 @testable import IvorModel
 import IvorTiming
 import IvorTuning
@@ -108,6 +109,19 @@ extension WorkPartEditingTests {
         #expect(original.strands[0].noteTable.arpeggioGroups == [1, 2])
         #expect(copy.strands[0].noteTable.arpeggioGroups == [1, 2])
         #expect(copy.unusedArpeggioGroup == 3)
+    }
+
+    @Test
+    func duplicatePart_keepsTargetGrade() throws {
+        var part = try renderingPart([WrittenNote(0, 1, "C4")])
+
+        part.targetGrade = .amateur
+
+        var work = Work(content: .standardBeat([part], TempoMap(), MeterTable(), KeyTable()),
+                        targetGrade: .professional)
+        let copyID = try #require(try work.duplicatePart(part.partID))
+
+        #expect(work.targetGrade(for: copyID) == .amateur)
     }
 
     @Test

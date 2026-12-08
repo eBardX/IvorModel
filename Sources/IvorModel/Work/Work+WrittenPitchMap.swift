@@ -1,8 +1,9 @@
 // © 2026 John Gary Pusey (see LICENSE.md)
 
-public import IvorInstrument
 public import IvorTiming
 public import IvorTuning
+
+internal import IvorInstrument
 
 extension Work {
 

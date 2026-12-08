@@ -1,6 +1,7 @@
 // © 2025–2026 John Gary Pusey (see LICENSE.md)
 
 import Foundation
+import IvorInstrument
 @testable import IvorModel
 import IvorSMPTE
 import IvorTiming
@@ -81,6 +82,21 @@ extension WorkTests {
     }
 
     @Test
+    func codable_missingTargetGradeIsError() throws {
+        var object = try workJSONObject(Work(name: "Cue"))
+
+        #expect(object["targetGrade"] as? String == "professional")
+
+        object["targetGrade"] = nil
+
+        let badData = try JSONSerialization.data(withJSONObject: object)
+
+        #expect(throws: DecodingError.self) {
+            try JSONDecoder().decode(Work.self, from: badData)
+        }
+    }
+
+    @Test
     func codable_noExtrasOmitsKey() throws {
         let data = try JSONEncoder().encode(Work(name: "Cue"))
         let object = try #require(JSONSerialization.jsonObject(with: data) as? [String: Any])
@@ -135,6 +151,22 @@ extension WorkTests {
     }
 
     @Test
+    func codable_targetGradesRoundTrip() throws {
+        let part = try renderingPart([WrittenNote(0, 1, "C4")])
+        var overridden = try renderingPart([WrittenNote(0, 1, "D4")])
+
+        overridden.targetGrade = .professional
+
+        let work = Work(content: .standardBeat([part, overridden], TempoMap(), MeterTable(), KeyTable()),
+                        targetGrade: .amateur)
+        let decoded = try JSONDecoder().decode(Work.self, from: JSONEncoder().encode(work))
+
+        #expect(decoded.targetGrade == .amateur)
+        #expect(decoded.targetGrade(for: part.partID) == .amateur)
+        #expect(decoded.targetGrade(for: overridden.partID) == .professional)
+    }
+
+    @Test
     func comparable() {
         let alpha = Work(name: "Alpha")
         let beta  = Work(name: "Beta")
@@ -177,6 +209,13 @@ extension WorkTests {
     @Test
     func duplicated_keepsRules() {
         #expect(makeRuledWork().duplicated().interpretationRules == ruledWorkRules())
+    }
+
+    @Test
+    func duplicated_keepsTargetGrade() {
+        let work = Work(targetGrade: .amateur)
+
+        #expect(work.duplicated().targetGrade == .amateur)
     }
 
     @Test
@@ -275,6 +314,11 @@ extension WorkTests {
     func init_normalizesName() {
         #expect(Work(name: "  Sketch  3\n").name == "Sketch 3")
         #expect(Work(name: " \t ").name.isEmpty)
+    }
+
+    @Test
+    func init_targetGradeDefaultsToProfessional() {
+        #expect(Work().targetGrade == .professional)
     }
 
     @Test
@@ -572,6 +616,30 @@ extension WorkTests {
     }
 
     @Test
+    func setTargetGrade() throws {
+        var work = Work()
+
+        try work.setTargetGrade(.amateur)
+
+        #expect(work.targetGrade == .amateur)
+    }
+
+    @Test
+    func setTargetGrade_lockedWork_throws() throws {
+        var work = Work()
+
+        try work.setTargetGrade(.amateur)
+
+        work.isLocked = true
+
+        #expect(throws: Work.Error.workIsLocked) {
+            try work.setTargetGrade(.professional)
+        }
+
+        #expect(work.targetGrade == .amateur)
+    }
+
+    @Test
     func smpteStartTime_decodesInvalidAsError() throws {
         let data = try JSONEncoder().encode(Work(name: "Cue"))
         var object = try #require(JSONSerialization.jsonObject(with: data) as? [String: Any])
@@ -625,6 +693,23 @@ extension WorkTests {
         let decoded = try JSONDecoder().decode(Work.self, from: JSONEncoder().encode(work))
 
         #expect(decoded.smpteStartTime == work.smpteStartTime)
+    }
+
+    @Test
+    func targetGrade_partOverrideWins() throws {
+        var part = try renderingPart([WrittenNote(0, 1, "C4")])
+
+        part.targetGrade = .amateur
+
+        let work = Work(content: .standardBeat([part], TempoMap(), MeterTable(), KeyTable()),
+                        targetGrade: .professional)
+
+        #expect(work.targetGrade(for: part.partID) == .amateur)
+    }
+
+    @Test
+    func targetGrade_unknownPartIsNil() {
+        #expect(Work().targetGrade(for: PartID()) == nil)
     }
 
     @Test

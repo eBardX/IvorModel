@@ -155,6 +155,14 @@ maps, pedals, harp pedals, meters, transforms, conversion, realizations, templat
 - ``Work/problems()``
 - ``Work/Problem``
 
+### Playability
+
+- ``Work/playabilityIssues(context:)``
+- ``Work/PlayabilityIssue``
+- ``Work/targetGrade``
+- ``Work/targetGrade(for:)``
+- ``Work/playsPedalHarp(_:)``
+
 ### Interpretation rules
 
 - ``InterpretationRules``

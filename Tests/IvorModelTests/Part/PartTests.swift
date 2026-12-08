@@ -1,6 +1,7 @@
 // © 2025–2026 John Gary Pusey (see LICENSE.md)
 
 import Foundation
+import IvorInstrument
 @testable import IvorModel
 import IvorTiming
 import IvorTuning
@@ -249,6 +250,22 @@ extension PartTests {
     }
 
     @Test
+    func codable_targetGradeEncodedOnlyWhenSet() throws {
+        var part = Part<BeatTime, Pitch>(name: "P")
+        let plain = try #require(JSONSerialization.jsonObject(with: JSONEncoder().encode(part)) as? [String: Any])
+
+        #expect(plain["targetGrade"] == nil)
+
+        part.targetGrade = .amateur
+
+        let data = try JSONEncoder().encode(part)
+        let set = try #require(JSONSerialization.jsonObject(with: data) as? [String: Any])
+
+        #expect(set["targetGrade"] as? String == "amateur")
+        #expect(try JSONDecoder().decode(Part<BeatTime, Pitch>.self, from: data).targetGrade == .amateur)
+    }
+
+    @Test
     func duplicated() {
         let original = Part<BeatTime, Pitch>(name: "Piano")
         let duplicate = original.duplicated()
@@ -411,6 +428,11 @@ extension PartTests {
 
         #expect(part.strands.count == 1)
         #expect(part.strands[0].name.isEmpty)
+    }
+
+    @Test
+    func init_targetGradeDefaultsToNil() {
+        #expect(Part<BeatTime, Pitch>(name: "P").targetGrade == nil)
     }
 
     @Test

@@ -43,6 +43,7 @@ extension Work {
                     info: info,
                     extras: extras,
                     interpretationRules: interpretationRules,
+                    targetGrade: targetGrade,
                     instruments: instruments,
                     defaultInstrumentID: defaultInstrumentID,
                     realizations: realizations)
@@ -100,6 +101,7 @@ extension Work {
                     info: info,
                     extras: extras,
                     interpretationRules: interpretationRules,
+                    targetGrade: targetGrade,
                     instruments: instruments,
                     defaultInstrumentID: defaultInstrumentID,
                     realizations: realizations)
@@ -227,6 +229,7 @@ extension Work {
                                  harpMuffles: part.harpMuffles.mapTimes(timeConverter.wallTime(at:)),
                                  markTable: part.markTable.convertedTimes(timeConverter.wallTime(at:)),
                                  interpretationRules: part.interpretationRules,
+                                 targetGrade: part.targetGrade,
                                  extras: part.extras))
         }
 
@@ -237,6 +240,7 @@ extension Work {
                     info: info,
                     extras: extras,
                     interpretationRules: interpretationRules,
+                    targetGrade: targetGrade,
                     instruments: instruments,
                     defaultInstrumentID: defaultInstrumentID,
                     realizations: realizations)
