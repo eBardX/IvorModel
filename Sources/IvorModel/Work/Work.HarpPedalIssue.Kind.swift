@@ -23,6 +23,15 @@ extension Work.HarpPedalIssue {
         /// beat work, after fermata holds. A warning.
         case changeTooSoon
 
+        /// An entry moves a pedal whose letter sounded on a gut or nylon string (any above
+        /// `HarpPedalRules.wireStringTop`) under `HarpPedalRules.gutRingTime` before, so the
+        /// moving disc bends the ringing string’s pitch. One issue for each such string. Not
+        /// reported when the first notes at or after the change replay that string, or a muffle
+        /// damps it in between. A warning, and a milder one than
+        /// ``wireStringRinging``: these strings ring for less time, and a muffle after the
+        /// note clears it.
+        case gutStringRinging
+
         /// Two pedals on one foot that aren’t adjacent change at one entry (D with B, or E with
         /// G or A, or F with A). An error: one foot can’t move them together.
         case nonAdjacentPedalsOnOneFoot
@@ -41,7 +50,7 @@ extension Work.HarpPedalIssue {
         /// An entry moves a pedal whose letter sounded on a bass wire string (at or below
         /// `HarpPedalRules.wireStringTop`) under `HarpPedalRules.wireRingTime` before, so
         /// the moving disc may buzz against the ringing string. Not reported when the first notes
-        /// at or after the change replay that string. A warning.
+        /// at or after the change replay that string, or a muffle damps it in between. A warning.
         case wireStringRinging
     }
 }
@@ -56,6 +65,7 @@ extension Work.HarpPedalIssue.Kind {
         switch self {
         case .adjacentPedalsOnOneFoot,
              .changeTooSoon,
+             .gutStringRinging,
              .wireStringRinging:
             .warning
 

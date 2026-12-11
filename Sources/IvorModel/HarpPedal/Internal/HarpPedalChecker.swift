@@ -15,6 +15,11 @@ internal import XestiTools
 // One rule for one moment: a note attacking at an entry's time is played with that entry's
 // setting, since a change belongs under the first note it affects.
 //
+// An uncovered note's fix belongs where the note first sounds, which for a grace note before the
+// beat or a rolled chord is before its written attack: at the latest candidate (a written attack
+// or release, or an entry's time) at or before then, from `candidates`, which are asked for only
+// when some note is uncovered, since finding them renders the work again.
+//
 internal struct HarpPedalChecker<TimeType: RenderableTime> {
 
     // MARK: Internal Initializers
@@ -22,7 +27,8 @@ internal struct HarpPedalChecker<TimeType: RenderableTime> {
     //
     // `written` is the part as written; `notes`, `table` and `muffles` are its rendered notes,
     // traced, and its rendered harp pedal and muffle tables. `seconds` gives a rendered time in
-    // seconds; `workTime` wraps a written time.
+    // seconds; `workTime` wraps a written time. `candidates` gives the written times a fix may
+    // fall at, each with its rendered time in seconds, in time order.
     //
     internal init(written: Part<TimeType, Pitch>,
                   notes: [Work.TracedNote<TimeType, Pitch>],
@@ -30,7 +36,8 @@ internal struct HarpPedalChecker<TimeType: RenderableTime> {
                   muffles: HarpMuffleTable<TimeType>,
                   rules: HarpPedalRules,
                   seconds: (TimeType) -> Number,
-                  workTime: @escaping (TimeType) -> WorkTime) {
+                  workTime: @escaping (TimeType) -> WorkTime,
+                  candidates: @escaping () -> [(time: TimeType, seconds: Number)]) {
         var writtenAttacks: [NoteID: TimeType] = [:]
 
         for strand in written.strands {
@@ -49,6 +56,13 @@ internal struct HarpPedalChecker<TimeType: RenderableTime> {
             .sorted { ($0.element.note.attack, $0.offset) < ($1.element.note.attack, $1.offset) }
             .map(\.element)
 
+        var sourceIndices: [NoteID: [Int]] = [:]
+
+        for (index, traced) in sorted.enumerated() {
+            sourceIndices[traced.sourceNoteID, default: []].append(index)
+        }
+
+        self.candidates = candidates
         self.changes = table.indices.dropFirst().compactMap { index in
             guard let changes = table.changes(at: index),
                   !changes.isEmpty
@@ -62,6 +76,7 @@ internal struct HarpPedalChecker<TimeType: RenderableTime> {
         self.noteSeconds = sorted.map { seconds($0.note.attack) }
         self.notes = sorted
         self.rules = rules
+        self.sourceIndices = sourceIndices
         self.sourcePitches = sourcePitches
         self.table = table
         self.workTime = workTime
@@ -78,6 +93,8 @@ internal struct HarpPedalChecker<TimeType: RenderableTime> {
     private typealias Found = (issue: Work.HarpPedalIssue, time: Number)
 
     // MARK: Private Instance Properties
+
+    private let candidates: () -> [(time: TimeType, seconds: Number)]
 
     //
     // Each entry after the first that changes something, with what it changes.
@@ -102,6 +119,11 @@ internal struct HarpPedalChecker<TimeType: RenderableTime> {
     private let rules: HarpPedalRules
 
     //
+    // Each written note's rendered notes, by index into `notes`, in attack order.
+    //
+    private let sourceIndices: [NoteID: [Int]]
+
+    //
     // Every pitch each written note sounds, start and end, its ornamentation's included.
     //
     private let sourcePitches: [NoteID: [Pitch]]
@@ -124,7 +146,7 @@ extension HarpPedalChecker {
     // order found.
     //
     internal func issues() -> [Work.HarpPedalIssue] {
-        let found = _uncoveredNotes() + _combinations() + _changesTooSoon() + _wireStringsRinging()
+        let found = _uncoveredNotes() + _combinations() + _changesTooSoon() + _wireStringsRinging() + _gutStringsRinging()
 
         return found.enumerated()
             .sorted { lhs, rhs in
@@ -242,11 +264,78 @@ extension HarpPedalChecker {
     }
 
     //
-    // The changes that make the setting in force at a written note's attack (all naturals before
-    // the first entry) cover every pitch it sounds, or `nil` if no setting can or none are needed.
+    // The changes to the setting in force at `time` (all naturals before the first entry) that
+    // give a written note's letters these `positions`, if they're a fix there: `nil` if none are
+    // needed, if another note sounding from then (`seconds`, `nil` for always) until the note
+    // first sounds (`earliest`) needs a pedal they move where it was, or if the note still has a
+    // rendered note uncovered: one before then, by the entry already in force, or one after, by
+    // an entry after `time`.
+    //
+    private func _fix(_ positions: [Pitch.Letter: HarpPedals.Position],
+                      for noteID: NoteID,
+                      at time: TimeType,
+                      seconds start: Number?,
+                      earliest: Number) -> HarpPedals.Changes? {
+        let base = writtenTable[time] ?? .allNatural
+        let fix = base.applying(HarpPedals.Changes(positions)).changes(from: base)
+
+        guard !fix.isEmpty
+        else { return nil }
+
+        for (index, traced) in notes.enumerated() where traced.sourceNoteID != noteID {
+            let seconds = noteSeconds[index]
+
+            guard start.map({ seconds >= $0 }) ?? true
+            else { continue }
+
+            guard seconds <= earliest
+            else { break }
+
+            for pitch in [traced.note.startPitch, traced.note.endPitch] {
+                if let position = fix[letter: pitch.letter],
+                   let other = HarpPedals.Position(pitch.accidental),
+                   other != position {
+                    return nil
+                }
+            }
+        }
+
+        for index in sourceIndices[noteID] ?? [] {
+            let traced = notes[index]
+            let seconds = noteSeconds[index]
+            let governing: HarpPedalTable<TimeType>.Entry?
+
+            if let start, seconds < start {
+                governing = _entry(at: traced.note.attack)
+
+                guard governing != nil
+                else { return nil }
+            } else {
+                governing = table.last { entry in
+                    (writtenEntryTimes[entry.entryID] ?? entry.time) > time
+                        && (entrySeconds[entry.entryID] ?? 0) <= seconds
+                }
+            }
+
+            if let governing,
+               !governing.pedals.covers(traced.note.startPitch) || !governing.pedals.covers(traced.note.endPitch) {
+                return nil
+            }
+        }
+
+        return fix
+    }
+
+    //
+    // The changes that cover every pitch a written note sounds, and the written time they belong
+    // at: the latest of `candidates` at or before the earliest time the note sounds and its
+    // written attack, or the work's start when none is (the first entry there covers a lead-in);
+    // failing that, its written attack, as when the note's early sounds are already covered and
+    // an entry at its attack would undo a change before them. `nil` if neither works.
     //
     private func _fix(for noteID: NoteID,
-                      at attack: TimeType) -> HarpPedals.Changes? {
+                      at attack: TimeType,
+                      candidates: [(time: TimeType, seconds: Number)]) -> (changes: HarpPedals.Changes, time: TimeType)? {
         var positions: [Pitch.Letter: HarpPedals.Position] = [:]
 
         for pitch in sourcePitches[noteID] ?? [] {
@@ -257,10 +346,93 @@ extension HarpPedalChecker {
             positions[pitch.letter] = position
         }
 
-        let base = writtenTable[attack] ?? .allNatural
-        let fix = base.applying(HarpPedals.Changes(positions)).changes(from: base)
+        let indices = sourceIndices[noteID] ?? []
 
-        return fix.isEmpty ? nil : fix
+        guard let earliest = indices.first.map({ noteSeconds[$0] })
+        else { return nil }
+
+        let attackSeconds = candidates.first { $0.time == attack }?.seconds
+        var tries: [(time: TimeType, seconds: Number?)] = [(attack, attackSeconds)]
+
+        //
+        // At the work's start, the first entry also covers what sounds before it: no bound.
+        //
+        if let early = HarpPedalCandidates.latest(in: candidates, atOrBefore: earliest, attack: attack) {
+            if early != attack {
+                tries.insert((early, candidates.first { $0.time == early }?.seconds), at: 0)
+            }
+        } else if attack != .zero {
+            tries.insert((.zero, nil), at: 0)
+        } else {
+            tries = [(attack, nil)]
+        }
+
+        for (time, seconds) in tries {
+            if let changes = _fix(positions,
+                                  for: noteID,
+                                  at: time,
+                                  seconds: seconds,
+                                  earliest: earliest) {
+                return (changes, time)
+            }
+        }
+
+        return nil
+    }
+
+    //
+    // For each pedal an entry moves, each gut or nylon string of its letter whose last note before
+    // the entry rings under `gutRingTime` before it, unless the first notes at or after the entry
+    // replay that string or a muffle damps it in between; from the lowest string up.
+    //
+    private func _gutStringsRinging() -> [Found] {
+        var found: [Found] = []
+        let wireTop = HarpString(rules.wireStringTop)
+        let limit = rules.gutRingTime.duration.numberValue
+
+        for (entry, changes) in changes {
+            let seconds = entrySeconds[entry.entryID] ?? 0
+            let after = notes.partitioningIndex { $0.note.attack >= entry.time }
+            let replayed = after < notes.endIndex ? notes[after...].prefix { $0.note.attack == notes[after].note.attack } : []
+
+            for letter in changes.letters {
+                var ringing: [(string: HarpString, index: Int)] = []
+                var seen: Set<HarpString> = []
+
+                //
+                // From the latest note back, so each string's last attack comes first, until the
+                // notes are too old to ring.
+                //
+                for index in notes[..<after].indices.reversed() {
+                    let elapsed = seconds - noteSeconds[index]
+
+                    guard elapsed < limit
+                    else { break }
+
+                    let pitch = notes[index].note.startPitch
+                    let string = HarpString(pitch)
+
+                    guard pitch.letter == letter,
+                          string > wireTop,
+                          seen.insert(string).inserted,
+                          !replayed.contains(where: { HarpString($0.note.startPitch) == string }),
+                          !muffles.damps(string, after: noteSeconds[index], through: seconds, wireStringTop: rules.wireStringTop)
+                    else { continue }
+
+                    ringing.append((string, index))
+                }
+
+                for (string, index) in ringing.sorted(by: { $0.string < $1.string }) {
+                    let timing = WallDuration(numberValue: seconds - noteSeconds[index]).map { elapsed in
+                        Work.HarpPedalIssue.Timing(elapsed: elapsed, recommended: rules.gutRingTime.duration)
+                    }
+
+                    found.append(_entryIssue(.gutStringRinging, entry, note: notes[index], timing: timing, ringingString: string))
+                }
+            }
+        }
+
+        return found
     }
 
     //
@@ -270,6 +442,7 @@ extension HarpPedalChecker {
     private func _uncoveredNotes() -> [Found] {
         var found: [Found] = []
         var reported: Set<NoteID> = []
+        var fixCandidates: [(time: TimeType, seconds: Number)]?
 
         for traced in notes where !reported.contains(traced.sourceNoteID) {
             let entry = _entry(at: traced.note.attack)
@@ -281,15 +454,20 @@ extension HarpPedalChecker {
             }
 
             let time = writtenAttacks[traced.sourceNoteID] ?? traced.note.attack
+            let candidates = fixCandidates ?? self.candidates()
+            let fix = _fix(for: traced.sourceNoteID,
+                           at: time,
+                           candidates: candidates)
 
+            fixCandidates = candidates
             reported.insert(traced.sourceNoteID)
             found.append((Work.HarpPedalIssue(kind: .uncoveredNote,
                                               time: workTime(time),
                                               entryID: entry?.entryID,
                                               noteID: traced.sourceNoteID,
                                               strandID: traced.strandID,
-                                              fix: _fix(for: traced.sourceNoteID,
-                                                        at: time)),
+                                              fix: fix?.changes,
+                                              fixTime: fix.map { workTime($0.time) }),
                           time.number))
         }
 

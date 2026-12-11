@@ -9,7 +9,8 @@ extension HarpPedaler {
 
     //
     // One pedal move: a letter to a new position, at a candidate (by index) after `lower` (or at
-    // it, when `isLowerInclusive`) and at or before `upper`, the affected note's attack.
+    // it, when `isLowerInclusive`) and at or before `upper`, where the affected note's
+    // requirement starts.
     //
     internal struct Move {
 

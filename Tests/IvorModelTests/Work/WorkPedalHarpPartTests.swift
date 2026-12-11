@@ -16,6 +16,58 @@ struct WorkPedalHarpPartTests {
 
 extension WorkPedalHarpPartTests {
     @Test
+    func addingMuffles_dampsTheStringsStillRingingAtTheChange() throws {
+        //
+        // F2 (wire) and F4 (gut) both still ring when F moves for the F♯5 at 1/2 (2 s later).
+        //
+        var work = try harpWork([WrittenNote(0, frac(1, 4), .f2),
+                                 WrittenNote(0, frac(1, 4), .f4),
+                                 WrittenNote(frac(1, 2), frac(1, 4), "F♯5")])
+        let partID = work.partIDs[0]
+
+        try work.pedalHarpPart(partID, addingMuffles: true)
+
+        let part = try #require(work.part(partID, as: Part<BeatTime, Pitch>.self))
+
+        #expect(part.harpMuffles.map(\.time) == [beatTime(frac(1, 2))])
+        #expect(part.harpMuffles.map(\.muffle) == [.strings([HarpString(.f2), HarpString(.f4)])])
+        #expect(try harpIssueKinds(work).isEmpty)
+    }
+
+    @Test
+    func addingMuffles_fromATime_leavesEarlierChangesAlone() throws {
+        //
+        // C moves by 1/2 under a ringing C4, and F by 2 under a ringing F4; pedaling from 2 muffles
+        // only the F4.
+        //
+        var work = try harpWork([WrittenNote(0, frac(1, 4), .c4),
+                                 WrittenNote(frac(1, 2), frac(1, 4), "C♯5"),
+                                 WrittenNote(frac(3, 2), frac(1, 4), .f4),
+                                 WrittenNote(2, frac(1, 4), "F♯5")])
+        let partID = work.partIDs[0]
+
+        try work.pedalHarpPart(partID)
+        try work.pedalHarpPart(partID, from: .beat(beatTime(2)), addingMuffles: true)
+
+        let part = try #require(work.part(partID, as: Part<BeatTime, Pitch>.self))
+
+        #expect(part.harpMuffles.map(\.time) == [beatTime(2)])
+        #expect(part.harpMuffles.map(\.muffle) == [.strings([HarpString(.f4)])])
+        #expect(try harpIssueKinds(work) == [.gutStringRinging])
+    }
+
+    @Test
+    func addingMuffles_nothingRinging_addsNone() throws {
+        var work = try harpWork([WrittenNote(0, frac(1, 4), .c4),
+                                 WrittenNote(2, frac(1, 4), "C♯4")])
+        let partID = work.partIDs[0]
+
+        try work.pedalHarpPart(partID, addingMuffles: true)
+
+        #expect(try #require(work.part(partID, as: Part<BeatTime, Pitch>.self)).harpMuffles.isEmpty)
+    }
+
+    @Test
     func adjacentPair_isSplitWhenThereIsTime() throws {
         //
         // C and B are adjacent on the left foot; C♯ is needed at 4 and B♭ at 8, so the two moves
@@ -97,6 +149,31 @@ extension WorkPedalHarpPartTests {
 
         #expect(table.map(\.time) == [beatTime(0)])
         #expect(table.first?.pedals[letter: .c] == .sharp)
+    }
+
+    @Test
+    func graceBeforeTheBeat_movesBeforeTheGraceNote() throws {
+        //
+        // The grace C♯ takes its time from the end of F4, before the beat at 1/2, so C moves at
+        // F4's attack, after C4 is done with C♮.
+        //
+        let part = try harpPart([WrittenNote(0, frac(1, 4), .c4),
+                                 WrittenNote(frac(1, 4), frac(1, 4), .f4),
+                                 WrittenNote(frac(1, 2), frac(1, 2), .d4, slashedGrace("C♯4"))],
+                                entries: [(0, "")])
+        var work = Work(content: .standardBeat([part], TempoMap(defaultTempo: Tempo(60)), MeterTable(), KeyTable()),
+                        interpretationRules: InterpretationRules(grace: GraceRules(slashedPlacement: .beforeBeat)))
+
+        try work.pedalHarpPart(part.partID)
+
+        let table = try #require(work.part(part.partID, as: Part<BeatTime, Pitch>.self)).harpPedals
+
+        #expect(table.map(\.time) == [beatTime(0), beatTime(frac(1, 4))])
+        #expect(table.map { $0.pedals[letter: .c] } == [.natural, .sharp])
+        //
+        // Only the C4, a second before, still rings when C moves: a muffle's business.
+        //
+        #expect(try work.harpPedalIssues(partID: part.partID).map(\.kind) == [.gutStringRinging])
     }
 
     @Test

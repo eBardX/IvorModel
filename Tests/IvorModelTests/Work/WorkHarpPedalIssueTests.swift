@@ -47,6 +47,7 @@ extension WorkHarpPedalIssueTests {
 
         #expect(issue.entryID == nil)
         #expect(issue.fix == nil)
+        #expect(issue.fixTime == nil)
         #expect(issue.kind == .changeTooSoon)
         #expect(issue.noteID == nil)
         #expect(issue.strandID == nil)
@@ -72,10 +73,12 @@ extension WorkHarpPedalIssueTests {
                                         entryID: entryID,
                                         noteID: noteID,
                                         strandID: strandID,
-                                        fix: fix)
+                                        fix: fix,
+                                        fixTime: .beat(beatTime(2)))
 
         #expect(issue.entryID == entryID)
         #expect(issue.fix == fix)
+        #expect(issue.fixTime == .beat(beatTime(2)))
         #expect(issue.noteID == noteID)
         #expect(issue.strandID == strandID)
         #expect(issue.time == .beat(beatTime(3)))

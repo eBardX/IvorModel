@@ -870,6 +870,7 @@ func makeExactStates<T, P>(_ noteEvents: [NoteEvent<T, P>]) -> [Template.State<T
 func makeHarpPedaler(_ notes: [WrittenNote],
                      start: HarpPedals = .allNatural,
                      from: Number? = nil,
+                     rules: HarpPedalRules = HarpPedalRules(),
                      beatStrength: @escaping (BeatTime) -> Int = { _ in 0 }) throws -> HarpPedaler<BeatTime> {
     let part = try renderingPart(notes)
     let fromTime = from.map { beatTime($0) }
@@ -900,7 +901,7 @@ func makeHarpPedaler(_ notes: [WrittenNote],
                            previousChanges: [:],
                            beatStrength: beatStrength,
                            muffles: RenderedHarpMuffles(part.harpMuffles) { 4 * $0.number },
-                           rules: HarpPedalRules())
+                           rules: rules)
 }
 
 //
@@ -1767,6 +1768,40 @@ func rewriteFile(_ root: FileWrapper,
 }
 
 //
+// Each pitch's notes' releases, in attack order, in the first part of `work` rendered with harp
+// strings ringing, from a harp part of these notes and entries at ♩ = 60.
+//
+func ringingReleases(_ notes: [WrittenNote],
+                     entries: [(time: Number, changes: String)] = [(0, "")]) throws -> [Pitch: [Number]] {
+    try ringingReleases(harpPart(notes, entries: entries))
+}
+
+//
+// Each pitch's notes' releases, in attack order, of `part` alone in a standard beat work at this
+// tempo, rendered with harp strings ringing.
+//
+func ringingReleases(_ part: Part<BeatTime, Pitch>,
+                     tempo: UInt = 60) throws -> [Pitch: [Number]] {
+    let work = Work(content: .standardBeat([part], TempoMap(defaultTempo: Tempo(tempo)), MeterTable(), KeyTable()))
+
+    return try ringingReleases(of: work.rendered(options: RenderingOptions(letsHarpStringsRing: true)).work)
+}
+
+//
+// Each pitch's notes' releases, in attack order, in the first part of `work`.
+//
+func ringingReleases(of work: Work) throws -> [Pitch: [Number]] {
+    let part = try #require(work.part(work.partIDs[0], as: Part<BeatTime, Pitch>.self))
+    var releases: [Pitch: [Number]] = [:]
+
+    for note in part.strands.flatMap({ Array($0.noteTable) }).sorted(by: { $0.attack < $1.attack }) {
+        releases[note.startPitch, default: []].append(note.release.number)
+    }
+
+    return releases
+}
+
+//
 // A harp part that rings an F2 wire string from 0 and changes F to sharp at 1 (4 s later at
 // ♩ = 60), a warning unless a muffle clears it; with these muffles (time, text form) and notes
 // besides the F2.
@@ -1809,6 +1844,11 @@ func ruledWorkRules() -> InterpretationRules {
 
 func sampleExtras(_ value: String) -> Extras {
     Extras(elements: [Extra(name: "sample", values: [.string(value)])])
+}
+
+// An ornamentation of one slashed grace note of this pitch.
+func slashedGrace(_ pitch: Pitch) throws -> BeatNotes.Ornamentation {
+    try BeatNotes.Ornamentation(graceBefore: graceFigure([pitch], isSlashed: true))
 }
 
 func sortedJointStates(of template: Template) throws -> [Template.State<BeatTime, Pitch>] {
@@ -2005,6 +2045,16 @@ func wallAttacks(of work: Work) throws -> [Double] {
 //
 func wallDuration(_ milliseconds: UInt) -> WallDuration {
     WallDuration(uintValue: milliseconds * 1_000)! // swiftlint:disable:this force_unwrapping
+}
+
+//
+// A rendered beat work's clock: its times in seconds, from its tempo map, as the harp pedal
+// checks hear it.
+//
+func wallSeconds(_ rendered: Work) -> (BeatTime) -> Number {
+    let converter = TimeConverter(tempoMap: rendered.tempoMap ?? TempoMap())
+
+    return { converter.wallTime(at: $0).numberValue }
 }
 
 func wallTime(_ milliseconds: UInt) -> WallTime {

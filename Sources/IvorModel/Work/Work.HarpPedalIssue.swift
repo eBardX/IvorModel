@@ -22,27 +22,37 @@ extension Work {
 
         /// The pedal changes that would cover an uncovered note, or `nil` if there are none.
         ///
-        /// The changes are made from the setting in force at the note’s written attack (all
-        /// naturals before the first entry), so a new entry there, with that setting and these
-        /// changes applied, plays every pitch the note sounds: its start and end pitches, and those
-        /// of any notes its ornamentation adds. They may bring issues of their own, such as a
-        /// change too soon after the last one. There are none when a pitch has a double accidental,
-        /// when the note’s pitches need one letter’s pedal in two positions, or when the setting
-        /// at the written attack already covers them all (a grace note that sounds before the
-        /// beat, say, can be uncovered by the setting before it). Always `nil` for every other
-        /// kind of issue.
+        /// The changes are made from the setting in force at ``fixTime`` (all naturals before the
+        /// first entry), so a new entry there, with that setting and these changes applied, plays
+        /// every pitch the note sounds: its start and end pitches, and those of any notes its
+        /// ornamentation adds. They may bring issues of their own, such as a change too soon after
+        /// the last one. There are none when a pitch has a double accidental, when the note’s
+        /// pitches need one letter’s pedal in two positions, when the setting at ``fixTime``
+        /// already covers them all, when another note sounding from ``fixTime`` until the note
+        /// needs a pedal the changes would move, or when an entry after ``fixTime`` would leave
+        /// part of the note uncovered anyway. Always `nil` for every other kind of issue.
         public let fix: HarpPedals.Changes?
+
+        /// Where the entry that makes ``fix`` belongs, as written, or `nil` when there’s no fix.
+        ///
+        /// It’s the latest written attack or release of a note of the part, or time of an
+        /// entry, at or before the earliest moment the note sounds and its written attack: the
+        /// note’s own attack, unless it starts sounding sooner, as a grace note before the beat
+        /// or a rolled chord does. With none, it’s the work’s start, whose entry also covers what
+        /// sounds before it.
+        public let fixTime: WorkTime?
 
         /// What the issue is.
         public let kind: Kind
 
-        /// The note the issue is about, if any: the uncovered note, or the note whose wire
-        /// string still rings at a change. A note that ornamentation renders as several (a
+        /// The note the issue is about, if any: the uncovered note, or the note whose string
+        /// still rings at a change. A note that ornamentation renders as several (a
         /// trill’s partner notes, its grace notes) is reported as the written note.
         public let noteID: NoteID?
 
-        /// For a wire string still ringing, the string: what a muffle at the change must damp to
-        /// clear the issue (see `HarpMuffle`). `nil` for every other kind.
+        /// For a wire, gut or nylon string still ringing, the string: what a muffle at the change,
+        /// or after the note, must damp to clear the issue (see `HarpMuffle`). `nil` for every
+        /// other kind.
         public let ringingString: HarpString?
 
         /// The issue’s severity, which follows from its ``kind``.
@@ -55,9 +65,9 @@ extension Work {
         /// at fault.
         public let time: WorkTime
 
-        /// For a change too soon or a wire string still ringing, how soon the change came
-        /// against the time recommended: after the same foot’s previous change (on the foot
-        /// furthest short of it, when both are), or after the wire string sounded. `nil` for every
+        /// For a change too soon or a string still ringing, how soon the change came against the
+        /// time recommended: after the same foot’s previous change (on the foot furthest short of
+        /// it, when both are), or after the string sounded. `nil` for every
         /// other kind.
         public let timing: Timing?
 
@@ -69,10 +79,12 @@ extension Work {
                       noteID: NoteID? = nil,
                       strandID: StrandID? = nil,
                       fix: HarpPedals.Changes? = nil,
+                      fixTime: WorkTime? = nil,
                       timing: Timing? = nil,
                       ringingString: HarpString? = nil) {
             self.entryID = entryID
             self.fix = fix
+            self.fixTime = fixTime
             self.kind = kind
             self.noteID = noteID
             self.ringingString = ringingString

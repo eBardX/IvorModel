@@ -19,11 +19,22 @@ extension RenderingOptionsTests {
     @Test
     func inequality() {
         #expect(RenderingOptions(fermataMode: .notRealized) != RenderingOptions())
+        #expect(RenderingOptions(letsHarpStringsRing: true) != RenderingOptions())
     }
 
     @Test
     func init_defaultsToTempoChanges() {
         #expect(RenderingOptions().fermataMode == .tempoChanges)
+    }
+
+    @Test
+    func init_doesNotLetHarpStringsRing() {
+        #expect(!RenderingOptions().letsHarpStringsRing)
+    }
+
+    @Test
+    func init_storesLetsHarpStringsRing() {
+        #expect(RenderingOptions(letsHarpStringsRing: true).letsHarpStringsRing)
     }
 
     @Test

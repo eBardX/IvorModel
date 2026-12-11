@@ -17,6 +17,48 @@ struct WorkHarpPedalIssuesTests {
 
 extension WorkHarpPedalIssuesTests {
     @Test
+    func harpPedalIssues_explicitRules_overrideThePartsOwn() throws {
+        let work = try HarpPedalFixture.pedalHarpWork(HarpPedalFixture.tightChangesPart(), rules: HarpPedalFixture.lenientRules)
+
+        #expect(try work.harpPedalIssues(partID: work.partIDs[0], rules: HarpPedalRules()).map(\.kind) == [.changeTooSoon])
+    }
+
+    @Test
+    func harpPedalIssues_noRules_takesThePartsOwn() throws {
+        let work = try HarpPedalFixture.pedalHarpWork(HarpPedalFixture.tightChangesPart(), rules: HarpPedalFixture.lenientRules)
+
+        #expect(try work.harpPedalIssues(partID: work.partIDs[0]).isEmpty)
+    }
+
+    @Test
+    func harpPedalRules_pedalHarpWithoutRules_isTheDefaults() throws {
+        let work = try HarpPedalFixture.pedalHarpWork(HarpPedalFixture.tightChangesPart(), rules: nil)
+
+        #expect(work.harpPedalRules(partID: work.partIDs[0]) == HarpPedalRules())
+    }
+
+    @Test
+    func harpPedalRules_pedalHarpWithRules_isItsRules() throws {
+        let work = try HarpPedalFixture.pedalHarpWork(HarpPedalFixture.tightChangesPart(), rules: HarpPedalFixture.lenientRules)
+
+        #expect(work.harpPedalRules(partID: work.partIDs[0]) == HarpPedalFixture.lenientRules)
+    }
+
+    @Test
+    func harpPedalRules_rulesOnAnInstrumentThatIsNoPedalHarp_areIgnored() throws {
+        let work = try HarpPedalFixture.pedalHarpWork(HarpPedalFixture.tightChangesPart(), rules: HarpPedalFixture.lenientRules, isPedalHarp: false)
+
+        #expect(work.harpPedalRules(partID: work.partIDs[0]) == HarpPedalRules())
+    }
+
+    @Test
+    func harpPedalRules_unknownPart_isTheDefaults() throws {
+        let work = try HarpPedalFixture.pedalHarpWork(HarpPedalFixture.tightChangesPart(), rules: HarpPedalFixture.lenientRules)
+
+        #expect(work.harpPedalRules(partID: PartID()) == HarpPedalRules())
+    }
+
+    @Test
     func issues_inWrittenTimeOrderErrorsFirst() throws {
         //
         // At 1: three pedals (an error) and too soon after 3/4 (a warning); at 1/2 an uncovered
@@ -41,7 +83,7 @@ extension WorkHarpPedalIssuesTests {
     @Test
     func kind_severities() {
         let errors: [Work.HarpPedalIssue.Kind] = [.nonAdjacentPedalsOnOneFoot, .tooManyPedals, .uncoveredNote]
-        let warnings: [Work.HarpPedalIssue.Kind] = [.adjacentPedalsOnOneFoot, .changeTooSoon, .wireStringRinging]
+        let warnings: [Work.HarpPedalIssue.Kind] = [.adjacentPedalsOnOneFoot, .changeTooSoon, .gutStringRinging, .wireStringRinging]
 
         #expect(errors.allSatisfy { $0.severity == .error })
         #expect(warnings.allSatisfy { $0.severity == .warning })

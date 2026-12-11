@@ -19,8 +19,9 @@ extension Work {
     /// the first needing the new one — and which moves share a change. The choice weighs what
     /// ``harpPedalIssues(partID:rules:)`` reports: it never makes a combination of pedals no
     /// harpist can move at once when another way exists, keeps changes from coming too soon after
-    /// the same foot’s last one or while a bass wire string of their letter rings, and prefers a
-    /// change under the note it affects, then on a strong beat, then at a rest. Every note is
+    /// the same foot’s last one or while a string of their letter rings (a bass wire string above
+    /// all), and prefers a change under the note it affects, then on a strong beat, then at a
+    /// rest. Every note is
     /// covered except one that no setting can play (a double accidental, or a note that needs one
     /// letter in two positions) and one whose letter another note at the same time needs
     /// elsewhere; the checks report those, and any warnings left.
@@ -31,14 +32,24 @@ extension Work {
     /// Pedaling from a time keeps the entries before it and starts from the setting in force just
     /// before it; with no entry before it, the whole part is pedaled.
     ///
-    /// Requirements come from the rendered work, at each written note’s attack: every pitch the
-    /// note sounds, its ornaments’ included, needs its letter’s pedal from then. A grace note that
-    /// sounds before the beat can stay uncovered.
+    /// Requirements come from the rendered work, from the earliest moment each written note
+    /// sounds: every pitch the note sounds, its ornaments’ included, needs its letter’s pedal
+    /// from the latest written attack or release at or before then (or from the start), so a
+    /// grace note that sounds before the beat is covered by a change before it, when the note
+    /// before it allows.
     ///
-    /// - Parameter partID: The ID of the harp part.
-    /// - Parameter time:   The time to pedal from, in this work’s time basis, or `nil` to pedal the
-    ///                     whole part. Defaults to `nil`.
-    /// - Parameter rules:  The thresholds to weigh. Defaults to the default rules.
+    /// With `addingMuffles`, a change that can’t avoid a string of its letter still ringing gets
+    /// a muffle at its time damping each such string (see `HarpMuffle`), so the checks find no
+    /// ringing strings there. Muffles already in the part are kept, and count as they do in the
+    /// checks. Muffles change the sound, so they’re added only when asked for.
+    ///
+    /// - Parameter partID:         The ID of the harp part.
+    /// - Parameter time:           The time to pedal from, in this work’s time basis, or `nil`
+    ///                             to pedal the whole part. Defaults to `nil`.
+    /// - Parameter rules:          The thresholds to weigh, or `nil` for the part’s own (see
+    ///                             ``harpPedalRules(partID:)``). Defaults to `nil`.
+    /// - Parameter addingMuffles:  Whether to add the muffles that clear the strings still
+    ///                             ringing at a change. Defaults to `false`.
     ///
     /// - Throws:   ``Work/Error/workIsLocked`` if this work is locked;
     ///             ``Work/Error/pitchNotationMismatch(expected:)`` if it isn’t in standard pitch
@@ -47,8 +58,11 @@ extension Work {
     ///             a ``Work/Error`` if the work can’t be rendered.
     public mutating func pedalHarpPart(_ partID: PartID,
                                        from time: WorkTime? = nil,
-                                       rules: HarpPedalRules = HarpPedalRules()) throws(Error) {
+                                       rules: HarpPedalRules? = nil,
+                                       addingMuffles: Bool = false) throws(Error) {
         try ensureUnlocked()
+
+        let rules = rules ?? harpPedalRules(partID: partID)
 
         switch content.cases {
         case let .standardBeat(parts, _, meterTable, keyTable):
@@ -69,6 +83,7 @@ extension Work {
                                from: from,
                                key: keyTable.key(at: .zero),
                                rules: rules,
+                               addingMuffles: addingMuffles,
                                beatStrength: { time in
                                    guard let position = meterTable.position(at: time),
                                          position.offset == .zero,
@@ -101,6 +116,7 @@ extension Work {
                                from: from,
                                key: keyTable.key(at: .zero),
                                rules: rules,
+                               addingMuffles: addingMuffles,
                                beatStrength: { _ in 0 },
                                seconds: { _ in { $0.numberValue } })
 
@@ -137,78 +153,90 @@ extension Work {
     // MARK: Private Instance Methods
 
     //
-    // Pedals `part` (see `HarpPedaler`). Each candidate time's place in the rendered work comes
-    // from a probe: the part, given an entry at every candidate (each unlike the one before, so
-    // none folds), is rendered, and each entry, which keeps its ID, says where its time went —
-    // after the lead-in and any fermata holds.
+    // Adds a muffle at each entry of the part with `partID`, at or after `from`, where the checks
+    // find strings still ringing: one muffle naming them all.
+    //
+    private mutating func _addRingingMuffles<TimeType: RenderableTime>(_ partID: PartID,
+                                                                       from: TimeType?,
+                                                                       rules: HarpPedalRules,
+                                                                       as type: Part<TimeType, Pitch>.Type) throws(Error) {
+        let issues = try harpPedalIssues(partID: partID,
+                                         rules: rules)
+        var ringing: [EntryID: Set<HarpString>] = [:]
+
+        for issue in issues {
+            guard issue.kind == .wireStringRinging || issue.kind == .gutStringRinging,
+                  let entryID = issue.entryID,
+                  let string = issue.ringingString
+            else { continue }
+
+            ringing[entryID, default: []].insert(string)
+        }
+
+        guard !ringing.isEmpty
+        else { return }
+
+        _ = try modifyPart(partID, as: type) { part in
+            for entry in part.harpPedals {
+                guard let strings = ringing[entry.entryID],
+                      from.map({ entry.time >= $0 }) ?? true
+                else { continue }
+
+                _ = part.harpMuffles.insert(time: entry.time,
+                                            muffle: .strings(strings))
+            }
+        }
+    }
+
+    //
+    // Pedals `part` (see `HarpPedaler`), with each candidate time's place in the rendered work
+    // (see `harpPedalProbe(_:extraTimes:seconds:)`), then adds the muffles that clear the strings
+    // still ringing, with `addingMuffles`.
     //
     private mutating func _pedalHarpPart<TimeType: RenderableTime>(_ part: Part<TimeType, Pitch>,
                                                                    from requested: TimeType?,
                                                                    key: Key?,
                                                                    rules: HarpPedalRules,
+                                                                   addingMuffles: Bool,
                                                                    beatStrength: @escaping (TimeType) -> Int,
                                                                    seconds: (Work) -> (TimeType) -> Number) throws(Error) {
         let from = requested.flatMap { time in part.harpPedals.contains { $0.time < time } ? time : nil }
         let kept = part.harpPedals.filter { entry in from.map { entry.time < $0 } ?? false }
-        var times: [Number: TimeType] = [:]
         var attackTimes: Set<Number> = []
         var writtenAttacks: [NoteID: TimeType] = [:]
 
         for strand in part.strands {
             for note in strand.noteTable {
-                times[note.attack.number] = note.attack
-                times[note.release.number] = note.release
                 attackTimes.insert(note.attack.number)
                 writtenAttacks[note.noteID] = note.attack
             }
         }
 
-        for entry in kept {
-            times[entry.time.number] = entry.time
-        }
+        let probe = try harpPedalProbe(part,
+                                       extraTimes: kept.map(\.time),
+                                       seconds: seconds)
 
-        var probe = HarpPedalTable<TimeType>()
-        var probeIDs: [EntryID: TimeType] = [:]
-        var alternate = HarpPedals.allNatural
-
-        for (index, time) in times.values.sorted().enumerated() {
-            alternate[letter: .d] = index.isMultiple(of: 2) ? .natural : .flat
-            probeIDs[probe.insert(time: time, pedals: alternate).entryID] = time
-        }
-
-        var probed = self
-
-        _ = try probed.modifyPart(part.partID, as: Part<TimeType, Pitch>.self) { $0.harpPedals = probe }
-
-        let traced = try probed.tracedRendering()
-
-        guard let rendered = traced.rendering.work.part(part.partID, as: Part<TimeType, Pitch>.self),
-              let notes = traced.tracedNotes(partID: part.partID, as: Part<TimeType, Pitch>.self)
+        guard let rendered = probe.traced.rendering.work.part(part.partID, as: Part<TimeType, Pitch>.self),
+              let notes = probe.traced.tracedNotes(partID: part.partID, as: Part<TimeType, Pitch>.self)
         else { return }
 
-        let clock = seconds(traced.rendering.work)
         var secondsAt: [Number: Number] = [:]
 
-        for entry in rendered.harpPedals {
-            if let time = probeIDs[entry.entryID] {
-                secondsAt[time.number] = clock(entry.time)
-            }
+        for candidate in probe.candidates {
+            secondsAt[candidate.time.number] = candidate.seconds
         }
 
-        let candidates = times.values
-            .filter { time in from.map { time >= $0 } ?? true }
-            .sorted()
-            .compactMap { time in secondsAt[time.number].map { (time: time, seconds: $0) } }
+        let candidates = probe.candidates.filter { candidate in from.map { candidate.time >= $0 } ?? true }
         let pedaler = HarpPedaler(notes: notes,
                                   writtenAttacks: writtenAttacks,
-                                  noteSeconds: clock,
+                                  noteSeconds: probe.clock,
                                   candidates: candidates,
                                   attackTimes: attackTimes,
                                   start: kept.last?.pedals ?? HarpPedals(key: key ?? .atonal),
                                   from: from,
                                   previousChanges: Self._lastChanges(kept, secondsAt: secondsAt),
                                   beatStrength: beatStrength,
-                                  muffles: RenderedHarpMuffles(rendered.harpMuffles, seconds: clock),
+                                  muffles: RenderedHarpMuffles(rendered.harpMuffles, seconds: probe.clock),
                                   rules: rules)
         var table = HarpPedalTable<TimeType>()
 
@@ -224,5 +252,12 @@ extension Work {
         }
 
         _ = try modifyPart(part.partID, as: Part<TimeType, Pitch>.self) { $0.harpPedals = table }
+
+        if addingMuffles {
+            try _addRingingMuffles(part.partID,
+                                   from: from,
+                                   rules: rules,
+                                   as: Part<TimeType, Pitch>.self)
+        }
     }
 }

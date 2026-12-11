@@ -13,12 +13,13 @@ extension WorkHarpPedalIssueKindTests {
     func allCasesAreDistinct() {
         let kinds: Set<Work.HarpPedalIssue.Kind> = [.adjacentPedalsOnOneFoot,
                                                     .changeTooSoon,
+                                                    .gutStringRinging,
                                                     .nonAdjacentPedalsOnOneFoot,
                                                     .tooManyPedals,
                                                     .uncoveredNote,
                                                     .wireStringRinging]
 
-        #expect(kinds.count == 6)
+        #expect(kinds.count == 7)
     }
 
     @Test
@@ -42,6 +43,7 @@ extension WorkHarpPedalIssueKindTests {
     func severity_warnings() {
         #expect(Work.HarpPedalIssue.Kind.adjacentPedalsOnOneFoot.severity == .warning)
         #expect(Work.HarpPedalIssue.Kind.changeTooSoon.severity == .warning)
+        #expect(Work.HarpPedalIssue.Kind.gutStringRinging.severity == .warning)
         #expect(Work.HarpPedalIssue.Kind.wireStringRinging.severity == .warning)
     }
 }

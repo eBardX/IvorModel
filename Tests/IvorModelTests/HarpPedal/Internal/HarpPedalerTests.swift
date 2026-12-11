@@ -19,13 +19,15 @@ extension HarpPedalerTests {
     func entries_beatStrength_pullsAMoveOntoAStrongBeat() throws {
         //
         // The C♯ move may fall anywhere after 0 up to 1. With every beat alike it falls under the
-        // C♯; with 1/2 strong enough to outweigh the move away from its note, it falls there.
+        // C♯; with 1/2 strong enough to outweigh the move away from its note, it falls there. The
+        // C4 dies away at once, so its ringing weighs nothing.
         //
         let notes = [WrittenNote(0, frac(1, 4), .c4),
                      WrittenNote(frac(1, 2), frac(1, 4), .d4),
                      WrittenNote(1, frac(1, 4), "C♯4")]
-        let plain = try makeHarpPedaler(notes)
-        let strong = try makeHarpPedaler(notes) { $0 == beatTime(frac(1, 2)) ? 4 : 0 }
+        let rules = HarpPedalRules(gutRingTime: positiveSeconds(1))
+        let plain = try makeHarpPedaler(notes, rules: rules)
+        let strong = try makeHarpPedaler(notes, rules: rules) { $0 == beatTime(frac(1, 2)) ? 4 : 0 }
 
         #expect(plain.entries().map(\.time) == [beatTime(0), beatTime(1)])
         #expect(strong.entries().map(\.time) == [beatTime(0), beatTime(frac(1, 2))])

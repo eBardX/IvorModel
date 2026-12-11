@@ -6,6 +6,18 @@ internal import IvorTuning
 
 extension Pitch: RenderablePitch {
 
+    // MARK: Internal Instance Properties
+
+    //
+    // How high this pitch sounds, in semitones from C in octave 0, so that, say, B♯4 and C5
+    // sound the same.
+    //
+    internal var soundingSemitones: Int {
+        let index = Self.letters.firstIndex(of: letter) ?? 0
+
+        return octave.intValue * 12 + Self.letterSemitones[index] + accidental.order
+    }
+
     // MARK: Internal Instance Methods
 
     //
@@ -47,18 +59,6 @@ extension Pitch: RenderablePitch {
     // Semitones above C of each letter, in `letters` order.
     //
     private static let letterSemitones = [0, 2, 4, 5, 7, 9, 11]
-
-    // MARK: Private Instance Properties
-
-    //
-    // How high this pitch sounds, in semitones from C in octave 0, so that, say, B♯4 and C5
-    // sound the same.
-    //
-    private var soundingSemitones: Int {
-        let index = Self.letters.firstIndex(of: letter) ?? 0
-
-        return octave.intValue * 12 + Self.letterSemitones[index] + accidental.order
-    }
 
     // MARK: Private Instance Methods
 

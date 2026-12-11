@@ -410,21 +410,23 @@ the setting before them. Time transforms carry the table
 ``Work/harpPedalIssues(partID:rules:)`` checks a harp part in a standard-pitch
 work: notes the setting in force doesn’t cover, combinations of pedals no
 harpist can move at once, changes too soon after the same foot’s last one, and
-pedals moved while a bass wire string of their letter still rings. It checks
+pedals moved while a string of their letter still rings: a bass wire string, or,
+for a shorter time, a gut or nylon one. It checks
 the rendered work, so ornaments and fermata holds count, and reports each
 ``Work/HarpPedalIssue`` at the written note or entry. An uncovered note’s issue
 also carries a ``Work/HarpPedalIssue/fix``, when there is one: the changes that,
 at the note’s written attack, would cover every pitch it sounds. `HarpPedalRules`
 sets the thresholds. Like problems, issues are worked out each time, and never stop
-playback or export. A change too soon, and one while a wire string rings, carry a
+playback or export. A change too soon, and one while a string rings, carry a
 ``Work/HarpPedalIssue/timing``: how soon it came, against the time recommended.
 
-``Work/pedalHarpPart(_:from:rules:)`` works out a harp part’s settings, replacing the
-part’s table, or the entries from a time on:
+``Work/pedalHarpPart(_:from:rules:addingMuffles:)`` works out a harp part’s settings,
+replacing the part’s table, or the entries from a time on:
 
 ```swift
 try work.pedalHarpPart(harp)                                   // the whole part
 try work.pedalHarpPart(harp, from: .beat(16))                  // keeps the entries before 16
+try work.pedalHarpPart(harp, addingMuffles: true)              // and muffles what still rings
 ```
 
 With the spelling fixed, the pedal moves themselves aren’t a choice: each letter moves
@@ -432,7 +434,9 @@ when the position its notes need switches. The pedaler chooses when each move fa
 which moves share a change, weighing what the checks report: it never makes a combination
 no harpist can move at once when another way exists, keeps the timing warnings few, and
 prefers a change under the note it affects, then on a strong beat, then at a rest. Every
-note that a setting can play is covered; what’s left shows in the checks.
+note that a setting can play is covered; what’s left shows in the checks. With
+`addingMuffles`, a change that can’t escape a ringing string gets a muffle of that string
+at its time.
 
 ### Muffles
 
@@ -450,8 +454,8 @@ try work.modifyPart(harp, as: Part<BeatTime, Pitch>.self) { part in
 }
 ```
 
-A muffle that covers a ringing wire string, after the string’s attack and no later than the
-change, clears the wire-string warning, whose issue names the string
+A muffle that covers a ringing string, after the string’s attack and no later than the
+change, clears the ringing-string warning, whose issue names the string
 (``Work/HarpPedalIssue/ringingString``); the pedaler counts muffles the same way and keeps
 them. The time transforms carry muffles with the harp pedals; transposing or inverting a
 whole part moves the strings a range or named-string muffle names with its notes.
@@ -495,6 +499,10 @@ let rendering = try work.rendered(options: RenderingOptions(fermataMode: .tempoC
 
 play(rendering.work)
 ```
+
+For playing, ``RenderingOptions/letsHarpStringsRing`` lets a harp part’s notes ring on past
+their written length, as the strings do, until each string is muffled, played again, or
+its pedal moves, or its ring time from the part’s `HarpPedalRules` runs out.
 
 A conversion keeps fermatas and caesuras as signs, unless it’s asked to apply
 them: ``Work/convert(timeBasis:pitchNotation:context:dropsUnconvertibleNotes:appliesFermataHolds:)``

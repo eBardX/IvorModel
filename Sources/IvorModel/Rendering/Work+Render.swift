@@ -25,7 +25,8 @@ extension Work {
     /// played holds nothing. `options.fermataMode` says how the holds become time (see
     /// ``RenderingOptions/FermataMode``); a wall work, which has no tempo map, inserts it. The
     /// fermatas and caesuras are then removed; ``Rendering/fermataTimes`` keeps where each
-    /// fermata now starts.
+    /// fermata now starts. Last, with `options.letsHarpStringsRing`, harp parts’ notes ring on
+    /// (see ``RenderingOptions/letsHarpStringsRing``).
     ///
     /// The result is the same kind of content, keeps everything else — maps, pedals, tables,
     /// rules — and is unlocked.
@@ -190,8 +191,13 @@ extension Work {
         }
 
         let timeline = work.applyingTimeline(mode: options.fermataMode)
+        var rendered = timeline.work
 
-        return TracedRendering(rendering: Rendering(work: timeline.work,
+        if options.letsHarpStringsRing {
+            try rendered.letHarpStringsRing()
+        }
+
+        return TracedRendering(rendering: Rendering(work: rendered,
                                                     leadIn: leadIn,
                                                     fermataTimes: timeline.fermataTimes),
                                sourceNoteIDs: sourceNoteIDs)

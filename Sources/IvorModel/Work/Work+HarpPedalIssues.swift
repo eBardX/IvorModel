@@ -23,7 +23,8 @@ extension Work {
     /// Each issue is reported at what’s written: the written note, the entry, the written time.
     ///
     /// - Parameter partID: The ID of the harp part.
-    /// - Parameter rules:  The thresholds to check against. Defaults to the default rules.
+    /// - Parameter rules:  The thresholds to check against, or `nil` for the part’s own (see
+    ///                     ``harpPedalRules(partID:)``). Defaults to `nil`.
     ///
     /// - Returns:  The issues in written time order, errors before warnings at one time.
     ///
@@ -31,7 +32,9 @@ extension Work {
     ///             pitch notation; ``Work/Error/unknownPartID(_:)`` if no part has the ID;
     ///             otherwise, a ``Work/Error`` if the work can’t be rendered.
     public func harpPedalIssues(partID: PartID,
-                                rules: HarpPedalRules = HarpPedalRules()) throws(Error) -> [HarpPedalIssue] {
+                                rules: HarpPedalRules? = nil) throws(Error) -> [HarpPedalIssue] {
+        let rules = rules ?? harpPedalRules(partID: partID)
+
         switch content.cases {
         case let .standardBeat(parts, _, _, _):
             return try _harpPedalIssues(part: Self.harpPart(partID, in: parts),
@@ -54,6 +57,27 @@ extension Work {
         }
     }
 
+    /// Returns the thresholds a harp part’s pedaling is checked against and pedaled by, when
+    /// none are given: those of the first pedal harp the part plays that carries its own (see
+    /// `Instrument.Profile.harpPedalRules`), in the order the `instrumentIDs(playedBy:)` method
+    /// for a part gives them, or else the defaults.
+    ///
+    /// - Parameter partID: The ID of the harp part.
+    ///
+    /// - Returns:  The part’s rules; the defaults if no part has `partID`.
+    public func harpPedalRules(partID: PartID) -> HarpPedalRules {
+        func rules(in body: some Body) -> HarpPedalRules? {
+            guard let part = body.parts.first(where: { $0.partID == partID })
+            else { return nil }
+
+            return instrumentIDs(playedBy: part).lazy.compactMap { instrumentID in
+                self.instruments[instrumentID].flatMap { $0.profile.isPedalHarp ? $0.profile.harpPedalRules : nil }
+            }.first
+        }
+
+        return rules(in: content.body) ?? HarpPedalRules()
+    }
+
     // MARK: Internal Type Methods
 
     //
@@ -71,12 +95,13 @@ extension Work {
 
     //
     // The issues of `part`, written, from this work rendered. `seconds` makes the rendered work's
-    // clock: its times in seconds.
+    // clock: its times in seconds. Where an uncovered note's fix belongs is found only when some
+    // note is uncovered (see `harpPedalProbe(_:extraTimes:seconds:)`).
     //
     private func _harpPedalIssues<TimeType: RenderableTime>(part: Part<TimeType, Pitch>,
                                                             rules: HarpPedalRules,
                                                             workTime: @escaping (TimeType) -> WorkTime,
-                                                            seconds: (Work) -> (TimeType) -> Number) throws(Error) -> [HarpPedalIssue] {
+                                                            seconds: @escaping (Work) -> (TimeType) -> Number) throws(Error) -> [HarpPedalIssue] {
         guard !part.harpPedals.isEmpty
         else { return [] }
 
@@ -92,6 +117,10 @@ extension Work {
                                 muffles: rendered.harpMuffles,
                                 rules: rules,
                                 seconds: seconds(traced.rendering.work),
-                                workTime: workTime).issues()
+                                workTime: workTime) { [self] in
+            let extraTimes = part.harpPedals.map(\.time)
+
+            return (try? harpPedalProbe(part, extraTimes: extraTimes, seconds: seconds).candidates) ?? []
+        }.issues()
     }
 }

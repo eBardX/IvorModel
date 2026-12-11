@@ -8,6 +8,8 @@ import Testing
 import XestiNumbers
 import XestiTools
 
+// swiftlint:disable file_length
+
 struct HarpPedalCheckerTests {
 }
 
@@ -182,6 +184,28 @@ extension HarpPedalCheckerTests {
     }
 
     @Test
+    func customRules_gutRingTime() throws {
+        let part = try harpPart([WrittenNote(0, frac(1, 4), .c4)],
+                                entries: [(0, ""), (frac(1, 2), "C♯")])
+
+        #expect(try harpIssues(part).map(\.kind) == [.gutStringRinging])
+        #expect(try harpIssues(part, rules: HarpPedalRules(gutRingTime: positiveSeconds(2))).isEmpty)
+    }
+
+    @Test
+    func eachRingingStringOfTheLetter_lowestFirst() throws {
+        let part = try harpPart([WrittenNote(0, frac(1, 4), .c5),
+                                 WrittenNote(frac(1, 4), frac(1, 4), .c4),
+                                 WrittenNote(frac(1, 4), frac(1, 4), .d4)],
+                                entries: [(0, ""), (frac(1, 2), "C♯")])
+        let issues = try harpIssues(part)
+
+        #expect(issues.map(\.kind) == [.gutStringRinging, .gutStringRinging])
+        #expect(issues.map(\.ringingString) == [HarpString(.c4), HarpString(.c5)])
+        #expect(try issues.map(\.noteID) == [harpNoteID(.c4, in: part), harpNoteID(.c5, in: part)])
+    }
+
+    @Test
     func fix_conflictingPitches_haveNoFix() throws {
         //
         // The grace note needs C♯ and the main note C♮: no one setting plays both.
@@ -208,6 +232,62 @@ extension HarpPedalCheckerTests {
                                 entries: [(0, "")])
 
         #expect(try harpIssues(part).map(\.fix) == [HarpPedals.Changes([.e: .flat])])
+    }
+
+    @Test
+    func fix_graceBeforeTheBeat_coveredGrace_entryAtTheAttack_fixIsAtTheAttack() throws {
+        //
+        // The grace D sounds before the beat, covered; the main C♯ isn't. A change before the
+        // grace note would be undone by the entry at 1/2, so the fix goes there, as written.
+        //
+        let issues = try harpIssues(HarpPedalFixture.graceBeforeTheBeatPart(.e4, "C♯4", grace: .d4, entries: [(0, ""), (frac(1, 2), "B♭")]),
+                                    interpretationRules: HarpPedalFixture.beforeTheBeatRules)
+
+        #expect(issues.map(\.fix) == [HarpPedals.Changes([.c: .sharp])])
+        #expect(issues.map(\.fixTime) == [.beat(beatTime(frac(1, 2)))])
+    }
+
+    @Test
+    func fix_graceBeforeTheBeat_fixIsBeforeTheGraceNote() throws {
+        //
+        // The grace C♯ takes its time from the end of F4, so it sounds before the beat at 1/2: the
+        // fix belongs at F4's attack, the latest time before it.
+        //
+        let issues = try harpIssues(HarpPedalFixture.graceBeforeTheBeatPart(.e4, .d4, grace: "C♯4", entries: [(0, "")]),
+                                    interpretationRules: HarpPedalFixture.beforeTheBeatRules)
+
+        #expect(issues.map(\.kind) == [.uncoveredNote])
+        #expect(issues.map(\.fix) == [HarpPedals.Changes([.c: .sharp])])
+        #expect(issues.map(\.fixTime) == [.beat(beatTime(frac(1, 4)))])
+    }
+
+    @Test
+    func fix_graceBeforeTheBeat_leadIn_fixIsAtTheStart() throws {
+        //
+        // The grace C♯ before the first note sounds in the lead-in, which the entry at the work's
+        // start covers.
+        //
+        let part = try harpPart([WrittenNote(0, frac(1, 2), .d4, slashedGrace("C♯4"))],
+                                entries: [(0, "")])
+        let issues = try harpIssues(part, interpretationRules: HarpPedalFixture.beforeTheBeatRules)
+
+        #expect(issues.map(\.fix) == [HarpPedals.Changes([.c: .sharp])])
+        #expect(issues.map(\.fixTime) == [.beat(.zero)])
+    }
+
+    @Test
+    func fix_graceBeforeTheBeat_noTimeAfterTheNoteNeedingTheOldPosition_hasNoFix() throws {
+        //
+        // The C♮ before sounds until the grace C♯ does, with nothing written between them.
+        //
+        let part = try harpPart([WrittenNote(0, frac(1, 2), .c4),
+                                 WrittenNote(frac(1, 2), frac(1, 2), .d4, slashedGrace("C♯4"))],
+                                entries: [(0, "")])
+        let issues = try harpIssues(part, interpretationRules: HarpPedalFixture.beforeTheBeatRules)
+
+        #expect(issues.map(\.kind) == [.uncoveredNote])
+        #expect(issues.map(\.fix) == [nil])
+        #expect(issues.map(\.fixTime) == [nil])
     }
 
     @Test
@@ -276,6 +356,73 @@ extension HarpPedalCheckerTests {
 
         #expect(issues.map(\.time) == [.beat(beatTime(frac(1, 2)))])
         #expect(issues.map(\.fix) == [HarpPedals.Changes([.f: .natural])])
+        #expect(issues.map(\.fixTime) == [.beat(beatTime(frac(1, 2)))])
+    }
+
+    @Test
+    func lastAttackOfTheString_counts() throws {
+        //
+        // C4 at 0 and again at 1/4: the change at 1 is 3 s after its last attack.
+        //
+        let part = try harpPart([WrittenNote(0, frac(1, 4), .c4),
+                                 WrittenNote(frac(1, 4), frac(1, 4), .c4)],
+                                entries: [(0, ""), (1, "C♯")])
+
+        let timing = Work.HarpPedalIssue.Timing(elapsed: wallDuration(3_000),
+                                                recommended: wallDuration(4_000))
+
+        #expect(try harpIssues(part).map(\.timing) == [timing])
+    }
+
+    @Test
+    func muffleBetween_clearsTheWarning() throws {
+        var part = try harpPart([WrittenNote(0, frac(1, 4), .c4)],
+                                entries: [(0, ""), (frac(1, 2), "C♯")])
+
+        part.harpMuffles.insert(time: beatTime(frac(1, 4)), muffle: .strings([HarpString(.c4)]))
+
+        #expect(try harpIssues(part).isEmpty)
+    }
+
+    @Test
+    func otherLetter_doesNotRing() throws {
+        let part = try harpPart([WrittenNote(0, frac(1, 4), .d4)],
+                                entries: [(0, ""), (frac(1, 2), "C♯")])
+
+        #expect(try harpIssues(part).isEmpty)
+    }
+
+    @Test
+    func replayOfTheSameString_atTheChange() throws {
+        let part = try harpPart([WrittenNote(0, frac(1, 4), .c4),
+                                 WrittenNote(frac(1, 2), frac(1, 4), "C♯4")],
+                                entries: [(0, ""), (frac(1, 2), "C♯")])
+
+        #expect(try harpIssues(part).isEmpty)
+    }
+
+    @Test
+    func ringingGutString_isAWarningAtTheChange() throws {
+        let part = try harpPart([WrittenNote(0, frac(1, 4), .c4),
+                                 WrittenNote(frac(1, 4), frac(1, 4), .e4)],
+                                entries: [(0, ""), (frac(1, 2), "C♯")])
+        let issues = try harpIssues(part)
+
+        #expect(issues.map(\.kind) == [.gutStringRinging])
+        #expect(issues.map(\.severity) == [.warning])
+        #expect(issues.map(\.ringingString) == [HarpString(.c4)])
+        #expect(try issues.map(\.entryID) == [harpEntryID(at: frac(1, 2), in: part)])
+        #expect(issues.map(\.time) == [.beat(beatTime(frac(1, 2)))])
+        #expect(issues.map(\.timing) == [Work.HarpPedalIssue.Timing(elapsed: wallDuration(2_000),
+                                                                    recommended: wallDuration(4_000))])
+    }
+
+    @Test
+    func ringTime_runsFromTheAttack() throws {
+        let part = try harpPart([WrittenNote(0, frac(1, 4), .c4)],
+                                entries: [(0, ""), (1, "C♯")])
+
+        #expect(try harpIssues(part).isEmpty)
     }
 
     @Test
@@ -396,6 +543,17 @@ extension HarpPedalCheckerTests {
 
         #expect(try harpIssues(uncovered).map(\.noteID) == [harpNoteID(.e4, in: uncovered)])
         #expect(try harpIssues(covered).isEmpty)
+    }
+
+    @Test
+    func wireStrings_areNotChecked() throws {
+        //
+        // The F2 is a wire string, judged by the wire-string rule alone.
+        //
+        let part = try harpPart([WrittenNote(0, frac(1, 4), .f2)],
+                                entries: [(0, ""), (frac(1, 2), "F♯")])
+
+        #expect(try harpIssues(part).map(\.kind) == [.wireStringRinging])
     }
 
     @Test
@@ -543,3 +701,5 @@ extension HarpPedalCheckerTests {
         #expect(try issues.filter { $0.kind == .wireStringRinging }.map(\.noteID) == [harpNoteID("F♯2", in: part)])
     }
 }
+
+// swiftlint:enable file_length

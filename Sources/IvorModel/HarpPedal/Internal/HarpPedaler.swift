@@ -6,20 +6,23 @@ internal import IvorTuning
 internal import XestiNumbers
 
 //
-// Works out a harp part's pedal settings (see `Work.pedalHarpPart(_:from:rules:)`).
+// Works out a harp part's pedal settings (see `Work.pedalHarpPart(_:from:rules:addingMuffles:)`).
 //
 // With the spelling fixed, which pedal moves happen isn't a choice: each letter moves exactly
 // when the position its notes need switches. What's chosen is when each move falls, within its
-// window (after the attack of the last note needing the old position, up to and including the
-// attack of the first needing the new one), and so which moves share an entry. The choice is
+// window (after the last note needing the old position, up to and including the first needing
+// the new one), and so which moves share an entry. The choice is
 // made per foot, since every combination rule and every timing rule is about one foot: a
 // dynamic program over each foot's moves, in window order, choosing among candidate times (the
 // written attacks and releases of the part's notes), with the checks' findings as costs. So the
 // result covers every note that can be covered, never makes an impossible combination when a
 // schedule without one exists, and keeps the timing warnings few.
 //
-// Requirements are read from the rendered notes, traced to their written notes, at each written
-// note's attack: every pitch it sounds needs its letter's pedal from then on. A note whose own
+// Requirements are read from the rendered notes, traced to their written notes, at the earliest
+// time each written note sounds: every pitch it sounds needs its letter's pedal from then on. A
+// requirement is placed at the latest candidate at or before then (and at or before the note's
+// written attack), so a grace note before the beat is covered by a change before it; with no
+// such candidate, at the start, whose setting covers a lead-in. A note whose own
 // pitches can't all be covered (a double accidental, or one letter in two positions), or whose
 // letter another note at the same time needs elsewhere, is left uncovered; the checks report it.
 //
@@ -57,7 +60,15 @@ internal struct HarpPedaler<TimeType: RenderableTime> {
         self.candidates = candidates
         self.from = from
         self.muffles = muffles
-        self.noteSeconds = sorted.map { noteSeconds($0.note.attack) }
+        let seconds = sorted.map { noteSeconds($0.note.attack) }
+        var earliestSeconds: [NoteID: Number] = [:]
+
+        for (traced, seconds) in zip(sorted, seconds) where earliestSeconds[traced.sourceNoteID] == nil {
+            earliestSeconds[traced.sourceNoteID] = seconds
+        }
+
+        self.earliestSeconds = earliestSeconds
+        self.noteSeconds = seconds
         self.notes = sorted
         self.previousChanges = previousChanges
         self.rules = rules
@@ -70,6 +81,12 @@ internal struct HarpPedaler<TimeType: RenderableTime> {
     private let attackTimes: Set<Number>
     private let beatStrength: (TimeType) -> Int
     private let candidates: [(time: TimeType, seconds: Number)]
+
+    //
+    // The earliest time each written note sounds, in seconds.
+    //
+    private let earliestSeconds: [NoteID: Number]
+
     private let from: TimeType?
     private let muffles: RenderedHarpMuffles
 
@@ -130,11 +147,16 @@ extension HarpPedaler {
     //
     // The costs a schedule weighs: an impossible combination far above any warning; an adjacent
     // pair above the other warnings, since it risks wrong notes (hard, unreliable, impossible for
-    // small feet) where a tight change only asks the player to hurry; and a placement away from the
-    // affected note well below all of them.
+    // small feet) where a tight change only asks the player to hurry; a ringing gut or nylon string
+    // below the other warnings, since a muffle after its note clears it; and a placement away
+    // from the affected note well below all of them.
     //
     private static var adjacentPairCost: Int {
         150
+    }
+
+    private static var gutRingCost: Int {
+        50
     }
 
     private static var impossibleCost: Int {
@@ -163,13 +185,47 @@ extension HarpPedaler {
     }
 
     //
+    // Whether moving `letter`'s pedal at `seconds` would bend a gut or nylon string of that letter
+    // still ringing, as the checks judge it: its last attack before then is under `gutRingTime`
+    // earlier, the first notes at or after then don't replay it, and no muffle damps it between.
+    //
+    private func _gutRings(_ letter: Pitch.Letter,
+                           at seconds: Number) -> Bool {
+        let after = noteSeconds.partitioningIndex { $0 >= seconds }
+        let wireTop = HarpString(rules.wireStringTop)
+        let limit = rules.gutRingTime.duration.numberValue
+        let replayed = after < notes.endIndex ? notes[after...].prefix { $0.note.attack == notes[after].note.attack } : []
+        var seen: Set<HarpString> = []
+
+        for index in notes[..<after].indices.reversed() {
+            guard seconds - noteSeconds[index] < limit
+            else { break }
+
+            let pitch = notes[index].note.startPitch
+            let string = HarpString(pitch)
+
+            guard pitch.letter == letter,
+                  string > wireTop,
+                  seen.insert(string).inserted
+            else { continue }
+
+            if !replayed.contains(where: { HarpString($0.note.startPitch) == string }),
+               !muffles.damps(string, after: noteSeconds[index], through: seconds, wireStringTop: rules.wireStringTop) {
+                return true
+            }
+        }
+
+        return false
+    }
+
+    //
     // The starting setting and the moves after it.
     //
     private func _moves() -> (HarpPedals, [Move]) {
         var requirements: [Pitch.Letter: [(time: TimeType, position: HarpPedals.Position)]] = [:]
 
         for (noteID, positions) in _requirements() {
-            guard let time = writtenAttacks[noteID]
+            guard let time = _requirementTime(noteID)
             else { continue }
 
             for (letter, position) in positions {
@@ -257,6 +313,10 @@ extension HarpPedaler {
             cost += Self.warningCost
         }
 
+        if _gutRings(move.letter, at: seconds) {
+            cost += Self.gutRingCost
+        }
+
         return cost
     }
 
@@ -292,6 +352,22 @@ extension HarpPedaler {
         }
 
         return requirements
+    }
+
+    //
+    // When a written note's requirements start: the latest candidate at or before the earliest
+    // time it sounds and its written attack, or else the start (`from`, or time zero).
+    //
+    private func _requirementTime(_ noteID: NoteID) -> TimeType? {
+        guard let attack = writtenAttacks[noteID]
+        else { return nil }
+
+        guard let seconds = earliestSeconds[noteID]
+        else { return attack }
+
+        return HarpPedalCandidates.latest(in: candidates,
+                                          atOrBefore: seconds,
+                                          attack: attack) ?? from ?? .zero
     }
 
     //
