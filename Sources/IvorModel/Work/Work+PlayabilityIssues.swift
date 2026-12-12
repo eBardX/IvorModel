@@ -28,6 +28,12 @@ extension Work {
     /// checked. Each written note gives at most one issue, the most serious, reported at what’s
     /// written: the written note, at its written attack.
     ///
+    /// The pedal check compares each entry in a part’s pedal tables with the instrument in force
+    /// at its time in the part’s own instrument table (pedals belong to the part, not a strand),
+    /// with a gap played by ``defaultInstrument``. Entries for a pedal the instrument lacks give
+    /// one notice for each run of them under one instrument, at the run’s first entry; an entry
+    /// on an instrument with the pedal ends the run.
+    ///
     /// - Parameter context:    The dependencies for comparing pitches as frequencies. Defaults
     ///                         to ``ConvertContext/default``.
     ///
@@ -160,6 +166,46 @@ extension Work {
                                         time: time))
     }
 
+    //
+    // The notices for a part's pedal entries on instruments without that pedal: one for each
+    // run of them under one instrument, at its first entry.
+    //
+    private func _pedalNotices<TimeType: TimeProtocol>(for part: Part<TimeType, some PitchProtocol>) -> [TimedIssue<TimeType>] {
+        var notices: [TimedIssue<TimeType>] = []
+
+        for pedal in Pedal.allCases {
+            guard let table = part.pedals[pedal]
+            else { continue }
+
+            var runInstrumentID: InstrumentID?
+
+            for entry in table {
+                let instrumentID = instrumentID(in: part,
+                                                at: entry.time)
+                let hasPedal = (instruments[instrumentID] ?? .vanilla).profile.pedals.contains(pedal)
+
+                guard !hasPedal
+                else {
+                    runInstrumentID = nil
+                    continue
+                }
+
+                guard runInstrumentID != instrumentID,
+                      let time = Self._workTime(entry.time)
+                else { continue }
+
+                runInstrumentID = instrumentID
+
+                notices.append((entry.time, PlayabilityIssue(kind: .pedalNotOnInstrument(pedal),
+                                                             partID: part.partID,
+                                                             time: time,
+                                                             instrumentID: instrumentID)))
+            }
+        }
+
+        return notices
+    }
+
     private func _playabilityIssues<Body: Work.Body>(in body: Body,
                                                      context: ConvertContext) throws(Error) -> [PlayabilityIssue] {
         let rangeIssues = try _rangeIssues(in: body.parts,
@@ -167,6 +213,8 @@ extension Work {
 
         return body.parts.flatMap { part in
             var issues = rangeIssues[part.partID] ?? []
+
+            issues.append(contentsOf: _pedalNotices(for: part))
 
             if let notice = _harpNotice(for: part) {
                 issues.append(notice)

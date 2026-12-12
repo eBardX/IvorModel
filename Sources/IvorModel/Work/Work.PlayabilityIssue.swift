@@ -16,8 +16,8 @@ extension Work {
 
         // MARK: Public Instance Properties
 
-        /// The instrument definition the note was checked against: the one in force at its
-        /// written attack. `nil` for an issue that isn’t about a note.
+        /// The instrument definition the note or pedal entry was checked against: the one in
+        /// force at its written time. `nil` for an issue that isn’t about either.
         public let instrumentID: InstrumentID?
 
         /// What the issue is.
@@ -40,8 +40,8 @@ extension Work {
         /// The ID of the strand that holds ``noteID``, if the issue is about a note.
         public let strandID: StrandID?
 
-        /// Where the issue is, as written: a note’s attack, or the time of the part’s first harp
-        /// pedal or muffle entry.
+        /// Where the issue is, as written: a note’s attack, the time of the pedal entry, or the
+        /// time of the part’s first harp pedal or muffle entry.
         public let time: WorkTime
 
         // MARK: Internal Initializers

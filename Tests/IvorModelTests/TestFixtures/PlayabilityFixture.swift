@@ -58,6 +58,20 @@ enum PlayabilityFixture {
         return part
     }
 
+    //
+    // A pedal table going down at each of these beats and up half a beat later.
+    //
+    static func pedalTable(downAt beats: [Int]) -> PedalTable<BeatTime> {
+        var table = PedalTable<BeatTime>()
+
+        for beat in beats {
+            table.insert(time: beatTime(Number(beat)), level: .down)
+            table.insert(time: beatTime(Number(beat) + frac(1, 2)), level: .up)
+        }
+
+        return table
+    }
+
     static func work(_ content: Work.Content,
                      defaultInstrumentID: InstrumentID = clarinet,
                      targetGrade: Instrument.TargetGrade = .professional) -> Work {

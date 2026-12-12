@@ -50,6 +50,17 @@ extension WorkRetimeTests {
     }
 
     @Test
+    func retimed_partKeepsANoteItsMapWouldReverse() throws {
+        let part = try twoNotePart()
+        let retimed = Work.retimed(part) { position, isRelease in
+            isRelease ? 0 : position
+        }
+
+        #expect(retimed.strands[0].noteTable.map(\.attack) == part.strands[0].noteTable.map(\.attack))
+        #expect(retimed.strands[0].noteTable.map(\.duration) == part.strands[0].noteTable.map(\.duration))
+    }
+
+    @Test
     func retimed_partMovesItsMapsAndMarks() throws {
         var part = try twoNotePart()
 
@@ -67,6 +78,21 @@ extension WorkRetimeTests {
     }
 
     @Test
+    func retimed_partMovesItsPanMap() throws {
+        var part = try twoNotePart()
+
+        part.panMap.insert(time: beatTime(frac(1, 2)), pan: Pan(horizontal: 30))
+
+        let retimed = Work.retimed(part) { position, isRelease in
+            TimelineOperation.insert(at: frac(1, 2), length: frac(1, 2)).mapped(position, isRelease: isRelease)
+        }
+
+        #expect(retimed.panMap.map(\.time) == [1])
+        #expect(retimed.panMap.map(\.entryID) == part.panMap.map(\.entryID))
+        #expect(retimed.panMap.map(\.pan) == [Pan(horizontal: 30)])
+    }
+
+    @Test
     func retimed_partNoteAcrossAnInsertionLengthens() throws {
         let part = try renderingPart([WrittenNote(0, 2, .c4)])
         let retimed = Work.retimed(part) { position, isRelease in
@@ -75,6 +101,18 @@ extension WorkRetimeTests {
 
         #expect(retimed.strands[0].noteTable.map(\.duration) == [beats(3)])
         #expect(retimed.strands[0].noteTable.map(\.noteID) == part.strands[0].noteTable.map(\.noteID))
+    }
+
+    @Test
+    func retimed_tempoMapKeepsAnEntryMappedBeforeZero() {
+        var tempoMap = TempoMap(defaultTempo: Tempo(60))
+
+        tempoMap.insert(beatTime: 1, tempo: Tempo(90))
+
+        let retimed = Work.retimed(tempoMap) { position, _ in position - 2 }
+
+        #expect(retimed.map(\.beatTime) == [1])
+        #expect(retimed.map(\.tempo) == [Tempo(90)])
     }
 
     @Test

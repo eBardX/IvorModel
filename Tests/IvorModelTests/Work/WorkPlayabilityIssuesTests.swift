@@ -196,6 +196,91 @@ extension WorkPlayabilityIssuesTests {
     }
 
     @Test
+    func pedalNotice_eachRunUnderEachInstrument() throws {
+        //
+        // Clarinet (no pedals) to beat 2, piano from 2 to 4, then the clarinet again: the
+        // clarinet's sustain entries at 0 and 1 make one run, the piano's at 2 and 3 end it, and
+        // the one at 5 starts another.
+        //
+        var part = try PlayabilityFixture.part([], instrumentID: PlayabilityFixture.clarinet)
+
+        part.instrumentTable.insert(time: beatTime(2), instrumentID: PlayabilityFixture.piano)
+        part.instrumentTable.insert(time: beatTime(4), instrumentID: PlayabilityFixture.clarinet)
+        part.pedals[.sustain] = PlayabilityFixture.pedalTable(downAt: [0, 2, 5])
+
+        let issues = try PlayabilityFixture.issues([part])
+
+        #expect(issues.map(\.kind) == [.pedalNotOnInstrument(.sustain), .pedalNotOnInstrument(.sustain)])
+        #expect(issues.map(\.time) == [.beat(beatTime(0)), .beat(beatTime(5))])
+        #expect(issues.map(\.instrumentID) == [PlayabilityFixture.clarinet, PlayabilityFixture.clarinet])
+        #expect(issues.map(\.severity) == [.notice, .notice])
+        #expect(issues.map(\.noteID) == [nil, nil])
+    }
+
+    @Test
+    func pedalNotice_newRunWhenTheInstrumentChanges() throws {
+        var part = try PlayabilityFixture.part([], instrumentID: PlayabilityFixture.clarinet)
+
+        part.instrumentTable.insert(time: beatTime(2), instrumentID: PlayabilityFixture.tuba)
+        part.pedals[.legato] = PlayabilityFixture.pedalTable(downAt: [0, 2])
+
+        let issues = try PlayabilityFixture.issues([part])
+
+        #expect(issues.map(\.time) == [.beat(beatTime(0)), .beat(beatTime(2))])
+        #expect(issues.map(\.instrumentID) == [PlayabilityFixture.clarinet, PlayabilityFixture.tuba])
+    }
+
+    @Test
+    func pedalNotice_noneForThePianosPedals() throws {
+        var part = try PlayabilityFixture.part([], instrumentID: PlayabilityFixture.piano)
+
+        for pedal: Pedal in [.sustain, .sostenuto, .soft] {
+            part.pedals[pedal] = PlayabilityFixture.pedalTable(downAt: [0])
+        }
+
+        #expect(try PlayabilityFixture.issues([part]).isEmpty)
+    }
+
+    @Test
+    func pedalNotice_noneOnAnUnconstrainedInstrument() throws {
+        var part = try PlayabilityFixture.part([])
+
+        for pedal in Pedal.allCases {
+            part.pedals[pedal] = PlayabilityFixture.pedalTable(downAt: [0])
+        }
+
+        #expect(try PlayabilityFixture.issues([part], defaultInstrumentID: PlayabilityFixture.vanilla).isEmpty)
+    }
+
+    @Test
+    func pedalNotice_onePerPedalInPedalOrder() throws {
+        var part = try PlayabilityFixture.part([], instrumentID: PlayabilityFixture.piano)
+
+        part.pedals[.portamento] = PlayabilityFixture.pedalTable(downAt: [1])
+        part.pedals[.legato] = PlayabilityFixture.pedalTable(downAt: [1])
+        part.pedals[.sustain] = PlayabilityFixture.pedalTable(downAt: [1])
+
+        let issues = try PlayabilityFixture.issues([part])
+
+        #expect(issues.map(\.kind) == [.pedalNotOnInstrument(.legato), .pedalNotOnInstrument(.portamento)])
+    }
+
+    @Test
+    func pedalNotice_wallWork() throws {
+        var part = Part<WallTime, Pitch>(name: "Clarinet")
+        var table = PedalTable<WallTime>()
+
+        table.insert(time: wallTime(3_000), level: .down)
+        part.pedals[.soft] = table
+
+        let work = PlayabilityFixture.work(.standardWall([part], KeyTable()))
+        let issues = try work.playabilityIssues()
+
+        #expect(issues.map(\.kind) == [.pedalNotOnInstrument(.soft)])
+        #expect(issues.map(\.time) == [.wall(wallTime(3_000))])
+    }
+
+    @Test
     func possibleRange_aboveAndBelow() throws {
         let part = try PlayabilityFixture.part([WrittenNote(0, 1, "C♯3"),
                                                 WrittenNote(1, 1, "D3"),

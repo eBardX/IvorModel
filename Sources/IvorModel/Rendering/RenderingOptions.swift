@@ -23,8 +23,8 @@ public struct RenderingOptions {
     /// How fermata holds and caesura pauses are rendered.
     public let fermataMode: FermataMode
 
-    /// Whether harp parts’ notes ring past their written length, as a harp’s strings do, for
-    /// playing a work rather than writing it out.
+    /// A Boolean value indicating whether harp parts’ notes ring past their written length, as a
+    /// harp’s strings do, for playing a work rather than writing it out.
     ///
     /// A harp part is one in standard pitch with harp pedal entries or muffles, or that plays a
     /// pedal harp. A harp string rings until it’s muffled, played again, or its pedal moves, or

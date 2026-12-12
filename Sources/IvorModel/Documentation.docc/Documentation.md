@@ -120,8 +120,9 @@ maps, pedals, harp pedals, meters, transforms, conversion, realizations, templat
 
 ### Pedals
 
-- ``Pedal``
 - ``PedalTable``
+- ``IvorInstrument/Pedal/Level``
+- ``IvorInstrument/Pedal/SimplifyMode``
 
 ### Harp pedals
 

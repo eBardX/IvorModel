@@ -1,5 +1,7 @@
 // © 2026 John Gary Pusey (see LICENSE.md)
 
+public import IvorInstrument
+
 private import XestiNumbers
 
 extension PedalTable {
@@ -15,7 +17,7 @@ extension PedalTable {
     /// up entry and the last entry. An entry whose level, after `mode` is applied, repeats the
     /// level already in effect is removed too.
     ///
-    /// An entry that carries extras is never removed, though ``Pedal/SimplifyMode/snap`` still
+    /// An entry that carries extras is never removed, though ``IvorInstrument/Pedal/SimplifyMode/snap`` still
     /// snaps its level. When one is kept ahead of other entries at its time, the last entry at
     /// that time is kept as well, so the level from then on doesn’t change.
     ///

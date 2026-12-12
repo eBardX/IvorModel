@@ -128,6 +128,24 @@ extension WorkPedalHarpPartTests {
     }
 
     @Test
+    func from_aMoveOnTheFootOfAKeptChangeFollowsIt() throws {
+        //
+        // The kept F♯ change at 1 is the right foot's last before 2, so the G♯ move at 3 is timed
+        // against it: 8 s later, with nothing to report.
+        //
+        let table = try pedaledHarpPart([WrittenNote(0, frac(1, 4), .f4),
+                                         WrittenNote(1, frac(1, 4), "F♯4"),
+                                         WrittenNote(3, frac(1, 4), "G♯4")],
+                                        entries: [(0, ""), (1, "F♯")],
+                                        from: 2)
+
+        #expect(table.map(\.time) == [beatTime(0), beatTime(1), beatTime(3)])
+        #expect(table.harpPedals.last?.pedals[letter: .f] == .sharp)
+        #expect(table.harpPedals.last?.pedals[letter: .g] == .sharp)
+        #expect(try harpIssueKinds(table.work).isEmpty)
+    }
+
+    @Test
     func from_keepsTheEntriesBefore() throws {
         let table = try pedaledHarpPart([WrittenNote(0, frac(1, 4), .f4),
                                          WrittenNote(1, frac(1, 4), "F♯4"),
@@ -194,6 +212,29 @@ extension WorkPedalHarpPartTests {
         #expect(throws: Work.Error.workIsLocked) {
             try work.pedalHarpPart(work.partIDs[0])
         }
+    }
+
+    @Test
+    func meterTable_movesStillFallUnderTheNotesThatNeedThem() throws {
+        //
+        // In 4/4, the C♯ note's beat (a downbeat) and the D note's (beat 2) score as strong
+        // times, but no candidate is strong enough to pull the move away from its note.
+        //
+        let part = try harpPart([WrittenNote(0, frac(1, 4), .c4),
+                                 WrittenNote(frac(5, 4), frac(1, 8), .d4),
+                                 WrittenNote(2, frac(1, 4), "C♯4")],
+                                entries: [(0, "")])
+        var work = try Work(content: .standardBeat([part],
+                                                   TempoMap(defaultTempo: Tempo(60)),
+                                                   makeMeterTable([(0, "4/4")]),
+                                                   KeyTable()))
+
+        try work.pedalHarpPart(work.partIDs[0])
+
+        let table = try #require(work.part(work.partIDs[0], as: Part<BeatTime, Pitch>.self)).harpPedals
+
+        #expect(table.map(\.time) == [beatTime(0), beatTime(2)])
+        #expect(table.last?.pedals[letter: .c] == .sharp)
     }
 
     @Test

@@ -1,6 +1,7 @@
 // © 2026 John Gary Pusey (see LICENSE.md)
 
 public import Foundation
+public import IvorInstrument
 
 private import XestiNumbers
 
@@ -8,7 +9,7 @@ extension Pedal.Level {
 
     // MARK: Public Nested Types
 
-    /// A format style that produces an attributed string representation of a ``Pedal/Level``
+    /// A format style that produces an attributed string representation of a ``IvorInstrument/Pedal/Level``
     /// value.
     public struct FormatStyle {
 
@@ -44,7 +45,7 @@ extension Pedal.Level.FormatStyle: FormatStyle {
 
     /// Returns an attributed string representation of the given pedal level.
     ///
-    /// - Parameter value:  The ``Pedal/Level`` value to format.
+    /// - Parameter value:  The ``IvorInstrument/Pedal/Level`` value to format.
     ///
     /// - Returns:  An `AttributedString` representation of the pedal level’s numeric value.
     public func format(_ value: Pedal.Level) -> AttributedString {

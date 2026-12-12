@@ -15,9 +15,11 @@ extension WorkPlayabilityIssueKindTests {
         let kinds: Set<Work.PlayabilityIssue.Kind> = [.harpDataWithoutPedalHarp,
                                                       .outsidePossibleRange,
                                                       .outsideTargetRange(.amateur),
-                                                      .outsideTargetRange(.professional)]
+                                                      .outsideTargetRange(.professional),
+                                                      .pedalNotOnInstrument(.sustain),
+                                                      .pedalNotOnInstrument(.soft)]
 
-        #expect(kinds.count == 4)
+        #expect(kinds.count == 6)
     }
 
     @Test
@@ -32,5 +34,6 @@ extension WorkPlayabilityIssueKindTests {
         #expect(Work.PlayabilityIssue.Kind.outsidePossibleRange.severity == .error)
         #expect(Work.PlayabilityIssue.Kind.outsideTargetRange(.amateur).severity == .warning)
         #expect(Work.PlayabilityIssue.Kind.outsideTargetRange(.professional).severity == .warning)
+        #expect(Work.PlayabilityIssue.Kind.pedalNotOnInstrument(.sustain).severity == .notice)
     }
 }

@@ -22,6 +22,11 @@ extension Work.PlayabilityIssue {
         /// A note sounds a pitch inside its instrument’s possible range but outside the range of
         /// the given grade, the part’s target grade (see ``Work/targetGrade(for:)``). A warning.
         case outsideTargetRange(Instrument.TargetGrade)
+
+        /// A part has entries for the given pedal while it plays an instrument without that
+        /// pedal (see `Instrument.Profile.pedals`). A notice: the entries still play and export,
+        /// and may be meant for a synthesizer sound, but the instrument itself can’t follow them.
+        case pedalNotOnInstrument(Pedal)
     }
 }
 
@@ -41,6 +46,9 @@ extension Work.PlayabilityIssue.Kind {
 
         case .outsideTargetRange:
             .warning
+
+        case .pedalNotOnInstrument:
+            .notice
         }
     }
 }

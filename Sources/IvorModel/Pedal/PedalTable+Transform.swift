@@ -3,6 +3,8 @@
 public import IvorTiming
 public import XestiNumbers
 
+internal import IvorInstrument
+
 extension PedalTable {
 
     // MARK: Public Instance Methods
@@ -140,7 +142,7 @@ extension PedalTable {
     /// stretch each selected entry governs — up to the next selected entry, or to the range’s
     /// upper bound — and moves the entry to that stretch’s new start. Down at 0 and Up at 4,
     /// reversed within 0…8, gives Up at 0 and Down at 4. The stretch before the first selected
-    /// entry, which holds the level in effect before it (``Pedal/Level/up`` unless an
+    /// entry, which holds the level in effect before it (``IvorInstrument/Pedal/Level/up`` unless an
     /// unselected entry precedes it), moves to the end of the range, and a new entry begins it
     /// there. Entries that share a time swap order, so a re-pedal (Up then Down at one time)
     /// stays Up then Down at its mirrored time. The level after the range isn’t restored, just as

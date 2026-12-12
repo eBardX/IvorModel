@@ -309,6 +309,11 @@ first at one time:
 - A part with harp pedal or muffle entries that never plays a pedal harp gives a
   notice (``Work/PlayabilityIssue/Kind/harpDataWithoutPedalHarp``), at its first
   entry. ``Work/playsPedalHarp(_:)`` says whether a part plays one.
+- Pedal entries while the part plays an instrument without that pedal
+  (`Instrument.Profile.pedals`) give a notice
+  (``Work/PlayabilityIssue/Kind/pedalNotOnInstrument(_:)``), one for each run
+  of them under one instrument, at its first entry. The instrument is the one
+  in force in the part’s own table, since pedals belong to the part.
 
 The range checks hear the work as it sounds. It’s rendered, so every pitch a
 note sounds counts: both ends of a glide, and the pitches its ornament adds,
@@ -340,7 +345,7 @@ about a harp part’s pedaling.
 ## Pedals
 
 A part’s ``Part/pedals`` is a dictionary of ``PedalTable`` values keyed by
-``Pedal``: the sustain, sostenuto, and soft pedals, and the legato and
+`Pedal` (from IvorInstrument): the sustain, sostenuto, and soft pedals, and the legato and
 portamento footswitches. Each pedal has its own timeline, so one can stay down
 while another changes. A pedal with no table is up throughout, and an empty
 table is dropped when it is assigned.
@@ -359,10 +364,10 @@ try work.modifyPart(melody, as: Part<BeatTime, Pitch>.self) { part in
 ```
 
 Like an instrument table, a pedal table doesn’t interpolate: each entry is a
-step whose ``Pedal/Level`` holds until the next entry, and the pedal is up
-before the first. A level runs from ``Pedal/Level/up`` (0) to
-``Pedal/Level/down`` (1); a level in between is a partly lowered pedal, such
-as a half-pedaled damper, and counts as down (``Pedal/Level/isDown``) from
+step whose ``IvorInstrument/Pedal/Level`` holds until the next entry, and the pedal is up
+before the first. A level runs from ``IvorInstrument/Pedal/Level/up`` (0) to
+``IvorInstrument/Pedal/Level/down`` (1); a level in between is a partly lowered pedal, such
+as a half-pedaled damper, and counts as down (``IvorInstrument/Pedal/Level/isDown``) from
 1/2. Subscripting a table with a time gives the level in effect there.
 
 Entries at the same time keep the order they were inserted in, and the last of
@@ -374,8 +379,8 @@ neighbor at the same time adds nothing, so it is folded into that neighbor.
 
 A pedal table recorded from a controller can hold many small steps.
 ``PedalTable/simplify(_:)`` reduces them without changing when the pedal goes
-down or comes up: ``Pedal/SimplifyMode/snap`` leaves a plain down/up switch,
-and ``Pedal/SimplifyMode/merge(tolerance:)`` keeps a gradual sweep, with a step
+down or comes up: ``IvorInstrument/Pedal/SimplifyMode/snap`` leaves a plain down/up switch,
+and ``IvorInstrument/Pedal/SimplifyMode/merge(tolerance:)`` keeps a gradual sweep, with a step
 for about every `tolerance` of travel. It returns the IDs of the entries it
 removed.
 
