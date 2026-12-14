@@ -127,6 +127,24 @@ struct ScalingCase {
     let expected: String
 }
 
+//
+// One half of a slur: without a slur ID, or with one.
+//
+enum SlurHalf {
+    case bare
+    case id(String)
+
+    var values: [Extra.AssociatedValue] {
+        switch self {
+        case .bare:
+            []
+
+        case let .id(slurID):
+            [.string(slurID)]
+        }
+    }
+}
+
 struct TypeNameVisitor: Template.ContentVisitor {
     func visit<TimeType, PitchType>(_ model: Template.Model<TimeType, PitchType>) -> String where TimeType.DurationType: TemplateDuration {
         "\(TimeType.self) \(PitchType.self)"

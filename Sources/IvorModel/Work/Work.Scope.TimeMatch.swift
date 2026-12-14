@@ -9,6 +9,10 @@ extension Work.Scope {
         /// The note’s attack falls within the range.
         case attack
 
+        /// The note sounds only within the range: it attacks no earlier than the range’s start
+        /// and is released by its end.
+        case contained
+
         /// The note sounds at some point within the range: it attacks by the range’s end and is
         /// released no earlier than its start.
         case sounding

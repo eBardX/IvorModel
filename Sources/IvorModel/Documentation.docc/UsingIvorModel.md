@@ -305,7 +305,10 @@ first at one time:
   (``Work/PlayabilityIssue/Kind/outsidePossibleRange``); one inside it but
   outside the part’s target grade’s range is a warning
   (``Work/PlayabilityIssue/Kind/outsideTargetRange(_:)``). Each says which side
-  (``Work/PlayabilityIssue/side``).
+  (``Work/PlayabilityIssue/side``), and the fewest whole octaves, up to three,
+  that bring every pitch the note sounds into the range it misses
+  (``Work/PlayabilityIssue/octaveShift``), if any;
+  ``Work/transpose(byOctaves:context:scope:)`` makes that move.
 - A part with harp pedal or muffle entries that never plays a pedal harp gives a
   notice (``Work/PlayabilityIssue/Kind/harpDataWithoutPedalHarp``), at its first
   entry. ``Work/playsPedalHarp(_:)`` says whether a part plays one.
@@ -597,7 +600,8 @@ of whole parts, whole strands, and single notes, built with
 - **Pitch:** `transpose(by:movesKeys:alsoCarry:scope:)`, by an interval of the
   work’s own pitch notation — an `Interval`, a `Ratio`, or a `NoteDistance` — and
   `invert(around:movesKeys:alsoCarry:scope:)`, which mirrors pitches within a
-  range.
+  range. `transpose(byOctaves:context:scope:)` moves notes by whole octaves in
+  any pitch notation, leaving the keys alone.
 - **Spelling:** `respell(scope:alongside:)`, for a standard-pitch work, spells
   the scope’s notes afresh from the notes around them, as converting to standard
   pitch does. Each part is spelled with all of its strands, and with the notes of
@@ -645,7 +649,7 @@ behind, and the pedal would stay down from the moved notes’ end until wherever
 the old release was.
 
 ``Work/scope(matching:within:)`` finds notes for a scope: those in a time range,
-by attack or by sounding, and in a pitch range, by start pitch, end pitch, or
+by attack, by sounding, or contained wholly within it, and in a pitch range, by start pitch, end pitch, or
 either (``Work/Scope/Criteria``).
 
 ## Converting a work

@@ -51,6 +51,16 @@ extension WorkScopeCriteriaTests {
     }
 
     @Test
+    func matches_contained() throws {
+        let note = try makeStandardBeatNote(attack: 1, duration: 2)
+
+        #expect(Work.Scope.Criteria<BeatTime, Pitch>(timeRange: beatTime(1)...beatTime(3), timeMatch: .contained).matches(note))
+        #expect(Work.Scope.Criteria<BeatTime, Pitch>(timeRange: beatTime(0)...beatTime(4), timeMatch: .contained).matches(note))
+        #expect(!Work.Scope.Criteria<BeatTime, Pitch>(timeRange: beatTime(2)...beatTime(4), timeMatch: .contained).matches(note))
+        #expect(!Work.Scope.Criteria<BeatTime, Pitch>(timeRange: beatTime(0)...beatTime(2), timeMatch: .contained).matches(note))
+    }
+
+    @Test
     func matches_noCriteria_matchesEveryNote() throws {
         #expect(try Work.Scope.Criteria<BeatTime, Pitch>().matches(makeStandardBeatNote(attack: 5, duration: 1)))
     }

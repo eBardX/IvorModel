@@ -160,6 +160,7 @@ maps, pedals, harp pedals, meters, transforms, conversion, realizations, templat
 
 - ``Work/playabilityIssues(context:)``
 - ``Work/PlayabilityIssue``
+- ``Work/transpose(byOctaves:context:scope:)``
 - ``Work/targetGrade``
 - ``Work/targetGrade(for:)``
 - ``Work/playsPedalHarp(_:)``

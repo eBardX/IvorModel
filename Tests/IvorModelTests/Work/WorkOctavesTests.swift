@@ -1,0 +1,173 @@
+// © 2026 John Gary Pusey (see LICENSE.md)
+
+import Foundation
+import IvorInstrument
+@testable import IvorModel
+import IvorTiming
+import IvorTuning
+import Testing
+import XestiNumbers
+
+// `Work.transpose(byOctaves:context:scope:)` and `Work.PlayabilityIssue.octaveShift`. Pitches are
+// concert: a clarinet in B♭ sounds D3–B♭6 (see `PlayabilityFixture`).
+struct WorkOctavesTests {
+}
+
+// MARK: -
+
+extension WorkOctavesTests {
+    @Test
+    func octaveShift_aboveTheRange_movesDown() throws {
+        let part = try PlayabilityFixture.part([WrittenNote(0, 1, "C7")])
+
+        #expect(try PlayabilityFixture.issues([part]).map(\.octaveShift) == [-1])
+    }
+
+    @Test
+    func octaveShift_belowTheRange_movesUp() throws {
+        let part = try PlayabilityFixture.part([WrittenNote(0, 1, "C♯3")])
+
+        #expect(try PlayabilityFixture.issues([part]).map(\.octaveShift) == [1])
+    }
+
+    @Test
+    func octaveShift_fewestOctaves() throws {
+        let part = try PlayabilityFixture.part([WrittenNote(0, 1, "E1")])
+
+        #expect(try PlayabilityFixture.issues([part]).map(\.octaveShift) == [2])
+    }
+
+    @Test
+    func octaveShift_glideMovesBothEnds() throws {
+        let part = try PlayabilityFixture.part([WrittenNote(0, 1, "D4", endPitch: "C7")])
+
+        #expect(try PlayabilityFixture.issues([part]).map(\.octaveShift) == [-1])
+    }
+
+    @Test
+    func octaveShift_glideTooWide_isNil() throws {
+        let part = try PlayabilityFixture.part([WrittenNote(0, 1, "D3", endPitch: "C7")])
+        let issues = try PlayabilityFixture.issues([part])
+
+        #expect(issues.map(\.kind) == [.outsidePossibleRange])
+        #expect(issues.map(\.octaveShift) == [nil])
+    }
+
+    @Test
+    func octaveShift_keyboardLayoutWithoutOctavePeriod_isNil() throws {
+        //
+        // Quarter-tone keys: key n sounds 440 × 2^((n − 69) / 24) Hz. A frequency layout's period
+        // is all 128 keys, so no move by it stays on the keyboard; on a piano, key 100 (E7) moves
+        // down an octave, 12 keys.
+        //
+        let frequencies = try (0..<128).map { key in
+            try #require(Frequency(numberValue: Number(floatLiteral: 440 * pow(2, Double(key - 69) / 24))))
+        }
+        let layout = try KeyboardLayout(frequencies: frequencies)
+        var part = Part<BeatTime, NoteNumber>(name: "Keys")
+
+        try part.strands[0].noteTable.insert(attack: 0, duration: 1, pitch: #require(NoteNumber(uintValue: 121)))
+
+        let quarterTone = try PlayabilityFixture.work(.keyboardBeat([part], TempoMap(), MeterTable(), KeyTable()))
+            .playabilityIssues(context: .default.keyboardLayout(layout))
+
+        part.strands[0].noteTable = NoteTable()
+
+        try part.strands[0].noteTable.insert(attack: 0, duration: 1, pitch: #require(NoteNumber(uintValue: 100)))
+
+        let piano = try PlayabilityFixture.work(.keyboardBeat([part], TempoMap(), MeterTable(), KeyTable()))
+            .playabilityIssues()
+
+        #expect(quarterTone.map(\.kind) == [.outsidePossibleRange])
+        #expect(quarterTone.map(\.octaveShift) == [nil])
+        #expect(piano.map(\.octaveShift) == [-1])
+    }
+
+    @Test
+    func octaveShift_outOfReach_isNil() throws {
+        let part = try PlayabilityFixture.part([WrittenNote(0, 1, "C0")])
+
+        #expect(try PlayabilityFixture.issues([part]).map(\.octaveShift) == [nil])
+    }
+
+    @Test
+    func octaveShift_pedalNotice_isNil() throws {
+        var part = try PlayabilityFixture.part([])
+
+        part.pedals[.sustain] = PlayabilityFixture.pedalTable(downAt: [0])
+
+        let issues = try PlayabilityFixture.issues([part])
+
+        #expect(issues.map(\.severity) == [.notice])
+        #expect(issues.map(\.octaveShift) == [nil])
+    }
+
+    @Test
+    func octaveShift_warning_movesIntoTheTargetRange() throws {
+        let part = try PlayabilityFixture.part([WrittenNote(0, 1, "A♭6")])
+        let issues = try PlayabilityFixture.issues([part])
+
+        #expect(issues.map(\.kind) == [.outsideTargetRange(.professional)])
+        #expect(issues.map(\.octaveShift) == [-1])
+    }
+
+    @Test
+    func transposeByOctaves_absolute_doubles() throws {
+        var part = Part<BeatTime, Frequency>(name: "Tone")
+
+        try part.strands[0].noteTable.insert(attack: 0, duration: 1, pitch: #require(Frequency(numberValue: 220)))
+
+        var work = Work(content: .absoluteBeat([part], TempoMap(), MeterTable(), KeyTable()))
+
+        try work.transpose(byOctaves: 2, scope: .all)
+
+        let notes = try #require(work.part(work.partIDs[0], as: Part<BeatTime, Frequency>.self)?.strands[0].noteTable)
+
+        #expect(try notes.map(\.startPitch) == [#require(Frequency(numberValue: 880))])
+    }
+
+    @Test
+    func transposeByOctaves_keyboard_movesByThePeriod() throws {
+        var part = Part<BeatTime, NoteNumber>(name: "Keys")
+
+        try part.strands[0].noteTable.insert(attack: 0, duration: 1, pitch: #require(NoteNumber(uintValue: 60)))
+
+        var work = Work(content: .keyboardBeat([part], TempoMap(), MeterTable(), KeyTable()))
+
+        try work.transpose(byOctaves: -1, scope: .all)
+
+        let notes = try #require(work.part(work.partIDs[0], as: Part<BeatTime, NoteNumber>.self)?.strands[0].noteTable)
+
+        #expect(try notes.map(\.startPitch) == [#require(NoteNumber(uintValue: 48))])
+    }
+
+    @Test
+    func transposeByOctaves_standard_onlyTheScopeAndNotTheKeys() throws {
+        var part = try PlayabilityFixture.part([WrittenNote(0, 1, "C4"), WrittenNote(1, 1, "E4")])
+        var keyTable = KeyTable<BeatTime>()
+
+        try keyTable.insert(time: 0, key: #require(Key.diatonic(fifths: 0, mode: .major)))
+        part.name = "Line"
+
+        var work = Work(content: .standardBeat([part], TempoMap(), MeterTable(), keyTable))
+        let notes = try #require(work.part(work.partIDs[0], as: Part<BeatTime, Pitch>.self)?.strands[0].noteTable)
+
+        try work.transpose(byOctaves: -2, scope: Work.Scope(notes: [#require(notes.first).noteID]))
+
+        let moved = try #require(work.part(work.partIDs[0], as: Part<BeatTime, Pitch>.self)?.strands[0].noteTable)
+
+        #expect(try moved.map(\.startPitch) == [#require(Pitch(plain: "C2")), #require(Pitch(plain: "E4"))])
+        #expect(try work.beatKeyTable?.map(\.key) == [#require(Key.diatonic(fifths: 0, mode: .major))])
+    }
+
+    @Test
+    func transposeByOctaves_zero_changesNothing() throws {
+        let part = try PlayabilityFixture.part([WrittenNote(0, 1, "C4")])
+        var work = Work(content: .standardBeat([part], TempoMap(), MeterTable(), KeyTable()))
+        let before = work
+
+        try work.transpose(byOctaves: 0, scope: .all)
+
+        #expect(work == before)
+    }
+}

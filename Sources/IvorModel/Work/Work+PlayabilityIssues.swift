@@ -5,6 +5,8 @@ internal import IvorInstrument
 internal import IvorTiming
 internal import IvorTuning
 
+private import Foundation
+
 extension Work {
 
     // MARK: Public Instance Methods
@@ -26,7 +28,8 @@ extension Work {
     /// in range if it’s less than half a 12-TET semitone outside it. A note that can’t be
     /// converted, or whose instrument has no ranges or a range `context` can’t convert, isn’t
     /// checked. Each written note gives at most one issue, the most serious, reported at what’s
-    /// written: the written note, at its written attack.
+    /// written: the written note, at its written attack, with the octaves that would bring it
+    /// into range, if any (see ``PlayabilityIssue/octaveShift``).
     ///
     /// The pedal check compares each entry in a part’s pedal tables with the instrument in force
     /// at its time in the part’s own instrument table (pedals belong to the part, not a strand),
@@ -77,6 +80,13 @@ extension Work {
     //
     private typealias TimedIssue<TimeType: TimeProtocol> = (time: TimeType, issue: PlayabilityIssue)
 
+    // MARK: Private Type Properties
+
+    //
+    // The most octaves a range issue's suggestion may move its note.
+    //
+    private static let maximumOctaveShift = 3
+
     // MARK: Private Type Methods
 
     //
@@ -117,6 +127,57 @@ extension Work {
         else { return nil }
 
         return { pitch in (pitch as? Pitch).flatMap { convert([$0])[0] } }
+    }
+
+    //
+    // The fewest octaves, toward the range, that bring every one of `pitches` into the range
+    // `finding` misses: within `maximumOctaveShift`, and only where each move sounds a pure
+    // octave.  `nil` if there's none.
+    //
+    private static func _octaveShift<PitchType: PitchProtocol>(for pitches: [PitchType],
+                                                               finding: RangeFinding,
+                                                               bands: RangeChecker.Bands,
+                                                               frequency: (PitchType) -> Frequency?,
+                                                               move: (PitchType, Int) -> PitchType?) -> Int? {
+        let grade: Instrument.Grade = switch finding.kind {
+        case let .outsideTargetRange(targetGrade):
+            targetGrade.grade
+
+        default:
+            .possible
+        }
+
+        let step = finding.side == .below ? 1 : -1
+        let hertz = pitches.map { frequency($0)?.doubleValue }
+
+        for count in 1...maximumOctaveShift {
+            let octaves = step * count
+            var fits = true
+
+            for (pitch, original) in zip(pitches, hertz) {
+                guard let original,
+                      let moved = move(pitch, octaves),
+                      let movedHertz = frequency(moved)?.doubleValue
+                else { return nil }
+
+                //
+                // A move that isn't a pure octave (a keyboard layout whose period isn't one)
+                // suggests nothing.
+                //
+                guard abs(log2(movedHertz / original) - Double(octaves)) < 1.0 / 1_200
+                else { return nil }
+
+                if bands.side(of: movedHertz, for: grade) != nil {
+                    fits = false
+                }
+            }
+
+            if fits {
+                return octaves
+            }
+        }
+
+        return nil
     }
 
     //
@@ -240,6 +301,9 @@ extension Work {
                                                        context: context)
         else { return nil }
 
+        let move = Self.octaveMover(for: PitchType.self,
+                                    context: context) ?? { _, _ in nil }
+
         var bandsByInstrument: [InstrumentID: RangeChecker.Bands] = [:]
 
         for (instrumentID, instrument) in instruments {
@@ -260,7 +324,8 @@ extension Work {
             result[part.partID] = _rangeIssues(in: part,
                                                notes: notes,
                                                bands: bandsByInstrument,
-                                               frequency: frequency)
+                                               frequency: frequency,
+                                               move: move)
         }
 
         return result
@@ -270,7 +335,8 @@ extension Work {
                               PitchType: PitchProtocol>(in part: Part<TimeType, PitchType>,
                                                         notes: [TracedNote<TimeType, PitchType>],
                                                         bands: [InstrumentID: RangeChecker.Bands],
-                                                        frequency: (PitchType) -> Frequency?) -> [TimedIssue<TimeType>] {
+                                                        frequency: (PitchType) -> Frequency?,
+                                                        move: (PitchType, Int) -> PitchType?) -> [TimedIssue<TimeType>] {
         typealias Written = (note: NoteTable<TimeType, PitchType>.Note, strand: Strand<TimeType, PitchType>)
         var written: [NoteID: Written] = [:]
 
@@ -283,6 +349,7 @@ extension Work {
         let grade = part.targetGrade ?? targetGrade
         var findings: [NoteID: RangeFinding] = [:]
         var order: [NoteID] = []
+        var sounding: [NoteID: (pitches: [PitchType], bands: RangeChecker.Bands)] = [:]
 
         for traced in notes {
             guard let source = written[traced.sourceNoteID]
@@ -294,6 +361,8 @@ extension Work {
 
             guard let instrumentBands = bands[instrumentID]
             else { continue }
+
+            sounding[traced.sourceNoteID, default: ([], instrumentBands)].pitches += [traced.note.startPitch, traced.note.endPitch]
 
             for pitch in [traced.note.startPitch, traced.note.endPitch] {
                 guard let hertz = frequency(pitch)?.doubleValue,
@@ -328,7 +397,14 @@ extension Work {
                                      instrumentID: instrumentID(in: part,
                                                                 strand: source.strand,
                                                                 at: source.note.attack),
-                                     side: finding.side))
+                                     side: finding.side,
+                                     octaveShift: sounding[noteID].flatMap {
+                                         Self._octaveShift(for: $0.pitches,
+                                                           finding: finding,
+                                                           bands: $0.bands,
+                                                           frequency: frequency,
+                                                           move: move)
+                                     }))
         }
     }
 }

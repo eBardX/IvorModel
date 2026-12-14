@@ -68,6 +68,11 @@ extension Work.Scope.Criteria {
                 guard timeRange.contains(note.attack)
                 else { return false }
 
+            case .contained:
+                guard note.attack >= timeRange.lowerBound,
+                      note.release <= timeRange.upperBound
+                else { return false }
+
             case .sounding:
                 guard note.attack <= timeRange.upperBound,
                       note.release >= timeRange.lowerBound

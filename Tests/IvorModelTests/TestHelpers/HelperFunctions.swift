@@ -1851,6 +1851,68 @@ func slashedGrace(_ pitch: Pitch) throws -> BeatNotes.Ornamentation {
     try BeatNotes.Ornamentation(graceBefore: graceFigure([pitch], isSlashed: true))
 }
 
+func slurExtras(start: SlurHalf? = nil,
+                end: SlurHalf? = nil) -> Extras {
+    var elements: [Extra] = []
+
+    if let start {
+        elements.append(Extra(name: Extra.slurStart.name, values: start.values))
+    }
+
+    if let end {
+        elements.append(Extra(name: Extra.slurEnd.name, values: end.values))
+    }
+
+    return Extras(elements: elements)
+}
+
+// The slur markers on each note of `strand`, in time order.
+func slurMarkers(in strand: Strand<BeatTime, Pitch>) -> [[Extra.Name]] {
+    let names = [Extra.slurStart.name, Extra.slurEnd.name]
+
+    return strand.noteTable.map { note in
+        (note.extras?.elements ?? []).map(\.name).filter(names.contains)
+    }
+}
+
+// The slur markers on each note of `table`, by note.
+func slurMarkersByNote(_ table: NoteTable<BeatTime, Pitch>) -> [NoteID: [String]] {
+    let names = [Extra.slurStart.name, Extra.slurEnd.name]
+
+    return Dictionary(uniqueKeysWithValues: table.notes.map { note in
+        (note.noteID, (note.extras?.elements ?? []).map(\.name).filter(names.contains).map(\.stringValue))
+    })
+}
+
+// A violin whose "Melody" strand slurs C4 at 0, D4 at 1 and E4 at 2 (slur 1), and whose
+// "Copies" strand is empty.
+func slurredViolinWork() -> Work {
+    var melody = NoteTable<BeatTime, Pitch>()
+
+    melody.insert(attack: 0,
+                  duration: 1,
+                  pitch: .c4,
+                  extras: Extras(elements: [Extra(name: Extra.slurStart.name, values: [.string("1")])]))
+    melody.insert(attack: 1,
+                  duration: 1,
+                  pitch: .d4)
+    melody.insert(attack: 2,
+                  duration: 1,
+                  pitch: .e4,
+                  extras: Extras(elements: [Extra(name: Extra.slurEnd.name, values: [.string("1")])]))
+
+    let violin = Part(name: "Violin",
+                      strands: [Strand(name: "Melody", noteTable: melody),
+                                Strand(name: "Copies", noteTable: NoteTable())])
+
+    return Work(content: .standardBeat([violin],
+                                       TempoMap(),
+                                       MeterTable(),
+                                       KeyTable()),
+                instruments: Fixtures.instruments,
+                defaultInstrumentID: Fixtures.vanilla)
+}
+
 func sortedJointStates(of template: Template) throws -> [Template.State<BeatTime, Pitch>] {
     guard case let .standardBeat(model) = template.content
     else { throw Template.Error.incompatibleOptions }
@@ -2029,6 +2091,18 @@ func trillOrnamentation(written: Pitch?) throws -> BeatNotes.Ornamentation {
 func twoNotePart(_ fermata: Fermata<BeatTime>? = nil) throws -> Part<BeatTime, Pitch> {
     try renderingPart([WrittenNote(0, frac(1, 2), .c4, fermata.map { BeatNotes.Ornamentation(fermata: $0) }),
                        WrittenNote(frac(1, 2), frac(1, 2), .d4)])
+}
+
+// The violin's two strands: "Melody", then "Copies".
+func violinStrandIDs(_ work: Work) -> (StrandID, StrandID) {
+    let strands = violinStrands(work)
+
+    return (strands[0].strandID, strands[1].strandID)
+}
+
+func violinStrands(_ work: Work) -> [Strand<BeatTime, Pitch>] {
+    // swiftlint:disable:next force_unwrapping
+    work.part(work.partIDs[0], as: Part<BeatTime, Pitch>.self)!.strands
 }
 
 func wallAttacks(of work: Work) throws -> [Double] {

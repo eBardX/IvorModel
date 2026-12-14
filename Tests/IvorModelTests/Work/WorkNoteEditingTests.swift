@@ -29,6 +29,28 @@ extension WorkNoteEditingTests {
     }
 
     @Test
+    func copyNotes_halfOfASlur_dropsTheUnpairedHalf() throws {
+        var work = slurredViolinWork()
+        let (_, copies) = violinStrandIDs(work)
+        let start = try #require(violinStrands(work)[0].noteTable.first?.noteID)
+
+        _ = try work.copyNotes([start], to: copies)
+
+        #expect(slurMarkers(in: violinStrands(work)[1]) == [[]])
+        #expect(slurMarkers(in: violinStrands(work)[0]) == [[Extra.slurStart.name], [], [Extra.slurEnd.name]])
+    }
+
+    @Test
+    func copyNotes_wholeSlur_keepsItInTheCopies() throws {
+        var work = slurredViolinWork()
+        let (_, copies) = violinStrandIDs(work)
+
+        _ = try work.copyNotes(Set(violinStrands(work)[0].noteTable.map(\.noteID)), to: copies)
+
+        #expect(slurMarkers(in: violinStrands(work)[1]) == [[Extra.slurStart.name], [], [Extra.slurEnd.name]])
+    }
+
+    @Test
     func mergeStrands_differentParts_throws() throws {
         var work = StrandFixture.work()
         let (rightHand, _) = StrandFixture.hands(work)
@@ -57,6 +79,18 @@ extension WorkNoteEditingTests {
         #expect(piano.strands[0].noteTable.map(\.startPitch).sorted() == [.c3, .e4, .g4])
         #expect(piano.strands[0].noteTable.contains { $0.noteID == leftNote })
         #expect(try work.mergeStrands([]) == nil)
+    }
+
+    @Test
+    func moveNotes_halfOfASlur_dropsItFromBothStrands() throws {
+        var work = slurredViolinWork()
+        let (_, copies) = violinStrandIDs(work)
+        let end = try #require(violinStrands(work)[0].noteTable.last?.noteID)
+
+        try work.moveNotes([end], to: copies)
+
+        #expect(slurMarkers(in: violinStrands(work)[0]) == [[], []])
+        #expect(slurMarkers(in: violinStrands(work)[1]) == [[]])
     }
 
     @Test
@@ -120,6 +154,39 @@ extension WorkNoteEditingTests {
 
         #expect(StrandFixture.piano(work).strands.map(\.noteTable.count) == [1, 0])
         #expect(throws: Work.Error.self) { try work.removeNotes(noteIDs) }
+    }
+
+    @Test
+    func removeNotes_slurEnd_dropsTheSlurStart() throws {
+        var work = slurredViolinWork()
+        let end = try #require(violinStrands(work)[0].noteTable.last?.noteID)
+
+        try work.removeNotes([end])
+
+        #expect(slurMarkers(in: violinStrands(work)[0]) == [[], []])
+    }
+
+    @Test
+    func removeNotes_slurMiddle_keepsTheSlur() throws {
+        var work = slurredViolinWork()
+        let middle = violinStrands(work)[0].noteTable.map(\.noteID)[1]
+
+        try work.removeNotes([middle])
+
+        #expect(slurMarkers(in: violinStrands(work)[0]) == [[Extra.slurStart.name], [Extra.slurEnd.name]])
+    }
+
+    @Test
+    func splitStrand_acrossASlur_dropsItFromBothStrands() throws {
+        var work = slurredViolinWork()
+        let (melody, _) = violinStrandIDs(work)
+        let scope = try work.scope(matching: Work.Scope.Criteria<BeatTime, Pitch>(timeRange: beatTime(2)...beatTime(2)),
+                                   within: Work.Scope(strands: [melody]))
+        let newStrand = try work.splitStrand(melody, scope: scope)
+        let strands = violinStrands(work)
+
+        #expect(try slurMarkers(in: #require(strands.first { $0.strandID == melody })) == [[], []])
+        #expect(try slurMarkers(in: #require(strands.first { $0.strandID == newStrand })) == [[]])
     }
 
     @Test

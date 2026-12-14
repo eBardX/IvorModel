@@ -11,6 +11,7 @@ extension Work {
     /// Copies notes into a strand, under new IDs. The copies keep their times, pitches, extras
     /// and ornamentation, and take on the instrument and dynamics of the strand they land in.
     /// Copies of rolled notes from another part get fresh arpeggio groups in the strand’s part.
+    /// A copy whose slur partner isn’t copied with it drops its half of the slur.
     ///
     /// - Parameter noteIDs:    The IDs of the notes to copy, wherever they are in this work.
     /// - Parameter strandID:   The ID of the strand to copy them into.
@@ -50,6 +51,8 @@ extension Work {
     /// pitches, extras and ornamentation, and takes on the instrument and dynamics of the strand
     /// it lands in; no table moves. A rolled note moved to another part leaves its arpeggio
     /// group and gets a fresh one there, shared with the notes of its group that move with it.
+    /// A slur can’t span strands, so a slur with one end moved and the other left behind is
+    /// dropped from both.
     ///
     /// - Parameter noteIDs:    The IDs of the notes to move, wherever they are in this work.
     /// - Parameter strandID:   The ID of the strand to move them into.
@@ -64,7 +67,8 @@ extension Work {
         }
     }
 
-    /// Removes notes, wherever they are in this work.
+    /// Removes notes, wherever they are in this work. A slur that loses one end is dropped from
+    /// the note at its other end.
     ///
     /// - Parameter noteIDs:    The IDs of the notes to remove.
     ///
@@ -81,7 +85,8 @@ extension Work {
     /// The new strand copies the source’s own instrument table, dynamic map and extras, so
     /// nothing sounds or exports differently until they’re changed. It goes above the source when
     /// it takes the upper pitches (its lowest at least the highest left behind), and after it
-    /// otherwise. The notes keep their IDs.
+    /// otherwise. The notes keep their IDs. A slur with one end on each side of the split is
+    /// dropped from both.
     ///
     /// - Parameter strandID:   The ID of the strand to split.
     /// - Parameter scope:      The notes to split off. Build it with
@@ -124,7 +129,7 @@ extension Work {
                 continue
             }
 
-            var (taken, kept) = body.parts[source.part].strands[source.strand].noteTable.partitioned(by: sourceNoteIDs)
+            var (taken, kept) = body.parts[source.part].strands[source.strand].noteTable.partitionedSplittingSlurs(by: sourceNoteIDs)
 
             if copying {
                 taken = NoteTable(notes: taken.notes.map { note in
@@ -203,7 +208,7 @@ extension Work {
                                      from body: inout some Body) throws(Error) {
         for (source, sourceNoteIDs) in try _bySource(noteLocations(of: noteIDs, in: body)) {
             body.parts[source.part].strands[source.strand].noteTable = body.parts[source.part]
-                .strands[source.strand].noteTable.partitioned(by: sourceNoteIDs).kept
+                .strands[source.strand].noteTable.partitionedSplittingSlurs(by: sourceNoteIDs).kept
         }
     }
 
@@ -235,7 +240,7 @@ extension Work {
             }
         }
 
-        let (taken, kept) = strand.noteTable.partitioned(by: noteIDs ?? [])
+        let (taken, kept) = strand.noteTable.partitionedSplittingSlurs(by: noteIDs ?? [])
         let newStrand = Strand(strandID: StrandID(),
                                name: "",
                                noteTable: taken,

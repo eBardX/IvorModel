@@ -27,6 +27,18 @@ extension Work {
         /// trill’s partner notes, its grace notes) is reported as the written note.
         public let noteID: NoteID?
 
+        /// For a range issue, the fewest whole octaves that bring every pitch the note sounds
+        /// into the range it misses, positive for up and negative for down; `nil` if no shift of
+        /// up to three octaves does, and for every other kind.
+        ///
+        /// The range missed is the possible range for ``Kind/outsidePossibleRange``, and the
+        /// grade’s range for ``Kind/outsideTargetRange(_:)``. Every pitch the note sounds moves
+        /// with it: a glide’s two ends and the pitches its ornament adds. An octave is the one
+        /// ``Work/transpose(byOctaves:context:scope:)`` moves by, and is suggested only where it
+        /// sounds a pure 2:1 octave, so never in keyboard pitch on a layout whose period isn’t
+        /// one.
+        public let octaveShift: Int?
+
         /// The ID of the part the issue is in.
         public let partID: PartID
 
@@ -52,10 +64,12 @@ extension Work {
                       strandID: StrandID? = nil,
                       noteID: NoteID? = nil,
                       instrumentID: InstrumentID? = nil,
-                      side: Side? = nil) {
+                      side: Side? = nil,
+                      octaveShift: Int? = nil) {
             self.instrumentID = instrumentID
             self.kind = kind
             self.noteID = noteID
+            self.octaveShift = octaveShift
             self.partID = partID
             self.severity = kind.severity
             self.side = side
