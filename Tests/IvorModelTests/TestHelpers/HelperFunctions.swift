@@ -39,6 +39,14 @@ func absoluteWallPitches(of work: Work?) throws -> [Frequency] {
     return try #require(parts.first).strands[0].noteTable.map(\.startPitch)
 }
 
+func allNoteIDs(_ work: Work) -> Set<NoteID> {
+    Set(work.content.body.noteIDs)
+}
+
+func allNoteIDs(of part: Part<BeatTime, Pitch>) -> Set<NoteID> {
+    Set(part.strands.flatMap { $0.noteTable.map(\.noteID) })
+}
+
 func allStrandIDs(of work: Work) -> [StrandID] {
     work.content.body.strandIDs
 }
@@ -135,6 +143,17 @@ func assembleNoteTable(_ noteEvents: [NoteEvent<BeatTime, Pitch>]) -> NoteTable<
     var assembler = NoteTable<BeatTime, Pitch>.Assembler(noteEvents: noteEvents)
 
     return assembler.assembleNoteTable()
+}
+
+func beatOffset(_ value: Number,
+                _ direction: TimeDirection) -> DirectedDuration<BeatDuration> {
+    DirectedDuration(duration: beats(value),
+                     direction: direction)
+}
+
+func beatPart(_ work: Work,
+              _ partID: PartID) throws -> Part<BeatTime, Pitch> {
+    try #require(work.part(partID, as: Part<BeatTime, Pitch>.self))
 }
 
 // A rendering clock for a beat work at ♩ = 60.
@@ -244,6 +263,10 @@ func dynamicTime(of entryID: EntryID,
 
 func earlier(_ value: Number) -> DirectedDuration<BeatDuration> {
     DirectedDuration(duration: beats(value), direction: .backward)
+}
+
+func emptyWork() -> Work {
+    Work(content: .empty(timeBasis: .beat, pitchNotation: .standard))
 }
 
 // `value` encoded to JSON with sorted keys, as text.
@@ -611,6 +634,26 @@ func hasJointState(in template: Template,
 }
 
 //
+// What each note of a rendered work plays with: its instrument's name, dynamic, pan and sustain
+// pedal, at its attack.
+//
+func heardNotes(_ work: Work) throws -> [[String]] {
+    try work.partIDs.map { partID in
+        let part = try beatPart(work, partID)
+
+        return part.strands.flatMap { strand in
+            strand.noteTable.map { note in
+                let instrument = work.instrument(in: part, strand: strand, at: note.attack)
+                let dynamic = part.dynamicMap(for: strand)[note.attack]
+                let pedal = part.pedals[.sustain]?[note.attack]
+
+                return "\(instrument.name) \(dynamic) \(part.panMap[note.attack]) \(pedal ?? .up)"
+            }
+        }
+    }
+}
+
+//
 // A fixed instrument ID spelled from `name`, so tests can name the same definition everywhere.
 //
 func instrumentID(_ name: String) -> InstrumentID {
@@ -723,6 +766,11 @@ func lastID(of table: MeterTable) throws -> EntryID {
 
 func later(_ value: Number) -> DirectedDuration<BeatDuration> {
     DirectedDuration(duration: beats(value), direction: .forward)
+}
+
+func laterWall(_ milliseconds: UInt) -> DirectedDuration<WallDuration> {
+    DirectedDuration(duration: wallDuration(milliseconds),
+                     direction: milliseconds == 0 ? .same : .forward)
 }
 
 // An acciaccatura before the beat on a C4 at 0, in 4/4 with this pickup.
@@ -1352,6 +1400,29 @@ func makeStandardBeatWork(_ notes: [(Number, Number, Pitch)]) -> Work {
 }
 
 //
+// Notes from 2 to 6, where the meter changes at 4, the key at 3, and the tempo steps at 3 and
+// ramps from 4 to 8.
+//
+func makeTableCopyingSource() throws -> Work {
+    var part = Part<BeatTime, Pitch>(name: "Piano")
+    var tempoMap = TempoMap()
+
+    part.strands[0].noteTable.insert(attack: 2, duration: 2, pitch: .c4)
+    part.strands[0].noteTable.insert(attack: 4, duration: 2, pitch: .d4)
+
+    tempoMap.insert(beatTime: 0, tempo: Tempo(96))
+    tempoMap.insert(beatTime: 3, tempo: Tempo(96))
+    tempoMap.insert(beatTime: 3, tempo: Tempo(72))
+    tempoMap.insert(beatTime: 4, tempo: Tempo(80))
+    tempoMap.insert(beatTime: 8, tempo: Tempo(160))
+
+    return try Work(content: .standardBeat([part],
+                                           tempoMap,
+                                           makeMeterTable([(0, "4/4"), (4, "3/4")]),
+                                           makeKeyTable([(0, 1), (3, 2)])))
+}
+
+//
 // A beat-time table rule, applying to every kind of table and opting none in by default, with no
 // note time ranges unless given.
 //
@@ -1365,6 +1436,17 @@ func makeTableRule(applyTo: TransformTargets = .all,
                    noteTimeRange: noteTimeRange,
                    strandRanges: strandRanges ?? strandSelections.map { _ in nil },
                    strandSelections: strandSelections)
+}
+
+func makeTempoWork(_ tempoMap: TempoMap,
+                   notes: [(attack: Number, duration: Number)]) -> Work {
+    var part = Part<BeatTime, Pitch>(name: "Piano")
+
+    for note in notes {
+        part.strands[0].noteTable.insert(attack: beatTime(note.attack), duration: beats(note.duration), pitch: .c4)
+    }
+
+    return Work(content: .standardBeat([part], tempoMap, MeterTable(), KeyTable()))
 }
 
 func makeTimeCodeExtras() -> Extras {
@@ -1822,6 +1904,21 @@ func rollArpeggio(_ anchor: ArpeggioAnchor) -> BeatNotes.Arpeggio {
     BeatNotes.Arpeggio(group: 1,
                        execution: BeatNotes.ArpeggioExecution(spread: .perTone(positiveBeats(1, 32)),
                                                               anchor: anchor))
+}
+
+//
+// A part of two strands, each with one note of the same roll, group 1.
+//
+func rolledAcrossStrandsPart() throws -> Part<BeatTime, Pitch> {
+    let upper = try renderingPart([WrittenNote(0, 1, .c5, rollOrnamentation(group: 1))])
+    let lower = try renderingPart([WrittenNote(0, 1, .c3, rollOrnamentation(group: 1))])
+
+    return Part(name: "Keys", strands: [upper.strands[0], lower.strands[0]])
+}
+
+func rolledAcrossStrandsPart(in work: Work,
+                             at index: Int = 0) throws -> Part<BeatTime, Pitch> {
+    try #require(work.part(work.partIDs[index], as: Part<BeatTime, Pitch>.self))
 }
 
 // A rolled chord tone, a thirty-second apart.

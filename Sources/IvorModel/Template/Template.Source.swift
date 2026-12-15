@@ -87,11 +87,6 @@ extension Template.Source {
     public var hasEveryStrand: Bool {
         strands.count == partStrandCount
     }
-}
-
-// MARK: -
-
-extension Template.Source {
 
     // MARK: Internal Initializers
 

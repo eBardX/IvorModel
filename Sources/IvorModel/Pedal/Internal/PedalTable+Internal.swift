@@ -49,4 +49,35 @@ extension PedalTable {
                                                 extras: entry.extras)
         })
     }
+
+    //
+    // The part of this table in force within `span`: its entries within it, after one at its start
+    // for a level other than up in force there, if none is at that time. If the pedal isn't up at
+    // the end of `span`, the entries that follow come too, through the first that lifts it fully,
+    // so that it isn't left down.
+    //
+    internal func trimmed(to span: ClosedRange<TimeType>) -> Self {
+        var trimmed = entries.filter { span.contains($0.time) }
+
+        if trimmed.first?.time != span.lowerBound,
+           let governing = entries.last(where: { $0.time < span.lowerBound }),
+           governing.level != .up {
+            trimmed.insert(StoredEntry(time: span.lowerBound,
+                                       level: governing.level,
+                                       extras: governing.extras),
+                           at: trimmed.startIndex)
+        }
+
+        if self[span.upperBound] != .up {
+            for entry in entries where entry.time > span.upperBound {
+                trimmed.append(entry)
+
+                if entry.level == .up {
+                    break
+                }
+            }
+        }
+
+        return Self(entries: trimmed)
+    }
 }

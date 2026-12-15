@@ -45,6 +45,31 @@ extension NoteTableAdvancedTests {
     }
 
     @Test
+    func quantize_collapsedNoteReleasesOnTheGrid() throws {
+        //
+        // The grid of sixteenths and triplet eighths has points at 0 and 1/16, with nothing
+        // between.
+        //
+        var table = NoteTableSB()
+        let quantizer = try BeatQuantizer(factors: [16, 12])
+
+        table.insert(attack: 0, duration: beats(frac(1, 100)), pitch: .c4)
+
+        table.quantize(using: quantizer)
+
+        let release = try #require(table.first?.release)
+
+        #expect(release > 0)
+
+        withKnownIssue("""
+            KNOWN_BUGS.md: Quantizing can end very short notes off the grid — \
+            a collapsed note gets a duration that isn't a grid spacing
+            """) {
+            #expect(quantizer.quantize(release) == release)
+        }
+    }
+
+    @Test
     func quantize_emptyFactors() {
         var table = NoteTableSB()
 

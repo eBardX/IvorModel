@@ -104,4 +104,47 @@ extension PanMapInternalTests {
 
         #expect(map.insertionIndex(for: 2) == 1)
     }
+
+    @Test
+    func trimmed_cutsARampAtBothEdges() {
+        var map = PanMap<BeatTime>()
+
+        map.insert(time: 0, pan: Pan(horizontal: -40))
+        map.insert(time: 8, pan: Pan(horizontal: 40))
+
+        let trimmed = map.trimmed(to: 2...6)
+
+        #expect(trimmed.map(\.time) == [2, 6])
+        #expect(trimmed.map(\.pan) == [Pan(horizontal: -20), Pan(horizontal: 20)])
+        #expect(trimmed[4 as BeatTime] == map[4 as BeatTime])
+    }
+
+    @Test
+    func trimmed_empty_staysEmpty() {
+        #expect(PanMap<BeatTime>().trimmed(to: 1...2).isEmpty)
+    }
+
+    @Test
+    func trimmed_keepsWhatLiesWithin() {
+        var map = PanMap<BeatTime>()
+
+        map.insert(time: 0, pan: .right)
+        map.insert(time: 1, pan: .left)
+        map.insert(time: 2, pan: .right)
+        map.insert(time: 5, pan: .left)
+
+        #expect(map.trimmed(to: 1...2).map(\.pan) == [.left, .right])
+    }
+
+    @Test
+    func trimmed_positionInForce_isEnteredAtTheStartOnly() {
+        var map = PanMap<BeatTime>()
+
+        map.insert(time: 0, pan: .left)
+
+        let trimmed = map.trimmed(to: 1...2)
+
+        #expect(trimmed.map(\.time) == [1])
+        #expect(trimmed.map(\.pan) == [.left])
+    }
 }

@@ -569,6 +569,20 @@ extension WorkConvertTests {
     }
 
     @Test
+    func convert_standardToAbsolute_tuningSystemWithoutStandardNotation_throws() {
+        let work = makeStandardBeatWork([(0, 1, .a4)])
+        let context = Work.ConvertContext()
+            .pitchStandard(.a440)
+            .tuningSystem(EqualTemperament.bohlenPierce)
+
+        #expect(throws: Work.Error.unsupportedStandardConversion) {
+            try work.convert(timeBasis: .beat,
+                             pitchNotation: .absolute,
+                             context: context)
+        }
+    }
+
+    @Test
     func convert_standardToKeyboard() throws {
         var table = NoteTable<BeatTime, Pitch>()
 

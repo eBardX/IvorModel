@@ -13,6 +13,23 @@ extension Work {
     // MARK: Internal Type Methods
 
     //
+    // `sourceBody`, another work's content, as content of the same kind as `body`. Notes can't be
+    // copied between different time bases or pitch notations.
+    //
+    internal static func matchingBody<WorkBody: Body>(_ sourceBody: any Body,
+                                                      to body: WorkBody) throws(Error) -> WorkBody {
+        if let sourceBody = sourceBody as? WorkBody {
+            return sourceBody
+        }
+
+        if sourceBody.timeBasis != body.timeBasis {
+            throw .timeBasisMismatch(expected: body.timeBasis)
+        }
+
+        throw .pitchNotationMismatch(expected: body.pitchNotation)
+    }
+
+    //
     // Where each note `noteIDs` names is: its part's and strand's indices. Naming a note that
     // isn't in the work is an error.
     //

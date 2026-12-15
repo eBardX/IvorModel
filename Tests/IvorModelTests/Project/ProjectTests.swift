@@ -7,6 +7,7 @@ import IvorTuning
 import Testing
 import XestiArchive
 import XestiMarkov
+import XestiTools
 
 struct ProjectTests {
 }
@@ -181,6 +182,25 @@ extension ProjectTests {
         #expect(skipped.name == "Partial")
         #expect(!skipped.reason.isEmpty)
         #expect(try Project.load(from: loaded.save()).skippedTemplates.isEmpty)
+    }
+
+    @Test
+    func load_unsupportedVersion_throws() throws {
+        let root = try Project().save().unzip()
+        let manifest = try #require(root.fileWrappers?["manifest.sexp"])
+        let data = try #require(manifest.regularFileContents)
+        let text = try #require(String(bytes: data, encoding: .utf8))
+            .replacingOccurrences(of: "(version 1)", with: "(version 99)")
+
+        root.removeFileWrapper(manifest)
+        root.addRegularFile(withContents: Data(text.utf8),
+                            preferredFilename: "manifest.sexp")
+
+        let error = try #require(throws: Project.Error.self) {
+            try Project.load(from: root.zip())
+        }
+
+        #expect(error.cause?.message == Project.Error.unsupportedVersion(99).message)
     }
 
     @Test

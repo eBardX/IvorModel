@@ -166,7 +166,7 @@ extension Work {
 
             arrivals.add(taken,
                          renewingNoteIDs: copying,
-                         regroupingArpeggios: source.part != destination.part)
+                         regroupingPart: source.part == destination.part ? nil : source.part)
         }
 
         arrivals.land(in: &body)
@@ -199,21 +199,13 @@ extension Work {
                                                    from sourceBody: any Body,
                                                    to strandID: StrandID,
                                                    in body: inout WorkBody) throws(Error) -> [NoteID: NoteID] {
-        guard let sourceBody = sourceBody as? WorkBody
-        else {
-            if sourceBody.timeBasis != body.timeBasis {
-                throw .timeBasisMismatch(expected: body.timeBasis)
-            }
-
-            throw .pitchNotationMismatch(expected: body.pitchNotation)
-        }
-
+        let sourceBody = try matchingBody(sourceBody, to: body)
         var arrivals = try NoteArrivals<WorkBody.TimeType, WorkBody.PitchType>(body: body, destination: strandLocation(of: strandID, in: body))
 
         for (source, sourceNoteIDs) in try _bySource(noteLocations(of: noteIDs, in: sourceBody)) {
             arrivals.add(sourceBody.parts[source.part].strands[source.strand].noteTable.partitionedSplittingSlurs(by: sourceNoteIDs).taken,
                          renewingNoteIDs: true,
-                         regroupingArpeggios: true)
+                         regroupingPart: source.part)
         }
 
         arrivals.land(in: &body)

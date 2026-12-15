@@ -19,6 +19,7 @@ extension WorkScopeCriteriaTests {
         #expect(Work.Scope.Criteria<BeatTime, Pitch>(timeRange: range) == Work.Scope.Criteria(timeRange: range))
         #expect(Work.Scope.Criteria<BeatTime, Pitch>(timeRange: range) != Work.Scope.Criteria(timeRange: range,
                                                                                               timeMatch: .sounding))
+        #expect(Work.Scope.Criteria<BeatTime, Pitch>(durationRange: beats(1)...beats(2)) != Work.Scope.Criteria())
     }
 
     @Test
@@ -35,6 +36,7 @@ extension WorkScopeCriteriaTests {
     func init_defaults() {
         let criteria = Work.Scope.Criteria<BeatTime, Pitch>()
 
+        #expect(criteria.durationRange == nil)
         #expect(criteria.timeRange == nil)
         #expect(criteria.timeMatch == .attack)
         #expect(criteria.pitchRange == nil)
@@ -58,6 +60,33 @@ extension WorkScopeCriteriaTests {
         #expect(Work.Scope.Criteria<BeatTime, Pitch>(timeRange: beatTime(0)...beatTime(4), timeMatch: .contained).matches(note))
         #expect(!Work.Scope.Criteria<BeatTime, Pitch>(timeRange: beatTime(2)...beatTime(4), timeMatch: .contained).matches(note))
         #expect(!Work.Scope.Criteria<BeatTime, Pitch>(timeRange: beatTime(0)...beatTime(2), timeMatch: .contained).matches(note))
+    }
+
+    @Test
+    func matches_duration() throws {
+        let note = try makeStandardBeatNote(attack: 1, duration: 2)
+
+        #expect(Work.Scope.Criteria<BeatTime, Pitch>(durationRange: beats(2)...beats(2)).matches(note))
+        #expect(Work.Scope.Criteria<BeatTime, Pitch>(durationRange: beats(1)...beats(2)).matches(note))
+        #expect(Work.Scope.Criteria<BeatTime, Pitch>(durationRange: beats(2)...beats(3)).matches(note))
+        #expect(!Work.Scope.Criteria<BeatTime, Pitch>(durationRange: beats(0)...beats(1)).matches(note))
+        #expect(!Work.Scope.Criteria<BeatTime, Pitch>(durationRange: beats(3)...beats(4)).matches(note))
+    }
+
+    @Test
+    func matches_durationNarrowsTimeAndPitch() throws {
+        let note = try makeStandardBeatNote(attack: 1, duration: 2)
+
+        #expect(Work.Scope.Criteria<BeatTime, Pitch>(timeRange: beatTime(1)...beatTime(1),
+                                                     durationRange: beats(2)...beats(2),
+                                                     pitchRange: Pitch.c4...Pitch.c4).matches(note))
+        #expect(!Work.Scope.Criteria<BeatTime, Pitch>(timeRange: beatTime(1)...beatTime(1),
+                                                      durationRange: beats(1)...beats(1),
+                                                      pitchRange: Pitch.c4...Pitch.c4).matches(note))
+        #expect(!Work.Scope.Criteria<BeatTime, Pitch>(timeRange: beatTime(2)...beatTime(2),
+                                                      durationRange: beats(2)...beats(2)).matches(note))
+        #expect(!Work.Scope.Criteria<BeatTime, Pitch>(durationRange: beats(2)...beats(2),
+                                                      pitchRange: Pitch.d4...Pitch.d4).matches(note))
     }
 
     @Test

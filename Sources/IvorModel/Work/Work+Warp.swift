@@ -8,67 +8,6 @@ extension Work {
 
     // MARK: Public Instance Methods
 
-    /// Returns a new work with beat-time content converted to wall time, using this work’s own
-    /// tempo map — a fixed-media export at the tempo curve currently in effect. `nil` for
-    /// wall-time content, which has no tempo map to convert with. The new work keeps this
-    /// work’s ``Work/smpteStartTime``, ``Work/info``, ``Work/extras``,
-    /// ``Work/interpretationRules``, ``Work/targetGrade``, ``Work/instruments``,
-    /// ``Work/defaultInstrumentID`` and ``Work/realizations``, and its parts keep their IDs,
-    /// extras, interpretation rules and target grades. The key table converts with the notes; the meter table is
-    /// dropped, since wall time has no bars. Marks and ornamentation convert with the notes, each
-    /// written length at the tempo where it starts, and a measured tremolo gains a rate in notes
-    /// per second, so it keeps its speed.
-    ///
-    /// Always succeeds, even on a locked work: this returns an independent, unlocked copy rather
-    /// than mutating `self`, so ``Work/isLocked`` — which only protects `self` from being
-    /// modified — does not apply here.
-    ///
-    /// Fermatas and caesuras are kept as signs by default. With `appliesFermataHolds`, their holds
-    /// and pauses first slow the tempo, as ``RenderingOptions/FermataMode/tempoChanges`` does,
-    /// and are then removed (see ``rendered(options:)``).
-    ///
-    /// - Parameter appliesFermataHolds:    Whether to turn fermata holds and caesura pauses into
-    ///                                     time and remove their signs. Defaults to `false`.
-    ///
-    /// - Returns:  The converted work, or `nil` for wall-time content.
-    public func warped(appliesFermataHolds: Bool = false) -> Work? {
-        let source = appliesFermataHolds ? applyingTimeline(mode: .tempoChanges).work : self
-
-        guard let newContent = Self.warpedContent(source.content)
-        else { return nil }
-
-        return Work(name: name,
-                    content: newContent,
-                    smpteStartTime: smpteStartTime,
-                    info: info,
-                    extras: extras,
-                    interpretationRules: interpretationRules,
-                    targetGrade: targetGrade,
-                    instruments: instruments,
-                    defaultInstrumentID: defaultInstrumentID,
-                    realizations: realizations)
-    }
-
-    // MARK: Internal Type Methods
-
-    //
-    // `content` converted to wall time with its own tempo map, or `nil` if it's already in wall
-    // time. `convert(timeBasis:pitchNotation:context:dropsUnconvertibleNotes:appliesFermataHolds:)` uses it too.
-    //
-    internal static func warpedContent(_ content: Content) -> Content? {
-        guard let body = content.body as? any BeatTimeBody
-        else { return nil }
-
-        return Content(body: _warpedBody(body))
-    }
-}
-
-// MARK: -
-
-extension Work {
-
-    // MARK: Public Instance Methods
-
     /// Returns a new work with wall-time content converted to beat time using the given tempo
     /// map — re-deriving editable beat-time content from a wall-time recording, e.g. a tapped-in
     /// or detected tempo map. `nil` for beat-time content, which is already beat time. The new
@@ -106,66 +45,6 @@ extension Work {
                     defaultInstrumentID: defaultInstrumentID,
                     realizations: realizations)
     }
-
-    // MARK: Internal Type Methods
-
-    //
-    // `content` converted to beat time with `tempoMap`, or `nil` if it's already in beat time.
-    // `convert(timeBasis:pitchNotation:context:dropsUnconvertibleNotes:appliesFermataHolds:)` uses it too, with a
-    // fresh, empty tempo map.
-    //
-    internal static func unwarpedContent(_ content: Content,
-                                         using tempoMap: TempoMap) -> Content? {
-        guard let body = content.body as? any WallTimeBody
-        else { return nil }
-
-        return Content(body: _unwarpedBody(body,
-                                           using: tempoMap))
-    }
-
-    // MARK: Private Type Methods
-
-    //
-    // A beat-time body with `body`'s parts and key table converted to beat time with `tempoMap`,
-    // which becomes its tempo map; its meter table starts out empty.
-    //
-    private static func _unwarpedBody(_ body: some WallTimeBody,
-                                      using tempoMap: TempoMap) -> any Work.Body {
-        let timeConverter = TimeConverter(tempoMap: tempoMap)
-
-        let parts = body.parts.map { part in
-            convertWallTimes(in: part,
-                             using: timeConverter)
-        }
-
-        return Work.BeatBody(parts: parts,
-                             tempoMap: tempoMap,
-                             keyTable: body.keyTable.mapTimes(timeConverter.beatTime(at:)))
-    }
-
-    //
-    // A wall-time body with `body`'s parts and key table, converted to wall time with its own
-    // tempo map.
-    //
-    private static func _warpedBody(_ body: some BeatTimeBody) -> any Work.Body {
-        let timeConverter = TimeConverter(tempoMap: body.tempoMap)
-
-        let parts = body.parts.map { part in
-            convertBeatTimes(in: part,
-                             using: timeConverter,
-                             tempoMap: body.tempoMap)
-        }
-
-        return Work.WallBody(parts: parts,
-                             keyTable: body.keyTable.mapTimes(timeConverter.wallTime(at:)))
-    }
-}
-
-// MARK: -
-
-extension Work {
-
-    // MARK: Public Instance Methods
 
     /// Returns a new work with beat-time, absolute-pitch content converted to wall time, using
     /// this work’s own tempo map, with note pitches varispeed-shifted to reflect the tempo in
@@ -245,5 +124,110 @@ extension Work {
                     instruments: instruments,
                     defaultInstrumentID: defaultInstrumentID,
                     realizations: realizations)
+    }
+
+    /// Returns a new work with beat-time content converted to wall time, using this work’s own
+    /// tempo map — a fixed-media export at the tempo curve currently in effect. `nil` for
+    /// wall-time content, which has no tempo map to convert with. The new work keeps this
+    /// work’s ``Work/smpteStartTime``, ``Work/info``, ``Work/extras``,
+    /// ``Work/interpretationRules``, ``Work/targetGrade``, ``Work/instruments``,
+    /// ``Work/defaultInstrumentID`` and ``Work/realizations``, and its parts keep their IDs,
+    /// extras, interpretation rules and target grades. The key table converts with the notes; the meter table is
+    /// dropped, since wall time has no bars. Marks and ornamentation convert with the notes, each
+    /// written length at the tempo where it starts, and a measured tremolo gains a rate in notes
+    /// per second, so it keeps its speed.
+    ///
+    /// Always succeeds, even on a locked work: this returns an independent, unlocked copy rather
+    /// than mutating `self`, so ``Work/isLocked`` — which only protects `self` from being
+    /// modified — does not apply here.
+    ///
+    /// Fermatas and caesuras are kept as signs by default. With `appliesFermataHolds`, their holds
+    /// and pauses first slow the tempo, as ``RenderingOptions/FermataMode/tempoChanges`` does,
+    /// and are then removed (see ``rendered(options:)``).
+    ///
+    /// - Parameter appliesFermataHolds:    Whether to turn fermata holds and caesura pauses into
+    ///                                     time and remove their signs. Defaults to `false`.
+    ///
+    /// - Returns:  The converted work, or `nil` for wall-time content.
+    public func warped(appliesFermataHolds: Bool = false) -> Work? {
+        let source = appliesFermataHolds ? applyingTimeline(mode: .tempoChanges).work : self
+
+        guard let newContent = Self.warpedContent(source.content)
+        else { return nil }
+
+        return Work(name: name,
+                    content: newContent,
+                    smpteStartTime: smpteStartTime,
+                    info: info,
+                    extras: extras,
+                    interpretationRules: interpretationRules,
+                    targetGrade: targetGrade,
+                    instruments: instruments,
+                    defaultInstrumentID: defaultInstrumentID,
+                    realizations: realizations)
+    }
+
+    // MARK: Internal Type Methods
+
+    //
+    // `content` converted to beat time with `tempoMap`, or `nil` if it's already in beat time.
+    // `convert(timeBasis:pitchNotation:context:dropsUnconvertibleNotes:appliesFermataHolds:)` uses it too, with a
+    // fresh, empty tempo map.
+    //
+    internal static func unwarpedContent(_ content: Content,
+                                         using tempoMap: TempoMap) -> Content? {
+        guard let body = content.body as? any WallTimeBody
+        else { return nil }
+
+        return Content(body: _unwarpedBody(body,
+                                           using: tempoMap))
+    }
+
+    //
+    // `content` converted to wall time with its own tempo map, or `nil` if it's already in wall
+    // time. `convert(timeBasis:pitchNotation:context:dropsUnconvertibleNotes:appliesFermataHolds:)` uses it too.
+    //
+    internal static func warpedContent(_ content: Content) -> Content? {
+        guard let body = content.body as? any BeatTimeBody
+        else { return nil }
+
+        return Content(body: _warpedBody(body))
+    }
+
+    // MARK: Private Type Methods
+
+    //
+    // A beat-time body with `body`'s parts and key table converted to beat time with `tempoMap`,
+    // which becomes its tempo map; its meter table starts out empty.
+    //
+    private static func _unwarpedBody(_ body: some WallTimeBody,
+                                      using tempoMap: TempoMap) -> any Work.Body {
+        let timeConverter = TimeConverter(tempoMap: tempoMap)
+
+        let parts = body.parts.map { part in
+            convertWallTimes(in: part,
+                             using: timeConverter)
+        }
+
+        return Work.BeatBody(parts: parts,
+                             tempoMap: tempoMap,
+                             keyTable: body.keyTable.mapTimes(timeConverter.beatTime(at:)))
+    }
+
+    //
+    // A wall-time body with `body`'s parts and key table, converted to wall time with its own
+    // tempo map.
+    //
+    private static func _warpedBody(_ body: some BeatTimeBody) -> any Work.Body {
+        let timeConverter = TimeConverter(tempoMap: body.tempoMap)
+
+        let parts = body.parts.map { part in
+            convertBeatTimes(in: part,
+                             using: timeConverter,
+                             tempoMap: body.tempoMap)
+        }
+
+        return Work.WallBody(parts: parts,
+                             keyTable: body.keyTable.mapTimes(timeConverter.wallTime(at:)))
     }
 }

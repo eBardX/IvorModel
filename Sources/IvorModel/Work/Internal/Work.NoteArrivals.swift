@@ -38,6 +38,13 @@ extension Work {
         private let destination: (part: Int, strand: Int)
 
         private var arrived = NoteTable<TimeType, PitchType>()
+
+        //
+        // The fresh arpeggio group each source part's groups got, by the part's index. Kept from
+        // one strand to the next, since a roll can span the strands of its part.
+        //
+        private var freshGroups: [Int: [ArpeggioGroup: ArpeggioGroup]] = [:]
+
         private var nextGroup: UInt
         private var usedSlurIDs: Set<String>
     }
@@ -50,12 +57,14 @@ extension Work.NoteArrivals {
     // MARK: Internal Instance Methods
 
     //
-    // Gathers `notes`, from one strand: under new IDs if `renewingNoteIDs`, and with each of
-    // their arpeggio groups given a fresh one in the destination's part if `regroupingArpeggios`.
+    // Gathers `notes`, from one strand: under new IDs if `renewingNoteIDs`, and, if
+    // `regroupingPart` gives the index of the part they come from, with each of that part's
+    // arpeggio groups given a fresh one in the destination's part. If it's `nil`, they keep
+    // their groups.
     //
     internal mutating func add(_ notes: NoteTable<TimeType, PitchType>,
                                renewingNoteIDs: Bool,
-                               regroupingArpeggios: Bool) {
+                               regroupingPart: Int?) {
         var notes = notes
 
         if renewingNoteIDs {
@@ -68,14 +77,15 @@ extension Work.NoteArrivals {
             })
         }
 
-        if regroupingArpeggios {
-            var groups: [ArpeggioGroup: ArpeggioGroup] = [:]
+        if let regroupingPart {
+            var groups = freshGroups[regroupingPart] ?? [:]
 
-            for group in notes.arpeggioGroups.sorted() {
+            for group in notes.arpeggioGroups.sorted() where groups[group] == nil {
                 groups[group] = ArpeggioGroup(uintValue: nextGroup).require()
                 nextGroup += 1
             }
 
+            freshGroups[regroupingPart] = groups
             notes = notes.regroupingArpeggios(groups)
         }
 

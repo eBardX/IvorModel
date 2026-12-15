@@ -152,7 +152,7 @@ extension Part where TimeType == BeatTime {
 
     // MARK: Internal Instance Methods
 
-    internal mutating func quantize(to quantizer: BeatQuantizer,
+    internal mutating func quantize(using quantizer: BeatQuantizer,
                                     selection: Work.PartSelection,
                                     applyTo: TransformTargets,
                                     alsoCarry: TransformTargets) {

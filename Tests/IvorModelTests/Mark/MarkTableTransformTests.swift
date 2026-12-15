@@ -84,6 +84,22 @@ extension MarkTableTransformTests {
     }
 
     @Test
+    func quantize_collapsedSpanEndsOnTheGrid() throws {
+        var table = Table()
+
+        table.insert(time: 0, mark: fermataMark(beats(frac(1, 100))))
+
+        try table.quantize(using: BeatQuantizer(factors: [16, 12]))
+
+        withKnownIssue("""
+            KNOWN_BUGS.md: Quantizing can end very short notes off the grid — \
+            a collapsed span gets a length that isn't a grid spacing
+            """) {
+            #expect(table.first?.mark == fermataMark(beats(frac(1, 16))))
+        }
+    }
+
+    @Test
     func quantize_snapsTimesAndSpanEnds() throws {
         let quantizer = try BeatQuantizer(factors: [2])
         let start = beatTime(frac(1, 3))

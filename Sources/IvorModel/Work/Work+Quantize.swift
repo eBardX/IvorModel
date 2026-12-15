@@ -63,7 +63,7 @@ extension Work {
         try transform(&body,
                       resolution: resolution,
                       kind: .quantize) { (part: inout PartType, selection) throws(PartType.Error) in
-            part.quantize(to: quantizer,
+            part.quantize(using: quantizer,
                           selection: selection,
                           applyTo: applyTo,
                           alsoCarry: alsoCarry)

@@ -104,4 +104,78 @@ extension DynamicMapInternalTests {
 
         #expect(map.insertionIndex(for: 2) == 1)
     }
+
+    @Test
+    func trimmed_cutsARampAtBothEdges() {
+        var map = DynamicMap<BeatTime>()
+
+        map.insert(time: 0, dynamic: .pp)
+        map.insert(time: 8, dynamic: .ff)
+
+        let trimmed = map.trimmed(to: 2...6)
+
+        #expect(trimmed.map(\.time) == [2, 6])
+        #expect(trimmed[2 as BeatTime] == map[2 as BeatTime])
+        #expect(trimmed[4 as BeatTime] == map[4 as BeatTime])
+        #expect(trimmed[6 as BeatTime] == map[6 as BeatTime])
+    }
+
+    @Test
+    func trimmed_empty_staysEmpty() {
+        #expect(DynamicMap<BeatTime>().trimmed(to: 1...2).isEmpty)
+    }
+
+    @Test
+    func trimmed_keepsEntriesAtTheEdgesAsTheyAre() {
+        let extras = Extras(elements: [Extra(name: "tag")])
+        var map = DynamicMap<BeatTime>()
+
+        map.insert(time: 0, dynamic: .ff)
+        map.insert(time: 1, dynamic: .p, extras: extras)
+        map.insert(time: 1, dynamic: .f)
+        map.insert(time: 3, dynamic: .mp)
+        map.insert(time: 4, dynamic: .ff)
+
+        let trimmed = map.trimmed(to: 1...3)
+
+        #expect(trimmed.map(\.time) == [1, 1, 3])
+        #expect(trimmed.map(\.dynamic) == [.p, .f, .mp])
+        #expect(trimmed.first?.extras == extras)
+        #expect(trimmed.hasExtras)
+    }
+
+    @Test
+    func trimmed_levelInForce_isEnteredAtTheStartOnly() {
+        var map = DynamicMap<BeatTime>()
+
+        map.insert(time: 0, dynamic: .f, extras: Extras(elements: [Extra(name: "tag")]))
+
+        let after = map.trimmed(to: 1...2)
+
+        #expect(after.map(\.time) == [1])
+        #expect(after.map(\.dynamic) == [.f])
+        #expect(!after.hasExtras)
+
+        map.insert(time: 4, dynamic: .f)
+
+        #expect(map.trimmed(to: 1...2).map(\.time) == [1])
+    }
+
+    @Test
+    func trimmed_spanBeforeTheFirstEntry_takesItsLevel() {
+        var map = DynamicMap<BeatTime>()
+
+        map.insert(time: 4, dynamic: .f)
+        map.insert(time: 6, dynamic: .p)
+
+        let before = map.trimmed(to: 1...2)
+
+        #expect(before.map(\.time) == [1])
+        #expect(before.map(\.dynamic) == [.f])
+
+        //
+        // The first entry's level is in force before it, so nothing is needed at the start.
+        //
+        #expect(map.trimmed(to: 1...4).map(\.time) == [4])
+    }
 }

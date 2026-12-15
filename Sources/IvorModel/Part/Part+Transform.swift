@@ -224,7 +224,7 @@ extension Part where TimeType == BeatTime {
             }
         }
 
-        quantize(to: quantizer,
+        quantize(using: quantizer,
                  noteIDs: noteIDs,
                  applyTo: applyTo,
                  alsoCarry: alsoCarry)
@@ -233,7 +233,7 @@ extension Part where TimeType == BeatTime {
     /// Quantizes note attack and release times to the nearest grid point defined by `quantizer`,
     /// along with the tables it carries.
     ///
-    /// Unlike ``quantize(to:noteIDs:applyTo:alsoCarry:)-([Int],_,_,_)``, this never throws: a
+    /// Unlike ``quantize(to:noteIDs:applyTo:alsoCarry:)``, this never throws: a
     /// ``BeatQuantizer`` has already had its factors validated, so nothing is left to fail.
     ///
     /// - Parameter quantizer:  The quantizer whose grid to snap attack and release times to.
@@ -244,11 +244,11 @@ extension Part where TimeType == BeatTime {
     /// - Parameter alsoCarry:  The kinds of shared table to carry even though `noteIDs` doesn’t
     ///                         cover everything that shares them. Their entries within the
     ///                         chosen notes’ time range are carried. Defaults to none.
-    public mutating func quantize(to quantizer: BeatQuantizer,
+    public mutating func quantize(using quantizer: BeatQuantizer,
                                   noteIDs: Set<NoteID>? = nil,
                                   applyTo: TransformTargets = .all,
                                   alsoCarry: TransformTargets = []) {
-        quantize(to: quantizer,
+        quantize(using: quantizer,
                  selection: selection(for: noteIDs),
                  applyTo: applyTo,
                  alsoCarry: alsoCarry)

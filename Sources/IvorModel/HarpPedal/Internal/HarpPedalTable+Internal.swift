@@ -74,4 +74,22 @@ extension HarpPedalTable {
                                                     extras: entry.extras)
         }))
     }
+
+    //
+    // The part of this table in force within `span`: its entries within it, after one at its start
+    // for the setting in force there, if there is one and no entry is at that time.
+    //
+    internal func trimmed(to span: ClosedRange<TimeType>) -> Self {
+        var trimmed = entries.filter { span.contains($0.time) }
+
+        if trimmed.first?.time != span.lowerBound,
+           let index = governingIndex(at: span.lowerBound) {
+            trimmed.insert(StoredEntry(time: span.lowerBound,
+                                       pedals: entries[index].pedals,
+                                       extras: entries[index].extras),
+                           at: trimmed.startIndex)
+        }
+
+        return Self(entries: trimmed)
+    }
 }

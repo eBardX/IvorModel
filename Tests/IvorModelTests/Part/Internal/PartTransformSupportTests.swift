@@ -14,6 +14,51 @@ struct PartTransformSupportTests {
 
 extension PartTransformSupportTests {
     @Test
+    func applying_harpMuffleFailure_namesTheTableAndKeepsTheNotes() throws {
+        var part = try muffledHarpPart()
+        let noteIDs = part.noteIDs
+        let plan = part.carryPlan(for: .whole, applyTo: .all, alsoCarry: [])
+
+        #expect(throws: Part<BeatTime, Pitch>.Error.harpMuffleTableFailure(.invalidAnchor)) {
+            try part.applying(plan,
+                              notes: { table, _ in table = NoteTable() },
+                              harpMuffles: { _, _ throws(HarpMuffleTable<BeatTime>.Error) in throw .invalidAnchor })
+        }
+        #expect(!noteIDs.isEmpty)
+        #expect(part.noteIDs == noteIDs)
+    }
+
+    @Test
+    func applying_markFailure_namesTheTableAndKeepsTheNotes() {
+        var part = markedPart()
+        let noteIDs = part.noteIDs
+        let plan = part.carryPlan(for: .whole, applyTo: .all, alsoCarry: [])
+
+        #expect(throws: Part<BeatTime, Pitch>.Error.markTableFailure(.invalidAnchor)) {
+            try part.applying(plan,
+                              notes: { table, _ in table = NoteTable() },
+                              marks: { _, _ throws(MarkTable<BeatTime>.Error) in throw .invalidAnchor })
+        }
+        #expect(!noteIDs.isEmpty)
+        #expect(part.noteIDs == noteIDs)
+    }
+
+    @Test
+    func applying_pedalFailure_namesTheTableAndKeepsTheNotes() {
+        var part = StrandFixture.piano(StrandFixture.work())
+        let noteIDs = part.noteIDs
+        let plan = part.carryPlan(for: .whole, applyTo: .all, alsoCarry: [])
+
+        #expect(throws: Part<BeatTime, Pitch>.Error.pedalTableFailure(.sustain, .invalidAnchor)) {
+            try part.applying(plan,
+                              notes: { table, _ in table = NoteTable() },
+                              pedals: { _, _ throws(PedalTable<BeatTime>.Error) in throw .invalidAnchor })
+        }
+        #expect(!noteIDs.isEmpty)
+        #expect(part.noteIDs == noteIDs)
+    }
+
+    @Test
     func carryPlan_partsMapUsedByTwoStrands_needsBoth() throws {
         var rightHand = NoteTable<BeatTime, Pitch>()
         var leftHand = NoteTable<BeatTime, Pitch>()
@@ -34,6 +79,30 @@ extension PartTransformSupportTests {
 
         #expect(work.part(part.partID, as: Part<BeatTime, Pitch>.self)?.dynamicMap.map(\.time) == [0])
         #expect(optedIn.part(part.partID, as: Part<BeatTime, Pitch>.self)?.dynamicMap.map(\.time) == [1])
+    }
+
+    @Test
+    func carryPlan_someNotes_carryTheirOwnInstrumentTablesEntriesOnly() throws {
+        var notes = NoteTable<BeatTime, Pitch>()
+        var instruments = InstrumentTable<BeatTime>()
+
+        notes.insert(attack: 0, duration: 1, pitch: .c4)
+        notes.insert(attack: 2, duration: 1, pitch: .d4)
+        instruments.insert(time: 0, instrumentID: Fixtures.oboe)
+        instruments.insert(time: 2, instrumentID: Fixtures.flute)
+
+        let part = Part(name: "Winds", strands: [Strand(noteTable: notes, instrumentTable: instruments)])
+        let lastNote = try #require(notes.map(\.noteID).last)
+        var work = Work(content: .standardBeat([part], TempoMap(), MeterTable(), KeyTable()),
+                        instruments: Fixtures.instruments,
+                        defaultInstrumentID: Fixtures.vanilla)
+
+        try work.move(by: later(1), scope: Work.Scope(notes: [lastNote]))
+
+        let moved = try beatPart(work, part.partID)
+
+        #expect(moved.strands[0].noteTable.map(\.attack) == [0, 3])
+        #expect(moved.strands[0].instrumentTable?.map(\.time) == [0, 3])
     }
 
     @Test

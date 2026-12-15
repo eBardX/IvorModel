@@ -210,20 +210,20 @@ extension Pan {
             }
 
             switch rest.first {
-            case "v",
-                 "V":
-                guard vertical == nil
-                else { return nil }
-
-                vertical = angle
-                rest = rest.dropFirst()
-
             case "h",
                  "H":
                 guard horizontal == nil
                 else { return nil }
 
                 horizontal = angle
+                rest = rest.dropFirst()
+
+            case "v",
+                 "V":
+                guard vertical == nil
+                else { return nil }
+
+                vertical = angle
                 rest = rest.dropFirst()
 
             default:

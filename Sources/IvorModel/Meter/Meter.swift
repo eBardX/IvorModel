@@ -21,14 +21,12 @@ public struct Meter {
 
     // MARK: Public Initializers
 
-    /// Creates a metered meter from its numerator groups and denominator.
+    /// Creates a metered meter from its numerator groups and denominator, returning `nil` if
+    /// there are no groups, or if any numerator or the denominator is zero.
     ///
     /// - Parameter numerators:     The numerator groups, in order: one for a simple-form meter,
     ///                             two or more for a grouped one.
     /// - Parameter denominator:    The denominator.
-    ///
-    /// - Returns:  A new meter, or `nil` if `numerators` is empty, or if any numerator or the
-    ///             denominator is zero.
     public init?(numerators: [UInt],
                  denominator: UInt) {
         guard !numerators.isEmpty,
@@ -40,14 +38,13 @@ public struct Meter {
                   denominator: denominator)
     }
 
-    /// Creates a meter by parsing its plain string representation.
+    /// Creates a meter by parsing its plain string representation, returning `nil` if the string
+    /// cannot be parsed or is not a valid meter.
     ///
     /// The forms accepted are those ``plain`` produces — `"3/4"`, `"2+2+3/8"` and `"free"` — with
     /// optional spaces around `+` and `/`.
     ///
     /// - Parameter plain:  The plain string representation of the meter.
-    ///
-    /// - Returns:  A new meter, or `nil` if `plain` can’t be parsed or isn’t a valid meter.
     public init?(plain: String) {
         let trimmed = plain.trimmingCharacters(in: .whitespaces)
 

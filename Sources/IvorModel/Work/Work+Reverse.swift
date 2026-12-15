@@ -119,7 +119,7 @@ extension Work {
         var moves: [(entryID: TempoMap.EntryID, ramp: [Extra], newStart: BeatTime?)] = []
 
         for entry in original {
-            guard let ramp = _rampExtras(in: entry.extras),
+            guard let ramp = rampExtras(in: entry.extras),
                   case let .double(duration)? = ramp[2].values.first
             else { continue }
 
@@ -218,17 +218,6 @@ extension Work {
                                 extras: Extras(elements: [move.label]))
             }
         }
-    }
-
-    //
-    // The three ramp extras on an entry, in start, end, duration order, or `nil` unless all three
-    // are present.
-    //
-    private static func _rampExtras(in extras: Extras?) -> [Extra]? {
-        let names = [Extra.rampStartTempo.name, Extra.rampEndTempo.name, Extra.rampDuration.name]
-        let ramp = names.compactMap { name in extras?.elements.first { $0.name == name } }
-
-        return ramp.count == names.count ? ramp : nil
     }
 
     private static func _reverse(_ body: inout some BeatTimeBody,

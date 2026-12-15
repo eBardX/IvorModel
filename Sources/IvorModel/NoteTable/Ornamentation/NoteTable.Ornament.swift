@@ -106,28 +106,6 @@ extension NoteTable.Ornament {
         }
     }
 
-    // MARK: Private Type Methods
-
-    private static func _isValid(_ sign: Sign?,
-                                 _ partner: Partner,
-                                 _ execution: NoteTable.OrnamentExecution?) -> Bool {
-        guard partner.isValid,
-              sign?.allows(partner) ?? true
-        else { return false }
-
-        if execution?.partnerRule != nil,
-           case .step = partner {
-            return true
-        }
-
-        return execution?.partnerRule == nil
-    }
-}
-
-// MARK: -
-
-extension NoteTable.Ornament {
-
     // MARK: Internal Instance Methods
 
     //
@@ -159,6 +137,23 @@ extension NoteTable.Ornament {
         return Self(unchecked: sign,
                     partner: .step(side, written: nil),
                     execution: execution)
+    }
+
+    // MARK: Private Type Methods
+
+    private static func _isValid(_ sign: Sign?,
+                                 _ partner: Partner,
+                                 _ execution: NoteTable.OrnamentExecution?) -> Bool {
+        guard partner.isValid,
+              sign?.allows(partner) ?? true
+        else { return false }
+
+        if execution?.partnerRule != nil,
+           case .step = partner {
+            return true
+        }
+
+        return execution?.partnerRule == nil
     }
 }
 

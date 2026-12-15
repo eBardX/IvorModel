@@ -85,6 +85,41 @@ extension NoteTable where TimeType == BeatTime {
 
         timeRange = Self.timeRange(in: notes)
     }
+
+    /// Returns a new wall-time note table by converting beat-time note attack
+    /// and release times using a tempo map.
+    ///
+    /// - Parameter tempoMap:   The tempo map used to convert beat times to wall
+    ///                         times.
+    ///
+    /// - Returns:  A new ``NoteTable`` keyed by ``WallTime``.
+    public func warped(using tempoMap: TempoMap) -> NoteTable<WallTime, PitchType> {
+        var wtNotes: [NoteTable<WallTime, PitchType>.StoredNote] = []
+
+        if !notes.isEmpty {
+            let tc = TimeConverter(tempoMap: tempoMap)
+
+            for note in notes {
+                let wallAttack = tc.wallTime(at: note.attack)
+                let wallRelease = tc.wallTime(at: note.release)
+
+                wtNotes.append(.init(attack: wallAttack,
+                                     duration: wallRelease - wallAttack,
+                                     startPitch: note.startPitch,
+                                     endPitch: note.endPitch,
+                                     extras: note.extras,
+                                     ornamentation: Self.retimed(note.ornamentation,
+                                                                 at: note.attack,
+                                                                 times: tc.wallTime(at:)) {
+                                         Self.measuredTremoloRate($0,
+                                                                  at: note.attack,
+                                                                  using: tempoMap)
+                                     }))
+            }
+        }
+
+        return NoteTable<WallTime, PitchType>(notes: wtNotes)
+    }
 }
 
 // MARK: -
@@ -122,48 +157,6 @@ extension NoteTable where TimeType == WallTime {
         }
 
         return NoteTable<BeatTime, PitchType>(notes: btNotes)
-    }
-}
-
-// MARK: -
-
-extension NoteTable where TimeType == BeatTime {
-
-    // MARK: Public Instance Methods
-
-    /// Returns a new wall-time note table by converting beat-time note attack
-    /// and release times using a tempo map.
-    ///
-    /// - Parameter tempoMap:   The tempo map used to convert beat times to wall
-    ///                         times.
-    ///
-    /// - Returns:  A new ``NoteTable`` keyed by ``WallTime``.
-    public func warped(using tempoMap: TempoMap) -> NoteTable<WallTime, PitchType> {
-        var wtNotes: [NoteTable<WallTime, PitchType>.StoredNote] = []
-
-        if !notes.isEmpty {
-            let tc = TimeConverter(tempoMap: tempoMap)
-
-            for note in notes {
-                let wallAttack = tc.wallTime(at: note.attack)
-                let wallRelease = tc.wallTime(at: note.release)
-
-                wtNotes.append(.init(attack: wallAttack,
-                                     duration: wallRelease - wallAttack,
-                                     startPitch: note.startPitch,
-                                     endPitch: note.endPitch,
-                                     extras: note.extras,
-                                     ornamentation: Self.retimed(note.ornamentation,
-                                                                 at: note.attack,
-                                                                 times: tc.wallTime(at:)) {
-                                         Self.measuredTremoloRate($0,
-                                                                  at: note.attack,
-                                                                  using: tempoMap)
-                                     }))
-            }
-        }
-
-        return NoteTable<WallTime, PitchType>(notes: wtNotes)
     }
 }
 

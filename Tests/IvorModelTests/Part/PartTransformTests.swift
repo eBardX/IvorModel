@@ -761,7 +761,7 @@ extension PartTransformTests {
 
         part.harpPedals.insert(time: 0, pedals: .allNatural)
         part.harpPedals.insert(time: time, pedals: HarpPedalFixture.fSharp)
-        part.quantize(to: quantizer)
+        part.quantize(using: quantizer)
 
         #expect(part.harpPedals.map(\.time) == [0, quantizer.quantize(time)])
     }
@@ -773,7 +773,7 @@ extension PartTransformTests {
         let time = beatTime(frac(1, 3))
 
         part.markTable.insert(time: time, mark: .caesura(nil))
-        part.quantize(to: quantizer)
+        part.quantize(using: quantizer)
 
         #expect(part.markTable.map(\.time) == [quantizer.quantize(time)])
     }
@@ -902,7 +902,7 @@ extension PartTransformTests {
         part.strands[0].noteTable.insert(attack: BeatTime(0.49), duration: 1, pitch: .c4)
         part.panMap.insert(time: 0.49, pan: .center)
 
-        part.quantize(to: quantizer, applyTo: .pan)
+        part.quantize(using: quantizer, applyTo: .pan)
 
         var panTimes: [BeatTime] = []
 
@@ -926,14 +926,14 @@ extension PartTransformTests {
 
         part.pedals[.sustain] = sustain
 
-        try part.quantize(to: BeatQuantizer(factors: [1]))
+        try part.quantize(using: BeatQuantizer(factors: [1]))
 
         #expect(part.pedals[.sustain]?.map(\.time) == [1, 2])
 
         var excluded = PartSB(name: "Test")
 
         excluded.pedals[.sustain] = sustain
-        try excluded.quantize(to: BeatQuantizer(factors: [1]),
+        try excluded.quantize(using: BeatQuantizer(factors: [1]),
                               applyTo: TransformTargets.all.subtracting(.pedal))
 
         #expect(excluded.pedals[.sustain]?.map(\.time) == [0.9, 2.2])
@@ -946,7 +946,7 @@ extension PartTransformTests {
 
         part.strands[0].noteTable.insert(attack: BeatTime(0.49), duration: 1, pitch: .c4)
 
-        part.quantize(to: quantizer)
+        part.quantize(using: quantizer)
 
         #expect(part.strands[0].noteTable.timeRange?.lowerBound == 0)
     }

@@ -10,7 +10,7 @@ IvorModel organizes music as a hierarchy of value types:
 ```
 Project
 ├─ works:     [Work]
-│  ├─ content:      Work.Content       // parts, plus a tempo map and meter table in beat time
+│  ├─ content:      Work.Content       // parts and a key table, plus a tempo map and meter table in beat time
 │  │  └─ [Part]                       // a performer
 │  │     ├─ strands:         [Strand]    // one line each, in score order
 │  │     │  ├─ noteTable:       NoteTable
@@ -74,11 +74,11 @@ span. It also has:
 - its ``Work/realizations``; and
 - a ``Work/Generation`` record, if it was generated from a template.
 
-Every work, part, note, map entry, realization, and template has a unique
-identity — ``WorkID``, ``PartID``, ``NoteID``, ``EntryID``,
-``RealizationID``, and ``TemplateID`` — that keeps addressing it while the
-model changes. Methods that copy something, such as ``Work/duplicated()``, give
-the copy a fresh identity.
+Every work, part, strand, note, map entry, instrument definition, realization,
+and template has a unique identity — ``WorkID``, ``PartID``, ``StrandID``,
+``NoteID``, ``EntryID``, ``InstrumentID``, ``RealizationID``, and ``TemplateID``
+— that keeps addressing it while the model changes. Methods that copy something,
+such as ``Work/duplicated()``, give the copy a fresh identity.
 
 **Locking.** A locked work can’t be changed: every method that would change its
 content, info, extras, name, start time, target grade, instruments, or
@@ -141,6 +141,21 @@ an ID it doesn’t have:
   gives new ones, ``Work/copyNotes(_:from:to:)`` copies them from another work (or
   an earlier snapshot of this one), and ``Work/removeNotes(_:)`` removes them.
   Notes take on the instrument and dynamics of the strand they land in.
+- **Notes into new parts or strands:**
+  ``Work/copyNotesToNewParts(_:from:movedBy:)-(_,_,DirectedDuration<BeatDuration>)``
+  copies notes of any work into new parts, which bring the instruments, dynamics,
+  pedals and other part tables in force while the notes sound.
+  ``Work/copyNotes(_:from:toNewStrandsOf:keepingInstrumentAndDynamics:movedBy:)-(_,_,_,_,DirectedDuration<BeatDuration>)``
+  copies them into new strands of a part, whose instrument and dynamics they
+  follow unless told to keep their own. Both move the copies, and return a
+  ``Work/CopiedNotes`` with the new IDs.
+- **The work’s tables:**
+  ``Work/copyTables(_:spanning:from:movedBy:)-(_,_,_,DirectedDuration<BeatDuration>)``
+  brings the tempo, meter or keys that another work has while some of its notes
+  sound, for copies of them to play in. They change every part there, and this
+  work’s own resume afterward.
+  ``Work/copyableTables(spanning:from:movedBy:)-(_,_,DirectedDuration<BeatDuration>)``
+  tells which of them would change anything.
 - **Reshaping:** ``Work/splitStrand(_:scope:)``, ``Work/mergeStrands(_:)``,
   ``Work/extractStrand(_:)`` (to a new part), and ``Work/joinParts(_:)`` (parts
   into one, as strands).
@@ -423,12 +438,13 @@ harpist can move at once, changes too soon after the same foot’s last one, and
 pedals moved while a string of their letter still rings: a bass wire string, or,
 for a shorter time, a gut or nylon one. It checks
 the rendered work, so ornaments and fermata holds count, and reports each
-``Work/HarpPedalIssue`` at the written note or entry. An uncovered note’s issue
-also carries a ``Work/HarpPedalIssue/fix``, when there is one: the changes that,
-at the note’s written attack, would cover every pitch it sounds. `HarpPedalRules`
-sets the thresholds. Like problems, issues are worked out each time, and never stop
-playback or export. A change too soon, and one while a string rings, carry a
-``Work/HarpPedalIssue/timing``: how soon it came, against the time recommended.
+``Work/HarpPedalIssue`` at the written note or entry. An uncovered note’s issue also
+carries a ``Work/HarpPedalIssue/fix``, when there is one: the changes that, made at
+its ``Work/HarpPedalIssue/fixTime``, would cover every pitch the note sounds.
+`HarpPedalRules` sets the thresholds. Like problems, issues are worked out each
+time, and never stop playback or export. A change too soon, and one while a string
+rings, carry a ``Work/HarpPedalIssue/timing``: how soon it came, against the time
+recommended.
 
 ``Work/pedalHarpPart(_:from:rules:addingMuffles:)`` works out a harp part’s settings,
 replacing the part’s table, or the entries from a time on:
@@ -512,7 +528,8 @@ play(rendering.work)
 
 For playing, ``RenderingOptions/letsHarpStringsRing`` lets a harp part’s notes ring on past
 their written length, as the strings do, until each string is muffled, played again, or
-its pedal moves, or its ring time from the part’s `HarpPedalRules` runs out.
+its pedal moves, or its ring time from the part’s `HarpPedalRules` runs out. In a part that
+also plays other instruments, only the harp’s notes ring.
 
 A conversion keeps fermatas and caesuras as signs, unless it’s asked to apply
 them: ``Work/convert(timeBasis:pitchNotation:context:dropsUnconvertibleNotes:appliesFermataHolds:)``
@@ -521,11 +538,11 @@ and ``Work/warped(appliesFermataHolds:)`` take `appliesFermataHolds`.
 ### Problems
 
 ``Work/problems()`` lists what rendering can’t follow exactly as written:
-fermatas at one moment with different holds, a note’s fermata while another part
-moves, grace notes whose timings can’t be played in order, and rolled chords
-whose tones disagree. Each ``Work/Problem`` is an error or a warning, with its
-part, note, and time where it has them. Problems are worked out each time, never
-stored, and rendering goes ahead regardless.
+fermatas at one moment with different holds, a note’s fermata while another
+strand attacks, grace notes whose timings can’t be played in order, and rolled
+chords whose tones disagree. Each ``Work/Problem`` is an error or a warning,
+with its part, note, and time where it has them. Problems are worked out each
+time, never stored, and rendering goes ahead regardless.
 
 ## Meters
 
@@ -651,8 +668,8 @@ behind, and the pedal would stay down from the moved notes’ end until wherever
 the old release was.
 
 ``Work/scope(matching:within:)`` finds notes for a scope: those in a time range,
-by attack, by sounding, or contained wholly within it, and in a pitch range, by start pitch, end pitch, or
-either (``Work/Scope/Criteria``).
+by attack, by sounding, or contained wholly within it, in a duration range, and
+in a pitch range, by start pitch, end pitch, or either (``Work/Scope/Criteria``).
 
 ## Converting a work
 
@@ -673,8 +690,8 @@ context is the piano layout in 12-tone equal temperament at A4 = 440 Hz.
 Converting to standard pitch chooses its spelling from the layout and the
 tuning system: by context in 12-tone equal temperament, and by the layout’s
 own names in a tuning that tells enharmonics apart, such as a meantone. Each
-part is spelled on its own, its strands together. Build another context by
-changing what you need:
+part’s strands are spelled together, with every other part’s notes as context.
+Build another context by changing what you need:
 
 ```swift
 let context = Work.ConvertContext.default
@@ -767,12 +784,12 @@ caller; IvorModel never makes up names.
 given work and part names, from a ``Template/GenerationOptions`` recipe and a
 seed. The same template, recipe, and
 seed always give the same notes, and the new work records the recipe and seed
-in its ``Work/generation``, so it can be generated again or varied. A beat-time
-work starts out in its source’s tempo and meter (``Template/SourceContext``),
-with a pickup that puts the first note as far into its bar as the source’s
-was, and its one part — with one unnamed strand — starts in the source’s
-dynamic, instrument, and pan. These are read at the source’s first attack,
-through the strand that attack belongs to.
+in its ``Work/generation``, so it can be generated again or varied. The work
+starts out in its source’s key (``Template/SourceContext``), and a beat-time
+work also in its source’s tempo and meter, with a pickup that puts the first
+note as far into its bar as the source’s was, and its one part — with one
+unnamed strand — starts in the source’s dynamic, instrument, and pan. These are
+read at the source’s first attack, through the strand that attack belongs to.
 
 ```swift
 let template = try Template.analyzeNoteEvents(in: work,
@@ -848,11 +865,16 @@ Thrown errors conform to `EnhancedError` (from
  ``KeyTable/Error``     | Editing and scaling a key table
  ``HarpPedalTable/Error`` | Moving and scaling a harp pedal table’s entries
  ``HarpMuffleTable/Error`` | Moving and scaling a harp muffle table’s entries
+ ``PedalTable/Error``            | Re-pedaling, moving, and scaling a pedal table’s entries
+ ``MarkTable/Error``             | Moving and scaling a mark table’s entries
  ``Template/Error``              | Analysis, generation, and renaming a locked template
  ``Project/Error``               | Loading, saving, and removing locked works and templates
 
 Methods that look something up by ID return `nil`, or `false`, when nothing has
-that ID; editing methods that take an ID do nothing for an unknown one.
+that ID. Editing a table’s entry or note, a part, or a realization does nothing
+for an unknown ID, and so does ``Work/modifyStrand(_:as:_:)``. A work’s other
+edits to strands, notes, and instruments, joining parts, and a ``Work/Scope`` that
+names an unknown ID throw a ``Work/Error``.
 
 ## Concurrency
 

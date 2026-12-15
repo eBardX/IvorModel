@@ -85,4 +85,61 @@ extension PedalTableInternalTests {
 
         #expect(table.insertionIndex(for: 2) == 1)
     }
+
+    @Test
+    func trimmed_carriesALiftThroughToUp() {
+        let half = Pedal.Level(Number(numerator: 1, denominator: 2))
+        var table = PedalTable<BeatTime>()
+
+        table.insert(time: 2, level: downLevel)
+        table.insert(time: 5, level: half)
+        table.insert(time: 6, level: upLevel)
+        table.insert(time: 7, level: downLevel)
+        table.insert(time: 8, level: upLevel)
+
+        let trimmed = table.trimmed(to: 1...4)
+
+        #expect(trimmed.map(\.time) == [2, 5, 6])
+        #expect(trimmed.map(\.level) == [downLevel, half, upLevel])
+    }
+
+    @Test
+    func trimmed_empty_staysEmpty() {
+        #expect(PedalTable<BeatTime>().trimmed(to: 1...2).isEmpty)
+    }
+
+    @Test
+    func trimmed_pressUnderWay_isEnteredAtTheStart() {
+        let extras = Extras(elements: [Extra(name: "tag")])
+        var table = PedalTable<BeatTime>()
+
+        table.insert(time: 0, level: downLevel, extras: extras)
+        table.insert(time: 2, level: upLevel)
+
+        let trimmed = table.trimmed(to: 1...3)
+
+        #expect(trimmed.map(\.time) == [1, 2])
+        #expect(trimmed.map(\.level) == [downLevel, upLevel])
+        #expect(trimmed.first?.extras == extras)
+    }
+
+    @Test
+    func trimmed_repedalAtAnEdge_isKeptInOrder() {
+        let table = makeRepedaledPedalTable()
+
+        #expect(table.trimmed(to: 3...4).map(\.time) == [3, 3, 5])
+        #expect(table.trimmed(to: 3...4).map(\.level) == [upLevel, downLevel, upLevel])
+        #expect(table.trimmed(to: 2...3).map(\.time) == [2, 3, 3, 5])
+    }
+
+    @Test
+    func trimmed_up_entersNothing() {
+        var table = PedalTable<BeatTime>()
+
+        table.insert(time: 0, level: downLevel)
+        table.insert(time: 1, level: upLevel)
+        table.insert(time: 6, level: downLevel)
+
+        #expect(table.trimmed(to: 2...5).isEmpty)
+    }
 }

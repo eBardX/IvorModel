@@ -66,4 +66,12 @@ extension HarpMuffleTable {
                                                      extras: entry.extras)
         }))
     }
+
+    //
+    // This table's entries within `span`. A muffle is a moment, with nothing in force before or after
+    // it, so the edges need no entries of their own.
+    //
+    internal func trimmed(to span: ClosedRange<TimeType>) -> Self {
+        Self(entries: entries.filter { span.contains($0.time) })
+    }
 }

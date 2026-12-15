@@ -73,6 +73,27 @@ extension TemplateRealizerTests {
     }
 
     @Test
+    func advance_interval_outOfRange_noOctaveFits_staysPut() {
+        let realizer = Template.Realizer<BeatTime, Pitch>(vocabulary: .init(),
+                                                          options: .init(constraints: .init(pitchRange: Pitch.d4...Pitch.e4),
+                                                                         startPitch: .e4),
+                                                          isRelative: true,
+                                                          memberSeed: 0)
+        let state = StandardBeatState(isRest: false,
+                                      duration: .absolute(beats(1)),
+                                      pitches: .interval(bass: DirectedInterval(interval: .major3, direction: .ascending),
+                                                         shape: [Template.Tone(value: DirectedInterval(interval: .perfect1,
+                                                                                                       direction: .same),
+                                                                               startsTie: false,
+                                                                               endsTie: false)]))
+
+        //
+        // Neither G♯4 nor its reflection, C4, is in range, and no other G♯ is either.
+        //
+        #expect(realizer.advance(with: state)?.tiedPitches.map(\.pitch) == [Pitch(pitchClass: .gSharp, octave: 4)])
+    }
+
+    @Test
     func advance_interval_outOfRange_reflects() {
         let realizer = Template.Realizer<BeatTime, Pitch>(vocabulary: .init(),
                                                           options: .init(constraints: .init(pitchRange: Pitch.c4...Pitch.a4),
@@ -89,6 +110,27 @@ extension TemplateRealizerTests {
 
         #expect(!realizer.allows(state, as: .joint, checkingRange: true))
         #expect(realizer.advance(with: state)?.tiedPitches.map(\.pitch) == [Pitch(pitchClass: .eFlat, octave: 4)])
+    }
+
+    @Test
+    func advance_interval_outOfRange_unison_movesByOctaves() {
+        let realizer = Template.Realizer<BeatTime, Pitch>(vocabulary: .init(),
+                                                          options: .init(constraints: .init(pitchRange: Pitch.c4...Pitch.a4),
+                                                                         startPitch: .c5),
+                                                          isRelative: true,
+                                                          memberSeed: 0)
+        let state = StandardBeatState(isRest: false,
+                                      duration: .absolute(beats(1)),
+                                      pitches: .interval(bass: DirectedInterval(interval: .perfect1, direction: .same),
+                                                         shape: [Template.Tone(value: DirectedInterval(interval: .perfect1,
+                                                                                                       direction: .same),
+                                                                               startsTie: false,
+                                                                               endsTie: false)]))
+
+        //
+        // A unison has no reflection, so the C5 comes down an octave.
+        //
+        #expect(realizer.advance(with: state)?.tiedPitches.map(\.pitch) == [.c4])
     }
 
     @Test

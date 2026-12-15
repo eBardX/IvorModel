@@ -70,6 +70,15 @@ extension MeterTableInternalTests {
     }
 
     @Test
+    func barsWithEntryIndex_pickupEndingOnSecondEntry_skipsTheEmptySpan() throws {
+        let table = try makeMeterTable([(0, "3/4"), (frac(1, 4), "2/4")], pickup: frac(1, 4))
+        let bars = table.barsWithEntryIndex(overlapping: 0..<1)
+
+        #expect(bars.map(\.bar.number) == [0, 1, 2])
+        #expect(bars.map(\.entryIndex) == [0, 1, 1])
+    }
+
+    @Test
     func entryIndex_at() throws {
         let table = try makeMeterTable([(0, "4/4"), (1, "3/4")])
 

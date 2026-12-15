@@ -57,4 +57,16 @@ extension HarpMuffleTableInternalTests {
         #expect(resolved.map(\.time) == [1, 2, 2])
         #expect(resolved.map(\.muffle) == [.bassWire, .all, .bassWire])
     }
+
+    @Test
+    func trimmed_keepsOnlyWhatLiesWithin() {
+        var table = Table()
+
+        for time: BeatTime in [0, 1, 2, 3, 4] {
+            table.insert(time: time, muffle: .all)
+        }
+
+        #expect(table.trimmed(to: 1...3).map(\.time) == [1, 2, 3])
+        #expect(Table().trimmed(to: 1...3).isEmpty)
+    }
 }

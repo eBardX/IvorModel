@@ -54,4 +54,12 @@ extension MarkTable {
     internal func insertionIndex(for time: TimeType) -> Int {
         entries.partitioningIndex { time < $0.time }
     }
+
+    //
+    // This table's entries within `span`. A mark is a moment, with nothing in force before or after
+    // it, so the edges need no entries of their own.
+    //
+    internal func trimmed(to span: ClosedRange<TimeType>) -> Self {
+        Self(entries: entries.filter { span.contains($0.time) })
+    }
 }

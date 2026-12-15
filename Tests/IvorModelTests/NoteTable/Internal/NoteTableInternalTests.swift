@@ -136,6 +136,14 @@ extension NoteTableInternalTests {
     }
 
     @Test
+    func timeRange_earliestNoteLast() {
+        let notes = [NoteTableSB.StoredNote(attack: 3, duration: 1, startPitch: .c4, endPitch: .c4, extras: nil, ornamentation: nil),
+                     NoteTableSB.StoredNote(attack: 0, duration: 2, startPitch: .c4, endPitch: .c4, extras: nil, ornamentation: nil)]
+
+        #expect(NoteTableSB.timeRange(in: notes) == BeatTime(0)...BeatTime(4))
+    }
+
+    @Test
     func timeRange_empty() {
         #expect(NoteTableSB.timeRange(in: []) == nil)
     }

@@ -55,11 +55,6 @@ extension PatchTable {
         get { assignments[instrumentID] }
         set { assignments[instrumentID] = newValue }
     }
-}
-
-// MARK: -
-
-extension PatchTable {
 
     // MARK: Internal Instance Methods
 

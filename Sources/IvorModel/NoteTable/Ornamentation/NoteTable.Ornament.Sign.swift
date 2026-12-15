@@ -12,8 +12,8 @@ extension NoteTable.Ornament {
     /// tremolo follows its strokes.
     public enum Sign {
 
-        /// A mordent (`𝆔` above, `𝆕` below): one quick alternation with a step partner on either
-        /// side. Above is the upper mordent (main, upper, main).
+        /// A mordent: one quick alternation with a step partner on either side. Above is the
+        /// upper mordent (main, upper, main), and below the lower one (main, lower, main).
         case mordent
 
         /// A tremolo, single (the main pitch repeated) or two-note (alternating with written

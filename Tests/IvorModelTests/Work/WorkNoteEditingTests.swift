@@ -66,6 +66,21 @@ extension WorkNoteEditingTests {
     }
 
     @Test
+    func copyNotes_fromAnotherWork_rollAcrossStrands_staysOneRoll() throws {
+        let source = try renderingWork([rolledAcrossStrandsPart()])
+        var work = StrandFixture.work()
+        let (rightHand, _) = StrandFixture.hands(work)
+
+        try work.copyNotes(allNoteIDs(of: rolledAcrossStrandsPart(in: source)), from: source, to: rightHand)
+
+        //
+        // The piano's own roll is group 1, and the copied one is group 2, whichever strand each of
+        // its notes came from.
+        //
+        #expect(StrandFixture.piano(work).arpeggioGroups == [1, 2])
+    }
+
+    @Test
     func copyNotes_fromAnotherWork_rolledNote_getsAFreshArpeggioGroup() throws {
         let source = StrandFixture.work()
         var work = StrandFixture.work()
@@ -80,6 +95,19 @@ extension WorkNoteEditingTests {
         //
         #expect(copy.ornamentation?.arpeggio?.group == ArpeggioGroup(uintValue: 2))
         #expect(StrandFixture.piano(work).arpeggioGroups.count == 2)
+    }
+
+    @Test
+    func copyNotes_fromAnotherWork_rollsOfTwoParts_stayApart() throws {
+        let source = try renderingWork([rolledAcrossStrandsPart(), rolledAcrossStrandsPart()])
+        var work = StrandFixture.work()
+        let (rightHand, _) = StrandFixture.hands(work)
+        let noteIDs = try allNoteIDs(of: rolledAcrossStrandsPart(in: source, at: 0))
+            .union(allNoteIDs(of: rolledAcrossStrandsPart(in: source, at: 1)))
+
+        try work.copyNotes(noteIDs, from: source, to: rightHand)
+
+        #expect(StrandFixture.piano(work).arpeggioGroups == [1, 2, 3])
     }
 
     @Test
@@ -201,6 +229,16 @@ extension WorkNoteEditingTests {
         work.isLocked = true
 
         #expect(throws: Work.Error.workIsLocked) { try work.moveNotes([], to: rightHand) }
+    }
+
+    @Test
+    func moveNotes_rollAcrossStrands_toAnotherPart_staysOneRoll() throws {
+        var work = try renderingWork([rolledAcrossStrandsPart(), rolledAcrossStrandsPart()])
+        let destination = try rolledAcrossStrandsPart(in: work, at: 1).strands[0].strandID
+
+        try work.moveNotes(allNoteIDs(of: rolledAcrossStrandsPart(in: work, at: 0)), to: destination)
+
+        #expect(try rolledAcrossStrandsPart(in: work, at: 1).arpeggioGroups == [1, 2])
     }
 
     @Test

@@ -9,8 +9,8 @@ public import XestiNumbers
 /// A pause holds up every part, not just the one its sign is in.
 public enum Pause<TimeType: TimeProtocol> {
 
-    /// A pause of this length in the work’s own time: beats in a beat work, seconds in a wall
-    /// work. It scales with augmentation and diminution.
+    /// A pause of this length in the work’s own time: whole notes in a beat work, seconds in a
+    /// wall work. It scales with augmentation and diminution.
     case added(PositiveDuration<TimeType.DurationType>)
 
     /// A pause of this many seconds, whatever the tempo. It doesn’t scale with augmentation or

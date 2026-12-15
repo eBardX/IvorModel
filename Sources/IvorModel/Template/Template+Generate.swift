@@ -13,9 +13,11 @@ extension Template {
     ///
     /// Generating from the same template with the same recipe and seed always gives the same
     /// notes. The new work records the recipe and seed in its ``Work/generation``. It has one
-    /// part, named `partName`, which starts out in this template’s ``sourceContext``: its
-    /// dynamic level and pan position, and — in beat time — its tempo. The work’s default
-    /// instrument is a copy of the source context’s, and the part’s instrument table is empty.
+    /// part, named `partName`. Both start out in this template’s ``sourceContext``: the part at
+    /// its dynamic level and pan position, and the work in its key and — in beat time — its tempo
+    /// and meter, with a pickup that puts the first note as far into its bar as the source’s
+    /// was. The work’s default instrument is a copy of the source context’s, and the part’s
+    /// instrument table is empty.
     ///
     /// - Parameter name:       The name to assign to the generated work.
     /// - Parameter partName:   The name to assign to the generated work’s part.

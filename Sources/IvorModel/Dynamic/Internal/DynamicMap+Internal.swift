@@ -48,4 +48,34 @@ extension DynamicMap {
     internal func insertionIndex(for time: TimeType) -> Int {
         entries.partitioningIndex { time < $0.time }
     }
+
+    //
+    // The part of this dynamic map that shapes `span`: its entries within it, with the dynamic in
+    // force at either edge made an entry where there isn't one, interpolated if a ramp is cut
+    // there, so that every dynamic within `span` is as it was. An empty map stays empty.
+    //
+    internal func trimmed(to span: ClosedRange<TimeType>) -> Self {
+        var trimmed = entries.filter { span.contains($0.time) }
+
+        if let first = entries.first,
+           first.time < span.lowerBound || trimmed.isEmpty,
+           trimmed.first?.time != span.lowerBound {
+            trimmed.insert(StoredEntry(time: span.lowerBound,
+                                       dynamic: self[span.lowerBound],
+                                       extras: nil),
+                           at: trimmed.startIndex)
+        }
+
+        if let last = entries.last,
+           last.time > span.upperBound,
+           let lastKept = trimmed.last,
+           lastKept.time != span.upperBound,
+           lastKept.dynamic != self[span.upperBound] {
+            trimmed.append(StoredEntry(time: span.upperBound,
+                                       dynamic: self[span.upperBound],
+                                       extras: nil))
+        }
+
+        return Self(entries: trimmed)
+    }
 }

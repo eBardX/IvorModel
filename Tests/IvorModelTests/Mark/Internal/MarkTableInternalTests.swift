@@ -124,4 +124,16 @@ extension MarkTableInternalTests {
 
         #expect(table.insertionIndex(for: 2) == 1)
     }
+
+    @Test
+    func trimmed_keepsOnlyWhatLiesWithin() {
+        var table = MarkTable<BeatTime>()
+
+        for time: BeatTime in [0, 1, 2, 3, 4] {
+            table.insert(time: time, mark: .caesura(nil))
+        }
+
+        #expect(table.trimmed(to: 1...3).map(\.time) == [1, 2, 3])
+        #expect(MarkTable<BeatTime>().trimmed(to: 1...3).isEmpty)
+    }
 }

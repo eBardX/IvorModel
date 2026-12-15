@@ -12,7 +12,7 @@ extension Work {
     /// ``rendered(options:)``).
     ///
     /// The problems are worked out afresh each time, never stored: fermatas starting at one
-    /// moment with conflicting holds, a note’s fermata while another part attacks, grace
+    /// moment with conflicting holds, a note’s fermata while another strand attacks, grace
     /// figures whose events take time in an order that can’t be played, and rolled chords whose
     /// tones disagree. See ``Problem/Kind`` for each.
     ///

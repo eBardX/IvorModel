@@ -38,6 +38,21 @@ extension InstrumentTableInternalTests {
     }
 
     @Test
+    func fillingGaps_movesEveryEntryAtTheFirstTimeToZero() {
+        var table = InstrumentTable<BeatTime>()
+
+        table.insert(time: 2, instrumentID: guitar)
+        table.insert(time: 2, instrumentID: nil)
+        table.insert(time: 3, instrumentID: guitar)
+
+        let filled = table.fillingGaps(with: piano)
+
+        #expect(filled.map(\.time) == [0, 0, 3])
+        #expect(filled.map(\.instrumentID) == [guitar, piano, guitar])
+        #expect(InstrumentTable<BeatTime>().fillingGaps(with: piano).isEmpty)
+    }
+
+    @Test
     func firstIndex_entryID_found() throws {
         var table = InstrumentTable<BeatTime>()
         var foundEntryID: EntryID?
@@ -145,6 +160,20 @@ extension InstrumentTableInternalTests {
     }
 
     @Test
+    func mappingInstrumentIDs_canSwapTwo() {
+        var table = InstrumentTable<BeatTime>()
+
+        table.insert(time: 0, instrumentID: guitar)
+        table.insert(time: 1, instrumentID: nil)
+        table.insert(time: 2, instrumentID: piano)
+
+        let mapped = table.mappingInstrumentIDs([guitar: piano, piano: guitar])
+
+        #expect(mapped.map(\.instrumentID) == [piano, nil, guitar])
+        #expect(mapped.map(\.entryID) == table.map(\.entryID))
+    }
+
+    @Test
     func replacingInstrumentID_collapsesExactDuplicates() {
         var table = InstrumentTable<BeatTime>()
 
@@ -174,5 +203,46 @@ extension InstrumentTableInternalTests {
         #expect(replaced.first?.extras == extras)
         #expect(replaced.last?.instrumentID == guitar)
         #expect(replaced.hasExtras)
+    }
+
+    @Test
+    func trimmed_entersTheInstrumentInForceAtTheStart() {
+        let extras = Extras(elements: [Extra(name: "tag")])
+        var table = InstrumentTable<BeatTime>()
+
+        table.insert(time: 0, instrumentID: piano, extras: extras)
+        table.insert(time: 2, instrumentID: guitar)
+        table.insert(time: 4, instrumentID: piano)
+
+        let trimmed = table.trimmed(to: 1...3)
+
+        #expect(trimmed.map(\.time) == [1, 2])
+        #expect(trimmed.map(\.instrumentID) == [piano, guitar])
+        #expect(trimmed.first?.extras == extras)
+    }
+
+    @Test
+    func trimmed_gapAtTheStart_isEntered() {
+        var table = InstrumentTable<BeatTime>()
+
+        #expect(table.trimmed(to: 1...3).map(\.time) == [1])
+        #expect(table.trimmed(to: 1...3).map(\.instrumentID) == [nil])
+
+        table.insert(time: 2, instrumentID: guitar)
+
+        #expect(table.trimmed(to: 1...3).map(\.time) == [1, 2])
+        #expect(table.trimmed(to: 1...3).map(\.instrumentID) == [nil, guitar])
+    }
+
+    @Test
+    func trimmed_keepsEntriesAtTheEdges() {
+        var table = InstrumentTable<BeatTime>()
+
+        table.insert(time: 0, instrumentID: guitar)
+        table.insert(time: 1, instrumentID: piano)
+        table.insert(time: 3, instrumentID: guitar)
+
+        #expect(table.trimmed(to: 1...3).map(\.time) == [1, 3])
+        #expect(table.trimmed(to: 1...3).map(\.instrumentID) == [piano, guitar])
     }
 }

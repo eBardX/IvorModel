@@ -16,6 +16,30 @@ struct WorkHarpRingingTests {
 
 extension WorkHarpRingingTests {
     @Test
+    func changeOfInstrument_ringsOnlyTheHarpNotes() throws {
+        //
+        // A harp to 1/2, then a violin on the same channel, whose C4 ends the harp's.
+        //
+        var part = try renderingPart([WrittenNote(0, frac(1, 4), .c4),
+                                      WrittenNote(frac(1, 2), frac(1, 4), .c4)])
+        let harpID = InstrumentID()
+        let violinID = InstrumentID()
+        var harp = InstrumentCatalog.Entry.harp.instrument()
+
+        harp.profile.isPedalHarp = true
+        part.instrumentTable.insert(time: 0, instrumentID: harpID)
+        part.instrumentTable.insert(time: beatTime(frac(1, 2)), instrumentID: violinID)
+
+        let work = Work(content: .standardBeat([part], TempoMap(defaultTempo: Tempo(60)), MeterTable(), KeyTable()),
+                        instruments: [harpID: harp,
+                                      violinID: InstrumentCatalog.Entry.violin.instrument()],
+                        defaultInstrumentID: violinID)
+        let rendered = try work.rendered(options: RenderingOptions(letsHarpStringsRing: true))
+
+        #expect(try ringingReleases(of: rendered.work)[.c4] == [frac(1, 2), frac(3, 4)])
+    }
+
+    @Test
     func enharmonicStringOnTheSameKey_endsTheRing() throws {
         //
         // E♯4 and F4 are two strings, but one key to a MIDI player.
@@ -138,6 +162,34 @@ extension WorkHarpRingingTests {
         let rendered = try work.rendered(options: RenderingOptions(letsHarpStringsRing: true))
 
         #expect(try ringingReleases(of: rendered.work)[.c4] == [1])
+    }
+
+    @Test
+    func strandOfAnotherInstrument_isLeftAlone() throws {
+        //
+        // The violin's E4 has a channel of its own, so it doesn't end the harp's.
+        //
+        var part = try renderingStrandedPart([[WrittenNote(0, frac(1, 4), .c4),
+                                               WrittenNote(frac(1, 2), frac(1, 4), .e4)],
+                                              [WrittenNote(0, frac(1, 4), .e4)]])
+        let harpID = InstrumentID()
+        let violinID = InstrumentID()
+        var harp = InstrumentCatalog.Entry.harp.instrument()
+        var harpTable = InstrumentTable<BeatTime>()
+
+        harp.profile.isPedalHarp = true
+        harpTable.insert(time: 0, instrumentID: harpID)
+        part.instrumentTable.insert(time: 0, instrumentID: violinID)
+        part.strands[1].instrumentTable = harpTable
+
+        let work = Work(content: .standardBeat([part], TempoMap(defaultTempo: Tempo(60)), MeterTable(), KeyTable()),
+                        instruments: [harpID: harp,
+                                      violinID: InstrumentCatalog.Entry.violin.instrument()],
+                        defaultInstrumentID: violinID)
+        let releases = try ringingReleases(of: work.rendered(options: RenderingOptions(letsHarpStringsRing: true)).work)
+
+        #expect(releases[.c4] == [frac(1, 4)])
+        #expect(releases[.e4] == [1, frac(3, 4)])
     }
 
     @Test

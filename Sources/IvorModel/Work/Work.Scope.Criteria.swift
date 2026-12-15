@@ -7,27 +7,32 @@ extension Work.Scope {
 
     // MARK: Public Nested Types
 
-    /// What a note must satisfy to be found by ``Work/scope(matching:within:)``: a time range,
-    /// a pitch range, or both. A note that straddles a range’s bound counts or not as
-    /// ``TimeMatch`` and ``PitchMatch`` say; a note is never split at a bound.
+    /// What a note must satisfy to be found by ``Work/scope(matching:within:)``: any of a time
+    /// range, a duration range, and a pitch range, all of which must hold. A note that straddles
+    /// a time or pitch range’s bound counts or not as ``TimeMatch`` and ``PitchMatch`` say; a
+    /// note is never split at a bound.
     public struct Criteria<TimeType: TimeProtocol, PitchType: PitchProtocol> {
 
         // MARK: Public Initializers
 
         /// Creates criteria.
         ///
-        /// - Parameter timeRange:  The range a note’s time must fall within, or `nil` (the
-        ///                         default) for any time.
-        /// - Parameter timeMatch:  Which of the note’s times to test. Defaults to
-        ///                         ``Work/Scope/TimeMatch/attack``.
-        /// - Parameter pitchRange: The range a note’s pitch must fall within, or `nil` (the
-        ///                         default) for any pitch.
-        /// - Parameter pitchMatch: Which of the note’s pitches to test. Defaults to
-        ///                         ``Work/Scope/PitchMatch/either``.
+        /// - Parameter timeRange:      The range a note’s time must fall within, or `nil` (the
+        ///                             default) for any time.
+        /// - Parameter timeMatch:      Which of the note’s times to test. Defaults to
+        ///                             ``Work/Scope/TimeMatch/attack``.
+        /// - Parameter durationRange:  The range a note’s duration must fall within, or `nil`
+        ///                             (the default) for any duration.
+        /// - Parameter pitchRange:     The range a note’s pitch must fall within, or `nil` (the
+        ///                             default) for any pitch.
+        /// - Parameter pitchMatch:     Which of the note’s pitches to test. Defaults to
+        ///                             ``Work/Scope/PitchMatch/either``.
         public init(timeRange: ClosedRange<TimeType>? = nil,
                     timeMatch: TimeMatch = .attack,
+                    durationRange: ClosedRange<TimeType.DurationType>? = nil,
                     pitchRange: ClosedRange<PitchType>? = nil,
                     pitchMatch: PitchMatch = .either) {
+            self.durationRange = durationRange
             self.pitchMatch = pitchMatch
             self.pitchRange = pitchRange
             self.timeMatch = timeMatch
@@ -35,6 +40,9 @@ extension Work.Scope {
         }
 
         // MARK: Public Instance Properties
+
+        /// The range a note’s duration must fall within, or `nil` for any duration.
+        public var durationRange: ClosedRange<TimeType.DurationType>?
 
         /// Which of a note’s pitches to test.
         public var pitchMatch: PitchMatch
@@ -60,7 +68,7 @@ extension Work.Scope.Criteria {
     ///
     /// - Parameter note:   The note to test.
     ///
-    /// - Returns:  `true` if the note satisfies both the time range and the pitch range.
+    /// - Returns:  `true` if the note satisfies the time, duration, and pitch ranges.
     public func matches(_ note: NoteTable<TimeType, PitchType>.Note) -> Bool {
         if let timeRange {
             switch timeMatch {
@@ -78,6 +86,11 @@ extension Work.Scope.Criteria {
                       note.release >= timeRange.lowerBound
                 else { return false }
             }
+        }
+
+        if let durationRange,
+           !durationRange.contains(note.duration) {
+            return false
         }
 
         if let pitchRange {

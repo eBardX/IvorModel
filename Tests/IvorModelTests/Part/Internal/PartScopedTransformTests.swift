@@ -102,7 +102,7 @@ extension PartScopedTransformTests {
 
         try part.move(by: later(frac(1, 3)), selection: .whole, applyTo: .all, alsoCarry: [])
 
-        part.quantize(to: quantizer, selection: .whole, applyTo: .all, alsoCarry: [])
+        part.quantize(using: quantizer, selection: .whole, applyTo: .all, alsoCarry: [])
 
         #expect(part.strands[0].noteTable.map(\.attack) == [0, 1].map(beatTime))
         #expect(part.strands[1].noteTable.map(\.attack) == [beatTime(1)])

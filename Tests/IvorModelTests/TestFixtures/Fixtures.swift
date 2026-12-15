@@ -8,7 +8,9 @@ import XestiNumbers
 import XestiTools
 
 enum Fixtures {
-    /// The keys of an ascending E major scale, from E4 to E5.
+    //
+    // The keys of an ascending E major scale, from E4 to E5.
+    //
     static let eMajorKeys: [NoteNumber] = [64, 66, 68, 69, 71, 73, 75, 76]
 
     static let flute = instrumentID("Flute")
