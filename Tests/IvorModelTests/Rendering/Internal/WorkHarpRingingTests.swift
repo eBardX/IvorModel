@@ -33,6 +33,16 @@ extension WorkHarpRingingTests {
     }
 
     @Test
+    func keyboardWork_isLeftAlone() throws {
+        let original = makeKeyboardBeatWork([60])
+        var work = original
+
+        try work.letHarpStringsRing()
+
+        #expect(work == original)
+    }
+
+    @Test
     func longNote_isNeverShortened() throws {
         #expect(try ringingReleases([WrittenNote(0, 2, .c4)])[.c4] == [2])
     }

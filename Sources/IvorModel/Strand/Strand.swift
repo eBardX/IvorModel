@@ -125,6 +125,8 @@ extension Strand {
 
     /// Returns a copy of this strand with the same content but a fresh ``StrandID``, and its notes
     /// under fresh identities, so the copy can join the original in one work.
+    ///
+    /// - Returns:  The copy.
     public func duplicated() -> Self {
         Self(name: name,
              noteTable: noteTable.renewingNoteIDs(),

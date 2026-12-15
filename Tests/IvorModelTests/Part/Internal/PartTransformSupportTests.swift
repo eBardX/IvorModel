@@ -95,6 +95,25 @@ extension PartTransformSupportTests {
     }
 
     @Test
+    func carryPlan_strandWithItsOwnInstrumentTable_carriesOnlyThat() throws {
+        var work = StrandFixture.work()
+        let (_, leftHand) = StrandFixture.hands(work)
+
+        try work.modifyStrand(leftHand, as: Strand<BeatTime, Pitch>.self) { strand in
+            var table = InstrumentTable<BeatTime>()
+
+            table.insert(time: 0, instrumentID: Fixtures.oboe)
+            strand.instrumentTable = table
+        }
+        try work.move(by: later(1), scope: Work.Scope(strands: [leftHand]))
+
+        let piano = StrandFixture.piano(work)
+
+        #expect(piano.strands[1].instrumentTable?.map(\.time) == [1])
+        #expect(piano.instrumentTable.map(\.time) == [0])
+    }
+
+    @Test
     func carryPlan_strandWithItsOwnMap_carriesOnlyThat() throws {
         var work = ScopeFixture.work()
         let (_, leftHand) = ScopeFixture.hands(work)

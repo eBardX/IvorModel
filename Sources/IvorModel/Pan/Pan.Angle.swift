@@ -28,8 +28,8 @@ extension Pan {
 
         // MARK: Public Initializers
 
-        /// Creates an angle by decoding a number, throwing a `DecodingError` if it is out of
-        /// range.
+        /// Creates an angle by decoding a number, throwing a `DecodingError` if it is not
+        /// finite.
         ///
         /// - Parameter decoder:    The decoder to read from.
         ///

@@ -9,7 +9,7 @@ extension MeterTable {
     /// Returns the bars of the grid that overlap the given beat-time range, in order.
     ///
     /// The bars returned are whole bars, not clipped to `range`, except that a free bar that runs
-    /// on for ever, after the last entry, ends at `range.upperBound`. Nothing before the first
+    /// on forever, after the last entry, ends at `range.upperBound`. Nothing before the first
     /// entry is a bar.
     ///
     /// - Parameter range:  The beat-time range to find the bars in.
@@ -177,8 +177,8 @@ extension MeterTable {
     /// Returns the actual and full lengths of the short bar that the entry with the given
     /// identity cuts off, if it cuts one off.
     ///
-    /// For example, a 4/4 restart 3/4 into a bar of 4/4 cuts it off at 3/4 of its full length of
-    /// 1.
+    /// For example, a 4/4 restart 3/4 into a bar of 4/4 cuts it off at 3/4 of its full
+    /// length of 1.
     ///
     /// - Parameter entryID:    The identity of the entry.
     ///

@@ -66,7 +66,7 @@ extension MeterTable {
     ///   at the next entry). The others, and their extras, are dropped. If an entry lands exactly
     ///   on 0, it wins, and those before it are all dropped.
     ///
-    /// Unlike the other tables’ moves, this never fails.
+    /// Unlike the part tables’ moves, this never fails.
     ///
     /// - Parameter directedDuration:   The directed duration by which to move the entries.
     public mutating func move(by directedDuration: DirectedDuration<BeatDuration>) {

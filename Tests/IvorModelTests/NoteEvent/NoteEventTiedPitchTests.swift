@@ -25,6 +25,17 @@ extension NoteEventTiedPitchTests {
     }
 
     @Test
+    func codable_unknownTag_fails() throws {
+        let json = try encodedJSON(TiedPitchSB.start(.a4))
+        let badJSON = json.replacingOccurrences(of: "\"start\"", with: "\"begin\"")
+
+        #expect(badJSON != json)
+        #expect(throws: DecodingError.self) {
+            try decodeJSON(TiedPitchSB.self, badJSON)
+        }
+    }
+
+    @Test
     func comparable_differentPitch() {
         let tp1 = TiedPitchSB.neither(.a4)
         let tp2 = TiedPitchSB.neither(.cSharp5)

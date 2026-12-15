@@ -547,6 +547,32 @@ extension NoteTableBasicTests {
     }
 
     @Test
+    func remove_lastGlide_clearsHasPortamento() {
+        var table = NoteTableSB()
+        let glideID = table.insert(attack: 0, duration: 1, startPitch: .c4, endPitch: .e4)
+
+        table.insert(attack: 1, duration: 1, pitch: .c4)
+        table.remove(noteID: glideID)
+
+        #expect(!table.hasPortamento)
+    }
+
+    @Test
+    func remove_lastNoteWithExtras_clearsHasExtras() {
+        var table = NoteTableSB()
+        let firstID = table.insert(attack: 0, duration: 1, pitch: .c4, extras: sampleExtras("x"))
+        let secondID = table.insert(attack: 1, duration: 1, pitch: .c4, extras: sampleExtras("y"))
+
+        table.remove(noteID: firstID)
+
+        #expect(table.hasExtras)
+
+        table.remove(noteID: secondID)
+
+        #expect(!table.hasExtras)
+    }
+
+    @Test
     func remove_noteID_found() throws {
         var table = NoteTableSB()
         var removedID: NoteID?

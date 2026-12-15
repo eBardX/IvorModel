@@ -40,8 +40,8 @@ extension Work {
     /// - Throws:   ``Work/Error/workIsLocked`` if this work is locked;
     ///             ``Work/Error/timeBasisMismatch(expected:)`` if this work does not use beat
     ///             time; an unknown-ID case if `scope` names something not in this work;
-    ///             otherwise, a transform-failure case naming the part (or the tempo map or
-    ///             meter table) and sub-structure that failed.
+    ///             otherwise, a transform-failure case naming the part (or the tempo map,
+    ///             meter table or key table) and sub-structure that failed.
     public mutating func diminish(by factor: Number,
                                   anchor: BeatTime? = nil,
                                   applyTo: TransformTargets = .all,
@@ -84,8 +84,8 @@ extension Work {
     /// - Throws:   ``Work/Error/workIsLocked`` if this work is locked;
     ///             ``Work/Error/timeBasisMismatch(expected:)`` if this work does not use wall
     ///             time; an unknown-ID case if `scope` names something not in this work;
-    ///             otherwise, a transform-failure case naming the part and sub-structure that
-    ///             failed.
+    ///             otherwise, a transform-failure case naming the part (or the key table) and
+    ///             sub-structure that failed.
     public mutating func diminish(by factor: Number,
                                   anchor: WallTime? = nil,
                                   applyTo: TransformTargets = .all,

@@ -14,6 +14,90 @@ struct WorkNoteEditingTests {
 
 extension WorkNoteEditingTests {
     @Test
+    func copyNotes_fromAnotherWork_copiesUnderNewIDs() throws {
+        let source = slurredViolinWork()
+        var work = slurredViolinWork()
+        let (_, copies) = violinStrandIDs(work)
+        let originals = violinStrands(source)[0].noteTable.map(\.noteID)
+        let copied = try work.copyNotes(Set(originals), from: source, to: copies)
+
+        #expect(Set(copied.keys) == Set(originals))
+        #expect(violinStrands(work)[1].noteTable.map(\.noteID).sorted { $0.stringValue < $1.stringValue }
+            == copied.values.sorted { $0.stringValue < $1.stringValue })
+        #expect(violinStrands(work)[1].noteTable.map(\.startPitch) == [.c4, .d4, .e4])
+        #expect(slurMarkers(in: violinStrands(work)[1]) == [[Extra.slurStart.name], [], [Extra.slurEnd.name]])
+        #expect(violinStrands(work)[0].noteTable.count == 3)
+        #expect(work.content.invariantError == nil)
+    }
+
+    @Test
+    func copyNotes_fromAnotherWork_halfOfASlur_dropsTheUnpairedHalf() throws {
+        let source = slurredViolinWork()
+        var work = slurredViolinWork()
+        let (_, copies) = violinStrandIDs(work)
+        let start = try #require(violinStrands(source)[0].noteTable.first?.noteID)
+
+        try work.copyNotes([start], from: source, to: copies)
+
+        #expect(slurMarkers(in: violinStrands(work)[1]) == [[]])
+    }
+
+    @Test
+    func copyNotes_fromAnotherWork_refusals() throws {
+        var work = slurredViolinWork()
+        let (melody, _) = violinStrandIDs(work)
+        let wall = Work(content: .empty(timeBasis: .wall, pitchNotation: .standard))
+        let keyboard = Work(content: .empty(timeBasis: .beat, pitchNotation: .keyboard))
+        let noteID = NoteID()
+
+        #expect(throws: Work.Error.timeBasisMismatch(expected: .beat)) {
+            try work.copyNotes([], from: wall, to: melody)
+        }
+        #expect(throws: Work.Error.pitchNotationMismatch(expected: .standard)) {
+            try work.copyNotes([], from: keyboard, to: melody)
+        }
+        #expect(throws: Work.Error.unknownNoteID(noteID)) {
+            try work.copyNotes([noteID], from: slurredViolinWork(), to: melody)
+        }
+
+        work.isLocked = true
+
+        #expect(throws: Work.Error.workIsLocked) { try work.copyNotes([], from: work, to: melody) }
+    }
+
+    @Test
+    func copyNotes_fromAnotherWork_rolledNote_getsAFreshArpeggioGroup() throws {
+        let source = StrandFixture.work()
+        var work = StrandFixture.work()
+        let (rightHand, _) = StrandFixture.hands(work)
+        let c5 = try #require(StrandFixture.flute(source).strands[0].noteTable.first)
+        let copied = try work.copyNotes([c5.noteID], from: source, to: rightHand)
+        let copyID = try #require(copied[c5.noteID])
+        let copy = try #require(StrandFixture.piano(work).strands[0].noteTable.first { $0.noteID == copyID })
+
+        //
+        // The piano's own roll is group 1, so the flute's C5 gets group 2.
+        //
+        #expect(copy.ornamentation?.arpeggio?.group == ArpeggioGroup(uintValue: 2))
+        #expect(StrandFixture.piano(work).arpeggioGroups.count == 2)
+    }
+
+    @Test
+    func copyNotes_fromASnapshot_copiesNotesSinceRemoved() throws {
+        var work = slurredViolinWork()
+        let (melody, _) = violinStrandIDs(work)
+        let originals = Set(violinStrands(work)[0].noteTable.map(\.noteID))
+        let snapshot = work
+
+        try work.removeNotes(originals)
+        try work.copyNotes(originals, from: snapshot, to: melody)
+
+        #expect(violinStrands(work)[0].noteTable.map(\.startPitch) == [.c4, .d4, .e4])
+        #expect(Set(violinStrands(work)[0].noteTable.map(\.noteID)).isDisjoint(with: originals))
+        #expect(slurIDs(in: violinStrands(work)[0]) == ["1"])
+    }
+
+    @Test
     func copyNotes_givesNewIDsAndLeavesTheOriginals() throws {
         var work = StrandFixture.work()
         let (_, leftHand) = StrandFixture.hands(work)
@@ -38,6 +122,17 @@ extension WorkNoteEditingTests {
 
         #expect(slurMarkers(in: violinStrands(work)[1]) == [[]])
         #expect(slurMarkers(in: violinStrands(work)[0]) == [[Extra.slurStart.name], [], [Extra.slurEnd.name]])
+    }
+
+    @Test
+    func copyNotes_slurIDInUse_getsAnUnusedOne() throws {
+        var work = slurredViolinWork()
+        let (melody, _) = violinStrandIDs(work)
+
+        try work.copyNotes(Set(violinStrands(work)[0].noteTable.map(\.noteID)), to: melody)
+
+        #expect(slurIDs(in: violinStrands(work)[0]) == ["1", "2"])
+        #expect(slurMarkers(in: violinStrands(work)[0]).filter { !$0.isEmpty }.count == 4)
     }
 
     @Test
@@ -124,6 +219,19 @@ extension WorkNoteEditingTests {
         #expect(moved.ornamentation?.arpeggio?.group == ArpeggioGroup(uintValue: 2))
         #expect(StrandFixture.flute(work).strands[0].noteTable.map(\.startPitch) == [.d5])
         #expect(StrandFixture.piano(work).arpeggioGroups.count == 2)
+    }
+
+    @Test
+    func moveNotes_toTheirOwnStrand_changesNothing() throws {
+        var work = slurredViolinWork()
+        let (melody, _) = violinStrandIDs(work)
+        let notes = violinStrands(work)[0].noteTable
+        let start = try #require(notes.first?.noteID)
+
+        try work.moveNotes([start], to: melody)
+
+        #expect(violinStrands(work)[0].noteTable.map(\.noteID) == notes.map(\.noteID))
+        #expect(slurMarkers(in: violinStrands(work)[0]) == [[Extra.slurStart.name], [], [Extra.slurEnd.name]])
     }
 
     @Test

@@ -187,11 +187,11 @@ extension Work.Scope {
         }
 
         switch (strandSelections[strandID], selection) {
-        case (.whole, _):
-            return
-
         case let (.notes(existing), .notes(added)):
             strandSelections[strandID] = .notes(existing.union(added))
+
+        case (.whole, _):
+            return
 
         default:
             strandSelections[strandID] = selection

@@ -60,22 +60,6 @@ extension KeyTable {
                    failure: Error.diminishFailure) { $0.divided(by: factor) }
     }
 
-    /// Inverts every key in this key table around a range of pitches, as
-    /// `Key.inverted(around:)` does, keeping each entry’s extras. A diatonic key’s mode is
-    /// mapped (C major inverted around C is C phrygian).
-    ///
-    /// If any entry’s key can’t be inverted, the whole table is emptied, since dropping
-    /// one entry would let the key before it run on.
-    ///
-    /// - Parameter pitchRange: The range of pitches to invert around.
-    ///
-    /// - Returns:  `true` if the table was emptied because an entry couldn’t be inverted;
-    ///             otherwise, `false`.
-    @discardableResult
-    public mutating func invert(around pitchRange: ClosedRange<Pitch>) -> Bool {
-        mapKeys { $0.inverted(around: pitchRange) }
-    }
-
     /// Inverts every key in this key table around a range of MIDI note numbers, as
     /// `Key.inverted(around:)` does, keeping each entry’s extras. A diatonic key’s mode is
     /// mapped. This assumes 12 keys to the octave.
@@ -90,6 +74,22 @@ extension KeyTable {
     @discardableResult
     public mutating func invert(around noteRange: ClosedRange<NoteNumber>) -> Bool {
         mapKeys { $0.inverted(around: noteRange) }
+    }
+
+    /// Inverts every key in this key table around a range of pitches, as
+    /// `Key.inverted(around:)` does, keeping each entry’s extras. A diatonic key’s mode is
+    /// mapped (C major inverted around C is C phrygian).
+    ///
+    /// If any entry’s key can’t be inverted, the whole table is emptied, since dropping
+    /// one entry would let the key before it run on.
+    ///
+    /// - Parameter pitchRange: The range of pitches to invert around.
+    ///
+    /// - Returns:  `true` if the table was emptied because an entry couldn’t be inverted;
+    ///             otherwise, `false`.
+    @discardableResult
+    public mutating func invert(around pitchRange: ClosedRange<Pitch>) -> Bool {
+        mapKeys { $0.inverted(around: pitchRange) }
     }
 
     /// Moves every entry of this key table by a directed duration.

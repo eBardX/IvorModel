@@ -72,6 +72,22 @@ extension WorkTimelineTests {
     }
 
     @Test
+    func applyingTimeline_tempoChangesInsertsAPauseWithNoNoteBeforeIt() throws {
+        var part = try twoNotePart()
+
+        part.markTable.insert(time: 0, mark: .caesura(nil))
+
+        let result = renderingWork([part]).applyingTimeline(mode: .tempoChanges)
+        let parts = standardBeatParts(of: result.work)
+
+        //
+        // There's no note to slow, so two seconds (a half note at ♩ = 60) go in before the first.
+        //
+        #expect(parts.first?.strands[0].noteTable.map(\.attack) == [beatTime(frac(1, 2)), 1])
+        #expect(result.work.tempoMap?.isEmpty == true)
+    }
+
+    @Test
     func applyingTimeline_tempoChangesSlowsTheSpan() throws {
         let result = try renderingWork([twoNotePart(Fermata())]).applyingTimeline(mode: .tempoChanges)
         let parts = standardBeatParts(of: result.work)

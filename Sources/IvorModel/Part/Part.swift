@@ -203,17 +203,17 @@ public struct Part<TimeType: TimeProtocol, PitchType: PitchProtocol> {
         didSet { pedals = Self._normalized(pedals) }
     }
 
+    /// The part’s strands, in score order: never empty, and no two sharing a ``StrandID``.
+    ///
+    /// To change one, use ``modifyStrand(_:_:)``.
+    public internal(set) var strands: [Strand<TimeType, PitchType>]
+
     /// The players this part is written for, over the work’s ``Work/targetGrade``, or `nil` to
     /// follow the work’s. It decides which range its notes are checked against beyond the
     /// possible range (see ``Work/playabilityIssues(context:)``).
     ///
     /// It’s time-neutral, so no transform or conversion changes it.
     public var targetGrade: Instrument.TargetGrade?
-
-    /// The part’s strands, in score order: never empty, and no two sharing a ``StrandID``.
-    ///
-    /// To change one, use ``modifyStrand(_:_:)``.
-    public internal(set) var strands: [Strand<TimeType, PitchType>]
 
     // MARK: Internal Initializers
 
@@ -325,12 +325,13 @@ extension Part {
     }
 
     /// Returns a copy of this part with the same content, ``interpretationRules``,
-    /// ``targetGrade`` and ``extras``
-    /// but a distinct, freshly minted ``PartID``.
+    /// ``targetGrade`` and ``extras`` but a distinct, freshly minted ``PartID``.
     ///
     /// The copy’s strands are the same strands under fresh ``StrandID``s, and its notes the same
     /// notes under fresh identities, so the copy can join the original in one work, where no two
     /// strands may share a ``StrandID`` and no two notes a ``NoteID``.
+    ///
+    /// - Returns:  The copy.
     public func duplicated() -> Self {
         Self(partID: PartID(),
              name: name,

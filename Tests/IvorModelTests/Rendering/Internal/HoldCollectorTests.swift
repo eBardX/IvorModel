@@ -171,4 +171,15 @@ extension HoldCollectorTests {
         #expect(hold.extra == 1)
         #expect(!hold.isExplicit)
     }
+
+    @Test
+    func init_theRulesSetTheHoldInSeconds() throws {
+        let part = try renderingPart([WrittenNote(0, frac(1, 2), .c4, BeatNotes.Ornamentation(fermata: Fermata()))],
+                                     rules: InterpretationRules(fermata: FermataRules(holds: [.normal: .seconds(positiveSeconds(1))])))
+        let hold = try #require(HoldCollector(parts: [part], workRules: nil, clock: beatRenderingClock()).holds.first)
+
+        #expect(isClose(hold.extra, frac(1, 4)))
+        #expect(hold.extraSeconds == 1)
+        #expect(!hold.isExplicit)
+    }
 }

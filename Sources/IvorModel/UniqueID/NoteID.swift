@@ -20,8 +20,8 @@ internal import XestiTools
 ///
 /// Unlike the `EntryID` of the time-keyed maps and tables, identity here does the same job in a
 /// context where content isn’t unique to begin with: a note table allows exact
-/// duplicates (a doubled unison), so — unlike `TempoMap`/`PanMap`/`DynamicMap`/
-/// `InstrumentTable` — a move here can never “merge into” a pre-existing duplicate;
+/// duplicates (a doubled unison), so — unlike
+/// `TempoMap`/`PanMap`/`DynamicMap`/`InstrumentTable` — a move here can never “merge into” a pre-existing duplicate;
 /// `noteID` always keeps naming the same note, with no survivor-identity case to
 /// account for.
 ///

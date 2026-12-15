@@ -71,7 +71,8 @@ extension Work {
         }
 
         /// The title of the larger work this one belongs to, such as the symphony that a movement
-        /// comes from (MusicXML `work-title` when a `movement-title` is also present).
+        /// comes from (MusicXML `work-title` when a `movement-title` is also present), or
+        /// `nil` if there is none.
         public var parentWorkTitle: String? {
             didSet { parentWorkTitle = parentWorkTitle?.normalizingWhitespace().nilIfEmpty }
         }
@@ -87,7 +88,7 @@ extension Work {
             didSet { subtitles = Self._normalized(subtitles) }
         }
 
-        /// The main title of the work.
+        /// The main title of the work, or `nil` if it has none.
         public var title: String? {
             didSet { title = title?.normalizingWhitespace().nilIfEmpty }
         }

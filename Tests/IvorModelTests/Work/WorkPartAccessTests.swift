@@ -315,4 +315,21 @@ extension WorkPartAccessTests {
 
         #expect(work.part(part.partID, as: Part<WallTime, Pitch>.self) == nil)
     }
+
+    @Test
+    func strand_missingID_returnsNil() {
+        let work = Work(content: .standardBeat([makeTwoHandPiano()], TempoMap(), MeterTable(), KeyTable()))
+
+        #expect(work.strand(StrandID(), as: Strand<BeatTime, Pitch>.self) == nil)
+    }
+
+    @Test
+    func wallKeyTable_forAStrand_isTheWorks() throws {
+        let keyTable = try makeWallKeyTable([(0, 2)])
+        let part = Part<WallTime, Pitch>(name: "Violin")
+        let work = Work(content: .standardWall([part], keyTable))
+
+        #expect(work.wallKeyTable(for: part.strandIDs[0]) == keyTable)
+        #expect(Work(content: .standardBeat([], TempoMap(), MeterTable(), KeyTable())).wallKeyTable(for: StrandID()) == nil)
+    }
 }

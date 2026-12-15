@@ -26,8 +26,8 @@ extension Work {
         /// Two strands share a strand ID. Within a work, every strand has an identity of its own.
         case duplicateStrandID(StrandID)
 
-        /// A failure that occurred in a part’s dynamic map while carrying it along with a
-        /// transform.
+        /// A failure that occurred in a part’s dynamic map, or in a strand’s own, while
+        /// carrying it along with a transform.
         case dynamicMapTransformFailure(kind: TransformKind, partID: PartID, detail: String)
 
         /// The quantization factors array is empty.
@@ -44,8 +44,8 @@ extension Work {
         /// An instrument definition can’t be removed while an instrument table refers to it.
         case instrumentInUse(InstrumentID)
 
-        /// A failure that occurred in a part’s instrument table while carrying it along with a
-        /// transform.
+        /// A failure that occurred in a part’s instrument table, or in a strand’s own, while
+        /// carrying it along with a transform.
         case instrumentTableTransformFailure(kind: TransformKind, partID: PartID, detail: String)
 
         /// The conversion context’s keyboard layout is invalid for the conversion or for the
@@ -110,7 +110,8 @@ extension Work {
         /// own.
         case timeBasisMismatch(expected: TimeBasis)
 
-        /// A failure that occurred in a part’s note table while applying a transform.
+        /// A failure that occurred in the note table of one of a part’s strands while applying a
+        /// transform.
         case transformFailure(kind: TransformKind, partID: PartID, detail: String)
 
         /// A note in the part has a pitch with no counterpart in the target pitch notation.

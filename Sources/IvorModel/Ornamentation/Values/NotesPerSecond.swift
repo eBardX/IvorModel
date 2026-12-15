@@ -10,6 +10,16 @@ public struct NotesPerSecond {
 
     // MARK: Public Initializers
 
+    /// Creates a rate by decoding a number, throwing a `DecodingError` if it is out
+    /// of range.
+    ///
+    /// - Parameter decoder:    The decoder to read from.
+    ///
+    /// - Throws:   `DecodingError` if the encoded data is invalid or corrupted.
+    public init(from decoder: any Decoder) throws {
+        try self.init(validatingFrom: decoder)
+    }
+
     /// Creates a rate from a number value, returning `nil` if the value is out of
     /// range.
     ///
@@ -40,23 +50,6 @@ extension NotesPerSecond {
     /// - Returns:  `true` if `numberValue` is rational and greater than `0`; otherwise, `false`.
     public static func isValid(_ numberValue: Number) -> Bool {
         numberValue.isRational && numberValue > 0
-    }
-}
-
-// MARK: - Codable
-
-extension NotesPerSecond {
-
-    // MARK: Public Initializers
-
-    /// Creates a rate by decoding a number, throwing a `DecodingError` if it is out
-    /// of range.
-    ///
-    /// - Parameter decoder:    The decoder to read from.
-    ///
-    /// - Throws:   `DecodingError` if the encoded data is invalid or corrupted.
-    public init(from decoder: any Decoder) throws {
-        try self.init(validatingFrom: decoder)
     }
 }
 

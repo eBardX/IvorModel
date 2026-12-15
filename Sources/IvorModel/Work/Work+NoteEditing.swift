@@ -8,10 +8,41 @@ extension Work {
 
     // MARK: Public Instance Methods
 
+    /// Copies notes of another work into a strand of this one, under new IDs, as
+    /// ``copyNotes(_:to:)`` copies them within a work. Every rolled copy gets a fresh arpeggio
+    /// group in the strand’s part. No table comes with the notes.
+    ///
+    /// `source` can be an earlier state of this work, such as a snapshot taken when the notes were
+    /// copied, so notes since removed can still be pasted.
+    ///
+    /// - Parameter noteIDs:    The IDs of the notes to copy, wherever they are in `source`.
+    /// - Parameter source:     The work the notes are in.
+    /// - Parameter strandID:   The ID of the strand of this work to copy them into.
+    ///
+    /// - Returns:  The ID of each copy, by the ID of the note it copies.
+    ///
+    /// - Throws:   ``Work/Error/workIsLocked`` if this work is locked;
+    ///             ``Work/Error/timeBasisMismatch(expected:)`` or
+    ///             ``Work/Error/pitchNotationMismatch(expected:)`` if `source` doesn’t share this
+    ///             work’s time basis and pitch notation; ``Work/Error/unknownNoteID(_:)`` if a
+    ///             note isn’t in `source`; ``Work/Error/unknownStrandID(_:)`` if the strand isn’t
+    ///             in this work.
+    @discardableResult
+    public mutating func copyNotes(_ noteIDs: Set<NoteID>,
+                                   from source: Work,
+                                   to strandID: StrandID) throws(Error) -> [NoteID: NoteID] {
+        let sourceBody = source.content.body
+
+        return try editingContent { content throws(Error) in
+            try Self._copyNotes(noteIDs, from: sourceBody, to: strandID, in: &content.body)
+        }
+    }
+
     /// Copies notes into a strand, under new IDs. The copies keep their times, pitches, extras
     /// and ornamentation, and take on the instrument and dynamics of the strand they land in.
     /// Copies of rolled notes from another part get fresh arpeggio groups in the strand’s part.
-    /// A copy whose slur partner isn’t copied with it drops its half of the slur.
+    /// A copy whose slur partner isn’t copied with it drops its half of the slur, and a copied
+    /// slur whose ID the strand’s slurs already use gets an unused one.
     ///
     /// - Parameter noteIDs:    The IDs of the notes to copy, wherever they are in this work.
     /// - Parameter strandID:   The ID of the strand to copy them into.
@@ -52,7 +83,8 @@ extension Work {
     /// it lands in; no table moves. A rolled note moved to another part leaves its arpeggio
     /// group and gets a fresh one there, shared with the notes of its group that move with it.
     /// A slur can’t span strands, so a slur with one end moved and the other left behind is
-    /// dropped from both.
+    /// dropped from both, and a moved slur whose ID the strand’s slurs already use gets an
+    /// unused one.
     ///
     /// - Parameter noteIDs:    The IDs of the notes to move, wherever they are in this work.
     /// - Parameter strandID:   The ID of the strand to move them into.
@@ -117,49 +149,29 @@ extension Work {
                                                     copying: Bool,
                                                     in body: inout WorkBody) throws(Error) -> [NoteID: NoteID] {
         let destination = try strandLocation(of: strandID, in: body)
-        let sources = try _bySource(noteLocations(of: noteIDs, in: body))
-        var nextGroup = body.parts[destination.part].unusedArpeggioGroup.uintValue
-        var arrived = NoteTable<WorkBody.TimeType, WorkBody.PitchType>()
-        var copies: [NoteID: NoteID] = [:]
+        var arrivals = NoteArrivals<WorkBody.TimeType, WorkBody.PitchType>(body: body, destination: destination)
 
-        for (source, sourceNoteIDs) in sources {
+        for (source, sourceNoteIDs) in try _bySource(noteLocations(of: noteIDs, in: body)) {
             let isDestination = source.part == destination.part && source.strand == destination.strand
 
             if isDestination, !copying {
                 continue
             }
 
-            var (taken, kept) = body.parts[source.part].strands[source.strand].noteTable.partitionedSplittingSlurs(by: sourceNoteIDs)
+            let (taken, kept) = body.parts[source.part].strands[source.strand].noteTable.partitionedSplittingSlurs(by: sourceNoteIDs)
 
-            if copying {
-                taken = NoteTable(notes: taken.notes.map { note in
-                    let copy = note.renewingNoteID()
-
-                    copies[note.noteID] = copy.noteID
-
-                    return copy
-                })
-            } else {
+            if !copying {
                 body.parts[source.part].strands[source.strand].noteTable = kept
             }
 
-            if source.part != destination.part {
-                var groups: [ArpeggioGroup: ArpeggioGroup] = [:]
-
-                for group in taken.arpeggioGroups.sorted() {
-                    groups[group] = ArpeggioGroup(uintValue: nextGroup).require()
-                    nextGroup += 1
-                }
-
-                taken = taken.regroupingArpeggios(groups)
-            }
-
-            arrived.merge(with: taken)
+            arrivals.add(taken,
+                         renewingNoteIDs: copying,
+                         regroupingArpeggios: source.part != destination.part)
         }
 
-        body.parts[destination.part].strands[destination.strand].noteTable.merge(with: arrived)
+        arrivals.land(in: &body)
 
-        return copies
+        return arrivals.copies
     }
 
     //
@@ -176,6 +188,37 @@ extension Work {
         return byStrand.sorted { $0.key < $1.key }.flatMap { part, strands in
             strands.sorted { $0.key < $1.key }.map { (key: (part: part, strand: $0.key), value: $0.value) }
         }
+    }
+
+    //
+    // Copies the notes `noteIDs` names in `sourceBody`, another work's, under new IDs, into the
+    // strand `strandID` names. Every rolled copy gets a fresh arpeggio group in the strand's part,
+    // one for each group it came from, since groups belong to a part of one work.
+    //
+    private static func _copyNotes<WorkBody: Body>(_ noteIDs: Set<NoteID>,
+                                                   from sourceBody: any Body,
+                                                   to strandID: StrandID,
+                                                   in body: inout WorkBody) throws(Error) -> [NoteID: NoteID] {
+        guard let sourceBody = sourceBody as? WorkBody
+        else {
+            if sourceBody.timeBasis != body.timeBasis {
+                throw .timeBasisMismatch(expected: body.timeBasis)
+            }
+
+            throw .pitchNotationMismatch(expected: body.pitchNotation)
+        }
+
+        var arrivals = try NoteArrivals<WorkBody.TimeType, WorkBody.PitchType>(body: body, destination: strandLocation(of: strandID, in: body))
+
+        for (source, sourceNoteIDs) in try _bySource(noteLocations(of: noteIDs, in: sourceBody)) {
+            arrivals.add(sourceBody.parts[source.part].strands[source.strand].noteTable.partitionedSplittingSlurs(by: sourceNoteIDs).taken,
+                         renewingNoteIDs: true,
+                         regroupingArpeggios: true)
+        }
+
+        arrivals.land(in: &body)
+
+        return arrivals.copies
     }
 
     private static func _mergeStrands(_ strandIDs: Set<StrandID>,

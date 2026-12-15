@@ -63,6 +63,27 @@ extension WorkRespellTests {
     }
 
     @Test
+    func respell_companionSelection_steersOnlyWithItsNotes() throws {
+        let sharps: [Pitch] = [.cSharp4, .fSharp4, .gSharp4]
+        let flats = Strand(noteTable: RespellFixture.noteTable(RespellFixture.eFlatContextPitches, from: 1))
+        let strings = Part(name: "Strings",
+                           strands: [flats, Strand(noteTable: RespellFixture.noteTable(sharps, from: 1))])
+        let work = RespellFixture.makeWork([RespellFixture.melody([.gSharp4], name: "Horn"), strings])
+        let horn = Work.Scope(parts: [work.partIDs[0]])
+        var byStrand = work
+        var byNotes = work
+        var byOneNote = work
+
+        try byStrand.respell(scope: horn, alongside: Work.Scope(strands: [flats.strandID]))
+        try byNotes.respell(scope: horn, alongside: Work.Scope(notes: flats.noteTable.map(\.noteID)))
+        try byOneNote.respell(scope: horn, alongside: Work.Scope(notes: [#require(strings.strands[1].noteTable.first?.noteID)]))
+
+        #expect(try RespellFixture.pitches(byStrand, 0) == [.aFlat4])
+        #expect(try RespellFixture.pitches(byNotes, 0) == [.aFlat4])
+        #expect(try RespellFixture.pitches(byOneNote, 0) == [.gSharp4])
+    }
+
+    @Test
     func respell_gracesAndPartnersAreRespelled() throws {
         var notes = BeatNotes()
         let ornamentation = try BeatNotes.Ornamentation(graceBefore: graceFigure([.dSharp5]),

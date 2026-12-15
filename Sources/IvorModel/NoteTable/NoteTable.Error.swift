@@ -15,7 +15,7 @@ extension NoteTable {
         /// A failure that occurred while diminishing a note.
         case diminishFailure(TimeType, DurationType, PitchType, PitchType)
 
-        /// The quantization factors array is empty.
+        /// An array of quantization factors that is empty.
         case emptyQuantizationFactors
 
         /// An anchor that does not contain the range of the notes it is being applied to.

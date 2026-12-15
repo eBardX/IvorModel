@@ -25,6 +25,8 @@ extension KeyTableErrorTests {
 
     @Test
     func messages() {
+        #expect(KeyTable<BeatTime>.Error.augmentFailure(2).message.contains("augment"))
+        #expect(KeyTable<BeatTime>.Error.diminishFailure(2).message.contains("diminish"))
         #expect(KeyTable<BeatTime>.Error.entryExists(2).message.contains("already exists"))
         #expect(KeyTable<BeatTime>.Error.invalidAugmentationFactor(frac(1, 2)).message.contains("augmentation"))
         #expect(KeyTable<BeatTime>.Error.invalidDiminutionFactor(0).message.contains("diminution"))

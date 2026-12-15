@@ -12,16 +12,16 @@ extension Extra {
         /// A `.bool`.
         case bool
 
-        /// A `.double`, within `range` if one is given.
+        /// A `.double`, within the given range, if any.
         case double(ClosedRange<Double>?)
 
-        /// An `.int`, within `range` if one is given.
+        /// An `.int`, within the given range, if any.
         case int(ClosedRange<Int>?)
 
         /// A finite `.double` greater than zero.
         case positiveDouble
 
-        /// A `.string`, one of `choices` if they’re given.
+        /// A `.string`, one of the given choices, if any.
         case string([String]?)
     }
 }

@@ -52,6 +52,27 @@ extension TemplateRealizerTests {
     }
 
     @Test
+    func advance_interval_outOfRange_movesByOctaves() {
+        let realizer = Template.Realizer<BeatTime, Pitch>(vocabulary: .init(),
+                                                          options: .init(constraints: .init(pitchRange: Pitch.c4...Pitch.a4),
+                                                                         startPitch: .g4),
+                                                          isRelative: true,
+                                                          memberSeed: 0)
+        let state = StandardBeatState(isRest: false,
+                                      duration: .absolute(beats(1)),
+                                      pitches: .interval(bass: DirectedInterval(interval: .perfect8, direction: .ascending),
+                                                         shape: [Template.Tone(value: DirectedInterval(interval: .perfect1,
+                                                                                                       direction: .same),
+                                                                               startsTie: false,
+                                                                               endsTie: false)]))
+
+        //
+        // Neither G5 nor its reflection, G3, is in range, so G5 comes down an octave.
+        //
+        #expect(realizer.advance(with: state)?.tiedPitches.map(\.pitch) == [.g4])
+    }
+
+    @Test
     func advance_interval_outOfRange_reflects() {
         let realizer = Template.Realizer<BeatTime, Pitch>(vocabulary: .init(),
                                                           options: .init(constraints: .init(pitchRange: Pitch.c4...Pitch.a4),
@@ -68,6 +89,24 @@ extension TemplateRealizerTests {
 
         #expect(!realizer.allows(state, as: .joint, checkingRange: true))
         #expect(realizer.advance(with: state)?.tiedPitches.map(\.pitch) == [Pitch(pitchClass: .eFlat, octave: 4)])
+    }
+
+    @Test
+    func advance_interval_outOfRangeBelow_reflects() {
+        let realizer = Template.Realizer<BeatTime, Pitch>(vocabulary: .init(),
+                                                          options: .init(constraints: .init(pitchRange: Pitch.c4...Pitch.a4),
+                                                                         startPitch: .d4),
+                                                          isRelative: true,
+                                                          memberSeed: 0)
+        let state = StandardBeatState(isRest: false,
+                                      duration: .absolute(beats(1)),
+                                      pitches: .interval(bass: DirectedInterval(interval: .major3, direction: .descending),
+                                                         shape: [Template.Tone(value: DirectedInterval(interval: .perfect1,
+                                                                                                       direction: .same),
+                                                                               startsTie: false,
+                                                                               endsTie: false)]))
+
+        #expect(realizer.advance(with: state)?.tiedPitches.map(\.pitch) == [.fSharp4])
     }
 
     @Test
@@ -137,6 +176,24 @@ extension TemplateRealizerTests {
                                                             Template.Tone(value: .g, startsTie: false, endsTie: false)]))
 
         #expect(realizer.advance(with: state)?.tiedPitches.map(\.pitch) == [.c4, .e4, .g4])
+    }
+
+    @Test
+    func advance_pitchClass_outOfRange_movesTheWholeChord() {
+        let realizer = Template.Realizer<BeatTime, Pitch>(vocabulary: .init(),
+                                                          options: .init(constraints: .init(pitchRange: Pitch.c4...Pitch.a4),
+                                                                         startPitch: .a4),
+                                                          isRelative: true,
+                                                          memberSeed: 0)
+        let state = StandardBeatState(isRest: false,
+                                      duration: .absolute(beats(1)),
+                                      pitches: .pitchClass([Template.Tone(value: .c, startsTie: false, endsTie: false),
+                                                            Template.Tone(value: .a, startsTie: false, endsTie: false)]))
+
+        //
+        // The C nearest A4 is C5, with A5 above it: out of range, so both come down an octave.
+        //
+        #expect(realizer.advance(with: state)?.tiedPitches.map(\.pitch) == [.c4, .a4])
     }
 
     @Test

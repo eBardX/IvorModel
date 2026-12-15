@@ -109,6 +109,16 @@ extension MeterTableTransformTests {
     }
 
     @Test
+    func move_byNothing_changesNothing() throws {
+        let original = try makeMeterTable([(0, "3/4"), (frac(3, 2), "2/4")], pickup: frac(1, 4))
+        var table = original
+
+        table.move(by: DirectedDuration(duration: .zero, direction: .same))
+
+        #expect(table == original)
+    }
+
+    @Test
     func moveEarlier_capsPickupAtNextEntry() throws {
         var table = try makeMeterTable([(0, "4/4"), (2, "3/4"), (frac(5, 2), "2/4")])
 

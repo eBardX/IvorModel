@@ -1866,6 +1866,13 @@ func slurExtras(start: SlurHalf? = nil,
     return Extras(elements: elements)
 }
 
+//
+// The slur IDs on the halves of `strand`'s slurs.
+//
+func slurIDs(in strand: Strand<BeatTime, Pitch>) -> Set<String> {
+    strand.noteTable.slurIDs
+}
+
 // The slur markers on each note of `strand`, in time order.
 func slurMarkers(in strand: Strand<BeatTime, Pitch>) -> [[Extra.Name]] {
     let names = [Extra.slurStart.name, Extra.slurEnd.name]
@@ -1882,6 +1889,19 @@ func slurMarkersByNote(_ table: NoteTable<BeatTime, Pitch>) -> [NoteID: [String]
     return Dictionary(uniqueKeysWithValues: table.notes.map { note in
         (note.noteID, (note.extras?.elements ?? []).map(\.name).filter(names.contains).map(\.stringValue))
     })
+}
+
+//
+// The slur IDs on `note`'s slur halves, in the order its extras hold them (by name).
+//
+func slurValues(_ note: NoteTable<BeatTime, Pitch>.StoredNote) -> [String] {
+    (note.extras?.elements ?? []).compactMap { element in
+        guard element.name == Extra.slurStart.name || element.name == Extra.slurEnd.name,
+              case let .string(slurID)? = element.values.first
+        else { return nil }
+
+        return slurID
+    }
 }
 
 // A violin whose "Melody" strand slurs C4 at 0, D4 at 1 and E4 at 2 (slur 1), and whose

@@ -100,7 +100,7 @@ extension InstrumentTable {
     /// instrument, and extras — carries no information beyond the original
     /// and is silently ignored. Two entries at the same time with
     /// *different* instruments are a deliberate, meaningful step
-    /// (interpolation jumps instantly at that time), and are unaffected by
+    /// (the last of them takes effect), and are unaffected by
     /// this check.
     ///
     /// - Parameter time:           The time at which the instrument takes effect.

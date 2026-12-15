@@ -56,6 +56,17 @@ extension HarpMuffleTableTests {
     }
 
     @Test
+    func collection_indexOffsetBy() {
+        var table = Table()
+
+        table.insert(time: 1, muffle: .all)
+        table.insert(time: 2, muffle: .bassWire)
+
+        #expect(table[table.index(table.startIndex, offsetBy: 1)].time == 2)
+        #expect(table.index(table.startIndex, offsetBy: 2) == table.endIndex)
+    }
+
+    @Test
     func equality_ignoresEntryIDs() {
         var lhs = Table()
         var rhs = Table()
@@ -223,6 +234,20 @@ extension HarpMuffleTableTests {
 
         #expect(!missing.updated)
         #expect(missing.removedEntryIDs.isEmpty)
+    }
+
+    @Test
+    func update_foldsBothNeighbors() {
+        var table = Table()
+        let first = table.insert(time: 1, muffle: .all).entryID
+        let second = table.insert(time: 1, muffle: .bassWire).entryID
+        let third = table.insert(time: 1, muffle: .all).entryID
+
+        let result = table.update(entryID: second, muffle: .all)
+
+        #expect(result.updated)
+        #expect(Set(result.removedEntryIDs) == [first, third])
+        #expect(table.map(\.entryID) == [second])
     }
 
     @Test

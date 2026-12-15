@@ -271,6 +271,17 @@ extension PedalTableTests {
     }
 
     @Test
+    func insertBefore_withExtras_setsHasExtras() throws {
+        var table = PedalTable<BeatTime>()
+        let down = table.insert(time: 2, level: .down)
+
+        try table.insert(time: 2, level: .up, extras: sampleExtras("x"), before: down.entryID)
+
+        #expect(table.hasExtras)
+        #expect(table.first?.extras == sampleExtras("x"))
+    }
+
+    @Test
     func last_returnsLastEntryInTimeOrder() throws {
         let extras = Extras(elements: [Extra(name: "tag")])
         var table = PedalTable<BeatTime>()

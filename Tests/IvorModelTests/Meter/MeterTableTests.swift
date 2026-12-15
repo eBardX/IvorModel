@@ -55,6 +55,14 @@ extension MeterTableTests {
     }
 
     @Test
+    func collection_indexOffsetBy() throws {
+        let table = try makeMeterTable([(0, "4/4"), (2, "3/4")])
+
+        #expect(table[table.index(table.startIndex, offsetBy: 1)].beatTime == 2)
+        #expect(table.index(table.startIndex, offsetBy: 2) == table.endIndex)
+    }
+
+    @Test
     func equality_ignoresIdentity() throws {
         let table1 = try makeMeterTable([(0, "3/4"), (1, "2/4")], pickup: frac(1, 4))
         let table2 = try makeMeterTable([(0, "3/4"), (1, "2/4")], pickup: frac(1, 4))

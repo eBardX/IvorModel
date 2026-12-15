@@ -87,4 +87,23 @@ extension NoteTableSlursTests {
         #expect(slurMarkersByNote(kept) == [dangling: ["slurEnd"], start: []])
         #expect(startNote?.extras == Extras(elements: [Extra.staccato]))
     }
+
+    @Test
+    func renamingSlurIDs_changesOnlyUsedIDs_toTheLowestFreeNumber() {
+        var table = NoteTableSB()
+
+        table.insert(attack: 0, duration: 1, pitch: .c4, extras: slurExtras(start: .id("1")))
+        table.insert(attack: 1, duration: 1, pitch: .d4, extras: slurExtras(start: .id("3"), end: .id("1")))
+        table.insert(attack: 2, duration: 1, pitch: .e4, extras: slurExtras(end: .id("3")))
+        table.insert(attack: 3, duration: 1, pitch: .f4, extras: slurExtras(start: .bare))
+        table.insert(attack: 4, duration: 1, pitch: .g4, extras: slurExtras(end: .bare))
+
+        let renamed = table.renamingSlurIDs(avoiding: ["1", "2"])
+
+        #expect(table.slurIDs == ["1", "3"])
+        #expect(renamed.slurIDs == ["3", "4"])
+        #expect(renamed.notes.map(\.noteID) == table.notes.map(\.noteID))
+        #expect(renamed.notes.map { slurValues($0) } == [["4"], ["4", "3"], ["3"], [], []])
+        #expect(table.renamingSlurIDs(avoiding: ["2"]).notes.map(\.extras) == table.notes.map(\.extras))
+    }
 }

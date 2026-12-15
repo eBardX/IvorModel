@@ -4,7 +4,7 @@ extension InstrumentTable {
 
     // MARK: Public Nested Types
 
-    /// A position of an entry in a ``InstrumentTable``.
+    /// A position of an entry in an ``InstrumentTable``.
     ///
     /// Opaque rather than a plain `Int`, so that an integer literal such as `instrumentTable[1]`
     /// still means the time passed to ``InstrumentTable/subscript(_:)-(TimeType)``, never a

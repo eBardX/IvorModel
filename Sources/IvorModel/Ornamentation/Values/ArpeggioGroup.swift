@@ -4,8 +4,8 @@ public import XestiTools
 
 /// The number that joins tones into one rolled chord, as an unsigned integer of at least `1`.
 ///
-/// Tones anywhere in a work that share an attack and an arpeggio group are one roll, so a roll across
-/// both hands of a piano, written in two parts, plays as one gesture.
+/// Tones of one part, in any of its strands, that share an attack and an arpeggio group are one
+/// roll, so a roll across both hands of a piano, written in two strands, plays as one gesture.
 public struct ArpeggioGroup {
 
     // MARK: Public Initializers

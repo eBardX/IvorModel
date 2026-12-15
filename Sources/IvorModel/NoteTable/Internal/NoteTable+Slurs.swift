@@ -4,6 +4,25 @@ internal import XestiTools
 
 extension NoteTable {
 
+    // MARK: Internal Instance Properties
+
+    //
+    // The IDs the slur halves on this table's notes carry.
+    //
+    internal var slurIDs: Set<String> {
+        var slurIDs: Set<String> = []
+
+        for note in notes {
+            for element in note.extras?.elements ?? [] where Self._isSlurHalf(element) {
+                if let slurID = Self._slurID(of: element) {
+                    slurIDs.insert(slurID)
+                }
+            }
+        }
+
+        return slurIDs
+    }
+
     // MARK: Internal Instance Methods
 
     //
@@ -24,7 +43,67 @@ extension NoteTable {
         return (taken._droppingExtras(drops), kept._droppingExtras(drops))
     }
 
+    //
+    // This table with each slur ID that `usedIDs` holds changed to the lowest number, from 1,
+    // that neither `usedIDs` nor this table uses, so that notes landing in a strand whose slurs
+    // use those IDs can't pair with them. Both halves of a slur share its ID, so they change
+    // alike. MusicXML numbers slurs from 1 to 16, reusing them, so the new IDs stay small.
+    //
+    internal func renamingSlurIDs(avoiding usedIDs: Set<String>) -> Self {
+        let ownIDs = slurIDs
+        var taken = usedIDs.union(ownIDs)
+        var renames: [String: String] = [:]
+        var next = 1
+
+        for slurID in ownIDs.sorted() where usedIDs.contains(slurID) {
+            while taken.contains(String(next)) {
+                next += 1
+            }
+
+            renames[slurID] = String(next)
+            taken.insert(String(next))
+        }
+
+        guard !renames.isEmpty
+        else { return self }
+
+        return Self(notes: notes.map { note in
+            guard let extras = note.extras,
+                  extras.elements.contains(where: { Self._renamedSlur($0, renames) != nil })
+            else { return note }
+
+            let elements = extras.elements.map { Self._renamedSlur($0, renames) ?? $0 }
+
+            return StoredNote(noteID: note.noteID,
+                              attack: note.attack,
+                              duration: note.duration,
+                              startPitch: note.startPitch,
+                              endPitch: note.endPitch,
+                              extras: Extras(elements: elements),
+                              ornamentation: note.ornamentation)
+        })
+    }
+
     // MARK: Private Type Methods
+
+    private static func _isSlurHalf(_ extra: Extra) -> Bool {
+        extra.name == Extra.slurStart.name || extra.name == Extra.slurEnd.name
+    }
+
+    //
+    // `extra` with its slur ID renamed as `renames` maps it, or `nil` if it isn't a slur half
+    // whose ID `renames` maps.
+    //
+    private static func _renamedSlur(_ extra: Extra,
+                                     _ renames: [String: String]) -> Extra? {
+        guard _isSlurHalf(extra),
+              let slurID = _slurID(of: extra),
+              let newID = renames[slurID]
+        else { return nil }
+
+        return Extra(name: extra.name,
+                     values: [.string(newID)] + extra.values.dropFirst())
+    }
 
     private static func _slurID(of extra: Extra) -> String? {
         guard case let .string(slurID)? = extra.values.first

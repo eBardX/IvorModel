@@ -98,9 +98,10 @@ extension WorkInstrumentsTests {
     @Test
     func codable_rejectsUnknownInstrumentInTable() throws {
         var object = try workJSONObject(makeInstrumentGapWork())
+        let replacement = try workJSONObject(Work())
 
-        object["instruments"] = try workJSONObject(Work())["instruments"]
-        object["defaultInstrumentID"] = try workJSONObject(Work())["defaultInstrumentID"]
+        object["instruments"] = replacement["instruments"]
+        object["defaultInstrumentID"] = replacement["defaultInstrumentID"]
 
         #expect(throws: DecodingError.self) {
             try decodeWork(fromJSONObject: object)

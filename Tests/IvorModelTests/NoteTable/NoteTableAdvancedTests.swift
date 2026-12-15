@@ -147,6 +147,25 @@ extension NoteTableAdvancedTests {
     }
 
     @Test
+    func varispeeded_givesMeasuredTremolosARate() throws {
+        var table = NoteTableFB()
+        var tempoMap = TempoMap()
+
+        tempoMap.insert(beatTime: 0, tempo: Tempo(90))
+
+        let tremolo = try #require(NoteTableFB.Ornament(sign: .tremolo(.measured(2)), partner: .repeat))
+
+        try table.insert(attack: 0, duration: 1, pitch: Frequency(440), ornamentation: NoteTableFB.Ornamentation(ornament: tremolo))
+
+        let result = try table.varispeeded(using: tempoMap, normalTempo: Tempo(60))
+
+        //
+        // Sixteenths: 16 per whole note at 90 quarters per minute is 6 per second.
+        //
+        #expect(result.first?.ornamentation?.ornament?.execution?.rate == .perSecond(notesPerSecond(6)))
+    }
+
+    @Test
     func varispeeded_pitchOutOfRange_throws() throws {
         var table = NoteTableFB()
         var tempoMap = TempoMap()

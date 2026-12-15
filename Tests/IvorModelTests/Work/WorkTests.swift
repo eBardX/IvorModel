@@ -20,6 +20,16 @@ struct WorkTests {
 
 extension WorkTests {
     @Test
+    func aggregatePitchRange_spansEveryPartWithNotes() throws {
+        let parts = try [Part(name: "Empty"),
+                         renderingPart([WrittenNote(0, 1, .e4)]),
+                         renderingPart([WrittenNote(0, 1, .c4), WrittenNote(1, 1, .g4)])]
+
+        #expect(Work.aggregatePitchRange(of: parts) == Pitch.c4...Pitch.g4)
+        #expect(Work.aggregatePitchRange(of: [parts[0]]) == nil)
+    }
+
+    @Test
     func codable_extrasRoundTrip() throws {
         let work = Work(name: "Cue", extras: makeTimeCodeExtras())
         let decoded = try JSONDecoder().decode(Work.self, from: JSONEncoder().encode(work))

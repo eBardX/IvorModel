@@ -317,6 +317,8 @@ extension Work {
     ///
     /// The copy’s parts, instruments and realizations keep their IDs, which are unique only
     /// within a work.
+    ///
+    /// - Returns:  The copy.
     public func duplicated() -> Self {
         Self(name: name,
              content: content,

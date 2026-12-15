@@ -99,6 +99,18 @@ extension WorkDetectKeysTests {
     }
 
     @Test
+    func detectedKeys_scope_choosesStrandsAndNotes() throws {
+        let inD = Strand(noteTable: makeKeyboardScaleNotes(majorScaleBars(tonic: 2, count: 8)))
+        let inBFlat = Strand(noteTable: makeKeyboardScaleNotes(majorScaleBars(tonic: 10, count: 8)))
+        let work = makeKeyDetectionWork([Part(name: "Piano", strands: [inD, inBFlat])])
+        let byStrand = try work.detectedBeatKeys(options: Work.KeyDetectionOptions(scope: Work.Scope(strands: [inBFlat.strandID])))
+        let byNotes = try work.detectedBeatKeys(options: Work.KeyDetectionOptions(scope: Work.Scope(notes: inD.noteTable.map(\.noteID))))
+
+        #expect(byStrand.map(\.key) == [key(-2, .major)])
+        #expect(byNotes.map(\.key) == [key(2, .major)])
+    }
+
+    @Test
     func detectedKeys_scope_choosesTheParts() throws {
         let work = makeKeyDetectionWork([makeKeyboardScalePart(majorScaleBars(tonic: 2, count: 8)),
                                          makeKeyboardScalePart(majorScaleBars(tonic: 10, count: 8), name: "Horn")])
@@ -305,6 +317,26 @@ extension WorkDetectKeysTests {
 
         #expect(simplified.map(\.entryID) == [firstID, secondID])
         #expect(simplified.map(\.time) == [beatTime(0), beatTime(Number(49) / 2)])
+    }
+
+    @Test
+    func simplifiedKeys_pitchNotations_agree() throws {
+        var keyTable = KeyTable<BeatTime>()
+        let firstID = try keyTable.insert(time: beatTime(0), key: key(2, .major))
+
+        for bar in 1..<16 {
+            try keyTable.insert(time: beatTime(Number(bar)), key: key(bar.isMultiple(of: 2) ? 2 : 3, .major))
+        }
+
+        let keyboardWork = try makeKeyDetectionWork([makeKeyboardScalePart(majorScaleBars(tonic: 2, count: 16))],
+                                                    meterTable: fourFourMeterTable(),
+                                                    keyTable: keyTable)
+
+        for pitchNotation in [PitchNotation.absolute, .standard] {
+            let work = try #require(try keyboardWork.convert(timeBasis: .beat, pitchNotation: pitchNotation))
+
+            #expect(try work.simplifiedBeatKeys(sensitivity: .usual).map(\.entryID) == [firstID])
+        }
     }
 
     @Test

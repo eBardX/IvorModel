@@ -12,9 +12,9 @@ extension Work {
     /// tempo map — a fixed-media export at the tempo curve currently in effect. `nil` for
     /// wall-time content, which has no tempo map to convert with. The new work keeps this
     /// work’s ``Work/smpteStartTime``, ``Work/info``, ``Work/extras``,
-    /// ``Work/interpretationRules``, ``Work/instruments``, ``Work/defaultInstrumentID`` and
-    /// ``Work/realizations``, and its parts keep their IDs,
-    /// extras and interpretation rules. The key table converts with the notes; the meter table is
+    /// ``Work/interpretationRules``, ``Work/targetGrade``, ``Work/instruments``,
+    /// ``Work/defaultInstrumentID`` and ``Work/realizations``, and its parts keep their IDs,
+    /// extras, interpretation rules and target grades. The key table converts with the notes; the meter table is
     /// dropped, since wall time has no bars. Marks and ornamentation convert with the notes, each
     /// written length at the tempo where it starts, and a measured tremolo gains a rate in notes
     /// per second, so it keeps its speed.
@@ -73,9 +73,9 @@ extension Work {
     /// map — re-deriving editable beat-time content from a wall-time recording, e.g. a tapped-in
     /// or detected tempo map. `nil` for beat-time content, which is already beat time. The new
     /// work keeps this work’s ``Work/smpteStartTime``, ``Work/info``, ``Work/extras``,
-    /// ``Work/interpretationRules``, ``Work/instruments``, ``Work/defaultInstrumentID`` and
-    /// ``Work/realizations``, and its parts keep their IDs,
-    /// extras and interpretation rules. Marks and ornamentation convert with the notes,
+    /// ``Work/interpretationRules``, ``Work/targetGrade``, ``Work/instruments``,
+    /// ``Work/defaultInstrumentID`` and ``Work/realizations``, and its parts keep their IDs,
+    /// extras, interpretation rules and target grades. Marks and ornamentation convert with the notes,
     /// each written length at the tempo where it starts.
     ///
     /// Unlike ``Work/convert(timeBasis:pitchNotation:context:dropsUnconvertibleNotes:appliesFermataHolds:)``’s own
@@ -173,8 +173,9 @@ extension Work {
     /// — no other pitch notation has an exact representation for a continuous pitch shift (see
     /// ``NoteTable/varispeeded(using:normalTempo:)``). The new work keeps this work’s
     /// ``Work/smpteStartTime``, ``Work/info``, ``Work/extras``, ``Work/interpretationRules``,
-    /// ``Work/instruments``, ``Work/defaultInstrumentID`` and ``Work/realizations``, and its
-    /// parts keep their IDs, extras and interpretation rules. Part
+    /// ``Work/targetGrade``, ``Work/instruments``, ``Work/defaultInstrumentID`` and
+    /// ``Work/realizations``, and its parts keep their IDs, extras, interpretation rules and
+    /// target grades. Part
     /// marks and ornamentation convert with the notes, and grace pitches shift like the note’s
     /// own: a figure before it by the tempo at the attack, a figure after it by the tempo at the
     /// release.

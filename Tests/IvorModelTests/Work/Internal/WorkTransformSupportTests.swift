@@ -1,5 +1,6 @@
 // © 2026 John Gary Pusey (see LICENSE.md)
 
+import IvorInstrument
 @testable import IvorModel
 import IvorTiming
 import IvorTuning
@@ -30,6 +31,20 @@ extension WorkTransformSupportTests {
         } catch {
             guard case .tempoMapTransformFailure(kind: .augment, detail: _) = error
             else { Issue.record("Unexpected error: \(error)"); return }
+        }
+    }
+
+    @Test
+    func carried_keyTable_failure_throwsKeyTableTransformFailure() throws {
+        let keyTable = try makeKeyTable([(0, 2)])
+
+        #expect(throws: Work.Error.keyTableTransformFailure(kind: .augment,
+                                                            detail: KeyTable<BeatTime>.Error.invalidAugmentationFactor(frac(1, 2)).message)) {
+            try Work.carried(keyTable: keyTable,
+                             applyTo: .all,
+                             kind: .augment) { (table: inout KeyTable<BeatTime>) throws(KeyTable<BeatTime>.Error) in
+                try table.augment(by: frac(1, 2))
+            }
         }
     }
 
@@ -227,6 +242,18 @@ extension WorkTransformSupportTests {
     }
 
     @Test
+    func wrapped_harpMuffleTableFailure() {
+        let partID = PartID()
+        let underlying = HarpMuffleTable<BeatTime>.Error.invalidAnchor
+
+        let error = Work.wrapped(error: Part<BeatTime, Pitch>.Error.harpMuffleTableFailure(underlying),
+                                 kind: .augment,
+                                 partID: partID)
+
+        #expect(error == .harpMuffleTableTransformFailure(kind: .augment, partID: partID, detail: underlying.message))
+    }
+
+    @Test
     func wrapped_instrumentTableFailure() {
         let partID = PartID()
         let underlying = InstrumentTable<BeatTime>.Error.invalidAnchor
@@ -236,6 +263,18 @@ extension WorkTransformSupportTests {
                                  partID: partID)
 
         #expect(error == .instrumentTableTransformFailure(kind: .reverse, partID: partID, detail: underlying.message))
+    }
+
+    @Test
+    func wrapped_markTableFailure() {
+        let partID = PartID()
+        let underlying = MarkTable<BeatTime>.Error.invalidAnchor
+
+        let error = Work.wrapped(error: Part<BeatTime, Pitch>.Error.markTableFailure(underlying),
+                                 kind: .diminish,
+                                 partID: partID)
+
+        #expect(error == .markTableTransformFailure(kind: .diminish, partID: partID, detail: underlying.message))
     }
 
     @Test
@@ -260,5 +299,17 @@ extension WorkTransformSupportTests {
                                  partID: partID)
 
         #expect(error == .panMapTransformFailure(kind: .move, partID: partID, detail: underlying.message))
+    }
+
+    @Test
+    func wrapped_pedalTableFailure() {
+        let partID = PartID()
+        let underlying = PedalTable<BeatTime>.Error.invalidAnchor
+
+        let error = Work.wrapped(error: Part<BeatTime, Pitch>.Error.pedalTableFailure(.sustain, underlying),
+                                 kind: .move,
+                                 partID: partID)
+
+        #expect(error == .pedalTableTransformFailure(kind: .move, partID: partID, pedal: .sustain, detail: underlying.message))
     }
 }

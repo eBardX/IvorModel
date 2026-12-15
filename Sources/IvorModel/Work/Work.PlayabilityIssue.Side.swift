@@ -11,8 +11,8 @@ extension Work.PlayabilityIssue {
         /// span below.
         case above
 
-        /// The note sounds below the range, or in a gap between two of its spans nearer the
-        /// span below.
+        /// The note sounds below the range, or in a gap between two of its spans, nearer the
+        /// span above.
         case below
     }
 }

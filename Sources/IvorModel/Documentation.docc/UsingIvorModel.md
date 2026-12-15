@@ -81,8 +81,9 @@ model changes. Methods that copy something, such as ``Work/duplicated()``, give
 the copy a fresh identity.
 
 **Locking.** A locked work can’t be changed: every method that would change its
-content, info, name, or start time throws ``Work/Error/workIsLocked``, and a
-project refuses to remove it. Its realizations can still be edited, methods
+content, info, extras, name, start time, target grade, instruments, or
+interpretation rules throws ``Work/Error/workIsLocked``, and a project refuses to
+remove it. Its realizations can still be edited, methods
 that return a new work are always permitted, and ``Work/isLocked`` itself can
 always be set.
 
@@ -137,8 +138,9 @@ an ID it doesn’t have:
   part’s; ``Work/removeOwnDynamicMap(from:)`` and
   ``Work/removeOwnInstrumentTable(from:)`` go back to the part’s.
 - **Notes:** ``Work/moveNotes(_:to:)`` keeps their IDs, ``Work/copyNotes(_:to:)``
-  gives new ones, and ``Work/removeNotes(_:)`` removes them. Notes take on the
-  instrument and dynamics of the strand they land in.
+  gives new ones, ``Work/copyNotes(_:from:to:)`` copies them from another work (or
+  an earlier snapshot of this one), and ``Work/removeNotes(_:)`` removes them.
+  Notes take on the instrument and dynamics of the strand they land in.
 - **Reshaping:** ``Work/splitStrand(_:scope:)``, ``Work/mergeStrands(_:)``,
   ``Work/extractStrand(_:)`` (to a new part), and ``Work/joinParts(_:)`` (parts
   into one, as strands).

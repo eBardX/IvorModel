@@ -46,6 +46,17 @@ extension TemplateSourceNotesTests {
     }
 
     @Test
+    func leadingStrand_aStrandWithNoNotesNeverLeads() {
+        let piano = TemplateSourceFixture.piano(TemplateSourceFixture.work())
+        let (right, left) = (piano.strandIDs[0], piano.strandIDs[1])
+        let emptyFirst = Template.SourceNotes(part: piano, selection: .strands([right: .notes([]), left: .whole]))
+        let emptyLast = Template.SourceNotes(part: piano, selection: .strands([right: .whole, left: .notes([])]))
+
+        #expect(emptyFirst.leadingStrand.strandID == left)
+        #expect(emptyLast.leadingStrand.strandID == right)
+    }
+
+    @Test
     func leadingStrand_firstAttackWins() throws {
         let piano = TemplateSourceFixture.piano(TemplateSourceFixture.work())
         let g4 = try #require(piano.strands[0].noteTable.last?.noteID)

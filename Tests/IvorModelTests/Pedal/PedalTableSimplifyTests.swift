@@ -180,6 +180,18 @@ extension PedalTableSimplifyTests {
     }
 
     @Test
+    func simplify_snapFoldsEntriesMadeIdentical() {
+        var table = PedalTableSB()
+        let extras = Extras(elements: [Extra(name: "tag")])
+        let first = table.insert(time: 1, level: level60, extras: extras).entryID
+        let second = table.insert(time: 1, level: .down, extras: extras).entryID
+
+        #expect(table.simplify(.snap) == [second])
+        #expect(table.map(\.entryID) == [first])
+        #expect(table.map(\.level) == [.down])
+    }
+
+    @Test
     func simplify_snapMakesSwitch() {
         var table = PedalTableSB()
 

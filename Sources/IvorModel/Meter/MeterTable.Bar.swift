@@ -30,7 +30,7 @@ extension MeterTable {
 
         /// The actual extent of the bar; a short bar’s is cut off.
         ///
-        /// A free bar that runs on for ever, after the last entry, ends at the upper bound of the
+        /// A free bar that runs on forever, after the last entry, ends at the upper bound of the
         /// query that returned it.
         public let range: Range<BeatTime>
 

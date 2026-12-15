@@ -7,7 +7,8 @@ extension Renderer {
     // MARK: Internal Nested Types
 
     //
-    // What makes tones one roll: their attack and their arpeggio group, anywhere in the work.
+    // What makes tones one roll: their part (in any of its strands), their attack, and their
+    // arpeggio group.
     //
     internal struct RollKey {
 

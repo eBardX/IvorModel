@@ -25,6 +25,17 @@ extension RendererOrnamentTests {
     }
 
     @Test
+    func pieces_aRatePerSecondFollowsTheTempo() throws {
+        let trill = try ornament(.trill, .step(.above, written: nil), BeatNotes.OrnamentExecution(rate: .perSecond(notesPerSecond(4))))
+        let renderer = try makeRenderer([renderingPart([WrittenNote(0, frac(5, 16), .c4, BeatNotes.Ornamentation(ornament: trill))])])
+
+        //
+        // At ♩ = 60, 1.25 seconds at 4 per second is 5 notes.
+        //
+        #expect(renderer.pieces(of: 0, from: 0, to: frac(5, 16)).count == 5)
+    }
+
+    @Test
     func pieces_aTrillFillsTheSpanWithAnOddCount() throws {
         let ornamentation = try BeatNotes.Ornamentation(ornament: ornament(.trill, .step(.above, written: nil)))
         let renderer = try makeRenderer([renderingPart([WrittenNote(0, frac(5, 16), .c4, ornamentation)])])
@@ -64,5 +75,18 @@ extension RendererOrnamentTests {
         #expect(pieces.map(\.start) == [frac(1, 8)])
         #expect(pieces.map(\.end) == [frac(1, 2)])
         #expect(pieces.map(\.partner) == [nil])
+    }
+
+    @Test
+    func pieces_withoutASignOrStepTakesTheTremoloRules() throws {
+        let alternation = try ornament(nil, .pitches([.g4]))
+        let rules = InterpretationRules(trill: OrnamentRules(rate: notesPerSecond(16)),
+                                        tremolo: OrnamentRules(rate: notesPerSecond(4)))
+        let renderer = try makeRenderer([renderingPart([WrittenNote(0, frac(1, 4), .c4, BeatNotes.Ornamentation(ornament: alternation))],
+                                                       rules: rules)])
+        let pieces = renderer.pieces(of: 0, from: 0, to: frac(1, 4))
+
+        #expect(pieces.count == 4)
+        #expect(pieces[1].partner == [.g4])
     }
 }

@@ -69,6 +69,19 @@ extension WorkConvertTests {
     }
 
     @Test
+    func absoluteToKeyboard_rawLayout_needsNoTuningSystem() throws {
+        let layout = try KeyboardLayout(ratios: (0..<12).map { Ratio(cents: Number($0) * 100) },
+                                        equivalenceRatio: .octave,
+                                        referenceFrequency: 415)
+        let work = makeWallWork(frequencies: [415])
+        let context = Work.ConvertContext().keyboardLayout(layout).keyMatching(.nearest)
+
+        #expect(try keyboardWallPitches(of: work.convert(timeBasis: .wall,
+                                                         pitchNotation: .keyboard,
+                                                         context: context)) == [69])
+    }
+
+    @Test
     func absoluteToStandard_beat_keepsTheBeatTables() throws {
         var table = NoteTable<BeatTime, Frequency>()
 
@@ -87,6 +100,19 @@ extension WorkConvertTests {
 
         #expect(try #require(parts.first).strands[0].noteTable.map(\.startPitch) == [.a4, .a3])
         #expect(converted.tempoMap?.defaultTempo == Tempo(90))
+    }
+
+    @Test
+    func absoluteToStandard_rawLayout_needsNoTuningSystem() throws {
+        let layout = try KeyboardLayout(ratios: (0..<12).map { Ratio(cents: Number($0) * 100) },
+                                        equivalenceRatio: .octave,
+                                        referenceFrequency: 415)
+        let work = makeWallWork(frequencies: [415])
+        let context = Work.ConvertContext().keyboardLayout(layout).keyMatching(.nearest)
+
+        #expect(try standardWallPitches(of: work.convert(timeBasis: .wall,
+                                                         pitchNotation: .standard,
+                                                         context: context)) == [.a4])
     }
 
     @Test
@@ -121,6 +147,21 @@ extension WorkConvertTests {
         else { Issue.record("Expected standard-wall content"); return }
 
         #expect(parts.map { $0.strands[0].noteTable.map(\.startPitch) } == [[.a4], [.a4]])
+    }
+
+    @Test
+    func convert_beatToWall_givesMeasuredTremolosARate() throws {
+        let tremolo = try BeatNotes.Ornamentation(ornament: ornament(.tremolo(.measured(2)), .repeat))
+        let work = try renderingWork([renderingPart([WrittenNote(0, 1, .c4, tremolo)])])
+        let converted = try #require(try work.convert(timeBasis: .wall, pitchNotation: .standard))
+
+        guard case let .standardWall(parts, _) = converted.content.cases
+        else { Issue.record("Expected standard wall content"); return }
+
+        //
+        // Sixteenths: 16 per whole note at 60 quarters per minute is 4 per second.
+        //
+        #expect(parts.first?.strands[0].noteTable.first?.ornamentation?.ornament?.execution?.rate == .perSecond(notesPerSecond(4)))
     }
 
     @Test
@@ -987,6 +1028,18 @@ extension WorkConvertTests {
                                                                context: context))
 
         #expect(pitches[6] == "Eb5")
+    }
+
+    @Test
+    func keyboardToStandard_rawLayout_needsNoTuningSystem() throws {
+        let layout = try KeyboardLayout(ratios: (0..<12).map { Ratio(cents: Number($0) * 100) },
+                                        equivalenceRatio: .octave,
+                                        referenceFrequency: 415)
+        let work = makeWallWork(noteNumbers: [69])
+
+        #expect(try standardWallPitches(of: work.convert(timeBasis: .wall,
+                                                         pitchNotation: .standard,
+                                                         context: Work.ConvertContext().keyboardLayout(layout))) == [.a4])
     }
 
     @Test

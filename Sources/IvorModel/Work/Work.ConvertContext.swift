@@ -27,7 +27,7 @@ extension Work {
         // MARK: Public Instance Properties
 
         /// The keyboard layout used for every conversion to or from keyboard pitch notation, and
-        /// for `absolute → standard`.
+        /// for `absolute → standard`, or `nil` if none is given.
         public let keyboardLayout: KeyboardLayout?
 
         /// How strictly a pitch must match a key in conversions that search for one:
@@ -35,11 +35,11 @@ extension Work {
         public let keyMatching: KeyMatching
 
         /// The pitch standard used to tune standard pitches and the keys of a pitch-class or
-        /// degree keyboard layout.
+        /// degree keyboard layout, or `nil` if none is given.
         public let pitchStandard: PitchStandard?
 
         /// The tuning system used to tune standard pitches and the keys of a pitch-class or
-        /// degree keyboard layout.
+        /// degree keyboard layout, or `nil` if none is given.
         public let tuningSystem: (any TuningSystem)?
 
         // MARK: Private Initializers

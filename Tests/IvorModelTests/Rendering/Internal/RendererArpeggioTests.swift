@@ -14,6 +14,20 @@ struct RendererArpeggioTests {
 
 extension RendererArpeggioTests {
     @Test
+    func rollArpeggios_aTotalSpreadIsSharedAmongTheGaps() throws {
+        let roll = BeatNotes.Ornamentation(arpeggio: BeatNotes.Arpeggio(group: 1,
+                                                                        execution: BeatNotes.ArpeggioExecution(spread: .total(proportion(1, 2)))))
+        var renderer = try makeRenderer([renderingPart([.c4, .e4, .g4].map { WrittenNote(0, frac(1, 4), $0, roll) })])
+
+        renderer.rollArpeggios()
+
+        //
+        // Half of the quarter-note chord, over two gaps.
+        //
+        #expect(renderer.starts.sorted() == [0, frac(1, 16), frac(1, 8)])
+    }
+
+    @Test
     func rollArpeggios_doesNotRollAcrossParts() throws {
         var renderer = try makeRenderer([renderingPart([WrittenNote(0, frac(1, 4), .c4, rollOrnamentation())]),
                                          renderingPart([WrittenNote(0, frac(1, 4), .e4, rollOrnamentation())])])
@@ -57,6 +71,21 @@ extension RendererArpeggioTests {
         renderer.rollArpeggios()
 
         #expect(renderer.starts == [0, frac(1, 32)])
+    }
+
+    @Test
+    func rollArpeggios_theRulesSpreadIsInSeconds() throws {
+        let roll = BeatNotes.Ornamentation(arpeggio: BeatNotes.Arpeggio(group: 1))
+        let rules = InterpretationRules(arpeggio: ArpeggioRules(spread: .perTone(positiveSeconds(1, 8))))
+        var renderer = try makeRenderer([renderingPart([.c4, .e4].map { WrittenNote(0, frac(1, 4), $0, roll) }, rules: rules)])
+
+        renderer.rollArpeggios()
+
+        //
+        // At ♩ = 60, an eighth of a second is a thirty-second note.
+        //
+        #expect(renderer.starts.min() == 0)
+        #expect(isClose(renderer.starts.max() ?? 0, frac(1, 32)))
     }
 
     @Test

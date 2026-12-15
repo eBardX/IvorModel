@@ -94,6 +94,46 @@ extension TemplateGenerationOptionsTemplateMixTests {
         }
     }
 
+    @Test
+    func mix_everyContentKind_keepsNotationAndBasis() throws {
+        let works = try [WorkGoldenFixture.absoluteBeatWork(),
+                         WorkGoldenFixture.absoluteWallWork(),
+                         WorkGoldenFixture.keyboardBeatWork(),
+                         WorkGoldenFixture.keyboardWallWork(),
+                         WorkGoldenFixture.standardBeatWork(),
+                         WorkGoldenFixture.standardWallWork()]
+
+        for work in works {
+            let template = try analyzeMixTemplate(work)
+            let other = try analyzeMixTemplate(work)
+            let options: Template.AnyGenerationOptions = switch (work.pitchNotation, work.timeBasis) {
+            case (.absolute, .beat):
+                .absoluteBeat(.init(templateMix: .blend([.init(template: .init(other), weight: 0.5)])))
+
+            case (.absolute, .wall):
+                .absoluteWall(.init(templateMix: .blend([.init(template: .init(other), weight: 0.5)])))
+
+            case (.keyboard, .beat):
+                .keyboardBeat(.init(templateMix: .blend([.init(template: .init(other), weight: 0.5)])))
+
+            case (.keyboard, .wall):
+                .keyboardWall(.init(templateMix: .blend([.init(template: .init(other), weight: 0.5)])))
+
+            case (.standard, .beat):
+                .standardBeat(.init(templateMix: .blend([.init(template: .init(other), weight: 0.5)])))
+
+            case (.standard, .wall):
+                .standardWall(.init(templateMix: .blend([.init(template: .init(other), weight: 0.5)])))
+            }
+            let generated = try template.generateWork(name: "G", partName: "Part", options: options, seed: 1, mixingWith: [other])
+
+            #expect(generated.pitchNotation == work.pitchNotation)
+            #expect(generated.timeBasis == work.timeBasis)
+            #expect(generated.generation?.options == options)
+            #expect(generated.noteCount > 0)
+        }
+    }
+
     @Test(arguments: [0.0, 1.0, -0.5])
     func mix_invalidWeight_throws(weight: Double) throws {
         let thirds = try analyzeMixTemplate(makeOneBeatWork([.c4, .e4]))

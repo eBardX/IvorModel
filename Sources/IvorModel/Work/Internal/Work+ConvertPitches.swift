@@ -8,6 +8,19 @@ extension Work {
     // MARK: Internal Type Methods
 
     //
+    // One note table with its pitches converted, as the only strand of a part would be.
+    //
+    internal static func convertPitches<TimeType: TimeProtocol,
+                                        FromPitchType: PitchProtocol,
+                                        ToPitchType: PitchProtocol>(in noteTable: NoteTable<TimeType, FromPitchType>,
+                                                                    using convert: ([FromPitchType]) -> [ToPitchType?],
+                                                                    dropsUnconvertibleNotes: Bool) -> NoteTable<TimeType, ToPitchType>? {
+        convertPitches(in: [noteTable],
+                       using: convert,
+                       dropsUnconvertibleNotes: dropsUnconvertibleNotes)?.first
+    }
+
+    //
     // `noteTables` — a part's strands' — with their pitches converted in one batch, by
     // `convert`, in performance order across all of them (see below), so a performer's harmony is
     // spelled as one. `companions` — other parts' note tables — join the batch, so a
@@ -117,19 +130,6 @@ extension Work {
         }
 
         return tables
-    }
-
-    //
-    // One note table with its pitches converted, as the only strand of a part would be.
-    //
-    internal static func convertPitches<TimeType: TimeProtocol,
-                                        FromPitchType: PitchProtocol,
-                                        ToPitchType: PitchProtocol>(in noteTable: NoteTable<TimeType, FromPitchType>,
-                                                                    using convert: ([FromPitchType]) -> [ToPitchType?],
-                                                                    dropsUnconvertibleNotes: Bool) -> NoteTable<TimeType, ToPitchType>? {
-        convertPitches(in: [noteTable],
-                       using: convert,
-                       dropsUnconvertibleNotes: dropsUnconvertibleNotes)?.first
     }
 
     // MARK: Private Type Aliases

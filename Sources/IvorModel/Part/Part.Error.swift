@@ -9,7 +9,7 @@ extension Part {
 
     /// An error thrown by ``Part`` operations.
     public enum Error {
-        /// A failure that occurred in the part’s dynamic map.
+        /// A failure that occurred in the part’s dynamic map, or in a strand’s own.
         case dynamicMapFailure(DynamicMap<TimeType>.Error)
 
         /// A failure that occurred in the part’s harp muffle table.
@@ -18,13 +18,13 @@ extension Part {
         /// A failure that occurred in the part’s harp pedal table.
         case harpPedalTableFailure(HarpPedalTable<TimeType>.Error)
 
-        /// A failure that occurred in the part’s instrument table.
+        /// A failure that occurred in the part’s instrument table, or in a strand’s own.
         case instrumentTableFailure(InstrumentTable<TimeType>.Error)
 
         /// A failure that occurred in the part’s mark table.
         case markTableFailure(MarkTable<TimeType>.Error)
 
-        /// A failure that occurred in the part’s note table.
+        /// A failure that occurred in the note table of one of the part’s strands.
         case noteTableFailure(NoteTable<TimeType, PitchType>.Error)
 
         /// A failure that occurred in the part’s pan map.

@@ -88,6 +88,19 @@ extension WorkStrandEditingTests {
     }
 
     @Test
+    func removeEmptyStrands_strandScope_removesOnlyThoseStrands() throws {
+        var work = StrandFixture.work()
+        let pianoID = StrandFixture.pianoID(work)
+        let (rightHand, _) = StrandFixture.hands(work)
+        let pedals = try work.addStrand(named: "Pedals", to: pianoID)
+        let divisi = try work.addStrand(named: "div.", to: pianoID)
+
+        #expect(try work.removeEmptyStrands(scope: Work.Scope(strands: [rightHand, pedals])) == [pedals])
+        #expect(StrandFixture.piano(work).strandIDs.contains(rightHand))
+        #expect(StrandFixture.piano(work).strandIDs.contains(divisi))
+    }
+
+    @Test
     func removeOwnTables_fallBackToThePart() throws {
         var work = StrandFixture.work()
         let (rightHand, leftHand) = StrandFixture.hands(work)

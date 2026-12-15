@@ -8,9 +8,9 @@ extension NoteTable {
 
     /// One tone’s part in a rolled chord.
     ///
-    /// Each tone of a roll carries its own arpeggio. Tones anywhere in the work that share an
-    /// attack and a ``group`` are one roll, so a roll across two parts plays as one gesture; they
-    /// must agree on direction and execution. The ``group`` and ``direction`` are the sign; the
+    /// Each tone of a roll carries its own arpeggio. Tones of one part, in any of its strands, that
+    /// share an attack and a ``group`` are one roll, so a roll across two strands plays as one
+    /// gesture; they must agree on direction and execution. The ``group`` and ``direction`` are the sign; the
     /// ``execution``, if any, is how the roll is played.
     public struct Arpeggio {
 

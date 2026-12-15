@@ -57,6 +57,17 @@ extension MarkTableTests {
     }
 
     @Test
+    func collection_indexOffsetBy() {
+        var table = Table()
+
+        table.insert(time: 1, mark: .caesura(nil))
+        table.insert(time: 2, mark: quarterFermataMark(1))
+
+        #expect(table[table.index(table.startIndex, offsetBy: 1)].time == 2)
+        #expect(table.index(table.startIndex, offsetBy: 2) == table.endIndex)
+    }
+
+    @Test
     func hasExtras() {
         var table = Table()
 
@@ -175,6 +186,20 @@ extension MarkTableTests {
 
         #expect(!missing.updated)
         #expect(missing.removedEntryIDs.isEmpty)
+    }
+
+    @Test
+    func update_foldsBothNeighbors() {
+        var table = Table()
+        let first = table.insert(time: 1, mark: .caesura(nil)).entryID
+        let second = table.insert(time: 1, mark: quarterFermataMark(1)).entryID
+        let third = table.insert(time: 1, mark: .caesura(nil)).entryID
+
+        let result = table.update(entryID: second, mark: .caesura(nil))
+
+        #expect(result.updated)
+        #expect(Set(result.removedEntryIDs) == [first, third])
+        #expect(table.map(\.entryID) == [second])
     }
 
     @Test

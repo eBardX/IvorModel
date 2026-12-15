@@ -101,6 +101,8 @@ extension Realization {
     /// minted ``RealizationID``.
     ///
     /// - Parameter name:   The display name of the copy. Defaults to this realization’s name.
+    ///
+    /// - Returns:  The copy.
     public func duplicated(name: String? = nil) -> Self {
         Self(name: name ?? self.name,
              defaults: defaults,

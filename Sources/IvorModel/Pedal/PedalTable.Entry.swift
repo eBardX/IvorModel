@@ -9,7 +9,7 @@ extension PedalTable {
 
     /// A snapshot of an entry in a ``PedalTable``.
     ///
-    /// There is deliberately no public initializer. Values of this type come only from an
+    /// There is deliberately no public initializer. Values of this type come only from a
     /// ``PedalTable``, so the ``entryID`` of one identifies an entry in that table — until that
     /// entry is removed — and can be passed back to methods such as
     /// ``PedalTable/remove(entryID:)``.

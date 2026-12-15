@@ -18,7 +18,7 @@ public import XestiTools
 /// beat 3. Bars are numbered from 1, starting after the pickup, and every later bar — short or
 /// free — adds 1.
 ///
-/// Unlike the parameter maps, a meter table never interpolates, and unlike the other tables, it
+/// Unlike the parameter maps, a meter table never interpolates, and unlike a part’s tables, it
 /// lives on the work, not on a part, and only in beat time. Its invariants hold after every
 /// mutating method, and decoding rejects a table that breaks them:
 ///

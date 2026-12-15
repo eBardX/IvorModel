@@ -115,7 +115,8 @@ extension NoteEvent.TiedPitch: Codable {
     ///
     /// - Parameter decoder:    The decoder to read from.
     ///
-    /// - Throws:   `DecodingError.dataCorruptedError` if the encoded tag value is unrecognized.
+    /// - Throws:   `DecodingError` if the encoded data is invalid or corrupted, including an
+    ///             unrecognized tag value.
     public init(from decoder: any Decoder) throws {
         var container = try decoder.unkeyedContainer()
 

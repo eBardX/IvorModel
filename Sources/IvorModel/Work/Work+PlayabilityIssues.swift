@@ -49,9 +49,9 @@ extension Work {
                                context: context)
     }
 
-    /// Returns whether a part plays a pedal harp: whether any instrument definition it plays,
-    /// in its own instrument table or a strand’s, gaps included (as the
-    /// `instrumentIDs(playedBy:)` method for a part counts them), is one.
+    /// Returns a Boolean value indicating whether a part plays a pedal harp: whether any
+    /// instrument definition it plays, in its own instrument table or a strand’s, gaps included
+    /// (as the `instrumentIDs(playedBy:)` method for a part counts them), is one.
     ///
     /// - Parameter partID: The ID of the part.
     ///
@@ -289,48 +289,6 @@ extension Work {
         instrumentIDs(playedBy: part).contains { instruments[$0]?.profile.isPedalHarp == true }
     }
 
-    //
-    // The range issues of each part, with each one's written time; `nil` if nothing can be checked (no conversion, or no instrument with ranges),
-    // so the work isn't rendered for nothing.
-    //
-    private func _rangeIssues<TimeType: TimeProtocol,
-                              PitchType: PitchProtocol>(in parts: [Part<TimeType, PitchType>],
-                                                        context: ConvertContext) throws(Error) -> [PartID: [TimedIssue<TimeType>]]? {
-        guard let checker = RangeChecker(context: context),
-              let frequency = Self._frequencyConverter(for: PitchType.self,
-                                                       context: context)
-        else { return nil }
-
-        let move = Self.octaveMover(for: PitchType.self,
-                                    context: context) ?? { _, _ in nil }
-
-        var bandsByInstrument: [InstrumentID: RangeChecker.Bands] = [:]
-
-        for (instrumentID, instrument) in instruments {
-            bandsByInstrument[instrumentID] = checker.bands(of: instrument.profile)
-        }
-
-        guard !bandsByInstrument.isEmpty
-        else { return nil }
-
-        let traced = try tracedRendering()
-        var result: [PartID: [TimedIssue<TimeType>]] = [:]
-
-        for part in parts {
-            guard let notes = traced.tracedNotes(partID: part.partID,
-                                                 as: Part<TimeType, PitchType>.self)
-            else { continue }
-
-            result[part.partID] = _rangeIssues(in: part,
-                                               notes: notes,
-                                               bands: bandsByInstrument,
-                                               frequency: frequency,
-                                               move: move)
-        }
-
-        return result
-    }
-
     private func _rangeIssues<TimeType: TimeProtocol,
                               PitchType: PitchProtocol>(in part: Part<TimeType, PitchType>,
                                                         notes: [TracedNote<TimeType, PitchType>],
@@ -406,5 +364,47 @@ extension Work {
                                                            move: move)
                                      }))
         }
+    }
+
+    //
+    // The range issues of each part, with each one's written time; `nil` if nothing can be checked (no conversion, or no instrument with ranges),
+    // so the work isn't rendered for nothing.
+    //
+    private func _rangeIssues<TimeType: TimeProtocol,
+                              PitchType: PitchProtocol>(in parts: [Part<TimeType, PitchType>],
+                                                        context: ConvertContext) throws(Error) -> [PartID: [TimedIssue<TimeType>]]? {
+        guard let checker = RangeChecker(context: context),
+              let frequency = Self._frequencyConverter(for: PitchType.self,
+                                                       context: context)
+        else { return nil }
+
+        let move = Self.octaveMover(for: PitchType.self,
+                                    context: context) ?? { _, _ in nil }
+
+        var bandsByInstrument: [InstrumentID: RangeChecker.Bands] = [:]
+
+        for (instrumentID, instrument) in instruments {
+            bandsByInstrument[instrumentID] = checker.bands(of: instrument.profile)
+        }
+
+        guard !bandsByInstrument.isEmpty
+        else { return nil }
+
+        let traced = try tracedRendering()
+        var result: [PartID: [TimedIssue<TimeType>]] = [:]
+
+        for part in parts {
+            guard let notes = traced.tracedNotes(partID: part.partID,
+                                                 as: Part<TimeType, PitchType>.self)
+            else { continue }
+
+            result[part.partID] = _rangeIssues(in: part,
+                                               notes: notes,
+                                               bands: bandsByInstrument,
+                                               frequency: frequency,
+                                               move: move)
+        }
+
+        return result
     }
 }

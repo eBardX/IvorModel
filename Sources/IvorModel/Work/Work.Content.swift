@@ -260,13 +260,6 @@ extension Work.Content {
         return nil
     }
 
-    //
-    // The ID of every note of every part, in part order.
-    //
-    internal var noteIDs: [NoteID] {
-        body.noteIDs
-    }
-
     internal var partIDs: [PartID] {
         body.partIDs
     }

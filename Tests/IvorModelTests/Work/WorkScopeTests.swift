@@ -85,6 +85,18 @@ extension WorkScopeTests {
     }
 
     @Test
+    func resolved_wholePart_absorbsItsStrandsAndNotes() throws {
+        let work = ScopeFixture.work()
+        let piano = ScopeFixture.piano(work)
+        let noteID = try #require(piano.strands[1].noteTable.first?.noteID)
+        let scope = Work.Scope(parts: [piano.partID])
+            .union(Work.Scope(strands: [piano.strandIDs[0]]))
+            .union(Work.Scope(notes: [noteID]))
+
+        #expect(try scope.resolved(in: work.content.body).selections == [piano.partID: .whole])
+    }
+
+    @Test
     func resolved_wholesAddUp() throws {
         let work = ScopeFixture.work()
         let (rightHand, leftHand) = ScopeFixture.hands(work)

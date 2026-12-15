@@ -114,6 +114,13 @@ extension ProjectTests {
     }
 
     @Test
+    func load_notAProject_throws() {
+        #expect(throws: Project.Error.self) {
+            try Project.load(from: FileWrapper(regularFileWithContents: Data("not a project".utf8)))
+        }
+    }
+
+    @Test
     func load_skipsTemplateInOldFormat() throws {
         let markovChain = try #require(MarkovChain<Template.State<BeatTime, Pitch>>())
         let current = Template(name: "Current", content: .standardBeat(Template.Model(chains: .joint(markovChain))))

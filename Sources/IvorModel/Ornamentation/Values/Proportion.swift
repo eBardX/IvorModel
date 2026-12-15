@@ -12,6 +12,16 @@ public struct Proportion {
 
     // MARK: Public Initializers
 
+    /// Creates a proportion by decoding a number, throwing a `DecodingError` if it is out
+    /// of range.
+    ///
+    /// - Parameter decoder:    The decoder to read from.
+    ///
+    /// - Throws:   `DecodingError` if the encoded data is invalid or corrupted.
+    public init(from decoder: any Decoder) throws {
+        try self.init(validatingFrom: decoder)
+    }
+
     /// Creates a proportion from a number value, returning `nil` if the value is out of
     /// range.
     ///
@@ -42,23 +52,6 @@ extension Proportion {
     /// - Returns:  `true` if `numberValue` is rational and greater than `0` and at most `1`; otherwise, `false`.
     public static func isValid(_ numberValue: Number) -> Bool {
         numberValue.isRational && numberValue > 0 && numberValue <= 1
-    }
-}
-
-// MARK: - Codable
-
-extension Proportion {
-
-    // MARK: Public Initializers
-
-    /// Creates a proportion by decoding a number, throwing a `DecodingError` if it is out
-    /// of range.
-    ///
-    /// - Parameter decoder:    The decoder to read from.
-    ///
-    /// - Throws:   `DecodingError` if the encoded data is invalid or corrupted.
-    public init(from decoder: any Decoder) throws {
-        try self.init(validatingFrom: decoder)
     }
 }
 
