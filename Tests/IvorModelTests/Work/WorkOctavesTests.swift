@@ -142,6 +142,17 @@ extension WorkOctavesTests {
     }
 
     @Test
+    func transposeByOctaves_keyboard_withoutALayout_throws() {
+        var work = makeKeyboardBeatWork([60])
+
+        #expect(throws: Work.Error.missingKeyboardLayout) {
+            try work.transpose(byOctaves: 1,
+                               context: Work.ConvertContext(),
+                               scope: .all)
+        }
+    }
+
+    @Test
     func transposeByOctaves_standard_onlyTheScopeAndNotTheKeys() throws {
         var part = try PlayabilityFixture.part([WrittenNote(0, 1, "C4"), WrittenNote(1, 1, "E4")])
         var keyTable = KeyTable<BeatTime>()

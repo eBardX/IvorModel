@@ -34,6 +34,24 @@ extension WorkInvertTests {
     }
 
     @Test
+    func invert_keyboard_flagOffKeepsKeys() throws {
+        var part = Part<BeatTime, NoteNumber>(name: "Piano")
+
+        part.strands[0].noteTable.insert(attack: 0, duration: 1, pitch: 60)
+        part.strands[0].noteTable.insert(attack: 1, duration: 1, pitch: 67)
+
+        var work = try Work(content: .keyboardBeat([part], TempoMap(), MeterTable(), makeKeyTable([(0, 1)])))
+        let range: ClosedRange<NoteNumber> = 60...67
+
+        try work.invert(around: range, movesKeys: false)
+
+        let inverted = try #require(work.part(part.partID, as: Part<BeatTime, NoteNumber>.self))
+
+        #expect(inverted.strands[0].noteTable.map(\.startPitch) == [67, 60])
+        #expect(work.beatKeyTable?.map(\.key) == [key(1)])
+    }
+
+    @Test
     func invert_keyboard_invertsKeys() throws {
         var part = Part<BeatTime, NoteNumber>(name: "Piano")
 

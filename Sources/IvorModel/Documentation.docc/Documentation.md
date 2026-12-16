@@ -190,7 +190,6 @@ maps, pedals, harp pedals, meters, transforms, conversion, realizations, templat
 
 ### Meters
 
-- ``Meter``
 - ``MeterTable``
 
 ### Keys

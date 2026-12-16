@@ -189,6 +189,30 @@ extension PanMapTests {
     }
 
     @Test
+    func merge_emptyOther_changesNothing() {
+        var map = PanMap<BeatTime>()
+
+        map.insert(time: 1, pan: .left)
+
+        let original = map
+
+        map.merge(with: PanMap<BeatTime>())
+
+        #expect(Array(map) == Array(original))
+    }
+
+    @Test
+    func merge_intoEmpty_takesTheOthersEntries() {
+        var map = PanMap<BeatTime>()
+        var other = PanMap<BeatTime>()
+
+        other.insert(time: 3, pan: .right)
+        map.merge(with: other)
+
+        #expect(Array(map) == Array(other))
+    }
+
+    @Test
     func move_found() throws {
         var map = PanMap<BeatTime>()
         var movedID: EntryID?

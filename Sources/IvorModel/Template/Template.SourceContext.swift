@@ -83,74 +83,112 @@ extension Template {
 
         /// The tempo, or `nil` for a wall-time source.
         public let tempo: Tempo?
+
+        // MARK: Internal Initializers
+
+        //
+        // The setting of `source` in `work` at its first attack — or the defaults, if its part isn't
+        // there. The key is left out unless `keepsKey` is set.
+        //
+        internal init(work: Work,
+                      source: Template.SourceScope,
+                      keepsKey: Bool = true) {
+            let instrument = { (instrumentID: InstrumentID?) in work.instrument(work.resolvedInstrumentID(instrumentID)) ?? work.defaultInstrument }
+
+            switch work.content.cases {
+            case let .absoluteBeat(parts, tempoMap, meterTable, keyTable):
+                self.init(parts: parts,
+                          source: source,
+                          instrument: instrument,
+                          tempo: { tempoMap[$0] },
+                          barOffset: { meterTable.barOffset(at: $0) },
+                          key: { keepsKey ? keyTable.key(at: $0) : nil })
+
+            case let .absoluteWall(parts, keyTable):
+                self.init(parts: parts,
+                          source: source,
+                          instrument: instrument,
+                          tempo: { _ in nil },
+                          barOffset: { _ in nil },
+                          key: { keepsKey ? keyTable.key(at: $0) : nil })
+
+            case let .keyboardBeat(parts, tempoMap, meterTable, keyTable):
+                self.init(parts: parts,
+                          source: source,
+                          instrument: instrument,
+                          tempo: { tempoMap[$0] },
+                          barOffset: { meterTable.barOffset(at: $0) },
+                          key: { keepsKey ? keyTable.key(at: $0) : nil })
+
+            case let .keyboardWall(parts, keyTable):
+                self.init(parts: parts,
+                          source: source,
+                          instrument: instrument,
+                          tempo: { _ in nil },
+                          barOffset: { _ in nil },
+                          key: { keepsKey ? keyTable.key(at: $0) : nil })
+
+            case let .standardBeat(parts, tempoMap, meterTable, keyTable):
+                self.init(parts: parts,
+                          source: source,
+                          instrument: instrument,
+                          tempo: { tempoMap[$0] },
+                          barOffset: { meterTable.barOffset(at: $0) },
+                          key: { keepsKey ? keyTable.key(at: $0) : nil })
+
+            case let .standardWall(parts, keyTable):
+                self.init(parts: parts,
+                          source: source,
+                          instrument: instrument,
+                          tempo: { _ in nil },
+                          barOffset: { _ in nil },
+                          key: { keepsKey ? keyTable.key(at: $0) : nil })
+            }
+        }
+
+        // MARK: Private Initializers
+
+        //
+        // `instrument` gives the definition an instrument table entry plays, `tempo` the tempo in
+        // effect at a time, `barOffset` the meter and the distance from the start of its bar, and
+        // `key` the key; each of the last three gives `nil` in wall time.
+        //
+        private init<T>(parts: [Part<T, some Any>],
+                        source: Template.SourceScope,
+                        instrument: (InstrumentID?) -> Instrument,
+                        tempo: (T) -> Tempo?,
+                        barOffset: (T) -> (meter: Meter, offset: BeatDuration)?,
+                        key: (T) -> Key?) {
+            let notes = source.notes(in: parts)
+            let time = notes?.noteTable.timeRange?.lowerBound ?? .zero
+            let meterContext = barOffset(time)
+
+            guard let notes
+            else {
+                self.init(instrument: instrument(nil),
+                          tempo: tempo(time),
+                          meter: meterContext?.meter,
+                          key: key(time),
+                          barPosition: meterContext?.offset ?? .zero)
+                return
+            }
+
+            let leadingStrand = notes.leadingStrand
+
+            self.init(dynamic: notes.part.dynamicMap(for: leadingStrand)[time],
+                      instrument: instrument(notes.part.instrumentTable(for: leadingStrand)[time]),
+                      pan: notes.part.panMap[time],
+                      tempo: tempo(time),
+                      meter: meterContext?.meter,
+                      key: key(time),
+                      barPosition: meterContext?.offset ?? .zero)
+        }
     }
 }
 
 // MARK: -
 
 extension Template.SourceContext {
-
-    // MARK: Internal Initializers
-
-    //
-    // The setting of `source` in `work` at its first attack — or the defaults, if its part isn't
-    // there. The key is left out unless `keepsKey` is set.
-    //
-    internal init(work: Work,
-                  source: Template.SourceScope,
-                  keepsKey: Bool = true) {
-        let instrument = { (instrumentID: InstrumentID?) in work.instrument(work.resolvedInstrumentID(instrumentID)) ?? work.defaultInstrument }
-
-        switch work.content.cases {
-        case let .absoluteBeat(parts, tempoMap, meterTable, keyTable):
-            self.init(parts: parts,
-                      source: source,
-                      instrument: instrument,
-                      tempo: { tempoMap[$0] },
-                      barOffset: { meterTable.barOffset(at: $0) },
-                      key: { keepsKey ? keyTable.key(at: $0) : nil })
-
-        case let .absoluteWall(parts, keyTable):
-            self.init(parts: parts,
-                      source: source,
-                      instrument: instrument,
-                      tempo: { _ in nil },
-                      barOffset: { _ in nil },
-                      key: { keepsKey ? keyTable.key(at: $0) : nil })
-
-        case let .keyboardBeat(parts, tempoMap, meterTable, keyTable):
-            self.init(parts: parts,
-                      source: source,
-                      instrument: instrument,
-                      tempo: { tempoMap[$0] },
-                      barOffset: { meterTable.barOffset(at: $0) },
-                      key: { keepsKey ? keyTable.key(at: $0) : nil })
-
-        case let .keyboardWall(parts, keyTable):
-            self.init(parts: parts,
-                      source: source,
-                      instrument: instrument,
-                      tempo: { _ in nil },
-                      barOffset: { _ in nil },
-                      key: { keepsKey ? keyTable.key(at: $0) : nil })
-
-        case let .standardBeat(parts, tempoMap, meterTable, keyTable):
-            self.init(parts: parts,
-                      source: source,
-                      instrument: instrument,
-                      tempo: { tempoMap[$0] },
-                      barOffset: { meterTable.barOffset(at: $0) },
-                      key: { keepsKey ? keyTable.key(at: $0) : nil })
-
-        case let .standardWall(parts, keyTable):
-            self.init(parts: parts,
-                      source: source,
-                      instrument: instrument,
-                      tempo: { _ in nil },
-                      barOffset: { _ in nil },
-                      key: { keepsKey ? keyTable.key(at: $0) : nil })
-        }
-    }
 
     // MARK: Internal Instance Methods
 
@@ -235,44 +273,6 @@ extension Template.SourceContext {
         }
 
         return tempoMap
-    }
-
-    // MARK: Private Initializers
-
-    //
-    // `instrument` gives the definition an instrument table entry plays, `tempo` the tempo in
-    // effect at a time, `barOffset` the meter and the distance from the start of its bar, and
-    // `key` the key; each of the last three gives `nil` in wall time.
-    //
-    private init<T>(parts: [Part<T, some Any>],
-                    source: Template.SourceScope,
-                    instrument: (InstrumentID?) -> Instrument,
-                    tempo: (T) -> Tempo?,
-                    barOffset: (T) -> (meter: Meter, offset: BeatDuration)?,
-                    key: (T) -> Key?) {
-        let notes = source.notes(in: parts)
-        let time = notes?.noteTable.timeRange?.lowerBound ?? .zero
-        let meterContext = barOffset(time)
-
-        guard let notes
-        else {
-            self.init(instrument: instrument(nil),
-                      tempo: tempo(time),
-                      meter: meterContext?.meter,
-                      key: key(time),
-                      barPosition: meterContext?.offset ?? .zero)
-            return
-        }
-
-        let leadingStrand = notes.leadingStrand
-
-        self.init(dynamic: notes.part.dynamicMap(for: leadingStrand)[time],
-                  instrument: instrument(notes.part.instrumentTable(for: leadingStrand)[time]),
-                  pan: notes.part.panMap[time],
-                  tempo: tempo(time),
-                  meter: meterContext?.meter,
-                  key: key(time),
-                  barPosition: meterContext?.offset ?? .zero)
     }
 }
 

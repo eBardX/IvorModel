@@ -55,6 +55,9 @@ extension NoteTable where TimeType == BeatTime {
 
     /// Quantizes note attack and release times to the nearest grid point defined by `quantizer`.
     ///
+    /// A note whose attack and release snap to the same grid point is released at the next one
+    /// instead.
+    ///
     /// - Parameter quantizer:  The quantizer whose grid to snap attack/release times to.
     /// - Parameter noteIDs:    The identities of the notes to quantize, or `nil` to quantize
     ///                         every note in the table.
@@ -68,13 +71,12 @@ extension NoteTable where TimeType == BeatTime {
             else { continue }
 
             let quantizedAttack = quantizer.quantize(note.attack)
-            let quantizedRelease = quantizer.quantize(note.release)
-            let rawDuration = quantizedRelease - quantizedAttack
-            let newDuration = rawDuration.isZero ? quantizer.gridUnit : rawDuration
+            let rawRelease = quantizer.quantize(note.release)
+            let quantizedRelease = rawRelease > quantizedAttack ? rawRelease : quantizer.firstGridPoint(after: quantizedAttack)
 
             notes[idx] = StoredNote(noteID: note.noteID,
                                     attack: quantizedAttack,
-                                    duration: newDuration,
+                                    duration: quantizedRelease - quantizedAttack,
                                     startPitch: note.startPitch,
                                     endPitch: note.endPitch,
                                     extras: note.extras,

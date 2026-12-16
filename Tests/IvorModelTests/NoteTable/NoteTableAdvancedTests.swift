@@ -31,7 +31,7 @@ extension NoteTableAdvancedTests {
     }
 
     @Test
-    func quantize_collapsedNoteFloorsToGridUnit() throws {
+    func quantize_collapsedNoteKeepsOneSubdivision() throws {
         var table = NoteTableSB()
         let quantizer = try BeatQuantizer(factors: [4])
 
@@ -59,14 +59,7 @@ extension NoteTableAdvancedTests {
 
         let release = try #require(table.first?.release)
 
-        #expect(release > 0)
-
-        withKnownIssue("""
-            KNOWN_BUGS.md: Quantizing can end very short notes off the grid — \
-            a collapsed note gets a duration that isn't a grid spacing
-            """) {
-            #expect(quantizer.quantize(release) == release)
-        }
+        #expect(release == beatTime(frac(1, 16)))
     }
 
     @Test

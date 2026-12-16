@@ -3,8 +3,8 @@
 public import IvorTiming
 public import XestiNumbers
 
-/// A sign in a part that stops the music but isn’t on a note: a fermata over a rest or a bar
-/// line, or over a span the composer picks, and a caesura.
+/// A sign in a part that stops the music but isn’t on a note: a fermata over a rest or a
+/// barline, or over a span the composer picks, and a caesura.
 ///
 /// With the fermatas on notes, marks are the only way a part affects the work’s timeline:
 /// rendering turns fermata holds and caesura pauses into time that every part waits for.
@@ -14,7 +14,7 @@ public enum Mark<TimeType: TimeProtocol> {
     /// gives the pause; `nil` follows the rules.
     case caesura(CaesuraExecution<TimeType>?)
 
-    /// A fermata held over `span`, from the mark’s time. A fermata over a bar line spans the last
+    /// A fermata held over `span`, from the mark’s time. A fermata over a barline spans the last
     /// event before it.
     case fermata(Fermata<TimeType>, span: PositiveDuration<TimeType.DurationType>)
 }

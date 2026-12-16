@@ -335,6 +335,30 @@ extension InstrumentTableTests {
     }
 
     @Test
+    func merge_emptyOther_changesNothing() {
+        var map = InstrumentTable<BeatTime>()
+
+        map.insert(time: 1, instrumentID: guitar)
+
+        let original = map
+
+        map.merge(with: InstrumentTable<BeatTime>())
+
+        #expect(Array(map) == Array(original))
+    }
+
+    @Test
+    func merge_intoEmpty_takesTheOthersEntries() {
+        var map = InstrumentTable<BeatTime>()
+        var other = InstrumentTable<BeatTime>()
+
+        other.insert(time: 3, instrumentID: piano)
+        map.merge(with: other)
+
+        #expect(Array(map) == Array(other))
+    }
+
+    @Test
     func move_found() throws {
         var table = InstrumentTable<BeatTime>()
         var movedID: EntryID?

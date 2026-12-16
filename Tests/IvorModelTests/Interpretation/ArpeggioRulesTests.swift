@@ -32,4 +32,14 @@ extension ArpeggioRulesTests {
         #expect(ArpeggioRules().isEmpty)
         #expect(!base.isEmpty)
     }
+
+    @Test
+    func overridden_keepsFieldsTheOtherLeavesNil() {
+        let base = ArpeggioRules(direction: .down, anchor: .lastOnBeat, spread: .total(proportion(1, 3)))
+
+        #expect(base.overridden(by: ArpeggioRules(direction: .up)) == ArpeggioRules(direction: .up,
+                                                                                    anchor: .lastOnBeat,
+                                                                                    spread: .total(proportion(1, 3))))
+        #expect(base.overridden(by: ArpeggioRules()) == base)
+    }
 }

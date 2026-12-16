@@ -27,43 +27,43 @@ extension Template {
 
         /// A recipe for a wall-time template using standard (staff) pitch notation.
         case standardWall(GenerationOptions<WallTime, Pitch>)
+
+        // MARK: Public Initializers
+
+        /// Creates a recipe from a typed one, or returns `nil` if its time and pitch types are not
+        /// those of any pitch notation and time basis.
+        ///
+        /// - Parameter options:    The typed recipe.
+        public init?(_ options: Template.GenerationOptions<some Any, some Any>) {
+            switch options {
+            case let options as Template.GenerationOptions<BeatTime, Frequency>:
+                self = .absoluteBeat(options)
+
+            case let options as Template.GenerationOptions<WallTime, Frequency>:
+                self = .absoluteWall(options)
+
+            case let options as Template.GenerationOptions<BeatTime, NoteNumber>:
+                self = .keyboardBeat(options)
+
+            case let options as Template.GenerationOptions<WallTime, NoteNumber>:
+                self = .keyboardWall(options)
+
+            case let options as Template.GenerationOptions<BeatTime, Pitch>:
+                self = .standardBeat(options)
+
+            case let options as Template.GenerationOptions<WallTime, Pitch>:
+                self = .standardWall(options)
+
+            default:
+                return nil
+            }
+        }
     }
 }
 
 // MARK: -
 
 extension Template.AnyGenerationOptions {
-
-    // MARK: Public Initializers
-
-    /// Creates a recipe from a typed one, or returns `nil` if its time and pitch types are not
-    /// those of any pitch notation and time basis.
-    ///
-    /// - Parameter options:    The typed recipe.
-    public init?(_ options: Template.GenerationOptions<some Any, some Any>) {
-        switch options {
-        case let options as Template.GenerationOptions<BeatTime, Frequency>:
-            self = .absoluteBeat(options)
-
-        case let options as Template.GenerationOptions<WallTime, Frequency>:
-            self = .absoluteWall(options)
-
-        case let options as Template.GenerationOptions<BeatTime, NoteNumber>:
-            self = .keyboardBeat(options)
-
-        case let options as Template.GenerationOptions<WallTime, NoteNumber>:
-            self = .keyboardWall(options)
-
-        case let options as Template.GenerationOptions<BeatTime, Pitch>:
-            self = .standardBeat(options)
-
-        case let options as Template.GenerationOptions<WallTime, Pitch>:
-            self = .standardWall(options)
-
-        default:
-            return nil
-        }
-    }
 
     // MARK: Public Instance Properties
 

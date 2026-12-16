@@ -260,7 +260,7 @@ extension MarkTable where TimeType == BeatTime {
     // MARK: Public Instance Methods
 
     /// Quantizes entry times, and the ends of fermata spans, to the nearest grid point defined by
-    /// `quantizer`. A span that would shrink to nothing keeps one grid unit.
+    /// `quantizer`. A span that would shrink to nothing ends at the next grid point instead.
     ///
     /// - Parameter quantizer:  The quantizer whose grid to snap times to.
     /// - Parameter entryIDs:   The identities of the entries to quantize, or `nil` to quantize
@@ -279,9 +279,10 @@ extension MarkTable where TimeType == BeatTime {
             if let span = entry.mark.span,
                let end = entry.time.moved(by: DirectedDuration(duration: span,
                                                                direction: .forward)) {
-                let rawSpan = quantizer.quantize(end) - newTime
+                let rawEnd = quantizer.quantize(end)
+                let newEnd = rawEnd > newTime ? rawEnd : quantizer.firstGridPoint(after: newTime)
 
-                if let newSpan = PositiveDuration(rawSpan.isZero ? quantizer.gridUnit : rawSpan) {
+                if let newSpan = PositiveDuration(newEnd - newTime) {
                     newMark = entry.mark.withSpan(newSpan)
                 }
             }

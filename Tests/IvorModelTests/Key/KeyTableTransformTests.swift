@@ -14,6 +14,16 @@ struct KeyTableTransformTests {
 
 extension KeyTableTransformTests {
     @Test
+    func augment_factorOfOne_changesNothing() throws {
+        let original = try makeKeyTable([(1, 2), (3, -1)])
+        var table = original
+
+        try table.augment(by: 1)
+
+        #expect(table == original)
+    }
+
+    @Test
     func augment_invalidFactorThrows() throws {
         var table = try makeKeyTable([(1, 2)])
 
@@ -40,6 +50,16 @@ extension KeyTableTransformTests {
 
         #expect(table.map(\.time) == [wallTime(1_000), wallTime(4_000), wallTime(8_000)])
         #expect(table.map(\.key) == [key(2), key(-1), key(0)])
+    }
+
+    @Test
+    func diminish_factorOfOne_changesNothing() throws {
+        let original = try makeKeyTable([(1, 2), (3, -1)])
+        var table = original
+
+        try table.diminish(by: 1)
+
+        #expect(table == original)
     }
 
     @Test
@@ -264,6 +284,24 @@ extension KeyTableTransformTests {
         table.reverse(within: 2...6)
 
         #expect(table == original)
+    }
+
+    @Test
+    func reverse_sameKeyAfterWithOtherExtras_isRestated() throws {
+        //
+        // D holds throughout, but only the entry at 4 carries extras. Reversed within 0…8, the
+        // mirrored entry at 4 is the one without, so the extras in effect after 8 are restated.
+        //
+        var table = try makeKeyTable([(0, 2)])
+        let extras = sampleExtras("after")
+
+        try table.insert(time: 4, key: key(2), extras: extras)
+
+        table.reverse(within: BeatTime(0)...8)
+
+        #expect(table.last?.time == 8)
+        #expect(table.last?.key == key(2))
+        #expect(table.last?.extras == extras)
     }
 
     @Test

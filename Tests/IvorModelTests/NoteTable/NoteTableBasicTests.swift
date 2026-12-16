@@ -324,6 +324,21 @@ extension NoteTableBasicTests {
     }
 
     @Test
+    func merge_widensThePitchAndTimeRanges() {
+        var table = BeatNotes()
+        var other = BeatNotes()
+
+        table.insert(attack: 1, duration: 1, pitch: .e4)
+        other.insert(attack: 0, duration: 1, pitch: .g4)
+        other.insert(attack: 3, duration: 1, pitch: .c4)
+        table.merge(with: other)
+
+        #expect(table.map(\.startPitch) == [.g4, .e4, .c4])
+        #expect(table.pitchRange == Pitch.c4...Pitch.g4)
+        #expect(table.timeRange == BeatTime(0)...4)
+    }
+
+    @Test
     func moveAttack_found() throws {
         var table = NoteTableSB()
         var foundNoteID: NoteID?

@@ -508,4 +508,18 @@ extension WorkReverseTests {
 
         #expect(work.meterTable == meterTable)
     }
+
+    @Test
+    func reverse_wrongTimeBasisThrows() {
+        var beatWork = Work(content: .empty(timeBasis: .beat, pitchNotation: .standard))
+        var wallWork = Work(content: .empty(timeBasis: .wall, pitchNotation: .standard))
+
+        #expect(throws: Work.Error.timeBasisMismatch(expected: .beat)) {
+            try wallWork.reverse(within: nil as ClosedRange<BeatTime>?)
+        }
+
+        #expect(throws: Work.Error.timeBasisMismatch(expected: .wall)) {
+            try beatWork.reverse(within: nil as ClosedRange<WallTime>?)
+        }
+    }
 }

@@ -128,6 +128,18 @@ extension HarpPedalTableTransformTests {
     }
 
     @Test
+    func move_beforeZero_throwsAndLeavesTheTableUnchanged() {
+        let original = HarpPedalFixture.makeTable()
+        var table = original
+
+        #expect(throws: TableSB.Error.moveFailure(0)) {
+            try table.move(by: DirectedDuration(duration: 1, direction: .backward))
+        }
+
+        #expect(table == original)
+    }
+
+    @Test
     func move_entryIDsRestrictsAffectedEntries() throws {
         var table = HarpPedalFixture.makeTable()
 
@@ -295,6 +307,16 @@ extension HarpPedalTableTransformTests {
         //
         #expect(table.map(\.time) == [0, 4])
         #expect(table.map(\.pedals) == [HarpPedalFixture.fSharp, .allNatural])
+    }
+
+    @Test
+    func reverse_unknownEntryID_changesNothing() throws {
+        let original = HarpPedalFixture.makeTable()
+        var table = original
+
+        try table.reverse(entryIDs: [EntryID()])
+
+        #expect(table == original)
     }
 
     @Test

@@ -28,6 +28,16 @@ extension MarkTableTransformTests {
     }
 
     @Test
+    func augment_factorOfOne_changesNothing() throws {
+        let original = markedTable()
+        var table = original
+
+        try table.augment(by: 1)
+
+        #expect(Array(table) == Array(original))
+    }
+
+    @Test
     func augment_scalesTimesAndSpans() throws {
         var table = markedTable()
 
@@ -45,6 +55,25 @@ extension MarkTableTransformTests {
         try table.augment(by: 2, anchor: 0, entryIDs: [caesuraID])
 
         #expect(table.map(\.time) == [1, 4])
+    }
+
+    @Test
+    func diminish_factorOfOne_changesNothing() throws {
+        let original = markedTable()
+        var table = original
+
+        try table.diminish(by: 1)
+
+        #expect(Array(table) == Array(original))
+    }
+
+    @Test
+    func diminish_invalidFactorThrows() {
+        var table = markedTable()
+
+        #expect(throws: Table.Error.invalidDiminutionFactor(frac(1, 2))) {
+            try table.diminish(by: frac(1, 2))
+        }
     }
 
     @Test
@@ -91,12 +120,7 @@ extension MarkTableTransformTests {
 
         try table.quantize(using: BeatQuantizer(factors: [16, 12]))
 
-        withKnownIssue("""
-            KNOWN_BUGS.md: Quantizing can end very short notes off the grid — \
-            a collapsed span gets a length that isn't a grid spacing
-            """) {
-            #expect(table.first?.mark == fermataMark(beats(frac(1, 16))))
-        }
+        #expect(table.first?.mark == fermataMark(beats(frac(1, 16))))
     }
 
     @Test
@@ -116,7 +140,7 @@ extension MarkTableTransformTests {
         #expect(table.map(\.time) == [newStart, 1].sorted())
         #expect(table.first { $0.time == newStart }?.mark == fermataMark(quantizer.quantize(end) - newStart))
         //
-        // A span that snaps to nothing keeps one grid unit:
+        // A span that snaps to nothing ends at the next grid point:
         //
         #expect(table.first { $0.time == 1 }?.mark == fermataMark(quantizer.gridUnit))
     }

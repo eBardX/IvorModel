@@ -29,6 +29,20 @@ extension PedalTableTransformTests {
     }
 
     @Test
+    func augment_factorOfOne_changesNothing() throws {
+        var table = PedalTableSB()
+
+        table.insert(time: 1, level: .down)
+        table.insert(time: 3, level: .up)
+
+        let original = table
+
+        try table.augment(by: 1)
+
+        #expect(Array(table) == Array(original))
+    }
+
+    @Test
     func augment_invalidAnchorThrows() {
         var table = PedalTableSB()
 
@@ -89,6 +103,20 @@ extension PedalTableTransformTests {
     }
 
     @Test
+    func augment_unknownEntryID_changesNothing() throws {
+        var table = PedalTableSB()
+
+        table.insert(time: 1, level: .down)
+        table.insert(time: 3, level: .up)
+
+        let original = table
+
+        try table.augment(by: 2, entryIDs: [EntryID()])
+
+        #expect(Array(table) == Array(original))
+    }
+
+    @Test
     func augment_validAnchorDoesNotThrow() throws {
         var table = PedalTableSB()
 
@@ -97,6 +125,36 @@ extension PedalTableTransformTests {
         try table.augment(by: Number(2), anchor: 2)
 
         #expect(table.map(\.time) == [2])
+    }
+
+    @Test
+    func diminish_entryIDsRestrictsAffectedEntries() throws {
+        var table = PedalTableSB()
+
+        table.insert(time: 0, level: .up)
+
+        let entryID2 = table.insert(time: 2, level: .down).entryID
+        let entryID6 = table.insert(time: 6, level: .up).entryID
+
+        table.insert(time: 8, level: .down)
+
+        try table.diminish(by: 2, entryIDs: [entryID2, entryID6])
+
+        #expect(table.map(\.time) == [0, 2, 4, 8])
+    }
+
+    @Test
+    func diminish_factorOfOne_changesNothing() throws {
+        var table = PedalTableSB()
+
+        table.insert(time: 1, level: .down)
+        table.insert(time: 3, level: .up)
+
+        let original = table
+
+        try table.diminish(by: 1)
+
+        #expect(Array(table) == Array(original))
     }
 
     @Test
@@ -128,6 +186,36 @@ extension PedalTableTransformTests {
         try table.diminish(by: Number(2))
 
         #expect(table.map(\.time) == [2, 4])
+    }
+
+    @Test
+    func diminish_unknownEntryID_changesNothing() throws {
+        var table = PedalTableSB()
+
+        table.insert(time: 1, level: .down)
+        table.insert(time: 3, level: .up)
+
+        let original = table
+
+        try table.diminish(by: 2, entryIDs: [EntryID()])
+
+        #expect(Array(table) == Array(original))
+    }
+
+    @Test
+    func move_beforeZero_throwsAndLeavesTheTableUnchanged() {
+        var table = PedalTableSB()
+
+        table.insert(time: 1, level: .down)
+        table.insert(time: 3, level: .up)
+
+        let original = table
+
+        #expect(throws: PedalTableSB.Error.moveFailure(1)) {
+            try table.move(by: DirectedDuration(duration: 2, direction: .backward))
+        }
+
+        #expect(Array(table) == Array(original))
     }
 
     @Test
@@ -168,6 +256,15 @@ extension PedalTableTransformTests {
         try table.move(by: directedDuration)
 
         #expect(table.map(\.time) == [2])
+    }
+
+    @Test
+    func quantize_empty_changesNothing() throws {
+        var table = PedalTableSB()
+
+        try table.quantize(using: BeatQuantizer(factors: [1]))
+
+        #expect(table.isEmpty)
     }
 
     @Test
@@ -216,6 +313,15 @@ extension PedalTableTransformTests {
         try table.quantize(using: BeatQuantizer(factors: [1]))
 
         #expect(table.map(\.time) == [0, 4])
+    }
+
+    @Test
+    func reverse_empty_changesNothing() throws {
+        var table = PedalTableSB()
+
+        try table.reverse(within: BeatTime(0)...4)
+
+        #expect(table.isEmpty)
     }
 
     @Test
@@ -327,6 +433,20 @@ extension PedalTableTransformTests {
 
         #expect(table.map(\.time) == [0, 4, 6])
         #expect(table.map(\.level) == [half, .down, .up])
+    }
+
+    @Test
+    func reverse_unknownEntryID_changesNothing() throws {
+        var table = PedalTableSB()
+
+        table.insert(time: 1, level: .down)
+        table.insert(time: 3, level: .up)
+
+        let original = table
+
+        try table.reverse(entryIDs: [EntryID()])
+
+        #expect(Array(table) == Array(original))
     }
 
     @Test

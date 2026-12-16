@@ -217,6 +217,25 @@ extension WorkConvertTests {
     }
 
     @Test
+    func convert_convertsAStrandsOwnInstrumentTable() throws {
+        var instrumentTable = InstrumentTable<BeatTime>()
+
+        instrumentTable.insert(time: 1, instrumentID: Fixtures.oboe)
+
+        let part = Part<BeatTime, Pitch>(name: "Piano",
+                                         strands: [Strand(noteTable: NoteTable(), instrumentTable: instrumentTable)])
+        let work = Work(content: .standardBeat([part], TempoMap(), MeterTable(), KeyTable()),
+                        instruments: Fixtures.instruments,
+                        defaultInstrumentID: Fixtures.vanilla)
+        let wall = try #require(try work.convert(timeBasis: .wall, pitchNotation: .standard))
+        let wallPart = try #require(wall.part(part.partID, as: Part<WallTime, Pitch>.self))
+        let wallTable = try #require(wallPart.strands[0].instrumentTable)
+
+        #expect(wallTable.map(\.time) == [TimeConverter(tempoMap: TempoMap()).wallTime(at: 1)])
+        #expect(wallTable.map(\.instrumentID) == [Fixtures.oboe])
+    }
+
+    @Test
     func convert_keepsNameAndSMPTEStartTime() throws {
         let startTime = try #require(SMPTETime(string: "01:00:00:00", frameRate: .fps24))
         let work = Work(name: "My Work",
@@ -813,6 +832,31 @@ extension WorkConvertTests {
 
         #expect(wall.meterTable == nil)
         #expect(beat.meterTable == MeterTable())
+    }
+
+    @Test
+    func convert_wallToBeat_convertsAStrandsOwnTables() throws {
+        var dynamicMap = DynamicMap<WallTime>()
+        var instrumentTable = InstrumentTable<WallTime>()
+
+        dynamicMap.insert(time: wallTime(1_000), dynamic: .p)
+        instrumentTable.insert(time: wallTime(2_000), instrumentID: Fixtures.oboe)
+
+        let part = Part<WallTime, Pitch>(name: "Piano",
+                                         strands: [Strand(noteTable: NoteTable(),
+                                                          instrumentTable: instrumentTable,
+                                                          dynamicMap: dynamicMap)])
+        let work = Work(content: .standardWall([part], KeyTable()),
+                        instruments: Fixtures.instruments,
+                        defaultInstrumentID: Fixtures.vanilla)
+        let beat = try #require(try work.convert(timeBasis: .beat, pitchNotation: .standard))
+        let strand = try #require(beat.part(part.partID, as: Part<BeatTime, Pitch>.self)).strands[0]
+        let timeConverter = TimeConverter(tempoMap: TempoMap())
+
+        #expect(strand.dynamicMap?.map(\.time) == [timeConverter.beatTime(at: wallTime(1_000))])
+        #expect(strand.dynamicMap?.map(\.dynamic) == [.p])
+        #expect(strand.instrumentTable?.map(\.time) == [timeConverter.beatTime(at: wallTime(2_000))])
+        #expect(strand.instrumentTable?.map(\.instrumentID) == [Fixtures.oboe])
     }
 
     @Test

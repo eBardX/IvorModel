@@ -169,6 +169,17 @@ extension MeterTableTests {
     }
 
     @Test
+    func move_toItsOwnTime_changesNothing() throws {
+        var table = MeterTable()
+        let entryID = try table.insert(beatTime: 0, meter: #require(Meter(plain: "4/4")))
+        let original = table
+        let wasMoved = try table.move(entryID: entryID, to: 0)
+
+        #expect(wasMoved)
+        #expect(table == original)
+    }
+
+    @Test
     func move_unknownEntry_returnsFalse() throws {
         var table = try makeMeterTable([(0, "3/4")])
 

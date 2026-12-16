@@ -188,6 +188,33 @@ extension WorkWarpTests {
     }
 
     @Test
+    func varispeeded_convertsAStrandsOwnTables() throws {
+        var tempoMap = TempoMap()
+        var dynamicMap = DynamicMap<BeatTime>()
+        var instrumentTable = InstrumentTable<BeatTime>()
+
+        tempoMap.insert(beatTime: 0, tempo: Tempo(120))
+        dynamicMap.insert(time: 1, dynamic: .p)
+        instrumentTable.insert(time: 2, instrumentID: Fixtures.oboe)
+
+        let part = Part<BeatTime, Frequency>(name: "Piano",
+                                             strands: [Strand(noteTable: NoteTable(),
+                                                              instrumentTable: instrumentTable,
+                                                              dynamicMap: dynamicMap)])
+        let work = Work(content: .absoluteBeat([part], tempoMap, MeterTable(), KeyTable()),
+                        instruments: Fixtures.instruments,
+                        defaultInstrumentID: Fixtures.vanilla)
+        let result = try #require(try work.varispeeded())
+        let strand = try #require(result.part(part.partID, as: Part<WallTime, Frequency>.self)).strands[0]
+        let timeConverter = TimeConverter(tempoMap: tempoMap)
+
+        #expect(strand.dynamicMap?.map(\.time) == [timeConverter.wallTime(at: 1)])
+        #expect(strand.dynamicMap?.map(\.dynamic) == [.p])
+        #expect(strand.instrumentTable?.map(\.time) == [timeConverter.wallTime(at: 2)])
+        #expect(strand.instrumentTable?.map(\.instrumentID) == [Fixtures.oboe])
+    }
+
+    @Test
     func varispeeded_convertsKeyTimes() throws {
         var table = NoteTable<BeatTime, Frequency>()
 

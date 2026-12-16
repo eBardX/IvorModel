@@ -35,6 +35,20 @@ extension InstrumentTableTransformTests {
     }
 
     @Test
+    func augment_factorOfOne_changesNothing() throws {
+        var table = InstrumentTableSB()
+
+        table.insert(time: 1, instrumentID: instrumentID("Guitar"))
+        table.insert(time: 3, instrumentID: instrumentID("Piano"))
+
+        let original = table
+
+        try table.augment(by: 1)
+
+        #expect(Array(table) == Array(original))
+    }
+
+    @Test
     func augment_invalidAnchorThrows() {
         var table = InstrumentTableSB()
 
@@ -110,6 +124,20 @@ extension InstrumentTableTransformTests {
     }
 
     @Test
+    func augment_unknownEntryID_changesNothing() throws {
+        var table = InstrumentTableSB()
+
+        table.insert(time: 1, instrumentID: instrumentID("Guitar"))
+        table.insert(time: 3, instrumentID: instrumentID("Piano"))
+
+        let original = table
+
+        try table.augment(by: 2, entryIDs: [EntryID()])
+
+        #expect(Array(table) == Array(original))
+    }
+
+    @Test
     func augment_validAnchorDoesNotThrow() throws {
         var table = InstrumentTableSB()
 
@@ -124,6 +152,36 @@ extension InstrumentTableTransformTests {
         }
 
         #expect(times == [2])
+    }
+
+    @Test
+    func diminish_entryIDsRestrictsAffectedEntries() throws {
+        var table = InstrumentTableSB()
+
+        table.insert(time: 0, instrumentID: instrumentID("Piano"))
+
+        let entryID2 = table.insert(time: 2, instrumentID: instrumentID("Guitar")).entryID
+        let entryID6 = table.insert(time: 6, instrumentID: instrumentID("Piano")).entryID
+
+        table.insert(time: 8, instrumentID: instrumentID("Guitar"))
+
+        try table.diminish(by: 2, entryIDs: [entryID2, entryID6])
+
+        #expect(table.map(\.time) == [0, 2, 4, 8])
+    }
+
+    @Test
+    func diminish_factorOfOne_changesNothing() throws {
+        var table = InstrumentTableSB()
+
+        table.insert(time: 1, instrumentID: instrumentID("Guitar"))
+        table.insert(time: 3, instrumentID: instrumentID("Piano"))
+
+        let original = table
+
+        try table.diminish(by: 1)
+
+        #expect(Array(table) == Array(original))
     }
 
     @Test
@@ -153,6 +211,36 @@ extension InstrumentTableTransformTests {
         }
 
         #expect(times.sorted() == [2, 4])
+    }
+
+    @Test
+    func diminish_unknownEntryID_changesNothing() throws {
+        var table = InstrumentTableSB()
+
+        table.insert(time: 1, instrumentID: instrumentID("Guitar"))
+        table.insert(time: 3, instrumentID: instrumentID("Piano"))
+
+        let original = table
+
+        try table.diminish(by: 2, entryIDs: [EntryID()])
+
+        #expect(Array(table) == Array(original))
+    }
+
+    @Test
+    func move_beforeZero_throwsAndLeavesTheTableUnchanged() {
+        var table = InstrumentTableSB()
+
+        table.insert(time: 1, instrumentID: instrumentID("Guitar"))
+        table.insert(time: 3, instrumentID: instrumentID("Piano"))
+
+        let original = table
+
+        #expect(throws: InstrumentTableSB.Error.moveFailure(1)) {
+            try table.move(by: DirectedDuration(duration: 2, direction: .backward))
+        }
+
+        #expect(Array(table) == Array(original))
     }
 
     @Test
@@ -239,6 +327,15 @@ extension InstrumentTableTransformTests {
         }
 
         #expect(times.sorted() == [0, 4])
+    }
+
+    @Test
+    func reverse_empty_changesNothing() throws {
+        var table = InstrumentTableSB()
+
+        try table.reverse(within: BeatTime(0)...4)
+
+        #expect(table.isEmpty)
     }
 
     @Test
@@ -383,6 +480,20 @@ extension InstrumentTableTransformTests {
         #expect(table.map(\.time) == [0, 4, 4])
         #expect(table.map(\.instrumentID) == [piccolo, flute, oboe])
         #expect(table[BeatTime(4)] == oboe)
+    }
+
+    @Test
+    func reverse_unknownEntryID_changesNothing() throws {
+        var table = InstrumentTableSB()
+
+        table.insert(time: 1, instrumentID: instrumentID("Guitar"))
+        table.insert(time: 3, instrumentID: instrumentID("Piano"))
+
+        let original = table
+
+        try table.reverse(entryIDs: [EntryID()])
+
+        #expect(Array(table) == Array(original))
     }
 
     @Test

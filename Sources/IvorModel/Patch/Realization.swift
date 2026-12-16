@@ -77,6 +77,8 @@ extension Realization {
     /// none. Setting it to an empty patch table removes the part’s table.
     ///
     /// - Parameter partID: The ID of the part.
+    ///
+    /// - Returns:  The part’s patch table, or an empty patch table if it has none.
     public subscript(_ partID: PartID) -> PatchTable {
         get { partTables[partID] ?? PatchTable() }
         set { partTables[partID] = newValue.isEmpty ? nil : newValue }

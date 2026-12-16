@@ -17,7 +17,7 @@ extension MeterTable {
     /// contains `anchor` if it’s mid-bar (and shortening the pickup to end there if it falls
     /// inside the pickup bar). Then every entry at or after `anchor` moves to
     /// `anchor + (time − anchor) × factor` and its meter is re-notated with
-    /// ``Meter/scaled(by:)``. With an anchor of 0, the pickup scales too.
+    /// `Meter.scaled(by:)`. With an anchor of 0, the pickup scales too.
     ///
     /// - Parameter factor: A rational number ≥ 1 by which to stretch the meter table.
     /// - Parameter anchor: The beat time to stretch relative to. Defaults to 0.

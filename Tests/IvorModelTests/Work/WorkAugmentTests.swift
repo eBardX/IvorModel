@@ -9,6 +9,8 @@ import Testing
 import XestiNumbers
 import XestiTools
 
+// swiftlint:disable file_length
+
 struct WorkAugmentTests {
 }
 
@@ -87,6 +89,18 @@ extension WorkAugmentTests {
     }
 
     @Test
+    func augment_emptyWork_onlyKeys_changesNothing() throws {
+        var work = Work(content: .standardBeat([], TempoMap(), MeterTable(), KeyTable()))
+
+        try work.augment(by: 2, anchor: nil as BeatTime?, applyTo: [.key])
+
+        #expect(work.partIDs.isEmpty)
+        #expect(work.tempoMap?.isEmpty == true)
+        #expect(work.meterTable?.isEmpty == true)
+        #expect(work.beatKeyTable?.isEmpty == true)
+    }
+
+    @Test
     func augment_failureWrapsAsHarpPedalTableTransformFailure() {
         var part = Part<BeatTime, Pitch>(name: "Harp")
 
@@ -102,6 +116,16 @@ extension WorkAugmentTests {
                                                                   detail: detail)) {
             try work.augment(by: Number(2), anchor: BeatTime(5))
         }
+    }
+
+    @Test
+    func augment_keepingSound_emptyTempoMap_writesTheDefaultTempoOut() throws {
+        var work = Work(content: .standardBeat([], TempoMap(), MeterTable(), KeyTable()))
+
+        try work.augment(by: 2, anchor: nil as BeatTime?, keepingSound: true)
+
+        #expect(work.tempoMap?.map(\.beatTime) == [0])
+        #expect(work.tempoMap?.map(\.tempo) == [Tempo(60, unit: .half)])
     }
 
     @Test
@@ -343,6 +367,16 @@ extension WorkAugmentTests {
 
         #expect(notes.map(\.attack) == [wallTime(1_000), wallTime(3_000)])
         #expect(notes.map(\.duration) == [wallDuration(1_000), wallDuration(1_000)])
+    }
+
+    @Test
+    func augment_wall_emptyWork_changesNothing() throws {
+        var work = Work(content: .standardWall([], KeyTable()))
+
+        try work.augment(by: 2, anchor: nil as WallTime?)
+
+        #expect(work.partIDs.isEmpty)
+        #expect(work.wallKeyTable?.isEmpty == true)
     }
 
     @Test
@@ -658,3 +692,5 @@ extension WorkAugmentTests {
         #expect(work.beatTimeRange == BeatTime(5)...BeatTime(6))
     }
 }
+
+// swiftlint:enable file_length

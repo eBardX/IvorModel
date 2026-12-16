@@ -474,9 +474,11 @@ four flavors: all strings, the bass wire strings (at or below the rules’
 ``Part/harpMuffles`` is a ``HarpMuffleTable``, where several muffles may share a time:
 
 ```swift
+let strings = try HarpMuffle(parsing: "D3 A3")
+
 try work.modifyPart(harp, as: Part<BeatTime, Pitch>.self) { part in
     part.harpMuffles.insert(time: 3, muffle: .bassWire)
-    part.harpMuffles.insert(time: 5, muffle: try HarpMuffle(parsing: "D3 A3"))
+    part.harpMuffles.insert(time: 5, muffle: strings)
 }
 ```
 
@@ -548,8 +550,8 @@ time, never stored, and rendering goes ahead regardless.
 
 A beat-time work’s ``MeterTable`` says where its barlines and felt beats fall.
 Its meter never changes timing: beat time counts whole notes whatever the
-meter. Each entry is a ``Meter`` — such as 3/4, 6/8, 2+2+3/8, 4/3, or
-``Meter/free`` — that starts a new bar at its time, and the table has a pickup:
+meter. Each entry is a `Meter` (from IvorTiming) — such as 3/4, 6/8, 2+2+3/8,
+4/3, or `Meter.free` — that starts a new bar at its time, and the table has a pickup:
 a first bar shorter than its meter, counted as bar 0.
 
 ```swift
@@ -562,7 +564,7 @@ try work.modifyMeterTable { table in
 work.meterTable?.position(at: BeatTime(plain: "1/2")!)   // bar 1, beat 2
 ```
 
-A meter’s ``Meter/pulse`` gives its felt beats: two dotted quarter notes for
+A meter’s `pulse` gives its felt beats: two dotted quarter notes for
 6/8, and a quarter, a quarter, and a dotted quarter for 2+2+3/8. The table
 answers where a time falls (``MeterTable/position(at:)``), the reverse
 (``MeterTable/beatTime(bar:beat:offset:)``), and which bars overlap a range

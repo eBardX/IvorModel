@@ -20,7 +20,7 @@ extension Work {
     /// ``MeterTable/augment(by:anchor:)``), so every note keeps its `bar:beat`. When it isn’t, the
     /// music spans more bars of the same meter.
     ///
-    /// By default, the music sounds slower afterwards. With `keepingSound`, each tempo from the
+    /// By default, the music sounds slower afterward. With `keepingSound`, each tempo from the
     /// anchor on keeps its rate while its unit scales with the music (see
     /// `TempoMap.scaleUnits(by:from:)`), so nothing sounds different.
     ///

@@ -1,5 +1,5 @@
 {
-  "originHash" : "62d96568be5ec417e32ac359e1a27fa18fe061602e77441329882b028eed9dfc",
+  "originHash" : "5b37eab325237fe7b9b5e503f3a248dca203347153c4d516019c2f3c61684e23",
   "pins" : [
     {
       "identity" : "bigint",
@@ -33,8 +33,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/eBardX/IvorTiming.git",
       "state" : {
-        "revision" : "6a92034e7c57df2227de7845c5c3549f35f38235",
-        "version" : "0.21.0"
+        "revision" : "629a896ec336be63e4fbffc9e7424181ed057e1e",
+        "version" : "0.22.0"
       }
     },
     {

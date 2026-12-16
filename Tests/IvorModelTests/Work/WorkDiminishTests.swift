@@ -28,6 +28,28 @@ extension WorkDiminishTests {
     }
 
     @Test
+    func diminish_emptyWork_onlyKeys_changesNothing() throws {
+        var work = Work(content: .standardBeat([], TempoMap(), MeterTable(), KeyTable()))
+
+        try work.diminish(by: 2, anchor: nil as BeatTime?, applyTo: [.key])
+
+        #expect(work.partIDs.isEmpty)
+        #expect(work.tempoMap?.isEmpty == true)
+        #expect(work.meterTable?.isEmpty == true)
+        #expect(work.beatKeyTable?.isEmpty == true)
+    }
+
+    @Test
+    func diminish_keepingSound_emptyTempoMap_writesTheDefaultTempoOut() throws {
+        var work = Work(content: .standardBeat([], TempoMap(), MeterTable(), KeyTable()))
+
+        try work.diminish(by: 2, anchor: nil as BeatTime?, keepingSound: true)
+
+        #expect(work.tempoMap?.map(\.beatTime) == [0])
+        #expect(work.tempoMap?.map(\.tempo) == [Tempo(60, unit: .eighth)])
+    }
+
+    @Test
     func diminish_keepingSound_preservesWallTimes() throws {
         //
         // 3/4 at ♩ = 240 diminished by 2 is 3/8 at ♪ = 240.
@@ -131,6 +153,16 @@ extension WorkDiminishTests {
 
         #expect(notes.map(\.attack) == [wallTime(1_000), wallTime(1_500)])
         #expect(notes.map(\.duration) == [wallDuration(250), wallDuration(250)])
+    }
+
+    @Test
+    func diminish_wall_emptyWork_changesNothing() throws {
+        var work = Work(content: .standardWall([], KeyTable()))
+
+        try work.diminish(by: 2, anchor: nil as WallTime?)
+
+        #expect(work.partIDs.isEmpty)
+        #expect(work.wallKeyTable?.isEmpty == true)
     }
 
     @Test

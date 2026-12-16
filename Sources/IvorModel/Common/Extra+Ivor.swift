@@ -79,7 +79,7 @@ extension Extra {
 
     /// The display symbol of a ``MeterTable`` entry’s meter: `"common"` for C (common time,
     /// 4/4) or `"cut"` for ¢ (cut time, 2/2). It’s for display only, and never part of the
-    /// ``Meter`` itself. Payload: a single `.string`.
+    /// `Meter` itself. Payload: a single `.string`.
     public static let meterSymbol = Self(name: "meterSymbol")
 
     /// The MIDI channel (1–16) a part plays on. Every format Ivor reads

@@ -52,6 +52,34 @@ extension NoteTableOrnamentTests {
     }
 
     @Test
+    func flippingPartnerSide_mordent_keepsItsSign() throws {
+        let mordent = try ornament(.mordent, .step(.below, written: nil))
+
+        #expect(try mordent.flippingPartnerSide() == ornament(.mordent, .step(.above, written: nil)))
+    }
+
+    @Test
+    func flippingPartnerSide_trill_losesItsSignBelow() throws {
+        let trill = try ornament(.trill, .step(.above, written: nil))
+
+        #expect(try trill.flippingPartnerSide() == ornament(nil, .step(.below, written: nil)))
+    }
+
+    @Test
+    func flippingPartnerSide_unsignedLowerTrill_staysUnsigned() throws {
+        let lowerTrill = try ornament(nil, .step(.below, written: nil))
+
+        #expect(try lowerTrill.flippingPartnerSide() == ornament(nil, .step(.above, written: nil)))
+    }
+
+    @Test
+    func flippingPartnerSide_withoutAStep_changesNothing() throws {
+        let tremolo = try ornament(.tremolo(.measured(3)), .pitches(["E4", "G4"]))
+
+        #expect(tremolo.flippingPartnerSide() == tremolo)
+    }
+
+    @Test
     func hashable() throws {
         let trill = try ornament(.trill, .step(.above, written: nil))
 
@@ -109,5 +137,14 @@ extension NoteTableOrnamentTests {
                                                     BeatNotes.OrnamentExecution(rate: .noteValue(positiveBeats(1, 16)))))
         #expect(trill.scaled(by: 0) == nil)
         #expect(try ornament(.mordent, .step(.above, written: nil)).scaled(by: 0) == ornament(.mordent, .step(.above, written: nil)))
+    }
+
+    @Test
+    func withoutWrittenPartner_dropsOnlyAStepsWrittenPitch() throws {
+        let trill = try ornament(.trill, .step(.above, written: "D♭5"))
+        let tremolo = try ornament(.tremolo(.unmeasured), .repeat)
+
+        #expect(try trill.withoutWrittenPartner() == ornament(.trill, .step(.above, written: nil)))
+        #expect(tremolo.withoutWrittenPartner() == tremolo)
     }
 }

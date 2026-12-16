@@ -18,42 +18,42 @@ extension NoteTable {
         case extended(NoteID, TimeType, DurationType, (start: PitchType, end: PitchType), Payload)
         case glide(NoteID, TimeType, DurationType, (start: PitchType, end: PitchType))
         case simple(NoteID, TimeType, DurationType, PitchType)
+
+        // MARK: Internal Initializers
+
+        //
+        // `noteID` defaults to a fresh identity — the common case, a newly inserted or
+        // decoded note. Passing one explicitly is for the `move*` methods, which need
+        // to keep an existing identity across a content change.
+        //
+        internal init(noteID: NoteID = NoteID(),
+                      attack: TimeType,
+                      duration: NoteTable.DurationType,
+                      startPitch: PitchType,
+                      endPitch: PitchType,
+                      extras: Extras?,
+                      ornamentation: NoteTable.Ornamentation?) {
+            //
+            // Every entry point that can create a note with its written partner on the wrong side
+            // checks it and throws; the transforms keep it by construction.
+            //
+            assert(!NoteTable.hasPartnerOnWrongSide(ornamentation, startPitch: startPitch))
+
+            if let payload = Payload(extras: extras,
+                                     ornamentation: ornamentation) {
+                self = .extended(noteID, attack, duration, (startPitch, endPitch), payload)
+            } else if startPitch != endPitch {
+                self = .glide(noteID, attack, duration, (startPitch, endPitch))
+            } else {
+                self = .simple(noteID, attack, duration, startPitch)
+            }
+        }
     }
 }
 
 // MARK: -
 
 extension NoteTable.StoredNote {
-
-    // MARK: Internal Initializers
-
-    //
-    // `noteID` defaults to a fresh identity — the common case, a newly inserted or
-    // decoded note. Passing one explicitly is for the `move*` methods, which need
-    // to keep an existing identity across a content change.
-    //
-    internal init(noteID: NoteID = NoteID(),
-                  attack: TimeType,
-                  duration: NoteTable.DurationType,
-                  startPitch: PitchType,
-                  endPitch: PitchType,
-                  extras: Extras?,
-                  ornamentation: NoteTable.Ornamentation?) {
-        //
-        // Every entry point that can create a note with its written partner on the wrong side
-        // checks it and throws; the transforms keep it by construction.
-        //
-        assert(!NoteTable.hasPartnerOnWrongSide(ornamentation, startPitch: startPitch))
-
-        if let payload = Payload(extras: extras,
-                                 ornamentation: ornamentation) {
-            self = .extended(noteID, attack, duration, (startPitch, endPitch), payload)
-        } else if startPitch != endPitch {
-            self = .glide(noteID, attack, duration, (startPitch, endPitch))
-        } else {
-            self = .simple(noteID, attack, duration, startPitch)
-        }
-    }
 
     // MARK: Internal Instance Properties
 

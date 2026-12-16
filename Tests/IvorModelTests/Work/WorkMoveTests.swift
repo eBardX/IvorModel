@@ -124,4 +124,18 @@ extension WorkMoveTests {
         #expect(work.meterTable == meterTable)
         #expect(work.beatTimeRange?.lowerBound == beatTime(frac(1, 4)))
     }
+
+    @Test
+    func move_wrongTimeBasisThrows() {
+        var beatWork = Work(content: .empty(timeBasis: .beat, pitchNotation: .standard))
+        var wallWork = Work(content: .empty(timeBasis: .wall, pitchNotation: .standard))
+
+        #expect(throws: Work.Error.timeBasisMismatch(expected: .beat)) {
+            try wallWork.move(by: DirectedDuration(duration: beats(1), direction: .forward))
+        }
+
+        #expect(throws: Work.Error.timeBasisMismatch(expected: .wall)) {
+            try beatWork.move(by: DirectedDuration(duration: wallDuration(1_000), direction: .forward))
+        }
+    }
 }

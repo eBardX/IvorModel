@@ -34,4 +34,14 @@ extension GraceRulesTests {
         #expect(GraceRules().isEmpty)
         #expect(!base.isEmpty)
     }
+
+    @Test
+    func overridden_keepsFieldsTheOtherLeavesNil() {
+        let base = GraceRules(slashedPlacement: .beforeBeat,
+                              unslashedPlacement: .onBeat,
+                              maximumShare: proportion(1, 2),
+                              perNote: positiveSeconds(1, 25))
+
+        #expect(base.overridden(by: GraceRules()) == base)
+    }
 }

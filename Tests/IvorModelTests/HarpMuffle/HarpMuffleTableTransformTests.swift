@@ -29,6 +29,16 @@ extension HarpMuffleTableTransformTests {
     }
 
     @Test
+    func augment_factorOfOne_changesNothing() throws {
+        let original = muffleTable()
+        var table = original
+
+        try table.augment(by: 1)
+
+        #expect(table == original)
+    }
+
+    @Test
     func augment_scalesTimes() throws {
         var table = muffleTable()
 
@@ -46,6 +56,16 @@ extension HarpMuffleTableTransformTests {
         try table.augment(by: 2, anchor: 0, entryIDs: [allID])
 
         #expect(table.map(\.time) == [beatTime(frac(1, 2)), 3])
+    }
+
+    @Test
+    func diminish_factorOfOne_changesNothing() throws {
+        let original = muffleTable()
+        var table = original
+
+        try table.diminish(by: 1)
+
+        #expect(table == original)
     }
 
     @Test

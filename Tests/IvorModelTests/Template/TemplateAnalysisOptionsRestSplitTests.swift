@@ -89,6 +89,16 @@ extension TemplateAnalysisOptionsRestSplitTests {
     }
 
     @Test
+    func analyze_zeroWallSplit_throws() {
+        #expect(throws: Template.Error.invalidTolerance) {
+            try Template.analyzeNoteEvents(in: makeC4WallWork([(0, 500)]),
+                                           scope: .all,
+                                           options: Template.AnalysisOptions(maximumOrder: 1, restSplit: .wall(.zero)),
+                                           name: "Zero")
+        }
+    }
+
+    @Test
     func constraints_maximumRestDuration_leavesNotesAlone() {
         let constraints = Template.GenerationOptions<BeatTime, Pitch>.Constraints(maximumRestDuration: beats(2))
 

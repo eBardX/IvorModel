@@ -6,7 +6,7 @@ public import XestiTools
 /// A beat-time table of meters: where each meter takes effect, and the pickup before the first
 /// full bar.
 ///
-/// Each entry starts a new bar with its ``Meter``. Bars of that meter follow one another until the
+/// Each entry starts a new bar with its `Meter`. Bars of that meter follow one another until the
 /// next entry; if the bar that the next entry falls in is cut off before it reaches its full
 /// length, it’s a *short bar*. An entry with the same meter as the one before it, which doesn’t
 /// fall on a barline the earlier entry would have drawn anyway, is a *restart*: it exists to make

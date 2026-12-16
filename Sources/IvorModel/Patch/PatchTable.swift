@@ -51,6 +51,8 @@ extension PatchTable {
     /// to `nil` removes the instrument’s assignment.
     ///
     /// - Parameter instrumentID:   The identity of the instrument.
+    ///
+    /// - Returns:  The patch assignment, or `nil` if the instrument has none.
     public subscript(instrumentID instrumentID: InstrumentID) -> Assignment? {
         get { assignments[instrumentID] }
         set { assignments[instrumentID] = newValue }

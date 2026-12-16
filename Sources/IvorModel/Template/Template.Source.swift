@@ -70,6 +70,21 @@ extension Template {
 
         /// The name of the work, when the template learned from it.
         public let workName: String
+
+        // MARK: Internal Initializers
+
+        //
+        // What `source` takes of `work`, or `nil` if its part isn't in `work`.
+        //
+        internal init?(work: Work,
+                       source: Template.SourceScope) {
+            guard let made = Self._make(work: work,
+                                        body: work.content.body,
+                                        source: source)
+            else { return nil }
+
+            self = made
+        }
     }
 }
 
@@ -86,21 +101,6 @@ extension Template.Source {
     /// ``isNoteSelection``.
     public var hasEveryStrand: Bool {
         strands.count == partStrandCount
-    }
-
-    // MARK: Internal Initializers
-
-    //
-    // What `source` takes of `work`, or `nil` if its part isn't in `work`.
-    //
-    internal init?(work: Work,
-                   source: Template.SourceScope) {
-        guard let made = Self._make(work: work,
-                                    body: work.content.body,
-                                    source: source)
-        else { return nil }
-
-        self = made
     }
 
     // MARK: Private Type Methods

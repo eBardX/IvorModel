@@ -51,6 +51,21 @@ extension InterpretationRulesTests {
     }
 
     @Test
+    func resolved_combinesMordentTremoloAndArpeggioFields() {
+        let work = InterpretationRules(mordent: OrnamentRules(partnerRule: .halfStep),
+                                       tremolo: OrnamentRules(rate: notesPerSecond(10)),
+                                       arpeggio: ArpeggioRules(direction: .down))
+        let part = InterpretationRules(mordent: OrnamentRules(rate: notesPerSecond(12)),
+                                       tremolo: OrnamentRules(rate: notesPerSecond(14)),
+                                       arpeggio: ArpeggioRules(anchor: .lastOnBeat))
+        let resolved = InterpretationRules.resolved(work: work, part: part)
+
+        #expect(resolved.mordent == OrnamentRules(partnerRule: .halfStep, rate: notesPerSecond(12)))
+        #expect(resolved.tremolo == OrnamentRules(rate: notesPerSecond(14)))
+        #expect(resolved.arpeggio == ArpeggioRules(direction: .down, anchor: .lastOnBeat))
+    }
+
+    @Test
     func resolved_combinesTheWorkAndAPart() throws {
         let work = makeRuledWork()
         let part = try #require(standardBeatParts(of: work).first)

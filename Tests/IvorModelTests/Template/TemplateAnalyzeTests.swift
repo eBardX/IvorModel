@@ -370,6 +370,30 @@ extension TemplateAnalyzeTests {
     }
 
     @Test
+    func sequenceCount_everyContentKind_countsTransposedVariants() throws {
+        let interval = Template.AnalysisOptions.Transposition.interval(DirectedInterval(interval: .major2,
+                                                                                        direction: .ascending))
+        let noteDistance = Template.AnalysisOptions.Transposition.noteDistance(DirectedInterval(interval: 2,
+                                                                                                direction: .ascending))
+        let ratio = Template.AnalysisOptions.Transposition.ratio(DirectedInterval(interval: Ratio(cents: 100),
+                                                                                  direction: .ascending))
+        let cases = try [(WorkGoldenFixture.absoluteBeatWork(), ratio),
+                         (WorkGoldenFixture.absoluteWallWork(), ratio),
+                         (WorkGoldenFixture.keyboardBeatWork(), noteDistance),
+                         (WorkGoldenFixture.keyboardWallWork(), noteDistance),
+                         (WorkGoldenFixture.standardBeatWork(), interval),
+                         (WorkGoldenFixture.standardWallWork(), interval)]
+
+        for (work, transposition) in cases {
+            let options = Template.AnalysisOptions(maximumOrder: 1,
+                                                   variants: Template.AnalysisOptions.Variants(transpositions: [transposition]))
+
+            #expect(try Template.sequenceCount(in: work, scope: .all, options: options) == 2)
+            #expect(try Template.analyzeNoteEvents(in: work, scope: .all, options: options, name: "Variants").analysisSummary.skippedVariants.isEmpty)
+        }
+    }
+
+    @Test
     func sequenceCount_ratioTransposition_addsAVariantOfAnAbsoluteWork() throws {
         let work = try WorkGoldenFixture.absoluteBeatWork()
         let transposition = Template.AnalysisOptions.Transposition.ratio(DirectedInterval(interval: Ratio(cents: 100),

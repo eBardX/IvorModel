@@ -42,25 +42,25 @@ extension Template {
         /// What the state records of the event’s pitches, or `nil` if it records nothing or the
         /// event is a rest.
         public let pitches: PitchValue?
+
+        // MARK: Internal Initializers
+
+        //
+        // Joins a separated template's halves: the duration half's duration and rest flag, and — for
+        // a sounding event — the pitch half's pitches.
+        //
+        internal init(durationHalf: Self,
+                      pitchHalf: Self?) {
+            self.init(isRest: durationHalf.isRest,
+                      duration: durationHalf.duration,
+                      pitches: durationHalf.isRest ? nil : pitchHalf?.pitches)
+        }
     }
 }
 
 // MARK: -
 
 extension Template.State {
-
-    // MARK: Internal Initializers
-
-    //
-    // Joins a separated template's halves: the duration half's duration and rest flag, and — for
-    // a sounding event — the pitch half's pitches.
-    //
-    internal init(durationHalf: Self,
-                  pitchHalf: Self?) {
-        self.init(isRest: durationHalf.isRest,
-                  duration: durationHalf.duration,
-                  pitches: durationHalf.isRest ? nil : pitchHalf?.pitches)
-    }
 
     // MARK: Internal Instance Properties
 

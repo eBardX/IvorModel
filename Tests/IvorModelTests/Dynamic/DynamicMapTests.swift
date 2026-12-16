@@ -209,6 +209,30 @@ extension DynamicMapTests {
     }
 
     @Test
+    func merge_emptyOther_changesNothing() {
+        var map = DynamicMap<BeatTime>()
+
+        map.insert(time: 1, dynamic: .f)
+
+        let original = map
+
+        map.merge(with: DynamicMap<BeatTime>())
+
+        #expect(Array(map) == Array(original))
+    }
+
+    @Test
+    func merge_intoEmpty_takesTheOthersEntries() {
+        var map = DynamicMap<BeatTime>()
+        var other = DynamicMap<BeatTime>()
+
+        other.insert(time: 3, dynamic: .p)
+        map.merge(with: other)
+
+        #expect(Array(map) == Array(other))
+    }
+
+    @Test
     func move_found() throws {
         var map = DynamicMap<BeatTime>()
         var movedID: EntryID?

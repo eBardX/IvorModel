@@ -17,37 +17,37 @@ extension NoteEvent {
 
         /// A pitch that ends a tie from the preceding note and starts a tie to the following note.
         case stopStart(PitchType)
+
+        // MARK: Public Initializers
+
+        /// Creates a tied pitch from a pitch and tie flags.
+        ///
+        /// - Parameter pitch:      The pitch.
+        /// - Parameter startsTie:  A Boolean value indicating whether this pitch starts a tie to the following note. Defaults to `false`.
+        /// - Parameter endsTie:    A Boolean value indicating whether this pitch ends a tie from the preceding note. Defaults to `false`.
+        public init(pitch: PitchType,
+                    startsTie: Bool = false,
+                    endsTie: Bool = false) {
+            switch (startsTie, endsTie) {
+            case (false, false):
+                self = .neither(pitch)
+
+            case (false, true):
+                self = .stop(pitch)
+
+            case (true, false):
+                self = .start(pitch)
+
+            case (true, true):
+                self = .stopStart(pitch)
+            }
+        }
     }
 }
 
 // MARK: -
 
 extension NoteEvent.TiedPitch {
-
-    // MARK: Public Initializers
-
-    /// Creates a tied pitch from a pitch and tie flags.
-    ///
-    /// - Parameter pitch:      The pitch.
-    /// - Parameter startsTie:  A Boolean value indicating whether this pitch starts a tie to the following note. Defaults to `false`.
-    /// - Parameter endsTie:    A Boolean value indicating whether this pitch ends a tie from the preceding note. Defaults to `false`.
-    public init(pitch: PitchType,
-                startsTie: Bool = false,
-                endsTie: Bool = false) {
-        switch (startsTie, endsTie) {
-        case (false, false):
-            self = .neither(pitch)
-
-        case (false, true):
-            self = .stop(pitch)
-
-        case (true, false):
-            self = .start(pitch)
-
-        case (true, true):
-            self = .stopStart(pitch)
-        }
-    }
 
     // MARK: Public Instance Properties
 

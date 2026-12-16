@@ -18,6 +18,19 @@ extension NoteTableStandardTests {
     private typealias Ornamentation = BeatNotes.Ornamentation
 
     @Test
+    func augment_factorOfOne_changesNothing() throws {
+        var table = NoteTableSB()
+
+        table.insert(attack: 1, duration: 1, pitch: .c4)
+
+        let original = table
+
+        try table.augment(by: 1)
+
+        #expect(Array(table) == Array(original))
+    }
+
+    @Test
     func augment_invalidAnchorThrows() {
         var table = NoteTableSB()
 
@@ -142,6 +155,19 @@ extension NoteTableStandardTests {
         try table.diminish(by: 3, anchor: 0, noteIDs: [noteID2])
 
         #expect(table.map(\.attack) == [0, 1, 2])
+    }
+
+    @Test
+    func diminish_factorOfOne_changesNothing() throws {
+        var table = NoteTableSB()
+
+        table.insert(attack: 1, duration: 1, pitch: .c4)
+
+        let original = table
+
+        try table.diminish(by: 1)
+
+        #expect(Array(table) == Array(original))
     }
 
     @Test
@@ -612,6 +638,33 @@ extension NoteTableStandardTests {
         try table.reverse(within: BeatTime(0)...4)
 
         #expect(table.timeRange == BeatTime(3)...4)
+    }
+
+    @Test
+    func transform_empty_changesNothing() throws {
+        var table = NoteTableSB()
+
+        try table.invert(around: Pitch.c4...Pitch.g4)
+        try table.reverse(within: BeatTime(0)...4)
+        try table.transpose(by: DirectedInterval(interval: .major2, direction: .ascending))
+
+        #expect(table.isEmpty)
+    }
+
+    @Test
+    func transform_unknownNoteID_changesNothing() throws {
+        var table = NoteTableSB()
+
+        table.insert(attack: 1, duration: 1, pitch: .c4)
+
+        let original = table
+        let noteIDs: Set<NoteID> = [NoteID()]
+
+        try table.diminish(by: 2, noteIDs: noteIDs)
+        try table.invert(noteIDs: noteIDs)
+        try table.reverse(noteIDs: noteIDs)
+
+        #expect(Array(table) == Array(original))
     }
 
     @Test

@@ -97,12 +97,6 @@ struct PedaledTable {
     }
 }
 
-struct PulseCase {
-    let plain: String
-    let pulse: [Number]
-    let barLength: Number?
-}
-
 // A rendered note: start and length in whole notes (or seconds), and pitches.
 struct RenderedNote {
     let start: Number
@@ -119,12 +113,6 @@ struct RenderedNote {
         self.pitch = pitch
         self.endPitch = endPitch ?? pitch
     }
-}
-
-struct ScalingCase {
-    let plain: String
-    let factor: Number
-    let expected: String
 }
 
 //
@@ -199,22 +187,6 @@ extension GridTable: CustomTestStringConvertible {
     }
 }
 
-// MARK: - CustomTestStringConvertible
-
-extension PulseCase: CustomTestStringConvertible {
-    var testDescription: String {
-        plain
-    }
-}
-
-// MARK: - CustomTestStringConvertible
-
-extension ScalingCase: CustomTestStringConvertible {
-    var testDescription: String {
-        "\(plain) × \(factor)"
-    }
-}
-
 // MARK: - Equatable
 
 extension NoteTripleSB: Equatable {
@@ -246,14 +218,4 @@ extension GridCase: Sendable {
 // MARK: - Sendable
 
 extension GridTable: Sendable {
-}
-
-// MARK: - Sendable
-
-extension PulseCase: Sendable {
-}
-
-// MARK: - Sendable
-
-extension ScalingCase: Sendable {
 }
