@@ -39,6 +39,8 @@ extension NoteTable {
 
         let loAttack = try _resolvedLowerBound(anchor, containing: selectedRange)
 
+        var newNotes = notes
+
         for (idx, note) in notes.enumerated() {
             guard noteIDs?.contains(note.noteID) ?? true
             else { continue }
@@ -51,16 +53,18 @@ extension NoteTable {
                   let newOrnamentation = Self._scaled(note.ornamentation, by: factor)
             else { throw Error.augmentFailure(note.attack, note.duration, note.startPitch, note.endPitch) }
 
-            notes[idx] = StoredNote(noteID: note.noteID,
-                                    attack: newAttack,
-                                    duration: newDuration,
-                                    startPitch: note.startPitch,
-                                    endPitch: note.endPitch,
-                                    extras: note.extras,
-                                    ornamentation: newOrnamentation)
+            newNotes[idx] = StoredNote(noteID: note.noteID,
+                                       attack: newAttack,
+                                       duration: newDuration,
+                                       startPitch: note.startPitch,
+                                       endPitch: note.endPitch,
+                                       extras: note.extras,
+                                       ornamentation: newOrnamentation)
         }
 
-        notes.sort()
+        newNotes.sort()
+
+        notes = newNotes
 
         timeRange = Self.timeRange(in: notes)
     }
@@ -95,6 +99,8 @@ extension NoteTable {
 
         let loAttack = try _resolvedLowerBound(anchor, containing: selectedRange)
 
+        var newNotes = notes
+
         for (idx, note) in notes.enumerated() {
             guard noteIDs?.contains(note.noteID) ?? true
             else { continue }
@@ -107,16 +113,18 @@ extension NoteTable {
                   let newOrnamentation = Self._scaled(note.ornamentation, by: 1 / factor)
             else { throw Error.diminishFailure(note.attack, note.duration, note.startPitch, note.endPitch) }
 
-            notes[idx] = StoredNote(noteID: note.noteID,
-                                    attack: newAttack,
-                                    duration: newDuration,
-                                    startPitch: note.startPitch,
-                                    endPitch: note.endPitch,
-                                    extras: note.extras,
-                                    ornamentation: newOrnamentation)
+            newNotes[idx] = StoredNote(noteID: note.noteID,
+                                       attack: newAttack,
+                                       duration: newDuration,
+                                       startPitch: note.startPitch,
+                                       endPitch: note.endPitch,
+                                       extras: note.extras,
+                                       ornamentation: newOrnamentation)
         }
 
-        notes.sort()
+        newNotes.sort()
+
+        notes = newNotes
 
         timeRange = Self.timeRange(in: notes)
     }
@@ -144,6 +152,8 @@ extension NoteTable {
         let hiPitch = anchorRange.upperBound
         let loPitch = anchorRange.lowerBound
 
+        var newNotes = notes
+
         for (idx, note) in notes.enumerated() {
             guard noteIDs?.contains(note.noteID) ?? true
             else { continue }
@@ -169,17 +179,19 @@ extension NoteTable {
                               fermata: $0.fermata)
             }
 
-            notes[idx] = StoredNote(noteID: note.noteID,
-                                    attack: note.attack,
-                                    duration: note.duration,
-                                    startPitch: newStartPitch,
-                                    endPitch: newEndPitch,
-                                    extras: note.extras,
-                                    ornamentation: Self.fittingPartner(invertedOrnamentation,
-                                                                       startPitch: newStartPitch))
+            newNotes[idx] = StoredNote(noteID: note.noteID,
+                                       attack: note.attack,
+                                       duration: note.duration,
+                                       startPitch: newStartPitch,
+                                       endPitch: newEndPitch,
+                                       extras: note.extras,
+                                       ornamentation: Self.fittingPartner(invertedOrnamentation,
+                                                                          startPitch: newStartPitch))
         }
 
-        notes.sort()
+        newNotes.sort()
+
+        notes = newNotes
 
         self.pitchRange = Self.pitchRange(in: notes)
     }
@@ -198,6 +210,8 @@ extension NoteTable {
               !directedDuration.duration.isZero
         else { return }
 
+        var newNotes = notes
+
         for (idx, note) in notes.enumerated() {
             guard noteIDs?.contains(note.noteID) ?? true
             else { continue }
@@ -205,16 +219,18 @@ extension NoteTable {
             guard let newAttack = note.attack.moved(by: directedDuration)
             else { throw Error.moveFailure(note.attack, note.duration, note.startPitch, note.endPitch) }
 
-            notes[idx] = StoredNote(noteID: note.noteID,
-                                    attack: newAttack,
-                                    duration: note.duration,
-                                    startPitch: note.startPitch,
-                                    endPitch: note.endPitch,
-                                    extras: note.extras,
-                                    ornamentation: note.ornamentation)
+            newNotes[idx] = StoredNote(noteID: note.noteID,
+                                       attack: newAttack,
+                                       duration: note.duration,
+                                       startPitch: note.startPitch,
+                                       endPitch: note.endPitch,
+                                       extras: note.extras,
+                                       ornamentation: note.ornamentation)
         }
 
-        notes.sort()
+        newNotes.sort()
+
+        notes = newNotes
 
         timeRange = Self.timeRange(in: notes)
     }
@@ -250,6 +266,8 @@ extension NoteTable {
 
         var breathMarkIDs: Set<NoteID> = []
 
+        var newNotes = notes
+
         for (idx, note) in notes.enumerated() {
             guard noteIDs?.contains(note.noteID) ?? true
             else { continue }
@@ -262,16 +280,18 @@ extension NoteTable {
                   let newAttack = loTime.moved(by: dirDur)
             else { throw Error.reverseFailure(note.attack, note.duration, note.startPitch, note.endPitch) }
 
-            notes[idx] = StoredNote(noteID: note.noteID,
-                                    attack: newAttack,
-                                    duration: note.duration,
-                                    startPitch: note.endPitch,
-                                    endPitch: note.startPitch,
-                                    extras: Self._reversedExtras(note.extras),
-                                    ornamentation: note.ornamentation?.reversed())
+            newNotes[idx] = StoredNote(noteID: note.noteID,
+                                       attack: newAttack,
+                                       duration: note.duration,
+                                       startPitch: note.endPitch,
+                                       endPitch: note.startPitch,
+                                       extras: Self._reversedExtras(note.extras),
+                                       ornamentation: note.ornamentation?.reversed())
         }
 
-        notes.sort()
+        newNotes.sort()
+
+        notes = newNotes
 
         _moveBreathMarks(from: breathMarkIDs,
                          noteIDs: noteIDs)
@@ -293,6 +313,8 @@ extension NoteTable {
               !directedInterval.interval.isUnison
         else { return }
 
+        var newNotes = notes
+
         for (idx, note) in notes.enumerated() {
             guard noteIDs?.contains(note.noteID) ?? true
             else { continue }
@@ -302,17 +324,19 @@ extension NoteTable {
                   let newOrnamentation = Self._mapped(note.ornamentation, { $0.transposed(by: directedInterval) })
             else { throw Error.transposeFailure(note.attack, note.duration, note.startPitch, note.endPitch) }
 
-            notes[idx] = StoredNote(noteID: note.noteID,
-                                    attack: note.attack,
-                                    duration: note.duration,
-                                    startPitch: newStartPitch,
-                                    endPitch: newEndPitch,
-                                    extras: note.extras,
-                                    ornamentation: Self.fittingPartner(newOrnamentation,
-                                                                       startPitch: newStartPitch))
+            newNotes[idx] = StoredNote(noteID: note.noteID,
+                                       attack: note.attack,
+                                       duration: note.duration,
+                                       startPitch: newStartPitch,
+                                       endPitch: newEndPitch,
+                                       extras: note.extras,
+                                       ornamentation: Self.fittingPartner(newOrnamentation,
+                                                                          startPitch: newStartPitch))
         }
 
-        notes.sort()
+        newNotes.sort()
+
+        notes = newNotes
 
         pitchRange = Self.pitchRange(in: notes)
     }

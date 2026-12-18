@@ -151,7 +151,7 @@ public struct Part<TimeType: TimeProtocol, PitchType: PitchProtocol> {
     public var dynamicMap: DynamicMap<TimeType>
 
     /// Format-specific data about this part as a whole, or `nil` if there is none, such as the
-    /// ``Extra/midiChannel`` its notes were imported from.
+    /// ``XestiTools/Extra/midiChannel`` its notes were imported from.
     ///
     /// It describes the whole part rather than any moment in it, so no transform moves or
     /// changes it. Empty extras are stored as `nil`.

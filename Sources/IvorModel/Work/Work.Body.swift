@@ -16,7 +16,7 @@ extension Work {
     /// ``partCount``, can be used on `any Work.Body` directly.
     ///
     /// Bodies come in two kinds, ``Work/BeatBody`` and ``Work/WallBody``, one for each
-    /// ``TimeBasis``, each generic over its pitch type. ``Work/BeatTimeBody`` narrows to the
+    /// `TimeBasis`, each generic over its pitch type. ``Work/BeatTimeBody`` narrows to the
     /// first, and ``Work/WallTimeBody`` to the second.
     public protocol Body<TimeType, PitchType>: Sendable {
 

@@ -8,6 +8,8 @@ import Testing
 import XestiNumbers
 import XestiTools
 
+// swiftlint:disable file_length
+
 struct NoteTableStandardTests {
 }
 
@@ -125,6 +127,26 @@ extension NoteTableStandardTests {
         // Shares are unchanged:
         //
         #expect(ornamentation.graceAfter?.execution?.fromMain == .share(proportion(1, 4)))
+    }
+
+    @Test
+    func augment_timeOverflowThrowsAndLeavesTheTableUnchanged() {
+        var table = NoteTable<WallTime, Pitch>()
+        let lastTime = WallTime(UInt.max / 4)
+
+        table.insert(attack: 0, duration: 1, pitch: .c4)
+        table.insert(attack: 1, duration: 1, pitch: .d4)
+        table.insert(attack: lastTime, duration: 1, pitch: .e4)
+
+        let original = table
+
+        #expect(throws: NoteTable<WallTime, Pitch>.Error.augmentFailure(lastTime, 1, .e4, .e4)) {
+            try table.augment(by: 8)
+        }
+
+        #expect(Array(table) == Array(original))
+        #expect(table.pitchRange == original.pitchRange)
+        #expect(table.timeRange == original.timeRange)
     }
 
     @Test
@@ -267,6 +289,28 @@ extension NoteTableStandardTests {
     }
 
     @Test
+    func invert_laterNoteFails_leavesTheTableUnchanged() throws {
+        var table = try keyboardGraceTable(grace: 0)
+
+        try table.move(by: later(1))
+
+        table.insert(attack: 0, duration: 1, pitch: 72)
+
+        //
+        // Around 60…72, the second note's grace note 0 would become 132, past the last note number.
+        //
+        let original = table
+
+        #expect(throws: NoteTable<BeatTime, NoteNumber>.Error.invertFailure(1, 1, 60, 60)) {
+            try table.invert()
+        }
+
+        #expect(Array(table) == Array(original))
+        #expect(table.pitchRange == original.pitchRange)
+        #expect(table.timeRange == original.timeRange)
+    }
+
+    @Test
     func invert_mapsPitchesAndATrillBecomesAnUnsignedLowerTrill() throws {
         var table = try c4Table(transformableOrnamentation())
 
@@ -392,6 +436,26 @@ extension NoteTableStandardTests {
         try table.move(by: later(6), noteIDs: [noteID1])
 
         #expect(table.map(\.attack) == [4, 6])
+    }
+
+    @Test
+    func move_timeOverflowThrowsAndLeavesTheTableUnchanged() {
+        var table = NoteTable<WallTime, Pitch>()
+        let lastTime = WallTime(UInt.max - 100)
+
+        table.insert(attack: 0, duration: 1, pitch: .c4)
+        table.insert(attack: 1, duration: 1, pitch: .d4)
+        table.insert(attack: lastTime, duration: 1, pitch: .e4)
+
+        let original = table
+
+        #expect(throws: NoteTable<WallTime, Pitch>.Error.moveFailure(lastTime, 1, .e4, .e4)) {
+            try table.move(by: DirectedDuration(duration: 1_000, direction: .forward))
+        }
+
+        #expect(Array(table) == Array(original))
+        #expect(table.pitchRange == original.pitchRange)
+        #expect(table.timeRange == original.timeRange)
     }
 
     @Test
@@ -679,6 +743,24 @@ extension NoteTableStandardTests {
     }
 
     @Test
+    func transpose_laterNoteFails_leavesTheTableUnchanged() {
+        var table = NoteTable<BeatTime, NoteNumber>()
+
+        table.insert(attack: 0, duration: 1, pitch: 60)
+        table.insert(attack: 1, duration: 1, pitch: 127)
+
+        let original = table
+
+        #expect(throws: NoteTable<BeatTime, NoteNumber>.Error.transposeFailure(1, 1, 127, 127)) {
+            try table.transpose(by: DirectedInterval(interval: 1, direction: .ascending))
+        }
+
+        #expect(Array(table) == Array(original))
+        #expect(table.pitchRange == original.pitchRange)
+        #expect(table.timeRange == original.timeRange)
+    }
+
+    @Test
     func transpose_mapsGraceAndPartnerPitches() throws {
         var table = try c4Table(transformableOrnamentation())
 
@@ -743,3 +825,5 @@ extension NoteTableStandardTests {
         #expect(table.map(\.startPitch) == [.c4, .e3])
     }
 }
+
+// swiftlint:enable file_length

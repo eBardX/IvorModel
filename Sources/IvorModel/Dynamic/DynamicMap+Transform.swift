@@ -36,6 +36,8 @@ extension DynamicMap {
 
         let loTime = try _resolvedLowerBound(anchor, containing: selectedRange)
 
+        var newEntries = entries
+
         for (idx, entry) in entries.enumerated() {
             guard entryIDs?.contains(entry.entryID) ?? true
             else { continue }
@@ -46,13 +48,15 @@ extension DynamicMap {
                                                                   direction: result.direction))
             else { throw Error.augmentFailure(entry.time) }
 
-            entries[idx] = StoredEntry(entryID: entry.entryID,
-                                       time: newTime,
-                                       dynamic: entry.dynamic,
-                                       extras: entry.extras)
+            newEntries[idx] = StoredEntry(entryID: entry.entryID,
+                                          time: newTime,
+                                          dynamic: entry.dynamic,
+                                          extras: entry.extras)
         }
 
-        entries.sort()
+        newEntries.sort()
+
+        entries = newEntries
     }
 
     /// Diminishes entry times by a rational factor.
@@ -85,6 +89,8 @@ extension DynamicMap {
 
         let loTime = try _resolvedLowerBound(anchor, containing: selectedRange)
 
+        var newEntries = entries
+
         for (idx, entry) in entries.enumerated() {
             guard entryIDs?.contains(entry.entryID) ?? true
             else { continue }
@@ -95,13 +101,15 @@ extension DynamicMap {
                                                                   direction: result.direction))
             else { throw Error.diminishFailure(entry.time) }
 
-            entries[idx] = StoredEntry(entryID: entry.entryID,
-                                       time: newTime,
-                                       dynamic: entry.dynamic,
-                                       extras: entry.extras)
+            newEntries[idx] = StoredEntry(entryID: entry.entryID,
+                                          time: newTime,
+                                          dynamic: entry.dynamic,
+                                          extras: entry.extras)
         }
 
-        entries.sort()
+        newEntries.sort()
+
+        entries = newEntries
     }
 
     /// Moves entry times by a directed duration.
@@ -118,6 +126,8 @@ extension DynamicMap {
               !directedDuration.duration.isZero
         else { return }
 
+        var newEntries = entries
+
         for (idx, entry) in entries.enumerated() {
             guard entryIDs?.contains(entry.entryID) ?? true
             else { continue }
@@ -125,16 +135,22 @@ extension DynamicMap {
             guard let newTime = entry.time.moved(by: directedDuration)
             else { throw Error.moveFailure(entry.time) }
 
-            entries[idx] = StoredEntry(entryID: entry.entryID,
-                                       time: newTime,
-                                       dynamic: entry.dynamic,
-                                       extras: entry.extras)
+            newEntries[idx] = StoredEntry(entryID: entry.entryID,
+                                          time: newTime,
+                                          dynamic: entry.dynamic,
+                                          extras: entry.extras)
         }
 
-        entries.sort()
+        newEntries.sort()
+
+        entries = newEntries
     }
 
     /// Reverses the order of entries within a time range.
+    ///
+    /// A ramp is reversed by its endpoints only. Its curve isn’t flipped: the reversed ramp is
+    /// interpolated just as a ramp written in that direction would be, so a crescendo becomes a
+    /// diminuendo like any other, not the crescendo run backwards in time.
     ///
     /// - Parameter timeRange:  The time range to mirror entry times around. `nil` resolves to the
     ///                         map’s own time range, or — when `entryIDs` is non-`nil` — the
@@ -157,6 +173,8 @@ extension DynamicMap {
         let hiTime = anchorRange.upperBound
         let loTime = anchorRange.lowerBound
 
+        var newEntries = entries
+
         for (idx, entry) in entries.enumerated() {
             guard entryIDs?.contains(entry.entryID) ?? true
             else { continue }
@@ -165,10 +183,10 @@ extension DynamicMap {
                   let newTime = loTime.moved(by: dirDur)
             else { throw Error.reverseFailure(entry.time) }
 
-            entries[idx] = StoredEntry(entryID: entry.entryID,
-                                       time: newTime,
-                                       dynamic: entry.dynamic,
-                                       extras: entry.extras)
+            newEntries[idx] = StoredEntry(entryID: entry.entryID,
+                                          time: newTime,
+                                          dynamic: entry.dynamic,
+                                          extras: entry.extras)
         }
 
         //
@@ -178,13 +196,15 @@ extension DynamicMap {
         // among any unselected entries.
         //
         let selectedIndices = entries.indices.filter { entryIDs?.contains(entries[$0].entryID) ?? true }
-        let reversedEntries = selectedIndices.reversed().map { entries[$0] }
+        let reversedEntries = selectedIndices.reversed().map { newEntries[$0] }
 
         for (idx, entry) in zip(selectedIndices, reversedEntries) {
-            entries[idx] = entry
+            newEntries[idx] = entry
         }
 
-        entries.sort()
+        newEntries.sort()
+
+        entries = newEntries
     }
 
     // MARK: Private Instance Methods
@@ -247,7 +267,7 @@ extension DynamicMap where TimeType == BeatTime {
     /// Quantizes entry times to the nearest grid point defined by `quantizer`.
     ///
     /// Unlike `augment`/`diminish`/`move`/`reverse`, this never throws — an already-built
-    /// ``BeatQuantizer`` has already had its factors validated, so there is nothing left for
+    /// `BeatQuantizer` has already had its factors validated, so there is nothing left for
     /// this call to fail on, and snapping an entry to a grid point can never overflow the way a
     /// relative move can.
     ///

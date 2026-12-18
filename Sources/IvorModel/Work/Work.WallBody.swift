@@ -38,7 +38,7 @@ extension Work.WallBody: Work.WallTimeBody {
 
     // MARK: Public Type Properties
 
-    /// The time basis of every wall-time body: ``TimeBasis/wall``.
+    /// The time basis of every wall-time body: `TimeBasis.wall`.
     public static var timeBasis: TimeBasis {
         .wall
     }

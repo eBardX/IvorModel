@@ -51,7 +51,7 @@ extension Work.BeatBody: Work.BeatTimeBody {
 
     // MARK: Public Type Properties
 
-    /// The time basis of every beat-time body: ``TimeBasis/beat``.
+    /// The time basis of every beat-time body: `TimeBasis.beat`.
     public static var timeBasis: TimeBasis {
         .beat
     }

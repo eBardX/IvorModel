@@ -36,6 +36,8 @@ extension PanMap {
 
         let loTime = try _resolvedLowerBound(anchor, containing: selectedRange)
 
+        var newEntries = entries
+
         for (idx, entry) in entries.enumerated() {
             guard entryIDs?.contains(entry.entryID) ?? true
             else { continue }
@@ -46,13 +48,15 @@ extension PanMap {
                                                                   direction: result.direction))
             else { throw Error.augmentFailure(entry.time) }
 
-            entries[idx] = StoredEntry(entryID: entry.entryID,
-                                       time: newTime,
-                                       pan: entry.pan,
-                                       extras: entry.extras)
+            newEntries[idx] = StoredEntry(entryID: entry.entryID,
+                                          time: newTime,
+                                          pan: entry.pan,
+                                          extras: entry.extras)
         }
 
-        entries.sort()
+        newEntries.sort()
+
+        entries = newEntries
     }
 
     /// Diminishes entry times by a rational factor.
@@ -85,6 +89,8 @@ extension PanMap {
 
         let loTime = try _resolvedLowerBound(anchor, containing: selectedRange)
 
+        var newEntries = entries
+
         for (idx, entry) in entries.enumerated() {
             guard entryIDs?.contains(entry.entryID) ?? true
             else { continue }
@@ -95,13 +101,15 @@ extension PanMap {
                                                                   direction: result.direction))
             else { throw Error.diminishFailure(entry.time) }
 
-            entries[idx] = StoredEntry(entryID: entry.entryID,
-                                       time: newTime,
-                                       pan: entry.pan,
-                                       extras: entry.extras)
+            newEntries[idx] = StoredEntry(entryID: entry.entryID,
+                                          time: newTime,
+                                          pan: entry.pan,
+                                          extras: entry.extras)
         }
 
-        entries.sort()
+        newEntries.sort()
+
+        entries = newEntries
     }
 
     /// Moves entry times by a directed duration.
@@ -118,6 +126,8 @@ extension PanMap {
               !directedDuration.duration.isZero
         else { return }
 
+        var newEntries = entries
+
         for (idx, entry) in entries.enumerated() {
             guard entryIDs?.contains(entry.entryID) ?? true
             else { continue }
@@ -125,13 +135,15 @@ extension PanMap {
             guard let newTime = entry.time.moved(by: directedDuration)
             else { throw Error.moveFailure(entry.time) }
 
-            entries[idx] = StoredEntry(entryID: entry.entryID,
-                                       time: newTime,
-                                       pan: entry.pan,
-                                       extras: entry.extras)
+            newEntries[idx] = StoredEntry(entryID: entry.entryID,
+                                          time: newTime,
+                                          pan: entry.pan,
+                                          extras: entry.extras)
         }
 
-        entries.sort()
+        newEntries.sort()
+
+        entries = newEntries
     }
 
     /// Reverses the order of entries within a time range.
@@ -157,6 +169,8 @@ extension PanMap {
         let hiTime = anchorRange.upperBound
         let loTime = anchorRange.lowerBound
 
+        var newEntries = entries
+
         for (idx, entry) in entries.enumerated() {
             guard entryIDs?.contains(entry.entryID) ?? true
             else { continue }
@@ -165,10 +179,10 @@ extension PanMap {
                   let newTime = loTime.moved(by: dirDur)
             else { throw Error.reverseFailure(entry.time) }
 
-            entries[idx] = StoredEntry(entryID: entry.entryID,
-                                       time: newTime,
-                                       pan: entry.pan,
-                                       extras: entry.extras)
+            newEntries[idx] = StoredEntry(entryID: entry.entryID,
+                                          time: newTime,
+                                          pan: entry.pan,
+                                          extras: entry.extras)
         }
 
         //
@@ -178,13 +192,15 @@ extension PanMap {
         // among any unselected entries.
         //
         let selectedIndices = entries.indices.filter { entryIDs?.contains(entries[$0].entryID) ?? true }
-        let reversedEntries = selectedIndices.reversed().map { entries[$0] }
+        let reversedEntries = selectedIndices.reversed().map { newEntries[$0] }
 
         for (idx, entry) in zip(selectedIndices, reversedEntries) {
-            entries[idx] = entry
+            newEntries[idx] = entry
         }
 
-        entries.sort()
+        newEntries.sort()
+
+        entries = newEntries
     }
 
     // MARK: Private Instance Methods
@@ -247,7 +263,7 @@ extension PanMap where TimeType == BeatTime {
     /// Quantizes entry times to the nearest grid point defined by `quantizer`.
     ///
     /// Unlike `augment`/`diminish`/`move`/`reverse`, this never throws — an already-built
-    /// ``BeatQuantizer`` has already had its factors validated, so there is nothing left for
+    /// `BeatQuantizer` has already had its factors validated, so there is nothing left for
     /// this call to fail on, and snapping an entry to a grid point can never overflow the way a
     /// relative move can.
     ///

@@ -662,6 +662,12 @@ func instrumentID(_ name: String) -> InstrumentID {
     return InstrumentID(uncheckedStringValue: "I$" + digits + String(repeating: "0", count: 22 - digits.count))
 }
 
+// Whether a dynamic's level agrees with `level` to within a millionth.
+func isClose(_ dynamic: Dynamic,
+             _ level: Double) -> Bool {
+    abs(dynamic.doubleValue - level) < 1e-6
+}
+
 // Whether two numbers agree to within a millionth, for times that pass through a tempo map's
 // rounded seconds.
 func isClose(_ lhs: Number,

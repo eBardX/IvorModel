@@ -5,7 +5,7 @@ public import IvorTuning
 /// A pitch type that a template can analyze in relative terms: as pitch classes, or as intervals
 /// from the previous pitch.
 ///
-/// ``Frequency``, ``NoteNumber`` and ``Pitch`` conform.
+/// `Frequency`, `NoteNumber` and `Pitch` conform.
 public protocol TemplatePitch: PitchProtocol {
 
     // MARK: Public Associated Types
@@ -37,8 +37,8 @@ public protocol TemplatePitch: PitchProtocol {
 
     /// Returns the directed interval from this pitch to another, as a template records it.
     ///
-    /// Intervals that a template should treat as the same are equal: for ``Frequency``, the
-    /// ratio is rounded to the nearest cent. Otherwise, this is ``PitchProtocol/interval(to:)``.
+    /// Intervals that a template should treat as the same are equal: for `Frequency`, the
+    /// ratio is rounded to the nearest cent. Otherwise, this is `PitchProtocol.interval(to:)`.
     ///
     /// - Parameter pitch:  The target pitch.
     ///
@@ -52,7 +52,7 @@ extension TemplatePitch {
 
     // MARK: Public Instance Methods
 
-    /// Returns the directed interval from this pitch to another: ``PitchProtocol/interval(to:)``.
+    /// Returns the directed interval from this pitch to another: `PitchProtocol.interval(to:)`.
     ///
     /// - Parameter pitch:  The target pitch.
     ///

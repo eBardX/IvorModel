@@ -16,7 +16,7 @@ extension SMPTETime {
     /// The duration is rounded to the nearest hundredth of a frame, and wraps
     /// around to 00:00:00:00 after 24 hours of timecode. Unlike a time, a
     /// duration ignores any SMPTE start time; use
-    /// ``WallDuration/init(smpteTime:)`` to convert it back.
+    /// ``IvorTiming/WallDuration/init(smpteTime:)`` to convert it back.
     ///
     /// - Parameter frameRate:  The SMPTE frame rate.
     /// - Parameter duration:   The duration to express.

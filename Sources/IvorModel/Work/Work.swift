@@ -134,7 +134,7 @@ public struct Work {
     public internal(set) var defaultInstrumentID: InstrumentID
 
     /// Format-specific data about the work as a whole, or `nil` if there is none, such as the
-    /// ``Extra/midiTimeCode`` of the Standard MIDI File it was imported from.
+    /// ``XestiTools/Extra/midiTimeCode`` of the Standard MIDI File it was imported from.
     ///
     /// It describes the whole work rather than any moment in it, so no transform moves or changes
     /// it. Empty extras are stored as `nil`. To change it, use ``modifyExtras(_:)``.
@@ -283,8 +283,8 @@ extension Work {
 
     /// The pitch range spanned by all parts, or `nil` if the work contains no notes.
     ///
-    /// Both bounds always share the same underlying pitch type — ``Frequency``,
-    /// ``NoteNumber``, or ``Pitch`` — as determined by ``pitchNotation``.
+    /// Both bounds always share the same underlying pitch type — `Frequency`,
+    /// `NoteNumber`, or `Pitch` — as determined by ``pitchNotation``.
     public var pitchRange: (lowerBound: any PitchProtocol, upperBound: any PitchProtocol)? {
         content.body.pitchRange
     }

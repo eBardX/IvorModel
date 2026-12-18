@@ -394,6 +394,15 @@ extension TemplateAnalyzeTests {
     }
 
     @Test
+    func sequenceCount_noRestSplitOnWallWork_keepsLongRests() throws {
+        let work = makeC4WallWork([(0, 500), (2_000, 500)])
+
+        #expect(try Template.sequenceCount(in: work,
+                                           scope: .all,
+                                           options: Template.AnalysisOptions(maximumOrder: 1)) == 1)
+    }
+
+    @Test
     func sequenceCount_ratioTransposition_addsAVariantOfAnAbsoluteWork() throws {
         let work = try WorkGoldenFixture.absoluteBeatWork()
         let transposition = Template.AnalysisOptions.Transposition.ratio(DirectedInterval(interval: Ratio(cents: 100),

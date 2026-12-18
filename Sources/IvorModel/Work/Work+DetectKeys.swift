@@ -118,11 +118,6 @@ extension Work {
                                         segmentStarts: Self._wallSegmentStarts(length: wallSegmentLength))
     }
 
-    // MARK: Internal Type Aliases
-
-    // The segments key detection reads, with their starts.
-    internal typealias KeyDetectionSegments<PitchType: PitchProtocol> = (starts: [BeatTime], segments: [KeyDetector.Segment<PitchType>])
-
     // MARK: Internal Instance Methods
 
     // The segments `detectedBeatKeys(options:)` reads, with their starts, for an evaluation harness

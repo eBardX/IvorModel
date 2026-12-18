@@ -69,7 +69,7 @@ span. It also has:
   edited with ``Work/modifyInfo(_:)``;
 - an SMPTE start time, the timecode at which its wall time zero falls;
 - ``Work/extras``: format-specific data about the work as a whole, such as the
-  ``Extra/midiTimeCode`` of the Standard MIDI File it came from, edited with
+  ``XestiTools/Extra/midiTimeCode`` of the Standard MIDI File it came from, edited with
   ``Work/modifyExtras(_:)``;
 - its ``Work/realizations``; and
 - a ``Work/Generation`` record, if it was generated from a template.
@@ -92,7 +92,7 @@ always be set.
 A ``Part`` is a performer’s music: one or more strands of notes (see below), two
 parameter maps, an instrument table, its pedal tables, and harp pedal and muffle tables, plus ``Part/extras``
 for format-specific data about the part as a whole, such as the
-``Extra/midiChannel`` it came from. A work’s parts all share its time and pitch
+``XestiTools/Extra/midiChannel`` it came from. A work’s parts all share its time and pitch
 types, so reading or editing one means naming its concrete type:
 
 ```swift

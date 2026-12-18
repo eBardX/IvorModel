@@ -5,6 +5,7 @@ import IvorInstrument
 import IvorTiming
 import Testing
 import XestiNumbers
+import XestiTools
 
 struct InstrumentTableTransformTests {
 }
@@ -121,6 +122,24 @@ extension InstrumentTableTransformTests {
         }
 
         #expect(times.sorted() == [1, 5])
+    }
+
+    @Test
+    func augment_timeOverflowThrowsAndLeavesTheTableUnchanged() {
+        var table = InstrumentTable<WallTime>()
+        let lastTime = WallTime(UInt.max / 4)
+
+        table.insert(time: 0, instrumentID: nil)
+        table.insert(time: 1, instrumentID: instrumentID("Guitar"))
+        table.insert(time: lastTime, instrumentID: instrumentID("Piano"))
+
+        let original = table
+
+        #expect(throws: InstrumentTable<WallTime>.Error.augmentFailure(lastTime)) {
+            try table.augment(by: 8)
+        }
+
+        #expect(Array(table) == Array(original))
     }
 
     @Test
@@ -282,6 +301,24 @@ extension InstrumentTableTransformTests {
         }
 
         #expect(times == [2])
+    }
+
+    @Test
+    func move_timeOverflowThrowsAndLeavesTheTableUnchanged() {
+        var table = InstrumentTable<WallTime>()
+        let lastTime = WallTime(UInt.max / 4)
+
+        table.insert(time: 0, instrumentID: nil)
+        table.insert(time: 1, instrumentID: instrumentID("Guitar"))
+        table.insert(time: lastTime, instrumentID: instrumentID("Piano"))
+
+        let original = table
+
+        #expect(throws: InstrumentTable<WallTime>.Error.moveFailure(lastTime)) {
+            try table.move(by: DirectedDuration(duration: WallDuration(UInt.max - 1), direction: .forward))
+        }
+
+        #expect(Array(table) == Array(original))
     }
 
     @Test

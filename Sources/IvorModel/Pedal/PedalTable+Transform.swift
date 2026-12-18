@@ -38,6 +38,8 @@ extension PedalTable {
 
         let loTime = try _resolvedLowerBound(anchor, containing: selectedRange)
 
+        var newEntries = entries
+
         for (idx, entry) in entries.enumerated() {
             guard entryIDs?.contains(entry.entryID) ?? true
             else { continue }
@@ -48,13 +50,15 @@ extension PedalTable {
                                                                   direction: result.direction))
             else { throw Error.augmentFailure(entry.time) }
 
-            entries[idx] = StoredEntry(entryID: entry.entryID,
-                                       time: newTime,
-                                       level: entry.level,
-                                       extras: entry.extras)
+            newEntries[idx] = StoredEntry(entryID: entry.entryID,
+                                          time: newTime,
+                                          level: entry.level,
+                                          extras: entry.extras)
         }
 
-        entries.sort()
+        newEntries.sort()
+
+        entries = newEntries
     }
 
     /// Diminishes entry times by a rational factor.
@@ -87,6 +91,8 @@ extension PedalTable {
 
         let loTime = try _resolvedLowerBound(anchor, containing: selectedRange)
 
+        var newEntries = entries
+
         for (idx, entry) in entries.enumerated() {
             guard entryIDs?.contains(entry.entryID) ?? true
             else { continue }
@@ -97,13 +103,15 @@ extension PedalTable {
                                                                   direction: result.direction))
             else { throw Error.diminishFailure(entry.time) }
 
-            entries[idx] = StoredEntry(entryID: entry.entryID,
-                                       time: newTime,
-                                       level: entry.level,
-                                       extras: entry.extras)
+            newEntries[idx] = StoredEntry(entryID: entry.entryID,
+                                          time: newTime,
+                                          level: entry.level,
+                                          extras: entry.extras)
         }
 
-        entries.sort()
+        newEntries.sort()
+
+        entries = newEntries
     }
 
     /// Moves entry times by a directed duration.
@@ -120,6 +128,8 @@ extension PedalTable {
               !directedDuration.duration.isZero
         else { return }
 
+        var newEntries = entries
+
         for (idx, entry) in entries.enumerated() {
             guard entryIDs?.contains(entry.entryID) ?? true
             else { continue }
@@ -127,13 +137,15 @@ extension PedalTable {
             guard let newTime = entry.time.moved(by: directedDuration)
             else { throw Error.moveFailure(entry.time) }
 
-            entries[idx] = StoredEntry(entryID: entry.entryID,
-                                       time: newTime,
-                                       level: entry.level,
-                                       extras: entry.extras)
+            newEntries[idx] = StoredEntry(entryID: entry.entryID,
+                                          time: newTime,
+                                          level: entry.level,
+                                          extras: entry.extras)
         }
 
-        entries.sort()
+        newEntries.sort()
+
+        entries = newEntries
     }
 
     /// Reverses the order of entries within a time range.
@@ -299,7 +311,7 @@ extension PedalTable where TimeType == BeatTime {
     /// Quantizes entry times to the nearest grid point defined by `quantizer`.
     ///
     /// Unlike `augment`/`diminish`/`move`/`reverse`, this never throws — an already-built
-    /// ``BeatQuantizer`` has already had its factors validated, so there is nothing left for
+    /// `BeatQuantizer` has already had its factors validated, so there is nothing left for
     /// this call to fail on, and snapping an entry to a grid point can never overflow the way a
     /// relative move can.
     ///

@@ -4,6 +4,7 @@
 import IvorTiming
 import Testing
 import XestiNumbers
+import XestiTools
 
 struct DynamicMapTransformTests {
 }
@@ -115,6 +116,24 @@ extension DynamicMapTransformTests {
         }
 
         #expect(times.sorted() == [1, 5])
+    }
+
+    @Test
+    func augment_timeOverflowThrowsAndLeavesTheTableUnchanged() {
+        var map = DynamicMap<WallTime>()
+        let lastTime = WallTime(UInt.max / 4)
+
+        map.insert(time: 0, dynamic: .p)
+        map.insert(time: 1, dynamic: .mf)
+        map.insert(time: lastTime, dynamic: .f)
+
+        let original = map
+
+        #expect(throws: DynamicMap<WallTime>.Error.augmentFailure(lastTime)) {
+            try map.augment(by: 8)
+        }
+
+        #expect(Array(map) == Array(original))
     }
 
     @Test
@@ -276,6 +295,24 @@ extension DynamicMapTransformTests {
     }
 
     @Test
+    func move_timeOverflowThrowsAndLeavesTheTableUnchanged() {
+        var map = DynamicMap<WallTime>()
+        let lastTime = WallTime(UInt.max / 4)
+
+        map.insert(time: 0, dynamic: .p)
+        map.insert(time: 1, dynamic: .mf)
+        map.insert(time: lastTime, dynamic: .f)
+
+        let original = map
+
+        #expect(throws: DynamicMap<WallTime>.Error.moveFailure(lastTime)) {
+            try map.move(by: DirectedDuration(duration: WallDuration(UInt.max - 1), direction: .forward))
+        }
+
+        #expect(Array(map) == Array(original))
+    }
+
+    @Test
     func quantize_entryIDsRestrictsAffectedEntries() throws {
         var map = DynamicMapSB()
 
@@ -393,6 +430,27 @@ extension DynamicMapTransformTests {
         }
 
         #expect(times.sorted() == [0, 2])
+    }
+
+    @Test
+    func reverse_ramp_isARampWrittenThatWay() throws {
+        var map = DynamicMapSB()
+
+        map.insert(time: 0, dynamic: .pp)
+        map.insert(time: 8, dynamic: .ff)
+
+        try map.reverse()
+
+        var written = DynamicMapSB()
+
+        written.insert(time: 0, dynamic: .ff)
+        written.insert(time: 8, dynamic: .pp)
+
+        for step in 0...32 {
+            let time = BeatTime(Number(numerator: step, denominator: 4))
+
+            #expect(map[time] == written[time])
+        }
     }
 
     @Test

@@ -234,7 +234,7 @@ extension Part where TimeType == BeatTime {
     /// along with the tables it carries.
     ///
     /// Unlike ``quantize(to:noteIDs:applyTo:alsoCarry:)``, this never throws: a
-    /// ``BeatQuantizer`` has already had its factors validated, so nothing is left to fail.
+    /// `BeatQuantizer` has already had its factors validated, so nothing is left to fail.
     ///
     /// - Parameter quantizer:  The quantizer whose grid to snap attack and release times to.
     /// - Parameter noteIDs:    The identities of the notes to quantize, wherever they are in

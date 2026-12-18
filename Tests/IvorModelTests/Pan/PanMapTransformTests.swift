@@ -4,6 +4,7 @@
 import IvorTiming
 import Testing
 import XestiNumbers
+import XestiTools
 
 struct PanMapTransformTests {
 }
@@ -115,6 +116,24 @@ extension PanMapTransformTests {
         }
 
         #expect(times.sorted() == [1, 5])
+    }
+
+    @Test
+    func augment_timeOverflowThrowsAndLeavesTheTableUnchanged() {
+        var map = PanMap<WallTime>()
+        let lastTime = WallTime(UInt.max / 4)
+
+        map.insert(time: 0, pan: .left)
+        map.insert(time: 1, pan: .center)
+        map.insert(time: lastTime, pan: .right)
+
+        let original = map
+
+        #expect(throws: PanMap<WallTime>.Error.augmentFailure(lastTime)) {
+            try map.augment(by: 8)
+        }
+
+        #expect(Array(map) == Array(original))
     }
 
     @Test
@@ -273,6 +292,24 @@ extension PanMapTransformTests {
         }
 
         #expect(times == [2])
+    }
+
+    @Test
+    func move_timeOverflowThrowsAndLeavesTheTableUnchanged() {
+        var map = PanMap<WallTime>()
+        let lastTime = WallTime(UInt.max / 4)
+
+        map.insert(time: 0, pan: .left)
+        map.insert(time: 1, pan: .center)
+        map.insert(time: lastTime, pan: .right)
+
+        let original = map
+
+        #expect(throws: PanMap<WallTime>.Error.moveFailure(lastTime)) {
+            try map.move(by: DirectedDuration(duration: WallDuration(UInt.max - 1), direction: .forward))
+        }
+
+        #expect(Array(map) == Array(original))
     }
 
     @Test

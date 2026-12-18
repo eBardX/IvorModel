@@ -5,6 +5,7 @@ import IvorInstrument
 import IvorTiming
 import Testing
 import XestiNumbers
+import XestiTools
 
 struct PedalTableTransformTests {
     private let half = Pedal.Level(Number(numerator: 1, denominator: 2))
@@ -100,6 +101,24 @@ extension PedalTableTransformTests {
         try table.augment(by: Number(2))
 
         #expect(table.map(\.time) == [1, 5])
+    }
+
+    @Test
+    func augment_timeOverflowThrowsAndLeavesTheTableUnchanged() {
+        var table = PedalTable<WallTime>()
+        let lastTime = WallTime(UInt.max / 4)
+
+        table.insert(time: 0, level: .down)
+        table.insert(time: 1, level: .up)
+        table.insert(time: lastTime, level: .down)
+
+        let original = table
+
+        #expect(throws: PedalTable<WallTime>.Error.augmentFailure(lastTime)) {
+            try table.augment(by: 8)
+        }
+
+        #expect(Array(table) == Array(original))
     }
 
     @Test
@@ -256,6 +275,24 @@ extension PedalTableTransformTests {
         try table.move(by: directedDuration)
 
         #expect(table.map(\.time) == [2])
+    }
+
+    @Test
+    func move_timeOverflowThrowsAndLeavesTheTableUnchanged() {
+        var table = PedalTable<WallTime>()
+        let lastTime = WallTime(UInt.max / 4)
+
+        table.insert(time: 0, level: .down)
+        table.insert(time: 1, level: .up)
+        table.insert(time: lastTime, level: .down)
+
+        let original = table
+
+        #expect(throws: PedalTable<WallTime>.Error.moveFailure(lastTime)) {
+            try table.move(by: DirectedDuration(duration: WallDuration(UInt.max - 1), direction: .forward))
+        }
+
+        #expect(Array(table) == Array(original))
     }
 
     @Test

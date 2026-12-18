@@ -94,7 +94,7 @@ extension NoteTable where TimeType == BeatTime {
     /// - Parameter tempoMap:   The tempo map used to convert beat times to wall
     ///                         times.
     ///
-    /// - Returns:  A new ``NoteTable`` keyed by ``WallTime``.
+    /// - Returns:  A new ``NoteTable`` keyed by `WallTime`.
     public func warped(using tempoMap: TempoMap) -> NoteTable<WallTime, PitchType> {
         var wtNotes: [NoteTable<WallTime, PitchType>.StoredNote] = []
 
@@ -136,7 +136,7 @@ extension NoteTable where TimeType == WallTime {
     /// - Parameter tempoMap:   The tempo map used to convert wall times to beat
     ///                         times.
     ///
-    /// - Returns:  A new ``NoteTable`` keyed by ``BeatTime``.
+    /// - Returns:  A new ``NoteTable`` keyed by `BeatTime`.
     public func unwarped(using tempoMap: TempoMap) -> NoteTable<BeatTime, PitchType> {
         var btNotes: [NoteTable<BeatTime, PitchType>.StoredNote] = []
 
@@ -175,7 +175,7 @@ extension NoteTable where TimeType == BeatTime, PitchType == Frequency {
     /// - Parameter normalTempo:    The reference tempo used for pitch shifting. Defaults to
     ///                             `.default`.
     ///
-    /// - Returns:  A new ``NoteTable`` keyed by ``WallTime`` with varispeed-adjusted pitches.
+    /// - Returns:  A new ``NoteTable`` keyed by `WallTime` with varispeed-adjusted pitches.
     ///
     /// - Throws:   ``NoteTable/Error/varispeedFailure(_:_:_:_:)`` if shifting any note’s pitch
     ///             by the tempo ratio in effect produces a frequency outside the representable

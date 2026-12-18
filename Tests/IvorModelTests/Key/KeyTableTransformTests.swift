@@ -43,6 +43,22 @@ extension KeyTableTransformTests {
     }
 
     @Test
+    func augment_timeOverflowThrowsAndLeavesTheTableUnchanged() throws {
+        var table = try makeWallKeyTable([(0, 0), (1_000, 1)])
+        let lastTime = WallTime(UInt.max / 4)
+
+        try table.insert(time: lastTime, key: key(2))
+
+        let original = table
+
+        #expect(throws: KeyTable<WallTime>.Error.augmentFailure(lastTime)) {
+            try table.augment(by: 8)
+        }
+
+        #expect(Array(table) == Array(original))
+    }
+
+    @Test
     func augment_wallTime_scalesFromAnchor() throws {
         var table = try makeWallKeyTable([(1_000, 2), (3_000, -1), (5_000, 0)])
 

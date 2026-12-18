@@ -92,8 +92,8 @@ extension Work {
         /// transform.
         case pedalTableTransformFailure(kind: TransformKind, partID: PartID, pedal: Pedal, detail: String)
 
-        /// The requested transform was invoked with a pitch notation that does not match the
-        /// work’s own.
+        /// The requested operation requires a pitch notation that the work, or the work being copied
+        /// from, does not use.
         case pitchNotationMismatch(expected: PitchNotation)
 
         /// A strand operation’s scope names notes outside the strand it works on.
@@ -106,8 +106,8 @@ extension Work {
         /// whole-work transform.
         case tempoMapTransformFailure(kind: TransformKind, detail: String)
 
-        /// The requested transform was invoked with a time basis that does not match the work’s
-        /// own.
+        /// The requested operation requires a time basis that the work, or the work being copied
+        /// from, does not use.
         case timeBasisMismatch(expected: TimeBasis)
 
         /// A failure that occurred in the note table of one of a part’s strands while applying a
@@ -120,13 +120,13 @@ extension Work {
         /// No instrument definition in the work has the given ID.
         case unknownInstrumentID(InstrumentID)
 
-        /// A scope names a note that isn’t in the work.
+        /// No note in the work has the given ID.
         case unknownNoteID(NoteID)
 
-        /// A scope names a part that isn’t in the work.
+        /// No part in the work has the given ID.
         case unknownPartID(PartID)
 
-        /// A scope names a strand that isn’t in the work.
+        /// No strand in the work has the given ID.
         case unknownStrandID(StrandID)
 
         /// Converting pitches between the two notations is not supported.

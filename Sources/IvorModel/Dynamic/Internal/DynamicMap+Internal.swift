@@ -52,7 +52,9 @@ extension DynamicMap {
     //
     // The part of this dynamic map that shapes `span`: its entries within it, with the dynamic in
     // force at either edge made an entry where there isn't one, interpolated if a ramp is cut
-    // there, so that every dynamic within `span` is as it was. An empty map stays empty.
+    // there, so that every dynamic within `span` is as it was. The exception is a falling ramp
+    // already under way at the start, which becomes a fresh one from the level there to the ramp's
+    // end: close to the original, but not identical. An empty map stays empty.
     //
     internal func trimmed(to span: ClosedRange<TimeType>) -> Self {
         var trimmed = entries.filter { span.contains($0.time) }

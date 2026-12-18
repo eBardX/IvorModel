@@ -10,40 +10,6 @@ internal import IvorTuning
 //
 extension Part {
 
-    // MARK: Internal Type Aliases
-
-    internal typealias DynamicFailure = DynamicMap<TimeType>.Error
-
-    internal typealias DynamicTransform = (inout DynamicMap<TimeType>, Set<EntryID>?) throws(DynamicMap<TimeType>.Error) -> Void
-
-    internal typealias HarpMuffleFailure = HarpMuffleTable<TimeType>.Error
-
-    internal typealias HarpMuffleTransform = (inout HarpMuffleTable<TimeType>, Set<EntryID>?) throws(HarpMuffleTable<TimeType>.Error) -> Void
-
-    internal typealias HarpPedalFailure = HarpPedalTable<TimeType>.Error
-
-    internal typealias HarpPedalTransform = (inout HarpPedalTable<TimeType>, Set<EntryID>?) throws(HarpPedalTable<TimeType>.Error) -> Void
-
-    internal typealias InstrumentFailure = InstrumentTable<TimeType>.Error
-
-    internal typealias InstrumentTransform = (inout InstrumentTable<TimeType>, Set<EntryID>?) throws(InstrumentTable<TimeType>.Error) -> Void
-
-    internal typealias MarkFailure = MarkTable<TimeType>.Error
-
-    internal typealias MarkTransform = (inout MarkTable<TimeType>, Set<EntryID>?) throws(MarkTable<TimeType>.Error) -> Void
-
-    internal typealias NoteFailure = NoteTable<TimeType, PitchType>.Error
-
-    internal typealias NoteTransform = (inout NoteTable<TimeType, PitchType>, Set<NoteID>?) throws(NoteTable<TimeType, PitchType>.Error) -> Void
-
-    internal typealias PanFailure = PanMap<TimeType>.Error
-
-    internal typealias PanTransform = (inout PanMap<TimeType>, Set<EntryID>?) throws(PanMap<TimeType>.Error) -> Void
-
-    internal typealias PedalFailure = PedalTable<TimeType>.Error
-
-    internal typealias PedalTransform = (inout PedalTable<TimeType>, Set<EntryID>?) throws(PedalTable<TimeType>.Error) -> Void
-
     // MARK: Internal Instance Methods
 
     //

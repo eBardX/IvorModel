@@ -3,6 +3,7 @@
 public import IvorTiming
 public import XestiTools
 
+private import Foundation
 private import XestiNumbers
 
 /// A time-indexed map of dynamic levels. Before the first entry, ``defaultDynamic`` is in
@@ -50,10 +51,21 @@ extension DynamicMap {
 
     /// Returns the interpolated dynamic level in effect at the given time.
     ///
+    /// Between two entries, a rising level gains decibels at a steady rate: with starting and
+    /// ending levels *s* and *e*, the level at fraction *f* of the way from one entry to the
+    /// next is *s* · (*e* / *s*)^*f*. A falling level loses them slowly at first and fastest at
+    /// the end, with *f*² in place of *f*, as a falling tempo does in a `TempoMap`. At a steady
+    /// rate, a diminuendo is heard as getting soft too soon.
+    ///
+    /// A level of 0 has no
+    /// decibel value, so a ramp to or from silence takes the shape of one to or from a level
+    /// of 0.05, or the level at its other end if that’s lower, and is silent only at the entry
+    /// itself.
+    ///
     /// - Parameter time:   The time at which to query the dynamic level.
     ///
-    /// - Returns:  The linearly interpolated ``Dynamic`` value at `time`, or
-    ///             ``defaultDynamic`` if this dynamic map is empty.
+    /// - Returns:  The interpolated ``Dynamic`` value at `time`, or ``defaultDynamic`` if this
+    ///             dynamic map is empty.
     public subscript(_ time: TimeType) -> Dynamic {
         guard !entries.isEmpty
         else { return Self.defaultDynamic }
@@ -70,11 +82,9 @@ extension DynamicMap {
         let fraction = time.fraction(from: startEntry.time,
                                      through: endEntry.time)
 
-        let rawStart = startEntry.dynamic.doubleValue
-        let rawEnd = endEntry.dynamic.doubleValue
-        let offset = (rawEnd - rawStart) * fraction
-
-        return Dynamic(Number(rawStart + offset))
+        return Self._interpolate(from: startEntry.dynamic,
+                                 to: endEntry.dynamic,
+                                 fraction: fraction)
     }
 
     // MARK: Public Instance Methods
@@ -260,6 +270,36 @@ extension DynamicMap {
         hasExtras = Self.hasExtras(in: entries)
 
         return (true, removedEntryID)
+    }
+
+    // MARK: Private Type Properties
+
+    // Where a ramp to or from silence is shaped as starting or ending. It's 52 dB below full
+    // level where level is played as 40·log₁₀ dB: quiet enough to pass for silence, yet not so
+    // low that most of a fade is inaudible.
+    private static var silenceFloor: Double {
+        0.05
+    }
+
+    // MARK: Private Type Methods
+
+    // The start level itself where there's nothing to interpolate, so that no rounding reaches
+    // a level that an entry gives exactly.
+    private static func _interpolate(from start: Dynamic,
+                                     to end: Dynamic,
+                                     fraction: Double) -> Dynamic {
+        guard fraction > 0, start != end
+        else { return start }
+
+        let rawStart = start.doubleValue
+        let rawEnd = end.doubleValue
+        let floor = Swift.min(silenceFloor, Swift.max(rawStart, rawEnd))
+        let from = rawStart > 0 ? rawStart : floor
+        let to = rawEnd > 0 ? rawEnd : floor
+        let easedFraction = to < from ? fraction * fraction : fraction
+        let level = from * pow(to / from, easedFraction)
+
+        return Dynamic(Number(Swift.min(Swift.max(level, Swift.min(from, to)), Swift.max(from, to))))
     }
 
     // MARK: Private Instance Methods

@@ -87,9 +87,8 @@ extension Extra {
     /// ``Part/extras``. Payload: a single `.int`.
     public static let midiChannel = Self(name: "midiChannel")
 
-    /// The MIDI Polyphonic Key Pressure (Control Change-adjacent channel
-    /// message, 0–127) peak value on a ``NoteTable`` note. Payload: a
-    /// single `.int`.
+    /// The MIDI Polyphonic Key Pressure (channel message, 0–127) peak value
+    /// on a ``NoteTable`` note. Payload: a single `.int`.
     public static let midiKeyPressure = Self(name: "midiKeyPressure")
 
     /// The combined 14-bit MIDI pan value (Control Change 10 MSB and
@@ -134,17 +133,17 @@ extension Extra {
     public static let pizzicato = Self(name: "pizzicato")
 
     /// The duration (in whole notes) of a JohnnySonic tempo ramp, attached
-    /// to the ``TempoMap`` entry at the ramp’s start. Payload: a single
+    /// to the `TempoMap` entry at the ramp’s start. Payload: a single
     /// `.double`.
     public static let rampDuration = Self(name: "rampDuration")
 
     /// The ending tempo of a JohnnySonic tempo ramp, in JohnnySonic’s own
-    /// quarter notes per minute, attached to the ``TempoMap`` entry at the
+    /// quarter notes per minute, attached to the `TempoMap` entry at the
     /// ramp’s start. Payload: a single `.double`.
     public static let rampEndTempo = Self(name: "rampEndTempo")
 
     /// The starting tempo of a JohnnySonic tempo ramp, in JohnnySonic’s own
-    /// quarter notes per minute, attached to the ``TempoMap`` entry at the
+    /// quarter notes per minute, attached to the `TempoMap` entry at the
     /// ramp’s start. Payload: a single `.double`.
     public static let rampStartTempo = Self(name: "rampStartTempo")
 
@@ -177,7 +176,7 @@ extension Extra {
     public static let staccato = Self(name: "staccato")
 
     /// The literal human-readable tempo text (e.g. `"Allegro"`) from an ABC
-    /// `Q:` field or a Guido `\tempo` tag, attached to a ``TempoMap`` entry.
+    /// `Q:` field or a Guido `\tempo` tag, attached to a `TempoMap` entry.
     /// Payload: a single `.string`.
     public static let tempoText = Self(name: "tempoText")
 

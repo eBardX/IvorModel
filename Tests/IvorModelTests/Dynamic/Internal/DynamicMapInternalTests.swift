@@ -121,6 +121,46 @@ extension DynamicMapInternalTests {
     }
 
     @Test
+    func trimmed_cuttingAFallingRampUnderWay_startsAFreshOne() {
+        var map = DynamicMap<BeatTime>()
+
+        map.insert(time: 0, dynamic: .ff)
+        map.insert(time: 8, dynamic: .pp)
+
+        let trimmed = map.trimmed(to: 4...8)
+
+        #expect(trimmed.map(\.time) == [4, 8])
+        #expect(trimmed[4 as BeatTime] == map[4 as BeatTime])
+        #expect(trimmed[8 as BeatTime] == .pp)
+        #expect(trimmed[6 as BeatTime] > map[6 as BeatTime])
+    }
+
+    @Test(arguments: [(Dynamic.pp, Dynamic.ff, [0...3, 3...8, 2...6]),
+                      (Fixtures.silence, .f, [0...3, 3...8, 2...6]),
+                      (.ff, .pp, [0...3, 0...6]),
+                      (.f, Fixtures.silence, [0...3, 0...6])] as [(Dynamic, Dynamic, [ClosedRange<BeatTime>])])
+    func trimmed_cuttingARamp_leavesEveryLevelOnIt(start: Dynamic,
+                                                   end: Dynamic,
+                                                   pieces: [ClosedRange<BeatTime>]) {
+        var map = DynamicMap<BeatTime>()
+
+        map.insert(time: 0, dynamic: start)
+        map.insert(time: 8, dynamic: end)
+
+        for piece in pieces {
+            let trimmed = map.trimmed(to: piece)
+
+            for step in 0...32 {
+                let time = BeatTime(Number(numerator: step, denominator: 4))
+
+                if piece.contains(time) {
+                    #expect(abs(trimmed[time].doubleValue - map[time].doubleValue) < 1e-9)
+                }
+            }
+        }
+    }
+
+    @Test
     func trimmed_empty_staysEmpty() {
         #expect(DynamicMap<BeatTime>().trimmed(to: 1...2).isEmpty)
     }

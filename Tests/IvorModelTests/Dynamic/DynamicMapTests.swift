@@ -288,10 +288,91 @@ extension DynamicMapTests {
     }
 
     @Test
+    func subscript_atEntries_isExact() {
+        var map = DynamicMap<BeatTime>()
+
+        map.insert(time: 0, dynamic: .pp)
+        map.insert(time: 3, dynamic: .ff)
+        map.insert(time: 7, dynamic: .p)
+
+        #expect(map[0 as BeatTime] == .pp)
+        #expect(map[3 as BeatTime] == .ff)
+        #expect(map[7 as BeatTime] == .p)
+    }
+
+    @Test
     func subscript_empty() {
         let map = DynamicMap<BeatTime>()
 
         #expect(map[BeatTime(1)] == .mp)
+    }
+
+    @Test
+    func subscript_equalLevels_isExactThroughout() {
+        var map = DynamicMap<BeatTime>()
+
+        map.insert(time: 0, dynamic: .f)
+        map.insert(time: 3, dynamic: .f)
+
+        #expect(map[1 as BeatTime] == .f)
+        #expect(map[2 as BeatTime] == .f)
+    }
+
+    @Test
+    func subscript_fadeFromSilence_startsAtTheFloor() throws {
+        let silence = try #require(Dynamic(numberValue: 0))
+        var map = DynamicMap<BeatTime>()
+
+        map.insert(time: 0, dynamic: silence)
+        map.insert(time: 4, dynamic: .ff)
+
+        #expect(map[0 as BeatTime] == silence)
+        #expect(isClose(map[BeatTime(Number(0.000001))], 0.05))
+        #expect(isClose(map[2 as BeatTime], (0.05 * 0.8).squareRoot()))
+        #expect(map[4 as BeatTime] == .ff)
+    }
+
+    @Test
+    func subscript_fadeToAndFromALevelBelowTheFloor_staysAtThatLevel() throws {
+        let silence = try #require(Dynamic(numberValue: 0))
+        let faint = try #require(Dynamic(numberValue: Number(numerator: 1, denominator: 50)))
+        var map = DynamicMap<BeatTime>()
+
+        map.insert(time: 0, dynamic: silence)
+        map.insert(time: 4, dynamic: faint)
+        map.insert(time: 8, dynamic: silence)
+
+        #expect(isClose(map[1 as BeatTime], 0.02))
+        #expect(isClose(map[7 as BeatTime], 0.02))
+        #expect(map[8 as BeatTime] == silence)
+    }
+
+    @Test
+    func subscript_fadeToSilence_endsAtTheFloor() throws {
+        let silence = try #require(Dynamic(numberValue: 0))
+        var map = DynamicMap<BeatTime>()
+
+        map.insert(time: 0, dynamic: .ff)
+        map.insert(time: 4, dynamic: silence)
+
+        #expect(map[0 as BeatTime] == .ff)
+        #expect(isClose(map[2 as BeatTime], 0.8 * pow(0.05 / 0.8, 0.25)))
+        #expect(isClose(map[BeatTime(Number(3.999999))], 0.05))
+        #expect(map[4 as BeatTime] == silence)
+    }
+
+    @Test
+    func subscript_fallingRamp_fallsFastestAtTheEnd() {
+        var map = DynamicMap<BeatTime>()
+
+        map.insert(time: 0, dynamic: .f)
+        map.insert(time: 4, dynamic: .p)
+
+        let levels = (0...4).map { map[BeatTime(Number($0))].doubleValue }
+        let ratios = zip(levels, levels.dropFirst()).map { $1 / $0 }
+
+        #expect(isClose(map[2 as BeatTime], 0.7 * pow(0.4 / 0.7, 0.25)))
+        #expect(zip(ratios, ratios.dropFirst()).allSatisfy { $1 < $0 })
     }
 
     @Test
@@ -310,6 +391,33 @@ extension DynamicMapTests {
         let value = map[1]
 
         #expect(value == .ff)
+    }
+
+    @Test(arguments: [(Dynamic.pppp, Dynamic.ffff), (.ffff, .pppp), (.mf, .f), (.ff, .pp)])
+    func subscript_ramp_staysBetweenItsEnds(start: Dynamic,
+                                            end: Dynamic) {
+        var map = DynamicMap<BeatTime>()
+
+        map.insert(time: 0, dynamic: start)
+        map.insert(time: 1, dynamic: end)
+
+        let range = min(start, end)...max(start, end)
+
+        #expect((0...300).allSatisfy { range.contains(map[BeatTime(Number(numerator: $0, denominator: 300))]) })
+    }
+
+    @Test
+    func subscript_risingRamp_changesByEqualRatios() {
+        var map = DynamicMap<BeatTime>()
+
+        map.insert(time: 0, dynamic: .p)
+        map.insert(time: 4, dynamic: .f)
+
+        let levels = (0...4).map { map[BeatTime(Number($0))].doubleValue }
+        let ratio = pow(0.7 / 0.4, 0.25)
+
+        #expect(isClose(map[2 as BeatTime], (0.4 * 0.7).squareRoot()))
+        #expect(zip(levels, levels.dropFirst()).allSatisfy { abs($1 / $0 - ratio) < 1e-9 })
     }
 
     @Test
