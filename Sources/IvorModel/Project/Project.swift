@@ -1,21 +1,28 @@
 // © 2025–2026 John Gary Pusey (see LICENSE.md)
 
 public import Foundation
+public import IvorInstrument
 
 private import XestiArchive
 private import XestiSexp
 private import XestiTools
 
-/// An Ivor project containing a collection of works and templates.
+/// An Ivor project containing a collection of works, templates, and instruments.
+///
+/// A project’s instruments are the user’s own instrument definitions, kept for adding to any
+/// work. They’re values like a work’s: adding one to a work copies it, and changing one changes
+/// no work.
 public struct Project {
 
     // MARK: Public Initializers
 
     /// Creates a new, empty project.
     public init() {
+        self.instrumentMap = [:]
         self.name = ""
         self.skippedTemplates = []
         self.templateMap = [:]
+        self.unreadableInstrumentFiles = [:]
         self.unreadableWorks = []
         self.workMap = [:]
     }
@@ -41,16 +48,25 @@ public struct Project {
                                                                  in: manifest)
         let (works, unreadableWorks) = Self._fetchWorks(from: file,
                                                         in: manifest)
+        let (instruments, unreadableInstrumentFiles) = Self._fetchInstruments(from: file)
 
+        self.instrumentMap = instruments
         self.name = manifest.name
         self.skippedTemplates = skippedTemplates
         self.templateMap = Dictionary(uniqueKeysWithValues: templates.map { ($0.templateID, $0) })
+        self.unreadableInstrumentFiles = unreadableInstrumentFiles
         self.unreadableWorks = unreadableWorks
         self.workMap = Dictionary(uniqueKeysWithValues: works.map { ($0.workID, $0) })
     }
 
     // MARK: Private Instance Properties
 
+    //
+    // The instrument files that couldn't be read, by file name, written back as they were.
+    //
+    private let unreadableInstrumentFiles: [String: Data]
+
+    private var instrumentMap: [InstrumentID: Instrument]
     private var templateMap: [TemplateID: Template]
     private var workMap: [WorkID: Work]
 }
@@ -66,7 +82,9 @@ extension Project {
     /// A template or work that can’t be read — saved in an older format, say — doesn’t stop the
     /// rest of the project from loading. A template is left out (see ``skippedTemplates``), and
     /// saving the project drops it, since it can be analyzed again from its work. A work is kept
-    /// unread (see ``unreadableWorks``), and saving the project writes it back as it was.
+    /// unread (see ``unreadableWorks``), and saving the project writes it back as it was. An
+    /// instrument definition that can’t be read is written back as it was too, and left out of
+    /// ``instruments`` meanwhile. A project saved before it had instruments loads with none.
     ///
     /// - Parameter file:   The `FileWrapper` containing the serialized project data.
     ///
@@ -85,6 +103,13 @@ extension Project {
 
     // MARK: Public Instance Properties
 
+    /// The instrument definitions in this project, by ID.
+    ///
+    /// An ID is unique within the project; a definition added to a work takes a new one there.
+    public var instruments: [InstrumentID: Instrument] {
+        instrumentMap
+    }
+
     /// All templates in this project.
     public var templates: [Template] {
         Array(templateMap.values)
@@ -96,6 +121,15 @@ extension Project {
     }
 
     // MARK: Public Instance Methods
+
+    /// Returns the project’s instrument definition with the given ID, or `nil` if not found.
+    ///
+    /// - Parameter instrumentID:   The ID of the definition to fetch.
+    ///
+    /// - Returns:  The matching definition, or `nil` if the project has none with that ID.
+    public func fetchInstrument(_ instrumentID: InstrumentID) -> Instrument? {
+        instrumentMap[instrumentID]
+    }
 
     /// Returns the template with the given ID, or `nil` if not found.
     ///
@@ -113,6 +147,18 @@ extension Project {
     /// - Returns:  The matching ``Work``, or `nil` if no work with that ID exists.
     public func fetchWork(_ workID: WorkID) -> Work? {
         workMap[workID]
+    }
+
+    /// Removes the instrument definition with the given ID from the project.
+    ///
+    /// No work changes: copies of the definition in works are theirs.
+    ///
+    /// - Parameter instrumentID:   The ID of the definition to remove.
+    ///
+    /// - Returns:  The removed definition, or `nil` if the project has none with that ID.
+    @discardableResult
+    public mutating func removeInstrument(_ instrumentID: InstrumentID) -> Instrument? {
+        instrumentMap.removeValue(forKey: instrumentID)
     }
 
     /// Removes the template with the given ID from this project.
@@ -182,6 +228,22 @@ extension Project {
         }
     }
 
+    /// Inserts or replaces an instrument definition in the project.
+    ///
+    /// No work changes: copies of the definition in works are theirs.
+    ///
+    /// - Parameter instrument:     The definition to insert or replace.
+    /// - Parameter instrumentID:   The definition’s ID in the project.
+    ///
+    /// - Returns:  `true` if the project already had a definition with that ID, which was
+    ///             replaced; otherwise, `false`.
+    @discardableResult
+    public mutating func updateInstrument(_ instrument: Instrument,
+                                          for instrumentID: InstrumentID) -> Bool {
+        instrumentMap.updateValue(instrument,
+                                  forKey: instrumentID) != nil
+    }
+
     /// Inserts or replaces a template in this project.
     ///
     /// - Parameter template:   The ``Template`` to insert or replace.
@@ -208,17 +270,60 @@ extension Project {
 
     // MARK: Private Type Properties
 
-    private static let manifestFileName       = manifestFileStem + "." + sexpFileExtension
-    private static let manifestFileStem       = "manifest"
-    private static let sexpFileExtension      = "sexp"
-    private static let templatesDirectoryName = "templates"
-    private static let worksDirectoryName     = "works"
+    private static let instrumentsDirectoryName = "instruments"
+    private static let manifestFileName         = manifestFileStem + "." + sexpFileExtension
+    private static let manifestFileStem         = "manifest"
+    private static let sexpFileExtension        = "sexp"
+    private static let templatesDirectoryName   = "templates"
+    private static let worksDirectoryName       = "works"
 
     // MARK: Private Type Methods
 
     private static func _fetchContents(from file: FileWrapper,
                                        at path: [String]) -> Data? {
         try? file.findFile(path).contentsOfRegularFile()
+    }
+
+    //
+    // Instruments are listed by their directory rather than in the manifest, so a project saved
+    // before it had them still opens. A definition that can't be read is kept unread, with its
+    // file as it was, like a work: it can't be made again.
+    //
+    private static func _fetchInstruments(from file: FileWrapper) -> ([InstrumentID: Instrument], [String: Data]) {
+        //
+        // Asking anything but a directory for its children raises an exception.
+        //
+        guard let directory = try? file.findFile(instrumentsDirectoryName),
+              directory.isDirectory,
+              let children = directory.fileWrappers
+        else { return ([:], [:]) }
+
+        var instruments: [InstrumentID: Instrument] = [:]
+        var unreadableFiles: [String: Data] = [:]
+
+        for (name, child) in children {
+            //
+            // Asking anything but a regular file for its contents raises an exception.
+            //
+            guard child.isRegularFile,
+                  let contents = child.regularFileContents
+            else { continue }
+
+            let stem = (name as NSString).deletingPathExtension
+
+            guard (name as NSString).pathExtension == sexpFileExtension,
+                  InstrumentID.isValid(stem),
+                  let instrument = try? SexpDecoder().decode(Instrument.self,
+                                                             from: contents)
+            else {
+                unreadableFiles[name] = contents
+                continue
+            }
+
+            instruments[InstrumentID(uncheckedStringValue: stem)] = instrument
+        }
+
+        return (instruments, unreadableFiles)
     }
 
     private static func _fetchManifest(from file: FileWrapper) throws -> Manifest {
@@ -282,6 +387,10 @@ extension Project {
         return (works, unreadableWorks)
     }
 
+    private static func _makeInstrumentFileName(for instrumentID: InstrumentID) -> String {
+        instrumentID.stringValue + "." + sexpFileExtension
+    }
+
     private static func _makeTemplateFileName(for templateID: TemplateID) -> String {
         templateID.stringValue + "." + sexpFileExtension
     }
@@ -337,9 +446,38 @@ extension Project {
     // MARK: Private Instance Methods
 
     private func _prepare() throws -> FileWrapper {
-        try FileWrapper(directoryWithFileWrappers: [Self.manifestFileName: _prepareManifest(),
+        try FileWrapper(directoryWithFileWrappers: [Self.instrumentsDirectoryName: _prepareInstruments(),
+                                                    Self.manifestFileName: _prepareManifest(),
                                                     Self.templatesDirectoryName: _prepareTemplates(),
                                                     Self.worksDirectoryName: _prepareWorks()])
+    }
+
+    private func _prepareInstruments() throws -> FileWrapper {
+        var children: [String: FileWrapper] = [:]
+
+        for (name, contents) in unreadableInstrumentFiles {
+            let file = FileWrapper(regularFileWithContents: contents)
+
+            file.preferredFilename = name
+
+            children[name] = file
+        }
+
+        for (instrumentID, instrument) in instrumentMap {
+            let name = Self._makeInstrumentFileName(for: instrumentID)
+            let data = try SexpEncoder().encode(instrument)
+            let file = FileWrapper(regularFileWithContents: data)
+
+            file.preferredFilename = name
+
+            children[name] = file
+        }
+
+        let file = FileWrapper(directoryWithFileWrappers: children)
+
+        file.preferredFilename = Self.instrumentsDirectoryName
+
+        return file
     }
 
     //

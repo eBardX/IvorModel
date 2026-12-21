@@ -1,6 +1,7 @@
 // © 2025–2026 John Gary Pusey (see LICENSE.md)
 
 import Foundation
+import IvorInstrument
 @testable import IvorModel
 import IvorTiming
 import IvorTuning
@@ -15,6 +16,20 @@ struct ProjectTests {
 // MARK: -
 
 extension ProjectTests {
+    @Test
+    func fetchInstrument() throws {
+        let instrument = try #require(Instrument(name: "Bass Recorder"))
+        let instrumentID = InstrumentID()
+        var project = Project()
+
+        let replaced = project.updateInstrument(instrument, for: instrumentID)
+
+        #expect(!replaced)
+        #expect(project.fetchInstrument(instrumentID) == instrument)
+        #expect(project.fetchInstrument(InstrumentID()) == nil)
+        #expect(project.instruments == [instrumentID: instrument])
+    }
+
     @Test
     func fetchTemplate() throws {
         let mc = try #require(MarkovChain<Template.State<BeatTime, Pitch>>())
@@ -56,8 +71,107 @@ extension ProjectTests {
     func init_empty() {
         let project = Project()
 
+        #expect(project.instruments.isEmpty)
         #expect(project.templates.isEmpty)
         #expect(project.works.isEmpty)
+    }
+
+    @Test
+    func load_ignoresDirectoryAmongInstruments() throws {
+        let instrument = try #require(Instrument(name: "Ocarina"))
+        let instrumentID = InstrumentID()
+        var project = Project()
+
+        project.updateInstrument(instrument, for: instrumentID)
+
+        let root = try project.save().unzip()
+        let instruments = try #require(root.fileWrappers?["instruments"])
+        let file = FileWrapper(regularFileWithContents: Data("stray".utf8))
+        let directory = FileWrapper(directoryWithFileWrappers: ["stray.txt": file])
+
+        directory.preferredFilename = "nested"
+        instruments.addFileWrapper(directory)
+
+        let archive = try root.zip()
+
+        #expect(try archive.unzip().fileWrappers?["instruments"]?.fileWrappers?["nested"]?.isDirectory == true)
+        #expect(try Project.load(from: archive).instruments == [instrumentID: instrument])
+    }
+
+    @Test
+    func load_instrumentsNotADirectory_hasNone() throws {
+        let work = Work(name: "My Work")
+        var project = Project()
+
+        project.updateWork(work)
+
+        let root = try project.save().unzip()
+
+        try root.removeFileWrapper(#require(root.fileWrappers?["instruments"]))
+        root.addRegularFile(withContents: Data("stray".utf8),
+                            preferredFilename: "instruments")
+
+        let loaded = try Project.load(from: root.zip())
+
+        #expect(loaded.instruments.isEmpty)
+        #expect(loaded.fetchWork(work.workID) == work)
+    }
+
+    @Test(arguments: ["flute.sexp", "I$0123456789ABCDEFGHIJKL.txt"])
+    func load_keepsMisnamedInstrumentFile(_ fileName: String) throws {
+        let instrument = try #require(Instrument(name: "Ocarina"))
+        let instrumentID = InstrumentID()
+        var project = Project()
+
+        project.updateInstrument(instrument, for: instrumentID)
+
+        //
+        // Adds a copy of the instrument's readable file, under a name that isn't an ID's.
+        //
+        let root = try project.save().unzip()
+        let instruments = try #require(root.fileWrappers?["instruments"])
+        let contents = try fileContents(of: root,
+                                        ["instruments", "\(instrumentID.stringValue).sexp"])
+
+        instruments.addRegularFile(withContents: contents,
+                                   preferredFilename: fileName)
+
+        let loaded = try Project.load(from: root.zip())
+        let resavedRoot = try loaded.save().unzip()
+
+        #expect(loaded.instruments == [instrumentID: instrument])
+        #expect(try fileContents(of: resavedRoot, ["instruments", fileName]) == contents)
+    }
+
+    @Test
+    func load_keepsUnreadableInstrument() throws {
+        let readable = try #require(Instrument(name: "Readable"))
+        let readableID = InstrumentID()
+        let unreadableID = InstrumentID()
+        var project = Project()
+
+        project.updateInstrument(readable, for: readableID)
+        project.updateInstrument(InstrumentCatalog.Entry.flute.instrument(), for: unreadableID)
+
+        let root = try project.save().unzip()
+        let path = ["instruments", "\(unreadableID.stringValue).sexp"]
+
+        try rewriteFile(root, path) {
+            $0.replacingOccurrences(of: "(name ", with: "(label ")
+        }
+
+        let original = try fileContents(of: root, path)
+        let loaded = try Project.load(from: root.zip())
+
+        #expect(loaded.instruments == [readableID: readable])
+
+        //
+        // Saved, it's kept unread, its file unchanged.
+        //
+        let resavedRoot = try loaded.save().unzip()
+
+        #expect(try fileContents(of: resavedRoot, path) == original)
+        #expect(try Project.load(from: resavedRoot.zip()).instruments == [readableID: readable])
     }
 
     @Test
@@ -204,6 +318,31 @@ extension ProjectTests {
     }
 
     @Test
+    func load_withoutInstruments_hasNone() throws {
+        let root = try Project().save().unzip()
+
+        try root.removeFileWrapper(#require(root.fileWrappers?["instruments"]))
+
+        #expect(try Project.load(from: root.zip()).instruments.isEmpty)
+    }
+
+    @Test
+    func removeInstrument() throws {
+        let instrument = try #require(Instrument(name: "Ocarina"))
+        let instrumentID = InstrumentID()
+        var project = Project()
+
+        project.updateInstrument(instrument, for: instrumentID)
+
+        let removed = project.removeInstrument(instrumentID)
+        let removedAgain = project.removeInstrument(instrumentID)
+
+        #expect(removed == instrument)
+        #expect(removedAgain == nil)
+        #expect(project.instruments.isEmpty)
+    }
+
+    @Test
     func removeTemplate() throws {
         let mc = try #require(MarkovChain<Template.State<BeatTime, Pitch>>())
         let tmpl = Template(name: "My Template", content: .standardBeat(Template.Model(chains: .joint(mc))))
@@ -302,6 +441,46 @@ extension ProjectTests {
         let id = WorkID()
 
         #expect(try project.removeWork(id) == nil)
+    }
+
+    @Test
+    func save_roundTripsInstruments() throws {
+        var viola = InstrumentCatalog.Entry.viola.instrument()
+        let violaID = InstrumentID()
+        let other = try #require(Instrument(name: "Theorbo", shortName: "Thb."))
+        let otherID = InstrumentID()
+        var project = Project()
+
+        viola.rename(to: "Viola d’amore")
+        viola.profile.clefs = [.alto]
+
+        project.updateInstrument(viola, for: violaID)
+        project.updateInstrument(other, for: otherID)
+
+        let replaced = project.updateInstrument(other, for: otherID)
+
+        #expect(replaced)
+
+        let loaded = try Project.load(from: project.save())
+
+        #expect(loaded.instruments == [violaID: viola, otherID: other])
+        #expect(loaded.fetchInstrument(violaID)?.origin?.catalogID == "viola")
+        #expect(loaded.fetchInstrument(violaID)?.isEdited == true)
+    }
+
+    @Test
+    func updateInstrument_existing() throws {
+        let original = try #require(Instrument(name: "Ocarina"))
+        let replacement = try #require(Instrument(name: "Theorbo"))
+        let instrumentID = InstrumentID()
+        var project = Project()
+
+        project.updateInstrument(original, for: instrumentID)
+
+        let replaced = project.updateInstrument(replacement, for: instrumentID)
+
+        #expect(replaced)
+        #expect(project.instruments == [instrumentID: replacement])
     }
 
     @Test

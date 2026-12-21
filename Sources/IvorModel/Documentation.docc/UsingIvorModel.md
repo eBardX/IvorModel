@@ -9,7 +9,7 @@ IvorModel organizes music as a hierarchy of value types:
 
 ```
 Project
-├─ works:     [Work]
+├─ works:       [Work]
 │  ├─ content:      Work.Content       // parts and a key table, plus a tempo map and meter table in beat time
 │  │  └─ [Part]                       // a performer
 │  │     ├─ strands:         [Strand]    // one line each, in score order
@@ -32,7 +32,8 @@ Project
 │  ├─ instruments:  [InstrumentID: Instrument]    // the definitions the tables refer to
 │  ├─ defaultInstrumentID: InstrumentID           // what plays where a table has a gap
 │  └─ realizations: [Realization]      // how instruments sound when played
-└─ templates: [Template]               // analyses that generate new works
+├─ templates:   [Template]                    // analyses that generate new works
+└─ instruments: [InstrumentID: Instrument]    // the user’s own definitions, for adding to works
 ```
 
 Every work chooses a **time basis** and a **pitch notation**, from
@@ -832,13 +833,15 @@ Its main settings are:
 
 ## Projects
 
-A ``Project`` holds works and templates, and saves them as a `FileWrapper`:
+A ``Project`` holds works, templates, and the user’s own instrument
+definitions, and saves them as a `FileWrapper`:
 
 ```swift
 var project = Project()
 
 project.updateWork(work)            // adds it, or replaces the one with its ID
 project.updateTemplate(template)
+project.updateInstrument(instrument, for: InstrumentID())
 
 let file     = try project.save()
 let reopened = try Project.load(from: file)
@@ -849,7 +852,10 @@ work or template. A work or template in a project’s file that can’t be read 
 saved in an older format, say — doesn’t stop the rest from loading: a template
 is left out (see ``Project/skippedTemplates``), and a work is kept unread (see
 ``Project/unreadableWorks``) and written back as it was when the project is
-saved.
+saved. An instrument definition that can’t be read is written back as it was
+too, and left out of ``Project/instruments`` meanwhile. A project’s instrument
+definitions are plain values: adding one to a work copies it (keeping any
+catalog origin), and editing or removing one changes no work.
 
 ## Error handling
 
