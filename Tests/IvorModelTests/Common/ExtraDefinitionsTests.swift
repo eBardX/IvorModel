@@ -52,7 +52,6 @@ extension ExtraDefinitionsTests {
                                    .midiTimeCode,
                                    .midiTimeSignature,
                                    .midiUnpitched,
-                                   .midiVolume,
                                    .ornamentNote,
                                    .pizzicato,
                                    .rampDuration,
@@ -71,13 +70,39 @@ extension ExtraDefinitionsTests {
     }
 
     @Test
+    func definitions_doublesMustBePositive() throws {
+        for extra in [Extra.rampDuration, .rampEndTempo, .rampStartTempo] {
+            let definition = try #require(Extra.definition(named: extra.name))
+
+            #expect(definition.accepts([.double(0.5)]))
+            #expect(!definition.accepts([.double(0)]))
+            #expect(!definition.accepts([.double(-1)]))
+            #expect(!definition.accepts([.int(1)]))
+            #expect(!definition.accepts([]))
+        }
+    }
+
+    @Test
     func definitions_flagsTakeNoValues() throws {
-        for flag in [Extra.accent, .breathMark, .staccato, .upBow] {
+        let flags: [Extra] = [.accent,
+                              .breathMark,
+                              .downBow,
+                              .harmonic,
+                              .marcato,
+                              .ornamentNote,
+                              .pizzicato,
+                              .staccato,
+                              .tenuto,
+                              .turn,
+                              .upBow]
+
+        for flag in flags {
             let definition = try #require(Extra.definition(named: flag.name))
 
             #expect(definition.targets == [.note])
             #expect(definition.values.isEmpty)
             #expect(definition.accepts([]))
+            #expect(!definition.accepts([.int(1)]))
         }
     }
 
@@ -90,11 +115,106 @@ extension ExtraDefinitionsTests {
     }
 
     @Test
+    func definitions_freeTextTakesAnyString() throws {
+        for extra in [Extra.articulation, .dynamicMark, .fingering, .tempoText] {
+            let definition = try #require(Extra.definition(named: extra.name))
+
+            #expect(definition.accepts([.string("anything at all")]))
+            #expect(!definition.accepts([.int(1)]))
+            #expect(!definition.accepts([]))
+        }
+    }
+
+    @Test
+    func definitions_integersAreBounded() throws {
+        let ranges: [(Extra, ClosedRange<Int>)] = [(.attackVelocity, 0...127),
+                                                   (.exportStaff, 1...64),
+                                                   (.exportVoice, 1...64),
+                                                   (.expressionValue, 0...127),
+                                                   (.midiChannel, 1...16),
+                                                   (.midiKeyPressure, 0...127),
+                                                   (.midiPan, 0...16_383),
+                                                   (.midiUnpitched, 1...128),
+                                                   (.releaseVelocity, 1...127)]
+
+        for (extra, range) in ranges {
+            let definition = try #require(Extra.definition(named: extra.name))
+
+            #expect(definition.accepts([.int(range.lowerBound)]))
+            #expect(definition.accepts([.int(range.upperBound)]))
+            #expect(!definition.accepts([.int(range.lowerBound - 1)]))
+            #expect(!definition.accepts([.int(range.upperBound + 1)]))
+            #expect(!definition.accepts([]))
+        }
+    }
+
+    @Test
+    func definitions_slursTakeAnOptionalID() throws {
+        for extra in [Extra.slurEnd, .slurStart] {
+            let definition = try #require(Extra.definition(named: extra.name))
+
+            #expect(definition.values.map(\.role) == [.slurID])
+            #expect(definition.accepts([]))
+            #expect(definition.accepts([.string("1")]))
+            #expect(!definition.accepts([.int(1)]))
+            #expect(!definition.accepts([.string("1"), .string("2")]))
+        }
+    }
+
+    @Test
+    func definitions_stringsAreLimitedToTheirChoices() throws {
+        let choices: [(Extra, [String])] = [(.exportClef, ["treble", "bass", "alto", "tenor", "treble8vb", "percussion"]),
+                                            (.meterSymbol, ["common", "cut"])]
+
+        for (extra, strings) in choices {
+            let definition = try #require(Extra.definition(named: extra.name))
+
+            #expect(strings.allSatisfy { definition.accepts([.string($0)]) })
+            #expect(!definition.accepts([.string("unknown")]))
+            #expect(!definition.accepts([]))
+        }
+    }
+
+    @Test
+    func definitions_targets() throws {
+        let targets: [(Extra, Extra.Target)] = [(.articulation, .note),
+                                                (.attackVelocity, .note),
+                                                (.dynamicMark, .dynamicEntry),
+                                                (.exportClef, .strand),
+                                                (.exportStaff, .strand),
+                                                (.exportVoice, .note),
+                                                (.expressionValue, .dynamicEntry),
+                                                (.fingering, .note),
+                                                (.meterSymbol, .meterEntry),
+                                                (.midiChannel, .part),
+                                                (.midiKeyPressure, .note),
+                                                (.midiPan, .panEntry),
+                                                (.midiTimeCode, .work),
+                                                (.midiTimeSignature, .meterEntry),
+                                                (.midiUnpitched, .instrumentEntry),
+                                                (.rampDuration, .tempoEntry),
+                                                (.rampEndTempo, .tempoEntry),
+                                                (.rampStartTempo, .tempoEntry),
+                                                (.releaseVelocity, .note),
+                                                (.slurEnd, .note),
+                                                (.slurStart, .note),
+                                                (.tempoText, .tempoEntry)]
+
+        for (extra, target) in targets {
+            let definition = try #require(Extra.definition(named: extra.name))
+
+            #expect(definition.targets == [target])
+        }
+    }
+
+    @Test
     func midiTimeCode_takesAFrameRateAndTicks() throws {
         let timeCode = try #require(Extra.definition(named: Extra.midiTimeCode.name))
 
         #expect(timeCode.accepts([.string("29.97DF"), .int(40)]))
         #expect(!timeCode.accepts([.string("31"), .int(40)]))
+        #expect(!timeCode.accepts([.string("29.97DF"), .int(0)]))
+        #expect(!timeCode.accepts([.string("29.97DF")]))
     }
 
     @Test

@@ -73,9 +73,6 @@ extension Extra {
 
         /// A voice number within a staff, from 1, as of ``Extra/exportVoice``.
         case voice
-
-        /// A volume, as of ``Extra/midiVolume``.
-        case volume
     }
 }
 

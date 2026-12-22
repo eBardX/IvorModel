@@ -116,11 +116,6 @@ extension Extra {
     /// `.int`.
     public static let midiUnpitched = Self(name: "midiUnpitched")
 
-    /// The MIDI Channel Volume (Control Change 7) in effect for an
-    /// ``InstrumentTable`` entry, on MusicXML’s 0–100 percent scale. Payload:
-    /// a single `.double`.
-    public static let midiVolume = Self(name: "midiVolume")
-
     /// A flag on a ``NoteTable`` note of a rendered work (see ``Work/rendered(options:)``) that
     /// its written note’s ornamentation made on a pitch other than the written one: a grace
     /// note, or a trill’s, mordent’s or two-note tremolo’s partner pitch. Every piece on the

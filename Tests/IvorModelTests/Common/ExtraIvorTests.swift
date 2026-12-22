@@ -135,6 +135,24 @@ extension ExtraIvorTests {
     }
 
     @Test
+    func exportClef() {
+        #expect(Extra.exportClef.name == "exportClef")
+        #expect(Extra.exportClef.values.isEmpty)
+    }
+
+    @Test
+    func exportStaff() {
+        #expect(Extra.exportStaff.name == "exportStaff")
+        #expect(Extra.exportStaff.values.isEmpty)
+    }
+
+    @Test
+    func exportVoice() {
+        #expect(Extra.exportVoice.name == "exportVoice")
+        #expect(Extra.exportVoice.values.isEmpty)
+    }
+
+    @Test
     func expressionValue() {
         #expect(Extra.expressionValue.name == "expressionValue")
         #expect(Extra.expressionValue.values.isEmpty)
@@ -219,39 +237,32 @@ extension ExtraIvorTests {
     }
 
     @Test
-    func midiUnpitchedAndMidiVolume_roundTripThroughInstrumentTableEntry() {
+    func midiUnpitched_roundTripsThroughInstrumentTableEntry() {
         var instrumentTable = InstrumentTable<BeatTime>()
 
         instrumentTable.insert(time: 1,
                                instrumentID: nil,
                                extras: Extras(elements: [Extra(name: Extra.midiUnpitched.name,
-                                                               values: [.int(41)]),
-                                                         Extra(name: Extra.midiVolume.name,
-                                                               values: [.double(80)])]))
+                                                               values: [.int(41)])]))
 
         var foundNoteNumber: Int?
-        var foundVolume: Double?
 
         for entry in instrumentTable {
             for extra in entry.extras?.elements ?? [] {
                 if extra.name == Extra.midiUnpitched.name,
                    case let .int(value)? = extra.values.first {
                     foundNoteNumber = value
-                } else if extra.name == Extra.midiVolume.name,
-                          case let .double(value)? = extra.values.first {
-                    foundVolume = value
                 }
             }
         }
 
         #expect(foundNoteNumber == 41)
-        #expect(foundVolume == 80)
     }
 
     @Test
-    func midiVolume() {
-        #expect(Extra.midiVolume.name == "midiVolume")
-        #expect(Extra.midiVolume.values.isEmpty)
+    func ornamentNote() {
+        #expect(Extra.ornamentNote.name == "ornamentNote")
+        #expect(Extra.ornamentNote.values.isEmpty)
     }
 
     @Test
