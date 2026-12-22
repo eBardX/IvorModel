@@ -135,6 +135,12 @@ extension ExtraIvorTests {
     }
 
     @Test
+    func dynamicWords() {
+        #expect(Extra.dynamicWords.name == "dynamicWords")
+        #expect(Extra.dynamicWords.values.isEmpty)
+    }
+
+    @Test
     func exportClef() {
         #expect(Extra.exportClef.name == "exportClef")
         #expect(Extra.exportClef.values.isEmpty)

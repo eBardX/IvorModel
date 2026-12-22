@@ -38,6 +38,7 @@ extension ExtraDefinitionsTests {
                                    .breathMark,
                                    .downBow,
                                    .dynamicMark,
+                                   .dynamicWords,
                                    .exportClef,
                                    .exportStaff,
                                    .exportVoice,
@@ -116,7 +117,7 @@ extension ExtraDefinitionsTests {
 
     @Test
     func definitions_freeTextTakesAnyString() throws {
-        for extra in [Extra.articulation, .dynamicMark, .fingering, .tempoText] {
+        for extra in [Extra.articulation, .dynamicMark, .dynamicWords, .fingering, .tempoText] {
             let definition = try #require(Extra.definition(named: extra.name))
 
             #expect(definition.accepts([.string("anything at all")]))
@@ -180,6 +181,7 @@ extension ExtraDefinitionsTests {
         let targets: [(Extra, Extra.Target)] = [(.articulation, .note),
                                                 (.attackVelocity, .note),
                                                 (.dynamicMark, .dynamicEntry),
+                                                (.dynamicWords, .dynamicEntry),
                                                 (.exportClef, .strand),
                                                 (.exportStaff, .strand),
                                                 (.exportVoice, .note),

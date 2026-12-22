@@ -43,6 +43,11 @@ extension Extra {
     /// silently dropped. Payload: a single `.string`.
     public static let dynamicMark = Self(name: "dynamicMark")
 
+    /// The words a gradual change of level is written with (e.g. `"cresc."`, `"poco dim."`),
+    /// attached to the ``DynamicMap`` entry it starts from. Without it, an exporter writes the
+    /// change as a hairpin. The model stores it and never reads it. Payload: a single `.string`.
+    public static let dynamicWords = Self(name: "dynamicWords")
+
     /// The clef of the staff a ``Strand`` is written on, for the exporters that write staves
     /// (see ``exportStaff``): one of `"treble"`, `"bass"`, `"alto"`, `"tenor"`, `"treble8vb"`,
     /// `"percussion"`. The first strand on a staff that has one gives the staff its clef. The
