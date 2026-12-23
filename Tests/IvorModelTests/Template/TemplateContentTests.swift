@@ -14,21 +14,21 @@ struct TemplateContentTests {
 
 extension TemplateContentTests {
     @Test
-    func codable_absoluteBeat() throws {
-        let mc = try #require(MarkovChain<Template.State<BeatTime, Frequency>>())
-        let original: Template.Content = .absoluteBeat(Template.Model(chains: .joint(mc)))
+    func codable_absoluteScore() throws {
+        let mc = try #require(MarkovChain<Template.State<ScoreTime, Frequency>>())
+        let original: Template.Content = .absoluteScore(Template.Model(chains: .joint(mc)))
         let data = try JSONEncoder().encode(original)
         let decoded = try JSONDecoder().decode(Template.Content.self,
                                                from: data)
 
         #expect(decoded.pitchNotation == .absolute)
-        #expect(decoded.timeBasis == .beat)
+        #expect(decoded.timeBasis == .score)
     }
 
     @Test
-    func codable_beat() throws {
-        let mc = try #require(MarkovChain<Template.State<BeatTime, Pitch>>())
-        let original: Template.Content = .standardBeat(Template.Model(chains: .joint(mc)))
+    func codable_score() throws {
+        let mc = try #require(MarkovChain<Template.State<ScoreTime, Pitch>>())
+        let original: Template.Content = .standardScore(Template.Model(chains: .joint(mc)))
         let data = try JSONEncoder().encode(original)
         let decoded = try JSONDecoder().decode(Template.Content.self,
                                                from: data)
@@ -86,11 +86,11 @@ extension TemplateContentTests {
     }
 
     @Test
-    func timeBasis_beat() throws {
-        let mc = try #require(MarkovChain<Template.State<BeatTime, Pitch>>())
-        let content: Template.Content = .standardBeat(Template.Model(chains: .joint(mc)))
+    func timeBasis_score() throws {
+        let mc = try #require(MarkovChain<Template.State<ScoreTime, Pitch>>())
+        let content: Template.Content = .standardScore(Template.Model(chains: .joint(mc)))
 
-        #expect(content.timeBasis == .beat)
+        #expect(content.timeBasis == .score)
     }
 
     @Test

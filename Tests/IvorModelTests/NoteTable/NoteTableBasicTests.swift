@@ -16,8 +16,8 @@ struct NoteTableBasicTests {
 // MARK: -
 
 extension NoteTableBasicTests {
-    private typealias NoteTableSB = NoteTable<BeatTime, Pitch>
-    private typealias Ornamentation = BeatNotes.Ornamentation
+    private typealias NoteTableSB = NoteTable<ScoreTime, Pitch>
+    private typealias Ornamentation = ScoreNotes.Ornamentation
 
     @Test
     func collection_empty() {
@@ -92,7 +92,7 @@ extension NoteTableBasicTests {
 
     @Test
     func insert_emptyOrnamentationIsNotStored() throws {
-        var table = BeatNotes()
+        var table = ScoreNotes()
 
         try table.insert(attack: 0, duration: 1, pitch: .c4, ornamentation: Ornamentation())
 
@@ -102,13 +102,13 @@ extension NoteTableBasicTests {
 
     @Test
     func insert_outOfOrder_matchesInOrder() {
-        let notes: [(attack: BeatTime, duration: BeatDuration, pitch: Pitch)] = [(0, 1, .c4),
-                                                                                 (0, 1, .e4),
-                                                                                 (0, 2, .c4),
-                                                                                 (1, 1, .g4),
-                                                                                 (1, 1, .c4),
-                                                                                 (2, 1, .e4),
-                                                                                 (2, 1, .e4)]
+        let notes: [(attack: ScoreTime, duration: ScoreDuration, pitch: Pitch)] = [(0, 1, .c4),
+                                                                                   (0, 1, .e4),
+                                                                                   (0, 2, .c4),
+                                                                                   (1, 1, .g4),
+                                                                                   (1, 1, .c4),
+                                                                                   (2, 1, .e4),
+                                                                                   (2, 1, .e4)]
         var inOrder = NoteTableSB()
         var reversed = NoteTableSB()
 
@@ -129,7 +129,7 @@ extension NoteTableBasicTests {
 
     @Test
     func insert_partnerOnTheRightSide() throws {
-        var table = BeatNotes()
+        var table = ScoreNotes()
 
         try table.insert(attack: 0, duration: 1, pitch: .c4, ornamentation: trillOrnamentation(written: .d4))
         try table.insert(attack: 1, duration: 1, pitch: .c4, ornamentation: lowerMordentOrnamentation(written: .b3))
@@ -140,14 +140,14 @@ extension NoteTableBasicTests {
 
     @Test
     func insert_partnerOnTheWrongSide() throws {
-        var table = BeatNotes()
+        var table = ScoreNotes()
         let wrongSides = try [(trillOrnamentation(written: .c4), Pitch.c4),
                               (trillOrnamentation(written: .b3), .c4),
                               (lowerMordentOrnamentation(written: .c4), .c4),
                               (lowerMordentOrnamentation(written: .d4), .c4)]
 
         for (ornamentation, pitch) in wrongSides {
-            #expect(throws: BeatNotes.Error.partnerOnWrongSide(0, 1, pitch, pitch)) {
+            #expect(throws: ScoreNotes.Error.partnerOnWrongSide(0, 1, pitch, pitch)) {
                 try table.insert(attack: 0, duration: 1, pitch: pitch, ornamentation: ornamentation)
             }
         }
@@ -158,19 +158,19 @@ extension NoteTableBasicTests {
 
     @Test
     func insert_partnerSideIsCheckedAgainstTheStartPitch() throws {
-        var table = BeatNotes()
+        var table = ScoreNotes()
 
         // A glide may end below a trill’s partner: only the start pitch counts.
         try table.insert(attack: 0, duration: 1, startPitch: .c4, endPitch: .e4, ornamentation: trillOrnamentation(written: .d4))
 
-        #expect(throws: BeatNotes.Error.partnerOnWrongSide(0, 1, .e4, .c4)) {
+        #expect(throws: ScoreNotes.Error.partnerOnWrongSide(0, 1, .e4, .c4)) {
             try table.insert(attack: 0, duration: 1, startPitch: .e4, endPitch: .c4, ornamentation: trillOrnamentation(written: .d4))
         }
     }
 
     @Test
     func insert_withOrnamentation() throws {
-        var table = BeatNotes()
+        var table = ScoreNotes()
         let ornamentation = try trillOrnamentation(written: .d4)
         let noteID = try table.insert(attack: 0,
                                       duration: 1,
@@ -261,13 +261,13 @@ extension NoteTableBasicTests {
 
     @Test
     func last_empty() {
-        #expect(NoteTable<BeatTime, Pitch>().last == nil)
+        #expect(NoteTable<ScoreTime, Pitch>().last == nil)
     }
 
     @Test
     func last_returnsLastNoteInAttackOrder() throws {
         let extras = Extras(elements: [Extra(name: "accent")])
-        var ntab = NoteTable<BeatTime, Pitch>()
+        var ntab = NoteTable<ScoreTime, Pitch>()
 
         let laterID = ntab.insert(attack: 2,
                                   duration: 3,
@@ -305,8 +305,8 @@ extension NoteTableBasicTests {
 
     @Test
     func merge_combinesTheFlag() throws {
-        var plain = BeatNotes()
-        var ornamented = BeatNotes()
+        var plain = ScoreNotes()
+        var ornamented = ScoreNotes()
 
         plain.insert(attack: 0, duration: 1, pitch: .c4)
         try ornamented.insert(attack: 1, duration: 1, pitch: .c4, ornamentation: trillOrnamentation(written: nil))
@@ -318,15 +318,15 @@ extension NoteTableBasicTests {
         #expect(merged.hasOrnamentation)
         #expect(try merged.map(\.ornamentation) == [nil, trillOrnamentation(written: nil)])
 
-        plain.merge(with: BeatNotes())
+        plain.merge(with: ScoreNotes())
 
         #expect(!plain.hasOrnamentation)
     }
 
     @Test
     func merge_widensThePitchAndTimeRanges() {
-        var table = BeatNotes()
-        var other = BeatNotes()
+        var table = ScoreNotes()
+        var other = ScoreNotes()
 
         table.insert(attack: 1, duration: 1, pitch: .e4)
         other.insert(attack: 0, duration: 1, pitch: .g4)
@@ -335,7 +335,7 @@ extension NoteTableBasicTests {
 
         #expect(table.map(\.startPitch) == [.g4, .e4, .c4])
         #expect(table.pitchRange == Pitch.c4...Pitch.g4)
-        #expect(table.timeRange == BeatTime(0)...4)
+        #expect(table.timeRange == ScoreTime(0)...4)
     }
 
     @Test
@@ -445,11 +445,11 @@ extension NoteTableBasicTests {
 
     @Test
     func movePitchStart_partnerOnTheWrongSide() throws {
-        var table = BeatNotes()
+        var table = ScoreNotes()
         let noteID = try table.insert(attack: 0, duration: 1, pitch: .c4, ornamentation: trillOrnamentation(written: .d4))
 
         for pitch in [Pitch.d4, .e4] {
-            #expect(throws: BeatNotes.Error.partnerOnWrongSide(0, 1, pitch, .c4)) {
+            #expect(throws: ScoreNotes.Error.partnerOnWrongSide(0, 1, pitch, .c4)) {
                 try table.movePitchStart(noteID: noteID, to: pitch)
             }
         }
@@ -460,7 +460,7 @@ extension NoteTableBasicTests {
 
     @Test
     func moves_keepOrnamentation() throws {
-        var table = BeatNotes()
+        var table = ScoreNotes()
         let ornamentation = try trillOrnamentation(written: .d4)
         let noteID = try table.insert(attack: 0, duration: 1, pitch: .c4, ornamentation: ornamentation)
 
@@ -547,7 +547,7 @@ extension NoteTableBasicTests {
 
     @Test
     func remove_clearsTheFlagWithTheLastOrnamentedNote() throws {
-        var table = BeatNotes()
+        var table = ScoreNotes()
         let firstID = try table.insert(attack: 0, duration: 1, pitch: .c4, ornamentation: trillOrnamentation(written: nil))
         let secondID = try table.insert(attack: 1, duration: 1, pitch: .c4, ornamentation: trillOrnamentation(written: nil))
 
@@ -661,7 +661,7 @@ extension NoteTableBasicTests {
 
     @Test
     func updateExtras_keepsOrnamentation() throws {
-        var table = BeatNotes()
+        var table = ScoreNotes()
         let ornamentation = try trillOrnamentation(written: .d4)
         let noteID = try table.insert(attack: 0, duration: 1, pitch: .c4, ornamentation: ornamentation)
 
@@ -758,7 +758,7 @@ extension NoteTableBasicTests {
 
     @Test
     func updateOrnamentation_clears() throws {
-        var table = BeatNotes()
+        var table = ScoreNotes()
         let noteID = try table.insert(attack: 0,
                                       duration: 1,
                                       pitch: .c4,
@@ -773,7 +773,7 @@ extension NoteTableBasicTests {
 
     @Test
     func updateOrnamentation_found() throws {
-        var table = BeatNotes()
+        var table = ScoreNotes()
         let noteID = table.insert(attack: 0, duration: 1, pitch: .c4)
         let ornamentation = try lowerMordentOrnamentation(written: .b3)
 
@@ -785,7 +785,7 @@ extension NoteTableBasicTests {
 
     @Test
     func updateOrnamentation_notFound() throws {
-        var table = BeatNotes()
+        var table = ScoreNotes()
 
         table.insert(attack: 0, duration: 1, pitch: .c4)
 
@@ -795,11 +795,11 @@ extension NoteTableBasicTests {
 
     @Test
     func updateOrnamentation_partnerOnTheWrongSide() throws {
-        var table = BeatNotes()
+        var table = ScoreNotes()
         let ornamentation = try trillOrnamentation(written: .d4)
         let noteID = try table.insert(attack: 0, duration: 1, pitch: .c4, ornamentation: ornamentation)
 
-        #expect(throws: BeatNotes.Error.partnerOnWrongSide(0, 1, .c4, .c4)) {
+        #expect(throws: ScoreNotes.Error.partnerOnWrongSide(0, 1, .c4, .c4)) {
             try table.updateOrnamentation(noteID: noteID, ornamentation: lowerMordentOrnamentation(written: .d4))
         }
 
@@ -808,7 +808,7 @@ extension NoteTableBasicTests {
 
     @Test
     func updateOrnamentation_preservesOrderAmongTies() throws {
-        var table = BeatNotes()
+        var table = ScoreNotes()
         let firstID = table.insert(attack: 0, duration: 1, pitch: .c4)
         let secondID = table.insert(attack: 0, duration: 1, pitch: .c4)
 

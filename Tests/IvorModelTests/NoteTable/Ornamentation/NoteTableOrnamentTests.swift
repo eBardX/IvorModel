@@ -14,7 +14,7 @@ struct NoteTableOrnamentTests {
 // MARK: -
 
 extension NoteTableOrnamentTests {
-    typealias Ornament = BeatNotes.Ornament
+    typealias Ornament = ScoreNotes.Ornament
 
     @Test
     func codable_omitsNilFields() throws {
@@ -40,11 +40,11 @@ extension NoteTableOrnamentTests {
 
     @Test
     func codable_roundTrip() throws {
-        let ornaments = try [ornament(.trill, .step(.above, written: "D♭5"), BeatNotes.OrnamentExecution(startNote: .partner)),
-                             ornament(.mordent, .step(.below, written: nil), BeatNotes.OrnamentExecution(partnerRule: .halfStep)),
+        let ornaments = try [ornament(.trill, .step(.above, written: "D♭5"), ScoreNotes.OrnamentExecution(startNote: .partner)),
+                             ornament(.mordent, .step(.below, written: nil), ScoreNotes.OrnamentExecution(partnerRule: .halfStep)),
                              ornament(.tremolo(.measured(3)), .pitches(["E4", "G4"])),
                              ornament(.tremolo(.unmeasured), .repeat),
-                             ornament(nil, .step(.below, written: nil), BeatNotes.OrnamentExecution(extent: .span(proportion(1, 2))))]
+                             ornament(nil, .step(.below, written: nil), ScoreNotes.OrnamentExecution(extent: .span(proportion(1, 2))))]
 
         for value in ornaments {
             #expect(try codingRoundTrip(value) == value)
@@ -88,7 +88,7 @@ extension NoteTableOrnamentTests {
 
     @Test
     func init_allowsAPartnerRuleOnlyWithAStep() {
-        let rule = BeatNotes.OrnamentExecution(partnerRule: .wholeStep)
+        let rule = ScoreNotes.OrnamentExecution(partnerRule: .wholeStep)
 
         #expect(Ornament(sign: .trill, partner: .step(.above, written: nil), execution: rule) != nil)
         #expect(Ornament(sign: .tremolo(.unmeasured), partner: .repeat, execution: rule) == nil)
@@ -130,11 +130,11 @@ extension NoteTableOrnamentTests {
     func scaled() throws {
         let trill = try ornament(.trill,
                                  .step(.above, written: nil),
-                                 BeatNotes.OrnamentExecution(rate: .noteValue(positiveBeats(1, 32))))
+                                 ScoreNotes.OrnamentExecution(rate: .noteValue(positiveDur(1, 32))))
 
         #expect(try trill.scaled(by: 2) == ornament(.trill,
                                                     .step(.above, written: nil),
-                                                    BeatNotes.OrnamentExecution(rate: .noteValue(positiveBeats(1, 16)))))
+                                                    ScoreNotes.OrnamentExecution(rate: .noteValue(positiveDur(1, 16)))))
         #expect(trill.scaled(by: 0) == nil)
         #expect(try ornament(.mordent, .step(.above, written: nil)).scaled(by: 0) == ornament(.mordent, .step(.above, written: nil)))
     }

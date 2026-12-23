@@ -17,9 +17,9 @@ extension HoldCollectorTests {
     func init_aCaesuraPausesTwoSecondsByDefault() throws {
         var part = try twoNotePart()
 
-        part.markTable.insert(time: beatTime(frac(1, 2)), mark: .caesura(nil))
+        part.markTable.insert(time: scoreTime(frac(1, 2)), mark: .caesura(nil))
 
-        let collector = HoldCollector(parts: [part], workRules: nil, clock: beatRenderingClock())
+        let collector = HoldCollector(parts: [part], workRules: nil, clock: scoreRenderingClock())
         let pause = try #require(collector.pauses.first)
 
         #expect(collector.holds.isEmpty)
@@ -32,10 +32,10 @@ extension HoldCollectorTests {
     func init_aCaesuraTakesItsExecution() throws {
         var part = try twoNotePart()
 
-        part.markTable.insert(time: 1, mark: .caesura(CaesuraExecution(pause: .added(positiveBeats(1, 8)))))
+        part.markTable.insert(time: 1, mark: .caesura(CaesuraExecution(pause: .added(positiveDur(1, 8)))))
         part.markTable.insert(time: 2, mark: .caesura(CaesuraExecution(pause: .seconds(positiveSeconds(3)))))
 
-        let pauses = HoldCollector(parts: [part], workRules: nil, clock: beatRenderingClock()).pauses
+        let pauses = HoldCollector(parts: [part], workRules: nil, clock: scoreRenderingClock()).pauses
 
         #expect(pauses.map(\.time) == [1, 2])
         #expect(pauses[0].length == frac(1, 8))
@@ -52,7 +52,7 @@ extension HoldCollectorTests {
 
         let pauses = HoldCollector(parts: [part],
                                    workRules: InterpretationRules(caesura: positiveSeconds(1)),
-                                   clock: beatRenderingClock()).pauses
+                                   clock: scoreRenderingClock()).pauses
 
         #expect(pauses.map(\.seconds) == [1])
     }
@@ -63,7 +63,7 @@ extension HoldCollectorTests {
 
         part.markTable.insert(time: 1, mark: quarterFermataMark(2))
 
-        let collector = HoldCollector(parts: [part], workRules: nil, clock: beatRenderingClock())
+        let collector = HoldCollector(parts: [part], workRules: nil, clock: scoreRenderingClock())
         let hold = try #require(collector.holds.first)
 
         #expect(hold.noteID == nil)
@@ -75,7 +75,7 @@ extension HoldCollectorTests {
     @Test
     func init_aFermataNotPlayedHoldsNothingButIsCounted() throws {
         let part = try twoNotePart(Fermata(execution: FermataExecution(isPlayed: false)))
-        let collector = HoldCollector(parts: [part], workRules: nil, clock: beatRenderingClock())
+        let collector = HoldCollector(parts: [part], workRules: nil, clock: scoreRenderingClock())
 
         #expect(collector.holds.isEmpty)
         #expect(collector.pauses.isEmpty)
@@ -84,8 +84,8 @@ extension HoldCollectorTests {
 
     @Test
     func init_anExplicitAddedHold() throws {
-        let part = try twoNotePart(Fermata(execution: FermataExecution(hold: .added(positiveBeats(1, 4)))))
-        let hold = try #require(HoldCollector(parts: [part], workRules: nil, clock: beatRenderingClock()).holds.first)
+        let part = try twoNotePart(Fermata(execution: FermataExecution(hold: .added(positiveDur(1, 4)))))
+        let hold = try #require(HoldCollector(parts: [part], workRules: nil, clock: scoreRenderingClock()).holds.first)
 
         #expect(hold.extra == frac(1, 4))
         #expect(isClose(hold.extraSeconds, 1))
@@ -95,7 +95,7 @@ extension HoldCollectorTests {
     @Test
     func init_anExplicitHoldInSeconds() throws {
         let part = try twoNotePart(Fermata(execution: FermataExecution(hold: .seconds(positiveSeconds(1)))))
-        let hold = try #require(HoldCollector(parts: [part], workRules: nil, clock: beatRenderingClock()).holds.first)
+        let hold = try #require(HoldCollector(parts: [part], workRules: nil, clock: scoreRenderingClock()).holds.first)
 
         #expect(isClose(hold.extra, frac(1, 4)))
         #expect(hold.extraSeconds == 1)
@@ -104,7 +104,7 @@ extension HoldCollectorTests {
     @Test
     func init_aNoteFermataStretchesItsSpanByDefault() throws {
         let part = try twoNotePart(Fermata())
-        let collector = HoldCollector(parts: [part], workRules: nil, clock: beatRenderingClock())
+        let collector = HoldCollector(parts: [part], workRules: nil, clock: scoreRenderingClock())
         let hold = try #require(collector.holds.first)
 
         //
@@ -123,7 +123,7 @@ extension HoldCollectorTests {
     @Test
     func init_eachShapeHasItsOwnDefaultStretch() throws {
         let part = try twoNotePart(Fermata(shape: .long))
-        let hold = try #require(HoldCollector(parts: [part], workRules: nil, clock: beatRenderingClock()).holds.first)
+        let hold = try #require(HoldCollector(parts: [part], workRules: nil, clock: scoreRenderingClock()).holds.first)
 
         #expect(hold.extra == 1)
     }
@@ -135,7 +135,7 @@ extension HoldCollectorTests {
 
         first.markTable.insert(time: 2, mark: quarterFermataMark(1))
 
-        let collector = HoldCollector(parts: [first, second], workRules: nil, clock: beatRenderingClock())
+        let collector = HoldCollector(parts: [first, second], workRules: nil, clock: scoreRenderingClock())
 
         #expect(collector.fermataTimes == [0, 2])
         #expect(collector.holds.map(\.part) == [0, 0, 1])
@@ -143,8 +143,8 @@ extension HoldCollectorTests {
 
     @Test
     func init_pauseAfterFromTheExecution() throws {
-        let part = try twoNotePart(Fermata(execution: FermataExecution(pauseAfter: .added(positiveBeats(1, 4)))))
-        let pauses = HoldCollector(parts: [part], workRules: nil, clock: beatRenderingClock()).pauses
+        let part = try twoNotePart(Fermata(execution: FermataExecution(pauseAfter: .added(positiveDur(1, 4)))))
+        let pauses = HoldCollector(parts: [part], workRules: nil, clock: scoreRenderingClock()).pauses
 
         #expect(pauses.map(\.time) == [frac(1, 2)])
         #expect(pauses.map(\.length) == [frac(1, 4)])
@@ -156,7 +156,7 @@ extension HoldCollectorTests {
         let part = try twoNotePart(Fermata())
         let pauses = HoldCollector(parts: [part],
                                    workRules: InterpretationRules(fermata: FermataRules(pauseAfter: positiveSeconds(2))),
-                                   clock: beatRenderingClock()).pauses
+                                   clock: scoreRenderingClock()).pauses
 
         #expect(pauses.map(\.seconds) == [2])
         #expect(isClose(pauses[0].length, frac(1, 2)))
@@ -164,9 +164,9 @@ extension HoldCollectorTests {
 
     @Test
     func init_theRulesSetTheHoldForAShape() throws {
-        let part = try renderingPart([WrittenNote(0, frac(1, 2), .c4, BeatNotes.Ornamentation(fermata: Fermata()))],
+        let part = try renderingPart([WrittenNote(0, frac(1, 2), .c4, ScoreNotes.Ornamentation(fermata: Fermata()))],
                                      rules: InterpretationRules(fermata: FermataRules(holds: [.normal: .stretch(fermataStretch(3))])))
-        let hold = try #require(HoldCollector(parts: [part], workRules: nil, clock: beatRenderingClock()).holds.first)
+        let hold = try #require(HoldCollector(parts: [part], workRules: nil, clock: scoreRenderingClock()).holds.first)
 
         #expect(hold.extra == 1)
         #expect(!hold.isExplicit)
@@ -174,9 +174,9 @@ extension HoldCollectorTests {
 
     @Test
     func init_theRulesSetTheHoldInSeconds() throws {
-        let part = try renderingPart([WrittenNote(0, frac(1, 2), .c4, BeatNotes.Ornamentation(fermata: Fermata()))],
+        let part = try renderingPart([WrittenNote(0, frac(1, 2), .c4, ScoreNotes.Ornamentation(fermata: Fermata()))],
                                      rules: InterpretationRules(fermata: FermataRules(holds: [.normal: .seconds(positiveSeconds(1))])))
-        let hold = try #require(HoldCollector(parts: [part], workRules: nil, clock: beatRenderingClock()).holds.first)
+        let hold = try #require(HoldCollector(parts: [part], workRules: nil, clock: scoreRenderingClock()).holds.first)
 
         #expect(isClose(hold.extra, frac(1, 4)))
         #expect(hold.extraSeconds == 1)

@@ -17,8 +17,8 @@ extension TempoMap {
     // crosses `start` or `end` reshapes that ramp slightly. Where tempos change by steps, as
     // they usually do, the result is exact.
     //
-    internal func slowed(from start: BeatTime,
-                         to end: BeatTime,
+    internal func slowed(from start: ScoreTime,
+                         to end: ScoreTime,
                          by factor: Number) -> TempoMap {
         let entries = Array(self)
         var result = TempoMap(defaultTempo: defaultTempo)
@@ -27,41 +27,41 @@ extension TempoMap {
             Tempo(rate: tempo.rate * factor, unit: tempo.unit) ?? tempo
         }
 
-        for entry in entries where entry.beatTime < start {
-            result.insert(beatTime: entry.beatTime, tempo: entry.tempo, extras: entry.extras)
+        for entry in entries where entry.scoreTime < start {
+            result.insert(scoreTime: entry.scoreTime, tempo: entry.tempo, extras: entry.extras)
         }
 
-        let atStart = entries.filter { $0.beatTime == start }
+        let atStart = entries.filter { $0.scoreTime == start }
 
         if atStart.isEmpty {
-            result.insert(beatTime: start, tempo: self[start])
+            result.insert(scoreTime: start, tempo: self[start])
         }
 
         for entry in atStart {
-            result.insert(beatTime: start, tempo: entry.tempo, extras: entry.extras)
+            result.insert(scoreTime: start, tempo: entry.tempo, extras: entry.extras)
         }
 
-        result.insert(beatTime: start, tempo: scaled(self[start]))
+        result.insert(scoreTime: start, tempo: scaled(self[start]))
 
-        for entry in entries where entry.beatTime > start && entry.beatTime < end {
-            result.insert(beatTime: entry.beatTime, tempo: scaled(entry.tempo), extras: entry.extras)
+        for entry in entries where entry.scoreTime > start && entry.scoreTime < end {
+            result.insert(scoreTime: entry.scoreTime, tempo: scaled(entry.tempo), extras: entry.extras)
         }
 
         let arrival = _tempo(approaching: end, in: entries)
-        let atEnd = entries.filter { $0.beatTime == end }
+        let atEnd = entries.filter { $0.scoreTime == end }
 
-        result.insert(beatTime: end, tempo: scaled(arrival))
+        result.insert(scoreTime: end, tempo: scaled(arrival))
 
         if atEnd.isEmpty {
-            result.insert(beatTime: end, tempo: arrival)
+            result.insert(scoreTime: end, tempo: arrival)
         }
 
         for entry in atEnd {
-            result.insert(beatTime: end, tempo: entry.tempo, extras: entry.extras)
+            result.insert(scoreTime: end, tempo: entry.tempo, extras: entry.extras)
         }
 
-        for entry in entries where entry.beatTime > end {
-            result.insert(beatTime: entry.beatTime, tempo: entry.tempo, extras: entry.extras)
+        for entry in entries where entry.scoreTime > end {
+            result.insert(scoreTime: entry.scoreTime, tempo: entry.tempo, extras: entry.extras)
         }
 
         return result
@@ -73,15 +73,15 @@ extension TempoMap {
     // The tempo just before `time`: the curve from the last entry before it toward the first at
     // or after it (see the tempo map's subscript), evaluated at `time`.
     //
-    private func _tempo(approaching time: BeatTime,
+    private func _tempo(approaching time: ScoreTime,
                         in entries: [Entry]) -> Tempo {
-        guard let before = entries.last(where: { $0.beatTime < time })
+        guard let before = entries.last(where: { $0.scoreTime < time })
         else { return entries.first?.tempo ?? defaultTempo }
 
-        guard let after = entries.first(where: { $0.beatTime >= time })
+        guard let after = entries.first(where: { $0.scoreTime >= time })
         else { return before.tempo }
 
-        let fraction = (time - before.beatTime).numberValue / (after.beatTime - before.beatTime).numberValue
+        let fraction = (time - before.scoreTime).numberValue / (after.scoreTime - before.scoreTime).numberValue
         let startSpeed = before.tempo.numberValue
         let speed = startSpeed + (after.tempo.numberValue - startSpeed) * fraction * fraction
         let unit = before.tempo.unit

@@ -14,20 +14,6 @@ extension Template {
 
     // MARK: Internal Type Methods
 
-    internal static func beatGrouping(_ durations: AnalysisOptions.DurationTolerance?) throws(Error)
-        -> ([BeatDuration]) -> [BeatDuration: BeatDuration] {
-        switch durations {
-        case let .proportional(fraction):
-            return { _proportionalGroups(of: $0, within: fraction) }
-
-        case .step:
-            throw .incompatibleOptions
-
-        case nil:
-            return { _ in [:] }
-        }
-    }
-
     internal static func exactRounding<P>(_ pitches: AnalysisOptions.PitchTolerance?) throws(Error) -> (P) -> P {
         guard pitches == nil
         else { throw .incompatibleOptions }
@@ -70,6 +56,20 @@ extension Template {
             return NoteEvent<T, P>.TiedPitch(pitch: pitch,
                                              startsTie: tiedPitch.startsTie,
                                              endsTie: tiedPitch.endsTie)
+        }
+    }
+
+    internal static func scoreGrouping(_ durations: AnalysisOptions.DurationTolerance?) throws(Error)
+        -> ([ScoreDuration]) -> [ScoreDuration: ScoreDuration] {
+        switch durations {
+        case let .proportional(fraction):
+            return { _proportionalGroups(of: $0, within: fraction) }
+
+        case .step:
+            throw .incompatibleOptions
+
+        case nil:
+            return { _ in [:] }
         }
     }
 

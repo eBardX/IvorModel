@@ -34,7 +34,7 @@ extension PartTransformTests {
         //
         // Excluded from `applyTo`, so untouched:
         //
-        var dynamicTimes: [BeatTime] = []
+        var dynamicTimes: [ScoreTime] = []
 
         for entry in part.dynamicMap {
             dynamicTimes.append(entry.time)
@@ -45,7 +45,7 @@ extension PartTransformTests {
         //
         // Included, so scaled:
         //
-        var instrumentTimes: [BeatTime] = []
+        var instrumentTimes: [ScoreTime] = []
 
         for entry in part.instrumentTable {
             instrumentTimes.append(entry.time)
@@ -69,7 +69,7 @@ extension PartTransformTests {
 
         part.strands[0].noteTable.insert(attack: 0, duration: 1, pitch: .c4)
 
-        var sustain = PedalTable<BeatTime>()
+        var sustain = PedalTable<ScoreTime>()
 
         sustain.insert(time: 0, level: .down)
         sustain.insert(time: 2, level: .up)
@@ -87,14 +87,14 @@ extension PartTransformTests {
 
         part.strands[0].noteTable.insert(attack: 0, duration: 1, pitch: .c4)
 
-        var sustain = PedalTable<BeatTime>()
+        var sustain = PedalTable<ScoreTime>()
 
         sustain.insert(time: 0, level: .down)
         sustain.insert(time: 2, level: .up)
 
         part.pedals[.sustain] = sustain
 
-        var soft = PedalTable<BeatTime>()
+        var soft = PedalTable<ScoreTime>()
 
         soft.insert(time: 1, level: .down)
 
@@ -139,7 +139,7 @@ extension PartTransformTests {
         //
         try part.dynamicMap.augment(by: Number(2), entryIDs: [entryID1])
 
-        var times: [BeatTime] = []
+        var times: [ScoreTime] = []
 
         for entry in part.dynamicMap {
             times.append(entry.time)
@@ -167,7 +167,7 @@ extension PartTransformTests {
         // All-or-nothing: the note table is left exactly as it was, even though its
         // own augment would have succeeded on its own:
         //
-        #expect(part.strands[0].noteTable.timeRange == BeatTime(5)...BeatTime(6))
+        #expect(part.strands[0].noteTable.timeRange == ScoreTime(5)...ScoreTime(6))
     }
 
     @Test
@@ -214,8 +214,8 @@ extension PartTransformTests {
 
         try part.augment(by: Number(2), noteIDs: [noteID1])
 
-        var earlyTime: BeatTime?
-        var lateTime: BeatTime?
+        var earlyTime: ScoreTime?
+        var lateTime: ScoreTime?
 
         for entry in part.dynamicMap {
             if entry.entryID == entryIDEarly {
@@ -250,7 +250,7 @@ extension PartTransformTests {
 
         part.strands[0].noteTable.insert(attack: 2, duration: 1, pitch: .c4)
 
-        var sustain = PedalTable<BeatTime>()
+        var sustain = PedalTable<ScoreTime>()
 
         sustain.insert(time: 0, level: .down)
         sustain.insert(time: 2, level: .up)
@@ -274,7 +274,7 @@ extension PartTransformTests {
         try part.augment(by: 2, anchor: 0)
 
         #expect(part.markTable.map(\.time) == [2, 4])
-        #expect(part.markTable.first?.mark == longFermataMark(beats(1)))
+        #expect(part.markTable.first?.mark == longFermataMark(scoreDuration(1)))
     }
 
     @Test
@@ -293,7 +293,7 @@ extension PartTransformTests {
 
         #expect(part.strands[0].noteTable.timeRange?.upperBound == 6)
 
-        var dynamicTimes: [BeatTime] = []
+        var dynamicTimes: [ScoreTime] = []
 
         for entry in part.dynamicMap {
             dynamicTimes.append(entry.time)
@@ -301,7 +301,7 @@ extension PartTransformTests {
 
         #expect(dynamicTimes.sorted() == [0, 4])
 
-        var panTimes: [BeatTime] = []
+        var panTimes: [ScoreTime] = []
 
         for entry in part.panMap {
             panTimes.append(entry.time)
@@ -329,8 +329,8 @@ extension PartTransformTests {
 
         try part.augment(by: Number(2), noteIDs: [noteID1, noteID3], alsoCarry: .all)
 
-        var lowTime: BeatTime?
-        var middleTime: BeatTime?
+        var lowTime: ScoreTime?
+        var middleTime: ScoreTime?
 
         for entry in part.dynamicMap {
             if entry.entryID == entryIDLow {
@@ -392,7 +392,7 @@ extension PartTransformTests {
 
         part.strands[0].noteTable.insert(attack: 0, duration: 4, pitch: .c4)
 
-        var sustain = PedalTable<BeatTime>()
+        var sustain = PedalTable<ScoreTime>()
 
         sustain.insert(time: 0, level: .down)
         sustain.insert(time: 2, level: .up)
@@ -441,8 +441,8 @@ extension PartTransformTests {
 
         try part.diminish(by: 2, anchor: 0)
 
-        #expect(part.markTable.map(\.time) == [beatTime(frac(1, 2)), 1])
-        #expect(part.markTable.first?.mark == longFermataMark(beats(frac(1, 4))))
+        #expect(part.markTable.map(\.time) == [scoreTime(frac(1, 2)), 1])
+        #expect(part.markTable.first?.mark == longFermataMark(scoreDuration(frac(1, 4))))
     }
 
     @Test
@@ -456,7 +456,7 @@ extension PartTransformTests {
 
         try part.diminish(by: Number(2))
 
-        var dynamicTimes: [BeatTime] = []
+        var dynamicTimes: [ScoreTime] = []
 
         for entry in part.dynamicMap {
             dynamicTimes.append(entry.time)
@@ -483,7 +483,7 @@ extension PartTransformTests {
 
         try part.invert()
 
-        var dynamicTimes: [BeatTime] = []
+        var dynamicTimes: [ScoreTime] = []
 
         for entry in part.dynamicMap {
             dynamicTimes.append(entry.time)
@@ -512,14 +512,14 @@ extension PartTransformTests {
 
         part.strands[0].noteTable.insert(attack: 0, duration: 1, pitch: .c4)
 
-        var sustain = PedalTable<BeatTime>()
+        var sustain = PedalTable<ScoreTime>()
 
         sustain.insert(time: 0, level: .down)
         sustain.insert(time: 2, level: .up)
 
         part.pedals[.sustain] = sustain
 
-        let directedDuration = try #require(BeatTime(0).duration(to: 2))
+        let directedDuration = try #require(ScoreTime(0).duration(to: 2))
 
         try part.move(by: directedDuration, applyTo: TransformTargets.all.subtracting(.pedal))
 
@@ -532,9 +532,9 @@ extension PartTransformTests {
 
         try part.move(by: later(2))
 
-        #expect(part.strands[0].noteTable.map(\.attack) == [2, 3].map(beatTime))
-        #expect(part.strands[1].noteTable.map(\.attack) == [3].map(beatTime))
-        #expect(part.strands[1].dynamicMap?.map(\.time) == [beatTime(3)])
+        #expect(part.strands[0].noteTable.map(\.attack) == [2, 3].map(scoreTime))
+        #expect(part.strands[1].noteTable.map(\.attack) == [3].map(scoreTime))
+        #expect(part.strands[1].dynamicMap?.map(\.time) == [scoreTime(3)])
     }
 
     @Test
@@ -571,14 +571,14 @@ extension PartTransformTests {
 
         part.strands[0].noteTable.insert(attack: 0, duration: 1, pitch: .c4)
 
-        var sustain = PedalTable<BeatTime>()
+        var sustain = PedalTable<ScoreTime>()
 
         sustain.insert(time: 0, level: .down)
         sustain.insert(time: 2, level: .up)
 
         part.pedals[.sustain] = sustain
 
-        let directedDuration = try #require(BeatTime(0).duration(to: 2))
+        let directedDuration = try #require(ScoreTime(0).duration(to: 2))
 
         try part.move(by: directedDuration)
 
@@ -593,14 +593,14 @@ extension PartTransformTests {
 
         part.strands[0].noteTable.insert(attack: 10, duration: 1, pitch: .d4)
 
-        var sustain = PedalTable<BeatTime>()
+        var sustain = PedalTable<ScoreTime>()
 
         sustain.insert(time: 0, level: .down)
         sustain.insert(time: 2, level: .up)
 
         part.pedals[.sustain] = sustain
 
-        let directedDuration = try #require(BeatTime(0).duration(to: 4))
+        let directedDuration = try #require(ScoreTime(0).duration(to: 4))
 
         try part.move(by: directedDuration, noteIDs: [noteID], alsoCarry: .all)
 
@@ -619,7 +619,7 @@ extension PartTransformTests {
 
         part.strands[0].noteTable.insert(attack: 10, duration: 1, pitch: .d4)
 
-        var sustain = PedalTable<BeatTime>()
+        var sustain = PedalTable<ScoreTime>()
 
         sustain.insert(time: 0, level: .down)
         sustain.insert(time: 1, level: .up)
@@ -627,7 +627,7 @@ extension PartTransformTests {
 
         part.pedals[.sustain] = sustain
 
-        let directedDuration = try #require(BeatTime(0).duration(to: 4))
+        let directedDuration = try #require(ScoreTime(0).duration(to: 4))
 
         try part.move(by: directedDuration, noteIDs: [noteID], alsoCarry: .all)
 
@@ -650,12 +650,12 @@ extension PartTransformTests {
         let entryIDEarly = part.dynamicMap.insert(time: 0, dynamic: .mp).entryID
         let entryIDLate = part.dynamicMap.insert(time: 10, dynamic: .ff).entryID
 
-        let directedDuration = try #require(BeatTime(0).duration(to: 2))
+        let directedDuration = try #require(ScoreTime(0).duration(to: 2))
 
         try part.move(by: directedDuration, noteIDs: [noteID1], alsoCarry: .all)
 
-        var earlyTime: BeatTime?
-        var lateTime: BeatTime?
+        var earlyTime: ScoreTime?
+        var lateTime: ScoreTime?
 
         for entry in part.dynamicMap {
             if entry.entryID == entryIDEarly {
@@ -674,7 +674,7 @@ extension PartTransformTests {
     @Test
     func move_pedalsWithoutPan() throws {
         var part = markedPart()
-        var sustain = PedalTable<BeatTime>()
+        var sustain = PedalTable<ScoreTime>()
 
         sustain.insert(time: 0, level: .down)
         sustain.insert(time: 2, level: .up)
@@ -697,8 +697,8 @@ extension PartTransformTests {
 
         try part.move(by: later(1), noteIDs: [leftHandNote])
 
-        #expect(part.strands[0].noteTable.map(\.attack) == [0, 1].map(beatTime))
-        #expect(part.strands[1].noteTable.map(\.attack) == [2].map(beatTime))
+        #expect(part.strands[0].noteTable.map(\.attack) == [0, 1].map(scoreTime))
+        #expect(part.strands[1].noteTable.map(\.attack) == [2].map(scoreTime))
     }
 
     @Test
@@ -710,7 +710,7 @@ extension PartTransformTests {
         //
         try part.move(by: later(frac(1, 2)), noteIDs: part.attackingIn(2...2), alsoCarry: .all)
 
-        #expect(part.harpPedals.map(\.time) == [0, beatTime(frac(5, 2)), 4])
+        #expect(part.harpPedals.map(\.time) == [0, scoreTime(frac(5, 2)), 4])
     }
 
     @Test
@@ -729,13 +729,13 @@ extension PartTransformTests {
         part.strands[0].noteTable.insert(attack: 0, duration: 1, pitch: .c4)
         part.dynamicMap.insert(time: 0, dynamic: .mp)
 
-        let directedDuration = try #require(BeatTime(0).duration(to: 2))
+        let directedDuration = try #require(ScoreTime(0).duration(to: 2))
 
         try part.move(by: directedDuration)
 
         #expect(part.strands[0].noteTable.timeRange?.lowerBound == 2)
 
-        var dynamicTimes: [BeatTime] = []
+        var dynamicTimes: [ScoreTime] = []
 
         for entry in part.dynamicMap {
             dynamicTimes.append(entry.time)
@@ -755,9 +755,9 @@ extension PartTransformTests {
 
     @Test
     func quantize_snapsHarpPedals() throws {
-        var part = Part<BeatTime, Pitch>(name: "Harp")
-        let quantizer = try BeatQuantizer(factors: [1])
-        let time = beatTime(frac(4, 3))
+        var part = Part<ScoreTime, Pitch>(name: "Harp")
+        let quantizer = try ScoreQuantizer(factors: [1])
+        let time = scoreTime(frac(4, 3))
 
         part.harpPedals.insert(time: 0, pedals: .allNatural)
         part.harpPedals.insert(time: time, pedals: HarpPedalFixture.fSharp)
@@ -769,8 +769,8 @@ extension PartTransformTests {
     @Test
     func quantize_snapsMarks() throws {
         var part = PartSB(name: "Test")
-        let quantizer = try BeatQuantizer(factors: [1])
-        let time = beatTime(frac(1, 3))
+        let quantizer = try ScoreQuantizer(factors: [1])
+        let time = scoreTime(frac(1, 3))
 
         part.markTable.insert(time: time, mark: .caesura(nil))
         part.quantize(using: quantizer)
@@ -782,12 +782,12 @@ extension PartTransformTests {
     func quantize_toFactorsApplyToCarriesSelectedMap() throws {
         var part = PartSB(name: "Test")
 
-        part.strands[0].noteTable.insert(attack: BeatTime(0.49), duration: 1, pitch: .c4)
+        part.strands[0].noteTable.insert(attack: ScoreTime(0.49), duration: 1, pitch: .c4)
         part.dynamicMap.insert(time: 0.49, dynamic: .mp)
 
         try part.quantize(to: [1], applyTo: .dynamic)
 
-        var dynamicTimes: [BeatTime] = []
+        var dynamicTimes: [ScoreTime] = []
 
         for entry in part.dynamicMap {
             dynamicTimes.append(entry.time)
@@ -800,7 +800,7 @@ extension PartTransformTests {
     func quantize_toFactorsDefaultApplyToCarriesMaps() throws {
         var part = PartSB(name: "Test")
 
-        part.strands[0].noteTable.insert(attack: BeatTime(0.49), duration: 1, pitch: .c4)
+        part.strands[0].noteTable.insert(attack: ScoreTime(0.49), duration: 1, pitch: .c4)
         part.dynamicMap.insert(time: 0.49, dynamic: .mp)
 
         try part.quantize(to: [1])
@@ -809,7 +809,7 @@ extension PartTransformTests {
         // No `applyTo` given, so it defaults to `.all`, same as `augment`/`diminish`/`move`/
         // `reverse`:
         //
-        var dynamicTimes: [BeatTime] = []
+        var dynamicTimes: [ScoreTime] = []
 
         for entry in part.dynamicMap {
             dynamicTimes.append(entry.time)
@@ -822,26 +822,26 @@ extension PartTransformTests {
     func quantize_toFactorsNoteIDsRestrictsAffectedNotes() throws {
         var part = PartSB(name: "Test")
 
-        let noteID1 = part.strands[0].noteTable.insert(attack: BeatTime(0.49), duration: 1, pitch: .c4)
-        let noteID2 = part.strands[0].noteTable.insert(attack: BeatTime(4.49), duration: 1, pitch: .d4)
+        let noteID1 = part.strands[0].noteTable.insert(attack: ScoreTime(0.49), duration: 1, pitch: .c4)
+        let noteID2 = part.strands[0].noteTable.insert(attack: ScoreTime(4.49), duration: 1, pitch: .d4)
 
         try part.quantize(to: [1], noteIDs: [noteID1])
 
-        var attacksByID: [NoteID: BeatTime] = [:]
+        var attacksByID: [NoteID: ScoreTime] = [:]
 
         for note in part.strands[0].noteTable {
             attacksByID[note.noteID] = note.attack
         }
 
         #expect(attacksByID[noteID1] == 0)
-        #expect(attacksByID[noteID2] == BeatTime(4.49))
+        #expect(attacksByID[noteID2] == ScoreTime(4.49))
     }
 
     @Test
     func quantize_toFactorsNoteIDsRestrictsCarriedMapEntries() throws {
         var part = PartSB(name: "Test")
 
-        let noteID1 = part.strands[0].noteTable.insert(attack: BeatTime(0.49), duration: 1, pitch: .c4)
+        let noteID1 = part.strands[0].noteTable.insert(attack: ScoreTime(0.49), duration: 1, pitch: .c4)
 
         part.strands[0].noteTable.insert(attack: 4, duration: 1, pitch: .d4)
 
@@ -850,8 +850,8 @@ extension PartTransformTests {
 
         try part.quantize(to: [1], noteIDs: [noteID1], applyTo: .dynamic, alsoCarry: .all)
 
-        var earlyTime: BeatTime?
-        var lateTime: BeatTime?
+        var earlyTime: ScoreTime?
+        var lateTime: ScoreTime?
 
         for entry in part.dynamicMap {
             if entry.entryID == entryIDEarly {
@@ -887,7 +887,7 @@ extension PartTransformTests {
     func quantize_toFactorsSnapsNoteTable() throws {
         var part = PartSB(name: "Test")
 
-        part.strands[0].noteTable.insert(attack: BeatTime(0.49), duration: 1, pitch: .c4)
+        part.strands[0].noteTable.insert(attack: ScoreTime(0.49), duration: 1, pitch: .c4)
 
         try part.quantize(to: [1])
 
@@ -897,14 +897,14 @@ extension PartTransformTests {
     @Test
     func quantize_toQuantizerApplyToCarriesSelectedMap() throws {
         var part = PartSB(name: "Test")
-        let quantizer = try BeatQuantizer(factors: [1])
+        let quantizer = try ScoreQuantizer(factors: [1])
 
-        part.strands[0].noteTable.insert(attack: BeatTime(0.49), duration: 1, pitch: .c4)
+        part.strands[0].noteTable.insert(attack: ScoreTime(0.49), duration: 1, pitch: .c4)
         part.panMap.insert(time: 0.49, pan: .center)
 
         part.quantize(using: quantizer, applyTo: .pan)
 
-        var panTimes: [BeatTime] = []
+        var panTimes: [ScoreTime] = []
 
         for entry in part.panMap {
             panTimes.append(entry.time)
@@ -919,21 +919,21 @@ extension PartTransformTests {
 
         part.strands[0].noteTable.insert(attack: 0, duration: 1, pitch: .c4)
 
-        var sustain = PedalTable<BeatTime>()
+        var sustain = PedalTable<ScoreTime>()
 
         sustain.insert(time: 0.9, level: .down)
         sustain.insert(time: 2.2, level: .up)
 
         part.pedals[.sustain] = sustain
 
-        try part.quantize(using: BeatQuantizer(factors: [1]))
+        try part.quantize(using: ScoreQuantizer(factors: [1]))
 
         #expect(part.pedals[.sustain]?.map(\.time) == [1, 2])
 
         var excluded = PartSB(name: "Test")
 
         excluded.pedals[.sustain] = sustain
-        try excluded.quantize(using: BeatQuantizer(factors: [1]),
+        try excluded.quantize(using: ScoreQuantizer(factors: [1]),
                               applyTo: TransformTargets.all.subtracting(.pedal))
 
         #expect(excluded.pedals[.sustain]?.map(\.time) == [0.9, 2.2])
@@ -942,9 +942,9 @@ extension PartTransformTests {
     @Test
     func quantize_toQuantizerNeverThrows() throws {
         var part = PartSB(name: "Test")
-        let quantizer = try BeatQuantizer(factors: [1])
+        let quantizer = try ScoreQuantizer(factors: [1])
 
-        part.strands[0].noteTable.insert(attack: BeatTime(0.49), duration: 1, pitch: .c4)
+        part.strands[0].noteTable.insert(attack: ScoreTime(0.49), duration: 1, pitch: .c4)
 
         part.quantize(using: quantizer)
 
@@ -969,7 +969,7 @@ extension PartTransformTests {
 
         part.strands[0].noteTable.insert(attack: 0, duration: 8, pitch: .c4)
 
-        var sustain = PedalTable<BeatTime>()
+        var sustain = PedalTable<ScoreTime>()
 
         sustain.insert(time: 0, level: .down)
         sustain.insert(time: 3, level: .up)
@@ -978,7 +978,7 @@ extension PartTransformTests {
 
         part.pedals[.sustain] = sustain
 
-        try part.reverse(within: BeatTime(0)...8)
+        try part.reverse(within: ScoreTime(0)...8)
 
         #expect(part.pedals[.sustain]?.map(\.time) == [0, 0, 5, 5])
         #expect(part.pedals[.sustain]?.map(\.level) == [.up, .down, .up, .down])
@@ -1020,13 +1020,13 @@ extension PartTransformTests {
         var part = PartSB(name: "Test")
 
         part.strands[0].noteTable.insert(attack: 0, duration: 4, pitch: .c4)
-        part.markTable.insert(time: 0, mark: longFermataMark(beats(1)))
+        part.markTable.insert(time: 0, mark: longFermataMark(scoreDuration(1)))
         part.markTable.insert(time: 3, mark: .caesura(nil))
 
         try part.reverse()
 
         #expect(part.markTable.map(\.time) == [1, 3])
-        #expect(part.markTable.map(\.mark) == [.caesura(nil), longFermataMark(beats(1))])
+        #expect(part.markTable.map(\.mark) == [.caesura(nil), longFermataMark(scoreDuration(1))])
     }
 
     @Test
@@ -1040,7 +1040,7 @@ extension PartTransformTests {
 
         try part.reverse()
 
-        var dynamicTimes: [BeatTime] = []
+        var dynamicTimes: [ScoreTime] = []
 
         for entry in part.dynamicMap {
             dynamicTimes.append(entry.time)
@@ -1108,7 +1108,7 @@ extension PartTransformTests {
         var part = PartSB(name: "Test")
 
         part.strands[0].noteTable.insert(attack: 1, duration: 1, pitch: .c4)
-        part.markTable.insert(time: 3, mark: longFermataMark(beats(2)))
+        part.markTable.insert(time: 3, mark: longFermataMark(scoreDuration(2)))
 
         #expect(part.transformTimeRange(part.carryPlan(for: .whole, applyTo: .all, alsoCarry: [])) == 1...5)
         #expect(part.transformTimeRange(part.carryPlan(for: .whole, applyTo: [], alsoCarry: [])) == 1...2)
@@ -1135,7 +1135,7 @@ extension PartTransformTests {
 
         try part.transpose(by: interval)
 
-        var instrumentTimes: [BeatTime] = []
+        var instrumentTimes: [ScoreTime] = []
 
         for entry in part.instrumentTable {
             instrumentTimes.append(entry.time)
@@ -1151,7 +1151,7 @@ extension PartTransformTests {
 
         part.strands[0].noteTable.insert(attack: 0, duration: 1, pitch: .c4)
 
-        var sustain = PedalTable<BeatTime>()
+        var sustain = PedalTable<ScoreTime>()
 
         sustain.insert(time: 0, level: .down)
         sustain.insert(time: 2, level: .up)
@@ -1166,7 +1166,7 @@ extension PartTransformTests {
         #expect(part.pedals[.sustain]?.map(\.time) == [0, 2])
     }
 
-    private typealias PartSB = Part<BeatTime, Pitch>
+    private typealias PartSB = Part<ScoreTime, Pitch>
 
     @Test
     func transpose_someNotes_leavesHarpMuffleStrings() throws {

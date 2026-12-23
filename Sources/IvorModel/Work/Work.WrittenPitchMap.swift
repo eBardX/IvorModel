@@ -16,7 +16,7 @@ extension Work {
     /// reading the work’s concert key to spell them (see `Instrument.Transposition`’s
     /// `writtenPitch(forConcert:concertKey:)`). It holds everything it needs, so lookups never
     /// go back to the work. Make one with
-    /// ``Work/writtenPitchMap(for:strand:)-(Part<BeatTime,Pitch>,_)`` or
+    /// ``Work/writtenPitchMap(for:strand:)-(Part<ScoreTime,Pitch>,_)`` or
     /// ``Work/writtenPitchMap(for:strand:)-(Part<WallTime,Pitch>,_)``.
     ///
     /// Where no instrument transposes, the map is an identity (``isIdentity``): pitches and

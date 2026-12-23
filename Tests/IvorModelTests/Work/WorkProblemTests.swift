@@ -15,9 +15,9 @@ extension WorkProblemTests {
     func equality() {
         let noteID = NoteID()
 
-        let problem = Work.Problem(severity: .warning, kind: .ambiguousHoldSpan, partIndex: 1, noteID: noteID, time: .beat(beatTime(2)))
+        let problem = Work.Problem(severity: .warning, kind: .ambiguousHoldSpan, partIndex: 1, noteID: noteID, time: .score(scoreTime(2)))
 
-        #expect(problem == Work.Problem(severity: .warning, kind: .ambiguousHoldSpan, partIndex: 1, noteID: noteID, time: .beat(beatTime(2))))
+        #expect(problem == Work.Problem(severity: .warning, kind: .ambiguousHoldSpan, partIndex: 1, noteID: noteID, time: .score(scoreTime(2))))
     }
 
     @Test

@@ -7,7 +7,7 @@ internal import XestiNumbers
 // A time type rendering can do signed arithmetic with: rendered notes can start before time zero
 // (a grace figure before the first beat, a chord rolled into it) until the lead-in moves them
 // later, and `TimeProtocol` has no negative times. So rendering works in plain numbers — whole
-// notes for beat time, seconds for wall time — and turns them back into times at the end.
+// notes for score time, seconds for wall time — and turns them back into times at the end.
 //
 internal protocol RenderableTime: TimeProtocol {
 

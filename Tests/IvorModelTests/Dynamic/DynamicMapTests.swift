@@ -15,16 +15,16 @@ struct DynamicMapTests {
 extension DynamicMapTests {
     @Test
     func codable_decodeDeduplicatesLegacyDuplicates() throws {
-        var map = DynamicMap<BeatTime>()
+        var map = DynamicMap<ScoreTime>()
 
         // Simulates a document saved before `insert`'s dedup rule existed: nothing
         // about `Codable` itself enforces uniqueness, so two exact-duplicate entries
         // can land in `entries` directly, bypassing `insert`'s own guard.
-        map.entries = [DynamicMap<BeatTime>.StoredEntry(time: 1, dynamic: .f, extras: nil),
-                       DynamicMap<BeatTime>.StoredEntry(time: 1, dynamic: .f, extras: nil)]
+        map.entries = [DynamicMap<ScoreTime>.StoredEntry(time: 1, dynamic: .f, extras: nil),
+                       DynamicMap<ScoreTime>.StoredEntry(time: 1, dynamic: .f, extras: nil)]
 
         let data = try JSONEncoder().encode(map)
-        let decoded = try JSONDecoder().decode(DynamicMap<BeatTime>.self, from: data)
+        let decoded = try JSONDecoder().decode(DynamicMap<ScoreTime>.self, from: data)
         var count = 0
 
         for _ in decoded {
@@ -36,7 +36,7 @@ extension DynamicMapTests {
 
     @Test
     func collection_empty() {
-        let map = DynamicMap<BeatTime>()
+        let map = DynamicMap<ScoreTime>()
 
         #expect(map.isEmpty)
         #expect(map.startIndex == map.endIndex)
@@ -46,7 +46,7 @@ extension DynamicMapTests {
 
     @Test
     func collection_iteratesEntriesInTimeOrder() {
-        var map = DynamicMap<BeatTime>()
+        var map = DynamicMap<ScoreTime>()
 
         let later = map.insert(time: 2,
                                dynamic: .ff)
@@ -65,20 +65,20 @@ extension DynamicMapTests {
 
     @Test
     func defaultDynamic() {
-        #expect(DynamicMap<BeatTime>.defaultDynamic == .mp)
-        #expect(DynamicMap<BeatTime>()[BeatTime(3)] == .mp)
+        #expect(DynamicMap<ScoreTime>.defaultDynamic == .mp)
+        #expect(DynamicMap<ScoreTime>()[ScoreTime(3)] == .mp)
     }
 
     @Test
     func forEach() {
-        var map = DynamicMap<BeatTime>()
+        var map = DynamicMap<ScoreTime>()
 
         map.insert(time: 1,
                    dynamic: .f)
         map.insert(time: 3,
                    dynamic: .p)
 
-        var keys: [BeatTime] = []
+        var keys: [ScoreTime] = []
 
         for entry in map {
             keys.append(entry.time)
@@ -91,7 +91,7 @@ extension DynamicMapTests {
 
     @Test
     func forEach_yieldsDistinctIdentities() {
-        var map = DynamicMap<BeatTime>()
+        var map = DynamicMap<ScoreTime>()
         var ids: [EntryID] = []
 
         map.insert(time: 1, dynamic: .f)
@@ -106,7 +106,7 @@ extension DynamicMapTests {
 
     @Test
     func insert_duplicate() {
-        var map = DynamicMap<BeatTime>()
+        var map = DynamicMap<ScoreTime>()
 
         let first = map.insert(time: 1, dynamic: .f)
         let second = map.insert(time: 1, dynamic: .f)
@@ -118,7 +118,7 @@ extension DynamicMapTests {
 
     @Test
     func insert_duplicateWithinRunOfSameTime() {
-        var map = DynamicMap<BeatTime>()
+        var map = DynamicMap<ScoreTime>()
 
         map.insert(time: 0, dynamic: .p)
 
@@ -142,7 +142,7 @@ extension DynamicMapTests {
 
     @Test
     func insert_new() {
-        var map = DynamicMap<BeatTime>()
+        var map = DynamicMap<ScoreTime>()
 
         let first = map.insert(time: 1, dynamic: .f)
         let second = map.insert(time: 2, dynamic: .p)
@@ -154,7 +154,7 @@ extension DynamicMapTests {
 
     @Test
     func isEmpty_afterInsert() {
-        var map = DynamicMap<BeatTime>()
+        var map = DynamicMap<ScoreTime>()
 
         map.insert(time: 1,
                    dynamic: .mf)
@@ -164,20 +164,20 @@ extension DynamicMapTests {
 
     @Test
     func isEmpty_initial() {
-        let map = DynamicMap<BeatTime>()
+        let map = DynamicMap<ScoreTime>()
 
         #expect(map.isEmpty)
     }
 
     @Test
     func last_empty() {
-        #expect(DynamicMap<BeatTime>().last == nil)
+        #expect(DynamicMap<ScoreTime>().last == nil)
     }
 
     @Test
     func last_returnsLastEntryInTimeOrder() throws {
         let extras = Extras(elements: [Extra(name: "tag")])
-        var map = DynamicMap<BeatTime>()
+        var map = DynamicMap<ScoreTime>()
 
         let later = map.insert(time: 2,
                                dynamic: .ff,
@@ -196,8 +196,8 @@ extension DynamicMapTests {
 
     @Test
     func merge() {
-        var map1 = DynamicMap<BeatTime>()
-        var map2 = DynamicMap<BeatTime>()
+        var map1 = DynamicMap<ScoreTime>()
+        var map2 = DynamicMap<ScoreTime>()
 
         map1.insert(time: 1,
                     dynamic: .f)
@@ -210,21 +210,21 @@ extension DynamicMapTests {
 
     @Test
     func merge_emptyOther_changesNothing() {
-        var map = DynamicMap<BeatTime>()
+        var map = DynamicMap<ScoreTime>()
 
         map.insert(time: 1, dynamic: .f)
 
         let original = map
 
-        map.merge(with: DynamicMap<BeatTime>())
+        map.merge(with: DynamicMap<ScoreTime>())
 
         #expect(Array(map) == Array(original))
     }
 
     @Test
     func merge_intoEmpty_takesTheOthersEntries() {
-        var map = DynamicMap<BeatTime>()
-        var other = DynamicMap<BeatTime>()
+        var map = DynamicMap<ScoreTime>()
+        var other = DynamicMap<ScoreTime>()
 
         other.insert(time: 3, dynamic: .p)
         map.merge(with: other)
@@ -234,7 +234,7 @@ extension DynamicMapTests {
 
     @Test
     func move_found() throws {
-        var map = DynamicMap<BeatTime>()
+        var map = DynamicMap<ScoreTime>()
         var movedID: EntryID?
 
         map.insert(time: 1, dynamic: .f)
@@ -247,19 +247,19 @@ extension DynamicMapTests {
         let newID = map.move(entryID: entryID, to: 5)
 
         #expect(newID == entryID)
-        #expect(map[BeatTime(5)] == .f)
+        #expect(map[ScoreTime(5)] == .f)
     }
 
     @Test
     func move_notFound() {
-        var map = DynamicMap<BeatTime>()
+        var map = DynamicMap<ScoreTime>()
 
         #expect(map.move(entryID: EntryID(), to: 1) == nil)
     }
 
     @Test
     func remove_entryID_found() throws {
-        var map = DynamicMap<BeatTime>()
+        var map = DynamicMap<ScoreTime>()
         var removedID: EntryID?
 
         map.insert(time: 1, dynamic: .f)
@@ -277,7 +277,7 @@ extension DynamicMapTests {
 
     @Test
     func remove_entryID_notFound() {
-        var map = DynamicMap<BeatTime>()
+        var map = DynamicMap<ScoreTime>()
 
         map.insert(time: 1, dynamic: .f)
 
@@ -289,95 +289,95 @@ extension DynamicMapTests {
 
     @Test
     func subscript_atEntries_isExact() {
-        var map = DynamicMap<BeatTime>()
+        var map = DynamicMap<ScoreTime>()
 
         map.insert(time: 0, dynamic: .pp)
         map.insert(time: 3, dynamic: .ff)
         map.insert(time: 7, dynamic: .p)
 
-        #expect(map[0 as BeatTime] == .pp)
-        #expect(map[3 as BeatTime] == .ff)
-        #expect(map[7 as BeatTime] == .p)
+        #expect(map[0 as ScoreTime] == .pp)
+        #expect(map[3 as ScoreTime] == .ff)
+        #expect(map[7 as ScoreTime] == .p)
     }
 
     @Test
     func subscript_empty() {
-        let map = DynamicMap<BeatTime>()
+        let map = DynamicMap<ScoreTime>()
 
-        #expect(map[BeatTime(1)] == .mp)
+        #expect(map[ScoreTime(1)] == .mp)
     }
 
     @Test
     func subscript_equalLevels_isExactThroughout() {
-        var map = DynamicMap<BeatTime>()
+        var map = DynamicMap<ScoreTime>()
 
         map.insert(time: 0, dynamic: .f)
         map.insert(time: 3, dynamic: .f)
 
-        #expect(map[1 as BeatTime] == .f)
-        #expect(map[2 as BeatTime] == .f)
+        #expect(map[1 as ScoreTime] == .f)
+        #expect(map[2 as ScoreTime] == .f)
     }
 
     @Test
     func subscript_fadeFromSilence_startsAtTheFloor() throws {
         let silence = try #require(Dynamic(numberValue: 0))
-        var map = DynamicMap<BeatTime>()
+        var map = DynamicMap<ScoreTime>()
 
         map.insert(time: 0, dynamic: silence)
         map.insert(time: 4, dynamic: .ff)
 
-        #expect(map[0 as BeatTime] == silence)
-        #expect(isClose(map[BeatTime(Number(0.000001))], 0.05))
-        #expect(isClose(map[2 as BeatTime], (0.05 * 0.8).squareRoot()))
-        #expect(map[4 as BeatTime] == .ff)
+        #expect(map[0 as ScoreTime] == silence)
+        #expect(isClose(map[ScoreTime(Number(0.000001))], 0.05))
+        #expect(isClose(map[2 as ScoreTime], (0.05 * 0.8).squareRoot()))
+        #expect(map[4 as ScoreTime] == .ff)
     }
 
     @Test
     func subscript_fadeToAndFromALevelBelowTheFloor_staysAtThatLevel() throws {
         let silence = try #require(Dynamic(numberValue: 0))
         let faint = try #require(Dynamic(numberValue: Number(numerator: 1, denominator: 50)))
-        var map = DynamicMap<BeatTime>()
+        var map = DynamicMap<ScoreTime>()
 
         map.insert(time: 0, dynamic: silence)
         map.insert(time: 4, dynamic: faint)
         map.insert(time: 8, dynamic: silence)
 
-        #expect(isClose(map[1 as BeatTime], 0.02))
-        #expect(isClose(map[7 as BeatTime], 0.02))
-        #expect(map[8 as BeatTime] == silence)
+        #expect(isClose(map[1 as ScoreTime], 0.02))
+        #expect(isClose(map[7 as ScoreTime], 0.02))
+        #expect(map[8 as ScoreTime] == silence)
     }
 
     @Test
     func subscript_fadeToSilence_endsAtTheFloor() throws {
         let silence = try #require(Dynamic(numberValue: 0))
-        var map = DynamicMap<BeatTime>()
+        var map = DynamicMap<ScoreTime>()
 
         map.insert(time: 0, dynamic: .ff)
         map.insert(time: 4, dynamic: silence)
 
-        #expect(map[0 as BeatTime] == .ff)
-        #expect(isClose(map[2 as BeatTime], 0.8 * pow(0.05 / 0.8, 0.25)))
-        #expect(isClose(map[BeatTime(Number(3.999999))], 0.05))
-        #expect(map[4 as BeatTime] == silence)
+        #expect(map[0 as ScoreTime] == .ff)
+        #expect(isClose(map[2 as ScoreTime], 0.8 * pow(0.05 / 0.8, 0.25)))
+        #expect(isClose(map[ScoreTime(Number(3.999999))], 0.05))
+        #expect(map[4 as ScoreTime] == silence)
     }
 
     @Test
     func subscript_fallingRamp_fallsFastestAtTheEnd() {
-        var map = DynamicMap<BeatTime>()
+        var map = DynamicMap<ScoreTime>()
 
         map.insert(time: 0, dynamic: .f)
         map.insert(time: 4, dynamic: .p)
 
-        let levels = (0...4).map { map[BeatTime(Number($0))].doubleValue }
+        let levels = (0...4).map { map[ScoreTime(Number($0))].doubleValue }
         let ratios = zip(levels, levels.dropFirst()).map { $1 / $0 }
 
-        #expect(isClose(map[2 as BeatTime], 0.7 * pow(0.4 / 0.7, 0.25)))
+        #expect(isClose(map[2 as ScoreTime], 0.7 * pow(0.4 / 0.7, 0.25)))
         #expect(zip(ratios, ratios.dropFirst()).allSatisfy { $1 < $0 })
     }
 
     @Test
     func subscript_integerLiteral_isTime() {
-        var map = DynamicMap<BeatTime>()
+        var map = DynamicMap<ScoreTime>()
 
         map.insert(time: 0,
                    dynamic: .p)
@@ -396,33 +396,33 @@ extension DynamicMapTests {
     @Test(arguments: [(Dynamic.pppp, Dynamic.ffff), (.ffff, .pppp), (.mf, .f), (.ff, .pp)])
     func subscript_ramp_staysBetweenItsEnds(start: Dynamic,
                                             end: Dynamic) {
-        var map = DynamicMap<BeatTime>()
+        var map = DynamicMap<ScoreTime>()
 
         map.insert(time: 0, dynamic: start)
         map.insert(time: 1, dynamic: end)
 
         let range = min(start, end)...max(start, end)
 
-        #expect((0...300).allSatisfy { range.contains(map[BeatTime(Number(numerator: $0, denominator: 300))]) })
+        #expect((0...300).allSatisfy { range.contains(map[ScoreTime(Number(numerator: $0, denominator: 300))]) })
     }
 
     @Test
     func subscript_risingRamp_changesByEqualRatios() {
-        var map = DynamicMap<BeatTime>()
+        var map = DynamicMap<ScoreTime>()
 
         map.insert(time: 0, dynamic: .p)
         map.insert(time: 4, dynamic: .f)
 
-        let levels = (0...4).map { map[BeatTime(Number($0))].doubleValue }
+        let levels = (0...4).map { map[ScoreTime(Number($0))].doubleValue }
         let ratio = pow(0.7 / 0.4, 0.25)
 
-        #expect(isClose(map[2 as BeatTime], (0.4 * 0.7).squareRoot()))
+        #expect(isClose(map[2 as ScoreTime], (0.4 * 0.7).squareRoot()))
         #expect(zip(levels, levels.dropFirst()).allSatisfy { abs($1 / $0 - ratio) < 1e-9 })
     }
 
     @Test
     func update_collapsesIntoDuplicate() throws {
-        var map = DynamicMap<BeatTime>()
+        var map = DynamicMap<ScoreTime>()
         var ids: [EntryID] = []
 
         map.insert(time: 1, dynamic: .f)
@@ -450,7 +450,7 @@ extension DynamicMapTests {
 
     @Test
     func update_found() throws {
-        var map = DynamicMap<BeatTime>()
+        var map = DynamicMap<ScoreTime>()
         var foundEntryID: EntryID?
 
         map.insert(time: 1, dynamic: .f)
@@ -463,12 +463,12 @@ extension DynamicMapTests {
 
         #expect(result.updated)
         #expect(result.removedEntryID == nil)
-        #expect(map[BeatTime(1)] == .p)
+        #expect(map[ScoreTime(1)] == .p)
     }
 
     @Test
     func update_notFound() {
-        var map = DynamicMap<BeatTime>()
+        var map = DynamicMap<ScoreTime>()
 
         let result = map.update(entryID: EntryID(), dynamic: .p)
 

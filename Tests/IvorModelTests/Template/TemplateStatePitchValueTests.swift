@@ -17,17 +17,17 @@ struct TemplateStatePitchValueTests {
 extension TemplateStatePitchValueTests {
     @Test
     func codable() throws {
-        let values: [StandardBeatState.PitchValue] = [.absolute([Template.Tone(value: .c4, startsTie: false, endsTie: false)]),
-                                                      .interval(bass: DirectedInterval(interval: .major3, direction: .ascending),
-                                                                shape: [Template.Tone(value: DirectedInterval(interval: .perfect5,
-                                                                                                              direction: .ascending),
-                                                                                      startsTie: false,
-                                                                                      endsTie: true)]),
-                                                      .pitchClass([Template.Tone(value: .e, startsTie: true, endsTie: false)])]
+        let values: [StandardScoreState.PitchValue] = [.absolute([Template.Tone(value: .c4, startsTie: false, endsTie: false)]),
+                                                       .interval(bass: DirectedInterval(interval: .major3, direction: .ascending),
+                                                                 shape: [Template.Tone(value: DirectedInterval(interval: .perfect5,
+                                                                                                               direction: .ascending),
+                                                                                       startsTie: false,
+                                                                                       endsTie: true)]),
+                                                       .pitchClass([Template.Tone(value: .e, startsTie: true, endsTie: false)])]
 
         for value in values {
             let data = try JSONEncoder().encode(value)
-            let decoded = try JSONDecoder().decode(StandardBeatState.PitchValue.self,
+            let decoded = try JSONDecoder().decode(StandardScoreState.PitchValue.self,
                                                    from: data)
 
             #expect(decoded == value)
@@ -36,10 +36,10 @@ extension TemplateStatePitchValueTests {
 
     @Test
     func comparable_absolute_lexicographic() {
-        let lower = StandardBeatState.PitchValue.absolute([Template.Tone(value: .c4, startsTie: false, endsTie: false)])
-        let chord = StandardBeatState.PitchValue.absolute([Template.Tone(value: .c4, startsTie: false, endsTie: false),
-                                                           Template.Tone(value: .e4, startsTie: false, endsTie: false)])
-        let higher = StandardBeatState.PitchValue.absolute([Template.Tone(value: .d4, startsTie: false, endsTie: false)])
+        let lower = StandardScoreState.PitchValue.absolute([Template.Tone(value: .c4, startsTie: false, endsTie: false)])
+        let chord = StandardScoreState.PitchValue.absolute([Template.Tone(value: .c4, startsTie: false, endsTie: false),
+                                                            Template.Tone(value: .e4, startsTie: false, endsTie: false)])
+        let higher = StandardScoreState.PitchValue.absolute([Template.Tone(value: .d4, startsTie: false, endsTie: false)])
 
         #expect(lower < chord)
         #expect(chord < higher)
@@ -48,10 +48,10 @@ extension TemplateStatePitchValueTests {
 
     @Test
     func comparable_byKind() {
-        let absolute = StandardBeatState.PitchValue.absolute([Template.Tone(value: .b9, startsTie: false, endsTie: false)])
-        let interval = StandardBeatState.PitchValue.interval(bass: DirectedInterval(interval: .perfect1, direction: .same),
-                                                             shape: [])
-        let pitchClass = StandardBeatState.PitchValue.pitchClass([Template.Tone(value: .c, startsTie: false, endsTie: false)])
+        let absolute = StandardScoreState.PitchValue.absolute([Template.Tone(value: .b9, startsTie: false, endsTie: false)])
+        let interval = StandardScoreState.PitchValue.interval(bass: DirectedInterval(interval: .perfect1, direction: .same),
+                                                              shape: [])
+        let pitchClass = StandardScoreState.PitchValue.pitchClass([Template.Tone(value: .c, startsTie: false, endsTie: false)])
 
         #expect(absolute < interval)
         #expect(interval < pitchClass)
@@ -65,8 +65,8 @@ extension TemplateStatePitchValueTests {
         let shape = [Template.Tone(value: DirectedInterval(interval: Interval.perfect5, direction: .ascending),
                                    startsTie: false,
                                    endsTie: false)]
-        let value1 = StandardBeatState.PitchValue.interval(bass: bass1, shape: [])
-        let value2 = StandardBeatState.PitchValue.interval(bass: bass2, shape: shape)
+        let value1 = StandardScoreState.PitchValue.interval(bass: bass1, shape: [])
+        let value2 = StandardScoreState.PitchValue.interval(bass: bass2, shape: shape)
 
         #expect((value1 < value2) == (bass1 < bass2))
         #expect((value2 < value1) == (bass2 < bass1))
@@ -79,13 +79,13 @@ extension TemplateStatePitchValueTests {
                                  startsTie: false,
                                  endsTie: false)
 
-        #expect(StandardBeatState.PitchValue.interval(bass: bass, shape: []) < .interval(bass: bass, shape: [tone]))
+        #expect(StandardScoreState.PitchValue.interval(bass: bass, shape: []) < .interval(bass: bass, shape: [tone]))
     }
 
     @Test
     func comparable_pitchClass_lexicographic() {
-        let lower = StandardBeatState.PitchValue.pitchClass([Template.Tone(value: .c, startsTie: false, endsTie: false)])
-        let higher = StandardBeatState.PitchValue.pitchClass([Template.Tone(value: .d, startsTie: false, endsTie: false)])
+        let lower = StandardScoreState.PitchValue.pitchClass([Template.Tone(value: .c, startsTie: false, endsTie: false)])
+        let higher = StandardScoreState.PitchValue.pitchClass([Template.Tone(value: .d, startsTie: false, endsTie: false)])
 
         #expect(lower < higher)
         #expect(!(higher < lower))
@@ -93,9 +93,9 @@ extension TemplateStatePitchValueTests {
 
     @Test
     func hashable() {
-        let values: Set<StandardBeatState.PitchValue> = [.absolute([Template.Tone(value: .c4, startsTie: false, endsTie: false)]),
-                                                         .absolute([Template.Tone(value: .c4, startsTie: false, endsTie: false)]),
-                                                         .pitchClass([Template.Tone(value: .c, startsTie: false, endsTie: false)])]
+        let values: Set<StandardScoreState.PitchValue> = [.absolute([Template.Tone(value: .c4, startsTie: false, endsTie: false)]),
+                                                          .absolute([Template.Tone(value: .c4, startsTie: false, endsTie: false)]),
+                                                          .pitchClass([Template.Tone(value: .c, startsTie: false, endsTie: false)])]
 
         #expect(values.count == 2)
     }

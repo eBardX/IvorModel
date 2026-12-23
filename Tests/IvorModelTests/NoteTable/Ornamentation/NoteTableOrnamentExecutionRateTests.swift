@@ -13,13 +13,13 @@ struct NoteTableOrnamentExecutionRateTests {
 // MARK: -
 
 extension NoteTableOrnamentExecutionRateTests {
-    typealias Rate = BeatNotes.OrnamentExecution.Rate
+    typealias Rate = ScoreNotes.OrnamentExecution.Rate
 
     @Test
     func codable_encodesOneCase() throws {
         #expect(try encodedJSON(Rate.perSecond(12)).hasPrefix(#"{"perSecond":"#))
         #expect(try codingRoundTrip(Rate.perSecond(12)) == .perSecond(12))
-        #expect(try codingRoundTrip(Rate.noteValue(positiveBeats(1, 32))) == .noteValue(positiveBeats(1, 32)))
+        #expect(try codingRoundTrip(Rate.noteValue(positiveDur(1, 32))) == .noteValue(positiveDur(1, 32)))
     }
 
     @Test(arguments: [#"{}"#, #"{"perSecond":0}"#, #"{"speed":1}"#])
@@ -31,13 +31,13 @@ extension NoteTableOrnamentExecutionRateTests {
 
     @Test
     func hashable() {
-        #expect(Set([Rate.perSecond(12), .perSecond(12), .noteValue(positiveBeats(1, 32))]).count == 2)
+        #expect(Set([Rate.perSecond(12), .perSecond(12), .noteValue(positiveDur(1, 32))]).count == 2)
     }
 
     @Test
     func scaled_scalesOnlyNoteValues() {
-        #expect(Rate.noteValue(positiveBeats(1, 32)).scaled(by: 2) == .noteValue(positiveBeats(1, 16)))
+        #expect(Rate.noteValue(positiveDur(1, 32)).scaled(by: 2) == .noteValue(positiveDur(1, 16)))
         #expect(Rate.perSecond(12).scaled(by: 2) == .perSecond(12))
-        #expect(Rate.noteValue(positiveBeats(1, 32)).scaled(by: 0) == nil)
+        #expect(Rate.noteValue(positiveDur(1, 32)).scaled(by: 0) == nil)
     }
 }

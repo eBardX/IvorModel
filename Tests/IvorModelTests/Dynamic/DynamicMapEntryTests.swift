@@ -14,7 +14,7 @@ struct DynamicMapEntryTests {
 extension DynamicMapEntryTests {
     @Test
     func collection_yieldsInsertedEntry() throws {
-        var map = DynamicMap<BeatTime>()
+        var map = DynamicMap<ScoreTime>()
 
         let (entryID, _) = map.insert(time: 2,
                                       dynamic: .f,
@@ -30,33 +30,33 @@ extension DynamicMapEntryTests {
 
     @Test
     func equality() {
-        let stored = DynamicMap<BeatTime>.StoredEntry(time: 1,
-                                                      dynamic: .f,
-                                                      extras: nil)
+        let stored = DynamicMap<ScoreTime>.StoredEntry(time: 1,
+                                                       dynamic: .f,
+                                                       extras: nil)
 
-        #expect(DynamicMap<BeatTime>.Entry(stored) == DynamicMap<BeatTime>.Entry(stored)) // swiftlint:disable:this identical_operands
+        #expect(DynamicMap<ScoreTime>.Entry(stored) == DynamicMap<ScoreTime>.Entry(stored)) // swiftlint:disable:this identical_operands
     }
 
     @Test
     func inequality_differentEntryID() {
-        let stored1 = DynamicMap<BeatTime>.StoredEntry(time: 1,
-                                                       dynamic: .f,
-                                                       extras: nil)
-        let stored2 = DynamicMap<BeatTime>.StoredEntry(time: 1,
-                                                       dynamic: .f,
-                                                       extras: nil)
+        let stored1 = DynamicMap<ScoreTime>.StoredEntry(time: 1,
+                                                        dynamic: .f,
+                                                        extras: nil)
+        let stored2 = DynamicMap<ScoreTime>.StoredEntry(time: 1,
+                                                        dynamic: .f,
+                                                        extras: nil)
 
-        #expect(DynamicMap<BeatTime>.Entry(stored1) != DynamicMap<BeatTime>.Entry(stored2))
+        #expect(DynamicMap<ScoreTime>.Entry(stored1) != DynamicMap<ScoreTime>.Entry(stored2))
     }
 
     @Test
     func init_copiesStoredEntry() {
         let entryID = EntryID()
-        let stored = DynamicMap<BeatTime>.StoredEntry(entryID: entryID,
-                                                      time: 3,
-                                                      dynamic: .p,
-                                                      extras: makeChannelExtras(1))
-        let entry = DynamicMap<BeatTime>.Entry(stored)
+        let stored = DynamicMap<ScoreTime>.StoredEntry(entryID: entryID,
+                                                       time: 3,
+                                                       dynamic: .p,
+                                                       extras: makeChannelExtras(1))
+        let entry = DynamicMap<ScoreTime>.Entry(stored)
 
         #expect(entry.entryID == entryID)
         #expect(entry.extras == makeChannelExtras(1))
@@ -66,10 +66,10 @@ extension DynamicMapEntryTests {
 
     @Test
     func init_withoutExtras_hasNilExtras() {
-        let stored = DynamicMap<BeatTime>.StoredEntry(time: 0,
-                                                      dynamic: .f,
-                                                      extras: nil)
+        let stored = DynamicMap<ScoreTime>.StoredEntry(time: 0,
+                                                       dynamic: .f,
+                                                       extras: nil)
 
-        #expect(DynamicMap<BeatTime>.Entry(stored).extras == nil)
+        #expect(DynamicMap<ScoreTime>.Entry(stored).extras == nil)
     }
 }

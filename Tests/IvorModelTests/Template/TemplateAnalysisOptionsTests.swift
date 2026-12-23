@@ -15,9 +15,9 @@ struct TemplateAnalysisOptionsTests {
 
 extension TemplateAnalysisOptionsTests {
     @Test
-    func analyzeNoteEvents_beatGrid_mergesStaggeredChord() throws {
-        let work = makeStandardBeatWork([(0, 1, .c4),
-                                         (Number(numerator: 1, denominator: 32), 1, .e4)])
+    func analyzeNoteEvents_scoreGrid_mergesStaggeredChord() throws {
+        let work = makeStandardScoreWork([(0, 1, .c4),
+                                          (Number(numerator: 1, denominator: 32), 1, .e4)])
 
         let exact = try jointNoteEvents(of: Template.analyzeNoteEvents(in: work,
                                                                        scope: .all,
@@ -68,7 +68,7 @@ extension TemplateAnalysisOptionsTests {
 
     @Test
     func analyzeNoteEvents_exact_recordsOptions() throws {
-        let template = try Template.analyzeNoteEvents(in: makeStandardBeatWork([(0, 1, .c4)]),
+        let template = try Template.analyzeNoteEvents(in: makeStandardScoreWork([(0, 1, .c4)]),
                                                       scope: .all,
                                                       maximumOrder: 2,
                                                       name: "Test")
@@ -78,14 +78,14 @@ extension TemplateAnalysisOptionsTests {
 
     @Test
     func analyzeNoteEvents_incompatibleOptions_throws() throws {
-        let beatWork = makeStandardBeatWork([(0, 1, .c4)])
+        let scoreWork = makeStandardScoreWork([(0, 1, .c4)])
         let wallWork = makeC4WallWork([(0, 500)])
 
         for options in [Template.AnalysisOptions(maximumOrder: 1, timing: .window(wallDuration(10))),
                         Template.AnalysisOptions(maximumOrder: 1, durations: .step(wallDuration(10))),
                         Template.AnalysisOptions(maximumOrder: 1, pitches: .cents(1))] {
             #expect(throws: Template.Error.incompatibleOptions) {
-                try Template.analyzeNoteEvents(in: beatWork,
+                try Template.analyzeNoteEvents(in: scoreWork,
                                                scope: .all,
                                                options: options,
                                                name: "Test")

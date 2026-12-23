@@ -14,7 +14,7 @@ struct NoteTableArpeggioTests {
 // MARK: -
 
 extension NoteTableArpeggioTests {
-    typealias Arpeggio = BeatNotes.Arpeggio
+    typealias Arpeggio = ScoreNotes.Arpeggio
 
     @Test
     func codable_omitsNilFields() throws {
@@ -33,7 +33,7 @@ extension NoteTableArpeggioTests {
     func codable_roundTrip() throws {
         let arpeggio = Arpeggio(group: 3,
                                 direction: .up,
-                                execution: BeatNotes.ArpeggioExecution(spread: .perTone(positiveBeats(1, 64))))
+                                execution: ScoreNotes.ArpeggioExecution(spread: .perTone(positiveDur(1, 64))))
 
         #expect(try codingRoundTrip(arpeggio) == arpeggio)
     }
@@ -45,9 +45,9 @@ extension NoteTableArpeggioTests {
 
     @Test
     func scaled() {
-        let arpeggio = Arpeggio(group: 1, execution: BeatNotes.ArpeggioExecution(spread: .perTone(positiveBeats(1, 64))))
+        let arpeggio = Arpeggio(group: 1, execution: ScoreNotes.ArpeggioExecution(spread: .perTone(positiveDur(1, 64))))
 
-        #expect(arpeggio.scaled(by: 2) == Arpeggio(group: 1, execution: BeatNotes.ArpeggioExecution(spread: .perTone(positiveBeats(1, 32)))))
+        #expect(arpeggio.scaled(by: 2) == Arpeggio(group: 1, execution: ScoreNotes.ArpeggioExecution(spread: .perTone(positiveDur(1, 32)))))
         #expect(arpeggio.scaled(by: 0) == nil)
         #expect(Arpeggio(group: 1, direction: .down).scaled(by: 0) == Arpeggio(group: 1, direction: .down))
     }

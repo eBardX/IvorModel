@@ -28,9 +28,9 @@ extension WorkHarpRingingTests {
 
         harp.profile.isPedalHarp = true
         part.instrumentTable.insert(time: 0, instrumentID: harpID)
-        part.instrumentTable.insert(time: beatTime(frac(1, 2)), instrumentID: violinID)
+        part.instrumentTable.insert(time: scoreTime(frac(1, 2)), instrumentID: violinID)
 
-        let work = Work(content: .standardBeat([part], TempoMap(defaultTempo: Tempo(60)), MeterTable(), KeyTable()),
+        let work = Work(content: .standardScore([part], TempoMap(defaultTempo: Tempo(60)), MeterTable(), KeyTable()),
                         instruments: [harpID: harp,
                                       violinID: InstrumentCatalog.Entry.violin.instrument()],
                         defaultInstrumentID: violinID)
@@ -58,7 +58,7 @@ extension WorkHarpRingingTests {
 
     @Test
     func keyboardWork_isLeftAlone() throws {
-        let original = makeKeyboardBeatWork([60])
+        let original = makeKeyboardScoreWork([60])
         var work = original
 
         try work.letHarpStringsRing()
@@ -77,7 +77,7 @@ extension WorkHarpRingingTests {
                                  WrittenNote(0, frac(1, 4), .e4)],
                                 entries: [(0, "")])
 
-        part.harpMuffles.insert(time: beatTime(frac(1, 2)), muffle: .strings([HarpString(.c4)]))
+        part.harpMuffles.insert(time: scoreTime(frac(1, 2)), muffle: .strings([HarpString(.c4)]))
 
         let releases = try ringingReleases(part)
 
@@ -139,7 +139,7 @@ extension WorkHarpRingingTests {
         harp.profile.harpPedalRules = HarpPedalRules(gutRingTime: positiveSeconds(2))
         part.instrumentTable.insert(time: 0, instrumentID: harpID)
 
-        let work = Work(content: .standardBeat([part], TempoMap(defaultTempo: Tempo(60)), MeterTable(), KeyTable()),
+        let work = Work(content: .standardScore([part], TempoMap(defaultTempo: Tempo(60)), MeterTable(), KeyTable()),
                         instruments: [harpID: harp],
                         defaultInstrumentID: harpID)
         let rendered = try work.rendered(options: RenderingOptions(letsHarpStringsRing: true))
@@ -156,7 +156,7 @@ extension WorkHarpRingingTests {
         harp.profile.isPedalHarp = true
         part.instrumentTable.insert(time: 0, instrumentID: harpID)
 
-        let work = Work(content: .standardBeat([part], TempoMap(defaultTempo: Tempo(60)), MeterTable(), KeyTable()),
+        let work = Work(content: .standardScore([part], TempoMap(defaultTempo: Tempo(60)), MeterTable(), KeyTable()),
                         instruments: [harpID: harp],
                         defaultInstrumentID: harpID)
         let rendered = try work.rendered(options: RenderingOptions(letsHarpStringsRing: true))
@@ -175,14 +175,14 @@ extension WorkHarpRingingTests {
         let harpID = InstrumentID()
         let violinID = InstrumentID()
         var harp = InstrumentCatalog.Entry.harp.instrument()
-        var harpTable = InstrumentTable<BeatTime>()
+        var harpTable = InstrumentTable<ScoreTime>()
 
         harp.profile.isPedalHarp = true
         harpTable.insert(time: 0, instrumentID: harpID)
         part.instrumentTable.insert(time: 0, instrumentID: violinID)
         part.strands[1].instrumentTable = harpTable
 
-        let work = Work(content: .standardBeat([part], TempoMap(defaultTempo: Tempo(60)), MeterTable(), KeyTable()),
+        let work = Work(content: .standardScore([part], TempoMap(defaultTempo: Tempo(60)), MeterTable(), KeyTable()),
                         instruments: [harpID: harp,
                                       violinID: InstrumentCatalog.Entry.violin.instrument()],
                         defaultInstrumentID: violinID)

@@ -27,25 +27,25 @@ enum PlayabilityFixture {
     // MARK: Internal Type Methods
 
     //
-    // The playability issues of a standard beat work at ♩ = 60 of these parts, whose default
+    // The playability issues of a standard score-time work at ♩ = 60 of these parts, whose default
     // instrument is `defaultInstrumentID`.
     //
-    static func issues(_ parts: [Part<BeatTime, Pitch>],
+    static func issues(_ parts: [Part<ScoreTime, Pitch>],
                        defaultInstrumentID: InstrumentID = clarinet,
                        targetGrade: Instrument.TargetGrade = .professional,
                        context: Work.ConvertContext = .default) throws -> [Work.PlayabilityIssue] {
-        try work(.standardBeat(parts, TempoMap(defaultTempo: Tempo(60)), MeterTable(), KeyTable()),
+        try work(.standardScore(parts, TempoMap(defaultTempo: Tempo(60)), MeterTable(), KeyTable()),
                  defaultInstrumentID: defaultInstrumentID,
                  targetGrade: targetGrade).playabilityIssues(context: context)
     }
 
     //
-    // A standard beat part of these notes, written at these concert pitches, playing
+    // A standard score part of these notes, written at these concert pitches, playing
     // `instrumentID` from time zero, or nothing (the work's default) if it's `nil`.
     //
     static func part(_ notes: [WrittenNote],
                      instrumentID: InstrumentID? = nil,
-                     targetGrade: Instrument.TargetGrade? = nil) throws -> Part<BeatTime, Pitch> {
+                     targetGrade: Instrument.TargetGrade? = nil) throws -> Part<ScoreTime, Pitch> {
         var part = try renderingPart(notes)
 
         if let instrumentID {
@@ -61,12 +61,12 @@ enum PlayabilityFixture {
     //
     // A pedal table going down at each of these beats and up half a beat later.
     //
-    static func pedalTable(downAt beats: [Int]) -> PedalTable<BeatTime> {
-        var table = PedalTable<BeatTime>()
+    static func pedalTable(downAt beats: [Int]) -> PedalTable<ScoreTime> {
+        var table = PedalTable<ScoreTime>()
 
         for beat in beats {
-            table.insert(time: beatTime(Number(beat)), level: .down)
-            table.insert(time: beatTime(Number(beat) + frac(1, 2)), level: .up)
+            table.insert(time: scoreTime(Number(beat)), level: .down)
+            table.insert(time: scoreTime(Number(beat) + frac(1, 2)), level: .up)
         }
 
         return table

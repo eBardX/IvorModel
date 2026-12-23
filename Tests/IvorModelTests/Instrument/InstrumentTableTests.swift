@@ -23,16 +23,16 @@ struct InstrumentTableTests {
 extension InstrumentTableTests {
     @Test
     func codable_decodeDeduplicatesLegacyDuplicates() throws {
-        var table = InstrumentTable<BeatTime>()
+        var table = InstrumentTable<ScoreTime>()
 
         // Simulates a document saved before `insert`'s dedup rule existed: nothing
         // about `Codable` itself enforces uniqueness, so two exact-duplicate entries
         // can land in `entries` directly, bypassing `insert`'s own guard.
-        table.entries = [InstrumentTable<BeatTime>.StoredEntry(time: 1, instrumentID: guitar, extras: nil),
-                         InstrumentTable<BeatTime>.StoredEntry(time: 1, instrumentID: guitar, extras: nil)]
+        table.entries = [InstrumentTable<ScoreTime>.StoredEntry(time: 1, instrumentID: guitar, extras: nil),
+                         InstrumentTable<ScoreTime>.StoredEntry(time: 1, instrumentID: guitar, extras: nil)]
 
         let data = try JSONEncoder().encode(table)
-        let decoded = try JSONDecoder().decode(InstrumentTable<BeatTime>.self, from: data)
+        let decoded = try JSONDecoder().decode(InstrumentTable<ScoreTime>.self, from: data)
         var count = 0
 
         for _ in decoded {
@@ -44,7 +44,7 @@ extension InstrumentTableTests {
 
     @Test
     func collection_empty() {
-        let table = InstrumentTable<BeatTime>()
+        let table = InstrumentTable<ScoreTime>()
 
         #expect(table.isEmpty)
         #expect(table.startIndex == table.endIndex)
@@ -54,7 +54,7 @@ extension InstrumentTableTests {
 
     @Test
     func collection_iteratesEntriesInTimeOrder() {
-        var table = InstrumentTable<BeatTime>()
+        var table = InstrumentTable<ScoreTime>()
 
         let later = table.insert(time: 2,
                                  instrumentID: guitar)
@@ -73,14 +73,14 @@ extension InstrumentTableTests {
 
     @Test
     func forEach() {
-        var table = InstrumentTable<BeatTime>()
+        var table = InstrumentTable<ScoreTime>()
 
         table.insert(time: 1,
                      instrumentID: guitar)
         table.insert(time: 3,
                      instrumentID: piano)
 
-        var visited: [(BeatTime, InstrumentID?)] = []
+        var visited: [(ScoreTime, InstrumentID?)] = []
 
         for entry in table {
             visited.append((entry.time, entry.instrumentID))
@@ -93,7 +93,7 @@ extension InstrumentTableTests {
 
     @Test
     func forEach_yieldsDistinctIdentities() {
-        var table = InstrumentTable<BeatTime>()
+        var table = InstrumentTable<ScoreTime>()
         var ids: [EntryID] = []
 
         table.insert(time: 1, instrumentID: guitar)
@@ -108,19 +108,19 @@ extension InstrumentTableTests {
 
     @Test
     func hasExtras_initial() {
-        let table = InstrumentTable<BeatTime>()
+        let table = InstrumentTable<ScoreTime>()
 
         #expect(!table.hasExtras)
     }
 
     @Test
     func hasGap_empty() {
-        #expect(InstrumentTable<BeatTime>().hasGap)
+        #expect(InstrumentTable<ScoreTime>().hasGap)
     }
 
     @Test
     func hasGap_firstEntryAfterZero() {
-        var table = InstrumentTable<BeatTime>()
+        var table = InstrumentTable<ScoreTime>()
 
         table.insert(time: 1,
                      instrumentID: guitar)
@@ -130,7 +130,7 @@ extension InstrumentTableTests {
 
     @Test
     func hasGap_firstEntryAtZero() {
-        var table = InstrumentTable<BeatTime>()
+        var table = InstrumentTable<ScoreTime>()
 
         table.insert(time: 0,
                      instrumentID: guitar)
@@ -142,7 +142,7 @@ extension InstrumentTableTests {
 
     @Test
     func hasGap_nilEntry() {
-        var table = InstrumentTable<BeatTime>()
+        var table = InstrumentTable<ScoreTime>()
 
         table.insert(time: 0,
                      instrumentID: guitar)
@@ -154,7 +154,7 @@ extension InstrumentTableTests {
 
     @Test
     func insert_duplicate() {
-        var table = InstrumentTable<BeatTime>()
+        var table = InstrumentTable<ScoreTime>()
 
         let first = table.insert(time: 1, instrumentID: guitar)
         let second = table.insert(time: 1, instrumentID: guitar)
@@ -166,7 +166,7 @@ extension InstrumentTableTests {
 
     @Test
     func insert_duplicateWithinRunOfSameTime() {
-        var table = InstrumentTable<BeatTime>()
+        var table = InstrumentTable<ScoreTime>()
 
         table.insert(time: 0, instrumentID: guitar)
 
@@ -187,7 +187,7 @@ extension InstrumentTableTests {
 
     @Test
     func insert_new() {
-        var table = InstrumentTable<BeatTime>()
+        var table = InstrumentTable<ScoreTime>()
 
         let first = table.insert(time: 1, instrumentID: guitar)
         let second = table.insert(time: 2, instrumentID: piano)
@@ -199,7 +199,7 @@ extension InstrumentTableTests {
 
     @Test
     func insert_nilEntry_duplicateCollapses() {
-        var table = InstrumentTable<BeatTime>()
+        var table = InstrumentTable<ScoreTime>()
 
         let first = table.insert(time: 2,
                                  instrumentID: nil)
@@ -213,7 +213,7 @@ extension InstrumentTableTests {
 
     @Test
     func insert_nilEntry_isAStep() {
-        var table = InstrumentTable<BeatTime>()
+        var table = InstrumentTable<ScoreTime>()
 
         table.insert(time: 0,
                      instrumentID: guitar)
@@ -222,14 +222,14 @@ extension InstrumentTableTests {
         table.insert(time: 4,
                      instrumentID: piano)
 
-        #expect(table[BeatTime(1)] == guitar)
-        #expect(table[BeatTime(3)] == nil)
-        #expect(table[BeatTime(5)] == piano)
+        #expect(table[ScoreTime(1)] == guitar)
+        #expect(table[ScoreTime(3)] == nil)
+        #expect(table[ScoreTime(5)] == piano)
     }
 
     @Test
     func instrumentIDs_eachOnceInOrderOfFirstUse() {
-        var table = InstrumentTable<BeatTime>()
+        var table = InstrumentTable<ScoreTime>()
 
         table.insert(time: 4,
                      instrumentID: guitar)
@@ -248,12 +248,12 @@ extension InstrumentTableTests {
 
     @Test
     func instrumentIDs_empty() {
-        #expect(InstrumentTable<BeatTime>().instrumentIDs.isEmpty)
+        #expect(InstrumentTable<ScoreTime>().instrumentIDs.isEmpty)
     }
 
     @Test
     func instrumentIDs_firstEntryAtZero() {
-        var table = InstrumentTable<BeatTime>()
+        var table = InstrumentTable<ScoreTime>()
 
         table.insert(time: 0,
                      instrumentID: piano)
@@ -265,7 +265,7 @@ extension InstrumentTableTests {
 
     @Test
     func instrumentIDs_skipsNilEntries() {
-        var table = InstrumentTable<BeatTime>()
+        var table = InstrumentTable<ScoreTime>()
 
         table.insert(time: 0,
                      instrumentID: nil)
@@ -279,7 +279,7 @@ extension InstrumentTableTests {
 
     @Test
     func isEmpty_afterInsert() {
-        var table = InstrumentTable<BeatTime>()
+        var table = InstrumentTable<ScoreTime>()
 
         table.insert(time: 1,
                      instrumentID: guitar)
@@ -289,20 +289,20 @@ extension InstrumentTableTests {
 
     @Test
     func isEmpty_initial() {
-        let table = InstrumentTable<BeatTime>()
+        let table = InstrumentTable<ScoreTime>()
 
         #expect(table.isEmpty)
     }
 
     @Test
     func last_empty() {
-        #expect(InstrumentTable<BeatTime>().last == nil)
+        #expect(InstrumentTable<ScoreTime>().last == nil)
     }
 
     @Test
     func last_returnsLastEntryInTimeOrder() throws {
         let extras = Extras(elements: [Extra(name: "tag")])
-        var table = InstrumentTable<BeatTime>()
+        var table = InstrumentTable<ScoreTime>()
 
         let later = table.insert(time: 2,
                                  instrumentID: guitar,
@@ -321,8 +321,8 @@ extension InstrumentTableTests {
 
     @Test
     func merge() {
-        var map1 = InstrumentTable<BeatTime>()
-        var map2 = InstrumentTable<BeatTime>()
+        var map1 = InstrumentTable<ScoreTime>()
+        var map2 = InstrumentTable<ScoreTime>()
 
         map1.insert(time: 1,
                     instrumentID: guitar)
@@ -336,21 +336,21 @@ extension InstrumentTableTests {
 
     @Test
     func merge_emptyOther_changesNothing() {
-        var map = InstrumentTable<BeatTime>()
+        var map = InstrumentTable<ScoreTime>()
 
         map.insert(time: 1, instrumentID: guitar)
 
         let original = map
 
-        map.merge(with: InstrumentTable<BeatTime>())
+        map.merge(with: InstrumentTable<ScoreTime>())
 
         #expect(Array(map) == Array(original))
     }
 
     @Test
     func merge_intoEmpty_takesTheOthersEntries() {
-        var map = InstrumentTable<BeatTime>()
-        var other = InstrumentTable<BeatTime>()
+        var map = InstrumentTable<ScoreTime>()
+        var other = InstrumentTable<ScoreTime>()
 
         other.insert(time: 3, instrumentID: piano)
         map.merge(with: other)
@@ -360,7 +360,7 @@ extension InstrumentTableTests {
 
     @Test
     func move_found() throws {
-        var table = InstrumentTable<BeatTime>()
+        var table = InstrumentTable<ScoreTime>()
         var movedID: EntryID?
 
         table.insert(time: 1, instrumentID: guitar)
@@ -373,19 +373,19 @@ extension InstrumentTableTests {
         let newID = table.move(entryID: entryID, to: 5)
 
         #expect(newID == entryID)
-        #expect(table[BeatTime(5)] == guitar)
+        #expect(table[ScoreTime(5)] == guitar)
     }
 
     @Test
     func move_notFound() {
-        var table = InstrumentTable<BeatTime>()
+        var table = InstrumentTable<ScoreTime>()
 
         #expect(table.move(entryID: EntryID(), to: 1) == nil)
     }
 
     @Test
     func remove_entryID_found() throws {
-        var table = InstrumentTable<BeatTime>()
+        var table = InstrumentTable<ScoreTime>()
         var removedID: EntryID?
 
         table.insert(time: 1, instrumentID: guitar)
@@ -403,7 +403,7 @@ extension InstrumentTableTests {
 
     @Test
     func remove_entryID_notFound() {
-        var table = InstrumentTable<BeatTime>()
+        var table = InstrumentTable<ScoreTime>()
 
         table.insert(time: 1, instrumentID: guitar)
 
@@ -415,42 +415,42 @@ extension InstrumentTableTests {
 
     @Test
     func subscript_afterInsert() {
-        var table = InstrumentTable<BeatTime>()
+        var table = InstrumentTable<ScoreTime>()
 
         table.insert(time: 2,
                      instrumentID: guitar)
         table.insert(time: 5,
                      instrumentID: piano)
 
-        #expect(table[BeatTime(1)] == nil)
-        #expect(table[BeatTime(2)] == guitar)
-        #expect(table[BeatTime(3)] == guitar)
-        #expect(table[BeatTime(5)] == piano)
-        #expect(table[BeatTime(7)] == piano)
+        #expect(table[ScoreTime(1)] == nil)
+        #expect(table[ScoreTime(2)] == guitar)
+        #expect(table[ScoreTime(3)] == guitar)
+        #expect(table[ScoreTime(5)] == piano)
+        #expect(table[ScoreTime(7)] == piano)
     }
 
     @Test
     func subscript_beforeFirstEntry_isNil() {
-        var table = InstrumentTable<BeatTime>()
+        var table = InstrumentTable<ScoreTime>()
 
         table.insert(time: 2,
                      instrumentID: guitar)
 
-        #expect(table[BeatTime(0)] == nil)
-        #expect(table[BeatTime(1)] == nil)
-        #expect(table[BeatTime(2)] == guitar)
+        #expect(table[ScoreTime(0)] == nil)
+        #expect(table[ScoreTime(1)] == nil)
+        #expect(table[ScoreTime(2)] == guitar)
     }
 
     @Test
     func subscript_empty() {
-        let table = InstrumentTable<BeatTime>()
+        let table = InstrumentTable<ScoreTime>()
 
-        #expect(table[BeatTime(1)] == nil)
+        #expect(table[ScoreTime(1)] == nil)
     }
 
     @Test
     func subscript_integerLiteral_isTime() {
-        var table = InstrumentTable<BeatTime>()
+        var table = InstrumentTable<ScoreTime>()
 
         table.insert(time: 0,
                      instrumentID: piano)
@@ -468,7 +468,7 @@ extension InstrumentTableTests {
 
     @Test
     func update_collapsesIntoDuplicate() throws {
-        var table = InstrumentTable<BeatTime>()
+        var table = InstrumentTable<ScoreTime>()
         var ids: [EntryID] = []
 
         table.insert(time: 1, instrumentID: guitar)
@@ -496,7 +496,7 @@ extension InstrumentTableTests {
 
     @Test
     func update_found() throws {
-        var table = InstrumentTable<BeatTime>()
+        var table = InstrumentTable<ScoreTime>()
         var foundEntryID: EntryID?
 
         table.insert(time: 1, instrumentID: guitar)
@@ -509,12 +509,12 @@ extension InstrumentTableTests {
 
         #expect(result.updated)
         #expect(result.removedEntryID == nil)
-        #expect(table[BeatTime(1)] == piano)
+        #expect(table[ScoreTime(1)] == piano)
     }
 
     @Test
     func update_notFound() {
-        var table = InstrumentTable<BeatTime>()
+        var table = InstrumentTable<ScoreTime>()
 
         let result = table.update(entryID: EntryID(), instrumentID: piano)
 

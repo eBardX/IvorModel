@@ -14,7 +14,7 @@ extension Work {
     // where each fermata's span starts in the new timeline, for markers.
     //
     // The holds of all parts that start at one moment become one: the longest (in seconds), with
-    // the longest pause after. In tempo-changes mode a beat work slows its tempo over each held
+    // the longest pause after. In tempo-changes mode a score-time work slows its tempo over each held
     // span, and over the stretch from the latest attack before each pause (in any part) to the
     // pause, so the bar grid stays; a pause with no attack before it inserts time instead.
     // Otherwise — stretched-notes mode, or any wall work — time is inserted: a held span spreads
@@ -25,9 +25,9 @@ extension Work {
 
         work.isLocked = false
 
-        if var body = content.body as? any BeatTimeBody {
-            let times = _applyBeatTimeline(to: &body,
-                                           mode: mode)
+        if var body = content.body as? any ScoreTimeBody {
+            let times = _applyScoreTimeline(to: &body,
+                                            mode: mode)
 
             work.content.body = body
 
@@ -35,7 +35,7 @@ extension Work {
         }
 
         guard var body = content.body as? any WallTimeBody
-        else { preconditionFailure("A work's body is of beat or wall time") }
+        else { preconditionFailure("A work's body is of score or wall time") }
 
         let times = _applyWallTimeline(to: &body,
                                        mode: mode)
@@ -106,13 +106,13 @@ extension Work {
                                 from start: Number,
                                 to end: Number,
                                 adding seconds: Number) -> TempoMap {
-        let clock = RenderingClock(tempoMap: tempoMap, meterTable: MeterTable(), keyTable: KeyTable<BeatTime>())
+        let clock = RenderingClock(tempoMap: tempoMap, meterTable: MeterTable(), keyTable: KeyTable<ScoreTime>())
         let length = clock.seconds(start, end)
 
         guard length > 0,
               seconds > 0,
-              let startTime = BeatTime(numberValue: start),
-              let endTime = BeatTime(numberValue: end)
+              let startTime = ScoreTime(numberValue: start),
+              let endTime = ScoreTime(numberValue: end)
         else { return tempoMap }
 
         //
@@ -169,10 +169,10 @@ extension Work {
     // MARK: Private Instance Methods
 
     //
-    // Applies the timeline to a beat-time body's parts and tables, and returns the fermata times.
+    // Applies the timeline to a score-time body's parts and tables, and returns the fermata times.
     //
-    private func _applyBeatTimeline(to body: inout some BeatTimeBody,
-                                    mode: RenderingOptions.FermataMode) -> [WorkTime] {
+    private func _applyScoreTimeline(to body: inout some ScoreTimeBody,
+                                     mode: RenderingOptions.FermataMode) -> [WorkTime] {
         let result = _timeline(body.parts,
                                tempoMap: body.tempoMap,
                                meterTable: body.meterTable,
@@ -184,7 +184,7 @@ extension Work {
         body.meterTable = result.meterTable
         body.keyTable = result.keyTable
 
-        return result.times.compactMap { BeatTime(numberValue: $0).map(WorkTime.beat) }
+        return result.times.compactMap { ScoreTime(numberValue: $0).map(WorkTime.score) }
     }
 
     //
@@ -215,11 +215,11 @@ extension Work {
                 collector.fermataTimes.map { map($0, false) })
     }
 
-    private func _timeline<PitchType: PitchProtocol>(_ parts: [Part<BeatTime, PitchType>],
+    private func _timeline<PitchType: PitchProtocol>(_ parts: [Part<ScoreTime, PitchType>],
                                                      tempoMap: TempoMap,
                                                      meterTable: MeterTable,
-                                                     keyTable: KeyTable<BeatTime>,
-                                                     mode: RenderingOptions.FermataMode) -> BeatTimeline<PitchType> {
+                                                     keyTable: KeyTable<ScoreTime>,
+                                                     mode: RenderingOptions.FermataMode) -> ScoreTimeline<PitchType> {
         let clock = RenderingClock(tempoMap: tempoMap, meterTable: meterTable, keyTable: keyTable)
         let collector = HoldCollector(parts: parts, workRules: interpretationRules, clock: clock)
         let (holds, pauses) = Self._merged(collector)
@@ -251,10 +251,10 @@ extension Work {
 
         let map = Self._map(operations)
 
-        return BeatTimeline(keyTable: Self.retimed(keyTable, by: map),
-                            meterTable: Self.retimed(meterTable, by: map),
-                            parts: Self._withoutSigns(parts.map { Self.retimed($0, by: map) }),
-                            tempoMap: Self.retimed(newTempoMap, by: map),
-                            times: collector.fermataTimes.map { map($0, false) })
+        return ScoreTimeline(keyTable: Self.retimed(keyTable, by: map),
+                             meterTable: Self.retimed(meterTable, by: map),
+                             parts: Self._withoutSigns(parts.map { Self.retimed($0, by: map) }),
+                             tempoMap: Self.retimed(newTempoMap, by: map),
+                             times: collector.fermataTimes.map { map($0, false) })
     }
 }

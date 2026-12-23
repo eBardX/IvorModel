@@ -11,7 +11,7 @@ extension NoteTable {
     /// duration.
     ///
     /// A share survives every transform and time-basis conversion unchanged. A duration is a
-    /// written value in a beat work, or a performed length in a wall work, and converts with
+    /// written value in a score-time work, or a performed length in a wall work, and converts with
     /// the note.
     public enum Amount {
 

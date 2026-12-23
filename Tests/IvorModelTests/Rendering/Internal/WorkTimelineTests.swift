@@ -17,10 +17,10 @@ extension WorkTimelineTests {
     func applyingTimeline_aCaesuraInStretchedNotesInsertsTime() throws {
         var part = try twoNotePart()
 
-        part.markTable.insert(time: beatTime(frac(1, 2)), mark: .caesura(nil))
+        part.markTable.insert(time: scoreTime(frac(1, 2)), mark: .caesura(nil))
 
         let result = renderingWork([part]).applyingTimeline(mode: .stretchedNotes)
-        let parts = standardBeatParts(of: result.work)
+        let parts = standardScoreParts(of: result.work)
 
         #expect(parts.first?.strands[0].noteTable.map(\.attack) == [0, 1])
         #expect(result.fermataTimes.isEmpty)
@@ -51,24 +51,24 @@ extension WorkTimelineTests {
         part.markTable.insert(time: 1, mark: .caesura(nil))
 
         let result = renderingWork([part]).applyingTimeline(mode: .notRealized)
-        let parts = standardBeatParts(of: result.work)
+        let parts = standardScoreParts(of: result.work)
 
-        #expect(parts.first?.strands[0].noteTable.map(\.attack) == [0, beatTime(frac(1, 2))])
+        #expect(parts.first?.strands[0].noteTable.map(\.attack) == [0, scoreTime(frac(1, 2))])
         #expect(parts.first?.strands[0].noteTable.allSatisfy { $0.ornamentation?.fermata == nil } == true)
         #expect(parts.first?.markTable.isEmpty == true)
         #expect(result.work.tempoMap?.isEmpty == true)
-        #expect(result.fermataTimes == [.beat(0)])
+        #expect(result.fermataTimes == [.score(0)])
     }
 
     @Test
     func applyingTimeline_stretchedNotesMovesEverythingLater() throws {
         let result = try renderingWork([twoNotePart(Fermata())]).applyingTimeline(mode: .stretchedNotes)
-        let parts = standardBeatParts(of: result.work)
+        let parts = standardScoreParts(of: result.work)
 
         #expect(parts.first?.strands[0].noteTable.map(\.attack) == [0, 1])
-        #expect(parts.first?.strands[0].noteTable.map(\.duration) == [beats(1), beats(frac(1, 2))])
+        #expect(parts.first?.strands[0].noteTable.map(\.duration) == [scoreDuration(1), scoreDuration(frac(1, 2))])
         #expect(result.work.tempoMap?.isEmpty == true)
-        #expect(result.fermataTimes == [.beat(0)])
+        #expect(result.fermataTimes == [.score(0)])
     }
 
     @Test
@@ -78,21 +78,21 @@ extension WorkTimelineTests {
         part.markTable.insert(time: 0, mark: .caesura(nil))
 
         let result = renderingWork([part]).applyingTimeline(mode: .tempoChanges)
-        let parts = standardBeatParts(of: result.work)
+        let parts = standardScoreParts(of: result.work)
 
         //
         // There's no note to slow, so two seconds (a half note at ♩ = 60) go in before the first.
         //
-        #expect(parts.first?.strands[0].noteTable.map(\.attack) == [beatTime(frac(1, 2)), 1])
+        #expect(parts.first?.strands[0].noteTable.map(\.attack) == [scoreTime(frac(1, 2)), 1])
         #expect(result.work.tempoMap?.isEmpty == true)
     }
 
     @Test
     func applyingTimeline_tempoChangesSlowsTheSpan() throws {
         let result = try renderingWork([twoNotePart(Fermata())]).applyingTimeline(mode: .tempoChanges)
-        let parts = standardBeatParts(of: result.work)
+        let parts = standardScoreParts(of: result.work)
 
-        #expect(parts.first?.strands[0].noteTable.map(\.attack) == [0, beatTime(frac(1, 2))])
+        #expect(parts.first?.strands[0].noteTable.map(\.attack) == [0, scoreTime(frac(1, 2))])
         #expect(result.work.tempoMap.map { $0.map(\.tempo) } == [Tempo(60), Tempo(30), Tempo(30), Tempo(60)])
     }
 

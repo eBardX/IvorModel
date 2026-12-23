@@ -13,22 +13,22 @@ struct KeyTableErrorTests {
 extension KeyTableErrorTests {
     @Test
     func category() {
-        #expect(KeyTable<BeatTime>.Error.entryExists(0).category != nil)
+        #expect(KeyTable<ScoreTime>.Error.entryExists(0).category != nil)
     }
 
     @Test
     func equality() {
-        #expect(KeyTable<BeatTime>.Error.entryExists(1) == .entryExists(1))
-        #expect(KeyTable<BeatTime>.Error.entryExists(1) != .entryExists(2))
-        #expect(KeyTable<BeatTime>.Error.invalidAugmentationFactor(0) != .invalidDiminutionFactor(0))
+        #expect(KeyTable<ScoreTime>.Error.entryExists(1) == .entryExists(1))
+        #expect(KeyTable<ScoreTime>.Error.entryExists(1) != .entryExists(2))
+        #expect(KeyTable<ScoreTime>.Error.invalidAugmentationFactor(0) != .invalidDiminutionFactor(0))
     }
 
     @Test
     func messages() {
-        #expect(KeyTable<BeatTime>.Error.augmentFailure(2).message.contains("augment"))
-        #expect(KeyTable<BeatTime>.Error.diminishFailure(2).message.contains("diminish"))
-        #expect(KeyTable<BeatTime>.Error.entryExists(2).message.contains("already exists"))
-        #expect(KeyTable<BeatTime>.Error.invalidAugmentationFactor(frac(1, 2)).message.contains("augmentation"))
-        #expect(KeyTable<BeatTime>.Error.invalidDiminutionFactor(0).message.contains("diminution"))
+        #expect(KeyTable<ScoreTime>.Error.augmentFailure(2).message.contains("augment"))
+        #expect(KeyTable<ScoreTime>.Error.diminishFailure(2).message.contains("diminish"))
+        #expect(KeyTable<ScoreTime>.Error.entryExists(2).message.contains("already exists"))
+        #expect(KeyTable<ScoreTime>.Error.invalidAugmentationFactor(frac(1, 2)).message.contains("augmentation"))
+        #expect(KeyTable<ScoreTime>.Error.invalidDiminutionFactor(0).message.contains("diminution"))
     }
 }

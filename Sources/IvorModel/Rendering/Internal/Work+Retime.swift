@@ -22,11 +22,11 @@ extension Work {
     internal static func retimed(_ meterTable: MeterTable,
                                  by map: PositionMap) -> MeterTable {
         let entries = meterTable.entries.map { entry in
-            guard entry.beatTime > .zero
+            guard entry.scoreTime > .zero
             else { return entry }
 
             return MeterTable.StoredEntry(entryID: entry.entryID,
-                                          beatTime: _beatTime(map(entry.beatTime.numberValue, false)) ?? entry.beatTime,
+                                          scoreTime: _scoreTime(map(entry.scoreTime.numberValue, false)) ?? entry.scoreTime,
                                           meter: entry.meter,
                                           extras: entry.extras)
         }
@@ -108,7 +108,7 @@ extension Work {
         var result = TempoMap(defaultTempo: tempoMap.defaultTempo)
 
         for entry in tempoMap {
-            result.insert(beatTime: _beatTime(map(entry.beatTime.numberValue, false)) ?? entry.beatTime,
+            result.insert(scoreTime: _scoreTime(map(entry.scoreTime.numberValue, false)) ?? entry.scoreTime,
                           tempo: entry.tempo,
                           extras: entry.extras)
         }
@@ -118,7 +118,7 @@ extension Work {
 
     // MARK: Private Type Methods
 
-    private static func _beatTime(_ number: Number) -> BeatTime? {
-        BeatTime(numberValue: number)
+    private static func _scoreTime(_ number: Number) -> ScoreTime? {
+        ScoreTime(numberValue: number)
     }
 }

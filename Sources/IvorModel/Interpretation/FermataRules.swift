@@ -7,7 +7,7 @@ public import IvorTiming
 ///
 /// A fermata’s own execution overrides these, and anything left out here comes from the work’s
 /// rules (for a part) or a built-in default for the fermata’s shape. Every field is
-/// time-neutral, so the rules never need converting between beat and wall time.
+/// time-neutral, so the rules never need converting between score and wall time.
 public struct FermataRules {
 
     // MARK: Public Initializers

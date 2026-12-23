@@ -6,7 +6,7 @@ public import XestiNumbers
 /// A duration type that a template can analyze in relative terms: as a ratio to the previous
 /// duration.
 ///
-/// `BeatDuration` and `WallDuration` conform.
+/// `ScoreDuration` and `WallDuration` conform.
 public protocol TemplateDuration: DurationProtocol {
 
     // MARK: Public Instance Methods

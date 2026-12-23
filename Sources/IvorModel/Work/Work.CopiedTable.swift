@@ -10,10 +10,10 @@ extension Work {
         /// The key table.
         case key
 
-        /// The meter table, which only a beat-time work has.
+        /// The meter table, which only a score-time work has.
         case meter
 
-        /// The tempo map, which only a beat-time work has.
+        /// The tempo map, which only a score-time work has.
         case tempo
     }
 }

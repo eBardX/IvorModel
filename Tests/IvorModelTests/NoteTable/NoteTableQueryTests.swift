@@ -12,7 +12,7 @@ struct NoteTableQueryTests {
 // MARK: -
 
 extension NoteTableQueryTests {
-    private typealias NoteTableSB = NoteTable<BeatTime, Pitch>
+    private typealias NoteTableSB = NoteTable<ScoreTime, Pitch>
 
     @Test
     func attackingIn_boundaryInclusive() {

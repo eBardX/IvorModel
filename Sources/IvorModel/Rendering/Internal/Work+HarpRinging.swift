@@ -19,16 +19,16 @@ extension Work {
     // apart); a muffle that damps its string after its attack; an entry after its attack that
     // moves its letter's pedal; and the end of its string's ring time from the part's rules,
     // `wireRingTime` for a bass wire string and `gutRingTime` for any other. Times are measured in
-    // seconds, through the tempo map in a beat work.
+    // seconds, through the tempo map in a score-time work.
     //
     internal mutating func letHarpStringsRing() throws(Error) {
         switch content.cases {
-        case let .standardBeat(parts, tempoMap, _, _):
+        case let .standardScore(parts, tempoMap, _, _):
             let converter = TimeConverter(tempoMap: tempoMap)
 
             try _letHarpStringsRing(parts,
                                     seconds: { converter.wallTime(at: $0).numberValue },
-                                    time: { WallTime(numberValue: $0).map(converter.beatTime(at:)) })
+                                    time: { WallTime(numberValue: $0).map(converter.scoreTime(at:)) })
 
         case let .standardWall(parts, _):
             try _letHarpStringsRing(parts,

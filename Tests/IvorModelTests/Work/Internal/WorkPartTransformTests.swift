@@ -13,10 +13,10 @@ struct WorkPartTransformTests {
 extension WorkPartTransformTests {
     @Test
     func partTransform_mutatesPartInPlace() throws {
-        let transform: Work.PartTransform<BeatTime, Pitch> = { part, _ in
+        let transform: Work.PartTransform<ScoreTime, Pitch> = { part, _ in
             part.name = "Renamed"
         }
-        var part = Part<BeatTime, Pitch>(name: "Original")
+        var part = Part<ScoreTime, Pitch>(name: "Original")
 
         try transform(&part, .whole)
 

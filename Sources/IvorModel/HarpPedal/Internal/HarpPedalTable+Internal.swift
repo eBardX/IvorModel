@@ -61,7 +61,7 @@ extension HarpPedalTable {
     }
 
     //
-    // This table with every entry's time converted, as between beat and wall time, or as
+    // This table with every entry's time converted, as between score and wall time, or as
     // rendering retimes it. The entries keep their identities, settings and extras, so an entry
     // of a rendered table can be traced to the one written. `transform` shouldn't reorder times;
     // if it brings two entries to one time, the later one is kept.

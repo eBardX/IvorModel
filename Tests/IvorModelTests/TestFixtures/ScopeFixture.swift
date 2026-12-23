@@ -23,9 +23,9 @@ enum ScopeFixture {
         return (strandIDs[0], strandIDs[1])
     }
 
-    static func piano(_ work: Work) -> Part<BeatTime, Pitch> {
+    static func piano(_ work: Work) -> Part<ScoreTime, Pitch> {
         // swiftlint:disable:next force_unwrapping
-        work.part(work.partIDs[0], as: Part<BeatTime, Pitch>.self)!
+        work.part(work.partIDs[0], as: Part<ScoreTime, Pitch>.self)!
     }
 
     static func pianoID(_ work: Work) -> PartID {
@@ -38,8 +38,8 @@ enum ScopeFixture {
     static func pitches(_ work: Work,
                         _ scope: Work.Scope) throws -> [Pitch] {
         let resolution = try scope.resolved(in: work.content.body)
-        guard case let .standardBeat(parts, _, _, _) = work.content.cases
-        else { throw Work.Error.timeBasisMismatch(expected: .beat) }
+        guard case let .standardScore(parts, _, _, _) = work.content.cases
+        else { throw Work.Error.timeBasisMismatch(expected: .score) }
 
         return parts.flatMap { part -> [Pitch] in
             guard let selection = resolution.selections[part.partID]
@@ -63,12 +63,12 @@ enum ScopeFixture {
     // entries at 0 and 2.
     //
     static func work() -> Work {
-        var rightHand = NoteTable<BeatTime, Pitch>()
-        var leftHand = NoteTable<BeatTime, Pitch>()
-        var partDynamics = DynamicMap<BeatTime>()
-        var leftDynamics = DynamicMap<BeatTime>()
-        var sustain = PedalTable<BeatTime>()
-        var fluteNotes = NoteTable<BeatTime, Pitch>()
+        var rightHand = NoteTable<ScoreTime, Pitch>()
+        var leftHand = NoteTable<ScoreTime, Pitch>()
+        var partDynamics = DynamicMap<ScoreTime>()
+        var leftDynamics = DynamicMap<ScoreTime>()
+        var sustain = PedalTable<ScoreTime>()
+        var fluteNotes = NoteTable<ScoreTime, Pitch>()
         var tempoMap = TempoMap()
 
         rightHand.insert(attack: 0, duration: 1, pitch: .e4)
@@ -79,8 +79,8 @@ enum ScopeFixture {
         sustain.insert(time: 0, level: .down)
         sustain.insert(time: 2, level: .up)
         fluteNotes.insert(attack: 0, duration: 2, pitch: .c5)
-        tempoMap.insert(beatTime: 0, tempo: .default)
-        tempoMap.insert(beatTime: 2, tempo: .default)
+        tempoMap.insert(scoreTime: 0, tempo: .default)
+        tempoMap.insert(scoreTime: 2, tempo: .default)
 
         var piano = Part(name: "Piano",
                          strands: [Strand(name: "RH", noteTable: rightHand),
@@ -90,9 +90,9 @@ enum ScopeFixture {
         piano.pedals[.sustain] = sustain
         piano.panMap.insert(time: 0, pan: .center)
 
-        return Work(content: .standardBeat([piano, Part(name: "Flute", noteTable: fluteNotes)],
-                                           tempoMap,
-                                           MeterTable(),
-                                           KeyTable()))
+        return Work(content: .standardScore([piano, Part(name: "Flute", noteTable: fluteNotes)],
+                                            tempoMap,
+                                            MeterTable(),
+                                            KeyTable()))
     }
 }

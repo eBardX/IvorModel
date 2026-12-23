@@ -181,7 +181,7 @@ extension Part {
 
 // MARK: -
 
-extension Part where TimeType == BeatTime {
+extension Part where TimeType == ScoreTime {
 
     // MARK: Public Instance Methods
 
@@ -210,10 +210,10 @@ extension Part where TimeType == BeatTime {
                                   noteIDs: Set<NoteID>? = nil,
                                   applyTo: TransformTargets = .all,
                                   alsoCarry: TransformTargets = []) throws(Error) {
-        let quantizer: BeatQuantizer
+        let quantizer: ScoreQuantizer
 
         do {
-            quantizer = try BeatQuantizer(factors: factors)
+            quantizer = try ScoreQuantizer(factors: factors)
         } catch {
             switch error {
             case .emptyFactors:
@@ -234,7 +234,7 @@ extension Part where TimeType == BeatTime {
     /// along with the tables it carries.
     ///
     /// Unlike ``quantize(to:noteIDs:applyTo:alsoCarry:)``, this never throws: a
-    /// `BeatQuantizer` has already had its factors validated, so nothing is left to fail.
+    /// `ScoreQuantizer` has already had its factors validated, so nothing is left to fail.
     ///
     /// - Parameter quantizer:  The quantizer whose grid to snap attack and release times to.
     /// - Parameter noteIDs:    The identities of the notes to quantize, wherever they are in
@@ -244,7 +244,7 @@ extension Part where TimeType == BeatTime {
     /// - Parameter alsoCarry:  The kinds of shared table to carry even though `noteIDs` doesn’t
     ///                         cover everything that shares them. Their entries within the
     ///                         chosen notes’ time range are carried. Defaults to none.
-    public mutating func quantize(using quantizer: BeatQuantizer,
+    public mutating func quantize(using quantizer: ScoreQuantizer,
                                   noteIDs: Set<NoteID>? = nil,
                                   applyTo: TransformTargets = .all,
                                   alsoCarry: TransformTargets = []) {

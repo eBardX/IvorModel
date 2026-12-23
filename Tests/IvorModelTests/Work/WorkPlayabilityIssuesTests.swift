@@ -20,19 +20,19 @@ extension WorkPlayabilityIssuesTests {
     @Test
     func absoluteWork_toleranceIsHalfASemitone() throws {
         let top = 4_186.009 // C8, the piano's top
-        var part = Part<BeatTime, Frequency>(name: "Piano")
+        var part = Part<ScoreTime, Frequency>(name: "Piano")
 
         for (index, cents) in [40.0, 60.0].enumerated() {
-            try part.strands[0].noteTable.insert(attack: beatTime(Number(index)),
+            try part.strands[0].noteTable.insert(attack: scoreTime(Number(index)),
                                                  duration: 1,
                                                  pitch: #require(Frequency(numberValue: Number(floatLiteral: top * pow(2, cents / 1_200)))))
         }
 
-        let work = PlayabilityFixture.work(.absoluteBeat([part], TempoMap(), MeterTable(), KeyTable()),
+        let work = PlayabilityFixture.work(.absoluteScore([part], TempoMap(), MeterTable(), KeyTable()),
                                            defaultInstrumentID: PlayabilityFixture.piano)
         let issues = try work.playabilityIssues()
 
-        #expect(issues.map(\.time) == [.beat(beatTime(1))])
+        #expect(issues.map(\.time) == [.score(scoreTime(1))])
         #expect(issues.map(\.kind) == [.outsidePossibleRange])
         #expect(issues.map(\.side) == [.above])
     }
@@ -48,12 +48,12 @@ extension WorkPlayabilityIssuesTests {
     func defaultInstrument_playsTheGap() throws {
         var part = try PlayabilityFixture.part([WrittenNote(0, 1, "A1"), WrittenNote(2, 1, "A1")])
 
-        part.instrumentTable.insert(time: beatTime(1),
+        part.instrumentTable.insert(time: scoreTime(1),
                                     instrumentID: PlayabilityFixture.piano)
 
         let issues = try PlayabilityFixture.issues([part])
 
-        #expect(issues.map(\.time) == [.beat(beatTime(0))])
+        #expect(issues.map(\.time) == [.score(scoreTime(0))])
         #expect(issues.map(\.instrumentID) == [PlayabilityFixture.clarinet])
     }
 
@@ -70,12 +70,12 @@ extension WorkPlayabilityIssuesTests {
     func harpNotice_atTheFirstMuffleOrPedalEntry() throws {
         var part = try PlayabilityFixture.part([])
 
-        part.harpPedals.insert(time: beatTime(3), pedals: HarpPedals.allNatural)
-        try part.harpMuffles.insert(time: beatTime(1), muffle: HarpMuffle(parsing: "all"))
+        part.harpPedals.insert(time: scoreTime(3), pedals: HarpPedals.allNatural)
+        try part.harpMuffles.insert(time: scoreTime(1), muffle: HarpMuffle(parsing: "all"))
 
         let issues = try PlayabilityFixture.issues([part])
 
-        #expect(issues.map(\.time) == [.beat(beatTime(1))])
+        #expect(issues.map(\.time) == [.score(scoreTime(1))])
     }
 
     @Test
@@ -91,13 +91,13 @@ extension WorkPlayabilityIssuesTests {
     @Test
     func harpNotice_noneWhenAStrandPlaysThePedalHarp() throws {
         var part = try renderingStrandedPart([[WrittenNote(0, 1, "D4")], [WrittenNote(0, 1, "D3")]])
-        var harpTable = InstrumentTable<BeatTime>()
+        var harpTable = InstrumentTable<ScoreTime>()
 
         harpTable.insert(time: 0, instrumentID: PlayabilityFixture.harp)
         part.modifyStrand(part.strands[1].strandID) { $0.instrumentTable = harpTable }
         part.harpPedals.insert(time: 0, pedals: HarpPedals.allNatural)
 
-        let work = PlayabilityFixture.work(.standardBeat([part], TempoMap(), MeterTable(), KeyTable()))
+        let work = PlayabilityFixture.work(.standardScore([part], TempoMap(), MeterTable(), KeyTable()))
 
         #expect(work.playsPedalHarp(part.partID))
         #expect(try work.playabilityIssues().isEmpty)
@@ -107,13 +107,13 @@ extension WorkPlayabilityIssuesTests {
     func harpNotice_onAClarinetPart() throws {
         var part = try PlayabilityFixture.part([WrittenNote(0, 1, "D4")])
 
-        part.harpPedals.insert(time: beatTime(2), pedals: HarpPedals.allNatural)
+        part.harpPedals.insert(time: scoreTime(2), pedals: HarpPedals.allNatural)
 
         let issues = try PlayabilityFixture.issues([part])
 
         #expect(issues.map(\.kind) == [.harpDataWithoutPedalHarp])
         #expect(issues.map(\.severity) == [.notice])
-        #expect(issues.map(\.time) == [.beat(beatTime(2))])
+        #expect(issues.map(\.time) == [.score(scoreTime(2))])
         #expect(issues.map(\.noteID) == [nil])
         #expect(issues.map(\.instrumentID) == [nil])
         #expect(issues.map(\.side) == [nil])
@@ -124,12 +124,12 @@ extension WorkPlayabilityIssuesTests {
         var part = try PlayabilityFixture.part([WrittenNote(0, 1, "C2"), WrittenNote(3, 1, "C2")],
                                                instrumentID: PlayabilityFixture.clarinet)
 
-        part.instrumentTable.insert(time: beatTime(2),
+        part.instrumentTable.insert(time: scoreTime(2),
                                     instrumentID: PlayabilityFixture.tuba)
 
         let issues = try PlayabilityFixture.issues([part])
 
-        #expect(issues.map(\.time) == [.beat(beatTime(0))])
+        #expect(issues.map(\.time) == [.score(scoreTime(0))])
         #expect(issues.map(\.side) == [.below])
     }
 
@@ -151,12 +151,12 @@ extension WorkPlayabilityIssuesTests {
             try #require(Frequency(numberValue: Number(floatLiteral: 440 * pow(2, Double(key - 69) / 24))))
         }
         let layout = try KeyboardLayout(frequencies: frequencies)
-        var part = Part<BeatTime, NoteNumber>(name: "Keys")
+        var part = Part<ScoreTime, NoteNumber>(name: "Keys")
 
         try part.strands[0].noteTable.insert(attack: 0, duration: 1, pitch: #require(NoteNumber(uintValue: 119)))
         try part.strands[0].noteTable.insert(attack: 1, duration: 1, pitch: #require(NoteNumber(uintValue: 121)))
 
-        let work = PlayabilityFixture.work(.keyboardBeat([part], TempoMap(), MeterTable(), KeyTable()))
+        let work = PlayabilityFixture.work(.keyboardScore([part], TempoMap(), MeterTable(), KeyTable()))
         let quarterTone = try work.playabilityIssues(context: .default.keyboardLayout(layout))
         let piano = try work.playabilityIssues()
 
@@ -168,8 +168,8 @@ extension WorkPlayabilityIssuesTests {
     func order_partsThenTimeThenSeverity() throws {
         var first = try renderingStrandedPart([[WrittenNote(1, 1, "A♭6")], [WrittenNote(1, 1, "C♯3")]])
 
-        first.harpPedals.insert(time: beatTime(1), pedals: HarpPedals.allNatural)
-        try first.harpMuffles.insert(time: beatTime(1), muffle: HarpMuffle(parsing: "all"))
+        first.harpPedals.insert(time: scoreTime(1), pedals: HarpPedals.allNatural)
+        try first.harpMuffles.insert(time: scoreTime(1), muffle: HarpMuffle(parsing: "all"))
 
         let second = try PlayabilityFixture.part([WrittenNote(0, 1, "C♯3")])
         let issues = try PlayabilityFixture.issues([first, second])
@@ -187,7 +187,7 @@ extension WorkPlayabilityIssuesTests {
         // A6 is above the professional range (a warning); its trill partner, B6, is above the
         // possible range (an error), which wins, reported at the written note.
         //
-        let ornamentation = try BeatNotes.Ornamentation(ornament: fastTrill())
+        let ornamentation = try ScoreNotes.Ornamentation(ornament: fastTrill())
         let part = try PlayabilityFixture.part([WrittenNote(0, frac(1, 4), "A6", ornamentation)])
         let issues = try PlayabilityFixture.issues([part])
 
@@ -204,14 +204,14 @@ extension WorkPlayabilityIssuesTests {
         //
         var part = try PlayabilityFixture.part([], instrumentID: PlayabilityFixture.clarinet)
 
-        part.instrumentTable.insert(time: beatTime(2), instrumentID: PlayabilityFixture.piano)
-        part.instrumentTable.insert(time: beatTime(4), instrumentID: PlayabilityFixture.clarinet)
+        part.instrumentTable.insert(time: scoreTime(2), instrumentID: PlayabilityFixture.piano)
+        part.instrumentTable.insert(time: scoreTime(4), instrumentID: PlayabilityFixture.clarinet)
         part.pedals[.sustain] = PlayabilityFixture.pedalTable(downAt: [0, 2, 5])
 
         let issues = try PlayabilityFixture.issues([part])
 
         #expect(issues.map(\.kind) == [.pedalNotOnInstrument(.sustain), .pedalNotOnInstrument(.sustain)])
-        #expect(issues.map(\.time) == [.beat(beatTime(0)), .beat(beatTime(5))])
+        #expect(issues.map(\.time) == [.score(scoreTime(0)), .score(scoreTime(5))])
         #expect(issues.map(\.instrumentID) == [PlayabilityFixture.clarinet, PlayabilityFixture.clarinet])
         #expect(issues.map(\.severity) == [.notice, .notice])
         #expect(issues.map(\.noteID) == [nil, nil])
@@ -221,12 +221,12 @@ extension WorkPlayabilityIssuesTests {
     func pedalNotice_newRunWhenTheInstrumentChanges() throws {
         var part = try PlayabilityFixture.part([], instrumentID: PlayabilityFixture.clarinet)
 
-        part.instrumentTable.insert(time: beatTime(2), instrumentID: PlayabilityFixture.tuba)
+        part.instrumentTable.insert(time: scoreTime(2), instrumentID: PlayabilityFixture.tuba)
         part.pedals[.legato] = PlayabilityFixture.pedalTable(downAt: [0, 2])
 
         let issues = try PlayabilityFixture.issues([part])
 
-        #expect(issues.map(\.time) == [.beat(beatTime(0)), .beat(beatTime(2))])
+        #expect(issues.map(\.time) == [.score(scoreTime(0)), .score(scoreTime(2))])
         #expect(issues.map(\.instrumentID) == [PlayabilityFixture.clarinet, PlayabilityFixture.tuba])
     }
 
@@ -291,7 +291,7 @@ extension WorkPlayabilityIssuesTests {
         #expect(issues.map(\.kind) == [.outsidePossibleRange, .outsideTargetRange(.professional), .outsidePossibleRange])
         #expect(issues.map(\.severity) == [.error, .warning, .error])
         #expect(issues.map(\.side) == [.below, .above, .above])
-        #expect(issues.map(\.time) == [.beat(beatTime(0)), .beat(beatTime(2)), .beat(beatTime(3))])
+        #expect(issues.map(\.time) == [.score(scoreTime(0)), .score(scoreTime(2)), .score(scoreTime(3))])
         #expect(issues.map(\.partID) == [part.partID, part.partID, part.partID])
         #expect(issues.map(\.strandID) == Array(repeating: part.strands[0].strandID, count: 3))
         #expect(issues.map(\.instrumentID) == Array(repeating: PlayabilityFixture.clarinet, count: 3))
@@ -320,7 +320,7 @@ extension WorkPlayabilityIssuesTests {
     @Test
     func strandInstrumentTable_replacesThePart() throws {
         var part = try renderingStrandedPart([[WrittenNote(0, 1, "A1")], [WrittenNote(0, 1, "A1")]])
-        var pianoTable = InstrumentTable<BeatTime>()
+        var pianoTable = InstrumentTable<ScoreTime>()
 
         pianoTable.insert(time: 0, instrumentID: PlayabilityFixture.piano)
         part.modifyStrand(part.strands[1].strandID) { $0.instrumentTable = pianoTable }
@@ -355,12 +355,12 @@ extension WorkPlayabilityIssuesTests {
         let part = try PlayabilityFixture.part([WrittenNote(0, 1, "D3"), WrittenNote(1, 1, "C♯3")])
         let issues = try PlayabilityFixture.issues([part])
 
-        #expect(issues.map(\.time) == [.beat(beatTime(1))])
+        #expect(issues.map(\.time) == [.score(scoreTime(1))])
     }
 
     @Test
     func unknownPart_doesNotPlayAPedalHarp() {
-        #expect(!PlayabilityFixture.work(.standardBeat([], TempoMap(), MeterTable(), KeyTable())).playsPedalHarp(PartID()))
+        #expect(!PlayabilityFixture.work(.standardScore([], TempoMap(), MeterTable(), KeyTable())).playsPedalHarp(PartID()))
     }
 
     @Test

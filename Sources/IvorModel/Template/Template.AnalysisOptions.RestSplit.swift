@@ -14,9 +14,9 @@ extension Template.AnalysisOptions {
     /// each phrase’s ending as an ending and its opening as an opening, and never learns the rest
     /// itself. Shorter rests are learned as usual.
     public enum RestSplit {
-        /// A split at each rest lasting at least this long, in whole notes. For beat-time works
+        /// A split at each rest lasting at least this long, in whole notes. For score-time works
         /// only.
-        case beat(BeatDuration)
+        case score(ScoreDuration)
 
         /// A split at each rest lasting at least this long. For wall-time works only.
         case wall(WallDuration)
@@ -31,7 +31,7 @@ extension Template.AnalysisOptions.RestSplit {
 
     internal func validate() throws(Template.Error) {
         switch self {
-        case let .beat(duration):
+        case let .score(duration):
             guard !duration.isZero
             else { throw .invalidTolerance }
 

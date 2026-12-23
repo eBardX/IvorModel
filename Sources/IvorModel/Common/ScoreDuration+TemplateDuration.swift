@@ -5,7 +5,7 @@ public import XestiNumbers
 
 // MARK: - TemplateDuration
 
-extension BeatDuration: TemplateDuration {
+extension ScoreDuration: TemplateDuration {
 
     // MARK: Public Instance Methods
 

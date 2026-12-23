@@ -9,7 +9,7 @@ extension Work {
 
     // MARK: Public Instance Methods
 
-    /// Quantizes note attack and release times across the notes of this beat-time work that
+    /// Quantizes note attack and release times across the notes of this score-time work that
     /// `scope` takes, along with the tables it carries.
     ///
     /// A table is carried only when `scope` covers everything that shares it (see
@@ -25,7 +25,7 @@ extension Work {
     /// - Parameter scope:      The notes to quantize. Defaults to ``Work/Scope/all``.
     ///
     /// - Throws:   ``Work/Error/workIsLocked`` if this work is locked;
-    ///             ``Work/Error/timeBasisMismatch(expected:)`` if this work does not use beat
+    ///             ``Work/Error/timeBasisMismatch(expected:)`` if this work does not use score
     ///             time; ``Work/Error/emptyQuantizationFactors`` /
     ///             ``Work/Error/invalidQuantizationFactor(_:)`` if `factors` is invalid; an
     ///             unknown-ID case if `scope` names something not in this work.
@@ -37,8 +37,8 @@ extension Work {
 
         let quantizer = try Self._quantizer(factors)
 
-        guard var body = content.body as? any BeatTimeBody
-        else { throw Error.timeBasisMismatch(expected: .beat) }
+        guard var body = content.body as? any ScoreTimeBody
+        else { throw Error.timeBasisMismatch(expected: .score) }
 
         try Self._quantize(&body,
                            using: quantizer,
@@ -51,12 +51,12 @@ extension Work {
 
     // MARK: Private Type Methods
 
-    private static func _quantize<WorkBody: BeatTimeBody>(_ body: inout WorkBody,
-                                                          using quantizer: BeatQuantizer,
-                                                          applyTo: TransformTargets,
-                                                          alsoCarry: TransformTargets,
-                                                          scope: Scope) throws(Error) {
-        typealias PartType = Part<BeatTime, WorkBody.PitchType>
+    private static func _quantize<WorkBody: ScoreTimeBody>(_ body: inout WorkBody,
+                                                           using quantizer: ScoreQuantizer,
+                                                           applyTo: TransformTargets,
+                                                           alsoCarry: TransformTargets,
+                                                           scope: Scope) throws(Error) {
+        typealias PartType = Part<ScoreTime, WorkBody.PitchType>
 
         let resolution = try scope.resolved(in: body)
 
@@ -81,7 +81,7 @@ extension Work {
     // `carried(tempoMap:applyTo:kind:transform:)`.
     //
     private static func _quantized(tempoMap: TempoMap,
-                                   using quantizer: BeatQuantizer,
+                                   using quantizer: ScoreQuantizer,
                                    applyTo: TransformTargets) -> TempoMap {
         guard applyTo.contains(.tempo)
         else { return tempoMap }
@@ -97,9 +97,9 @@ extension Work {
         return newTempoMap
     }
 
-    private static func _quantizer(_ factors: [Int]) throws(Error) -> BeatQuantizer {
+    private static func _quantizer(_ factors: [Int]) throws(Error) -> ScoreQuantizer {
         do {
-            return try BeatQuantizer(factors: factors)
+            return try ScoreQuantizer(factors: factors)
         } catch {
             switch error {
             case .emptyFactors:
@@ -119,16 +119,16 @@ extension Work {
     //
     private static func _snapRampDurations(in tempoMap: inout TempoMap,
                                            quantizedFrom original: TempoMap,
-                                           using quantizer: BeatQuantizer) {
+                                           using quantizer: ScoreQuantizer) {
         for entry in original {
             guard let ramp = entry.extras?.elements.first(where: { $0.name == Extra.rampDuration.name }),
                   case let .double(duration)? = ramp.values.first,
-                  let end = BeatTime(numberValue: entry.beatTime.numberValue + Number(duration)),
+                  let end = ScoreTime(numberValue: entry.scoreTime.numberValue + Number(duration)),
                   let newEntry = tempoMap.first(where: { $0.entryID == entry.entryID }),
                   let newExtras = newEntry.extras
             else { continue }
 
-            let newDuration = quantizer.quantize(end).numberValue - newEntry.beatTime.numberValue
+            let newDuration = quantizer.quantize(end).numberValue - newEntry.scoreTime.numberValue
 
             tempoMap.update(entryID: newEntry.entryID,
                             tempo: newEntry.tempo,

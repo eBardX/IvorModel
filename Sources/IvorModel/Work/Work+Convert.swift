@@ -27,13 +27,13 @@ extension Work {
     /// from, the part that holds it.
     ///
     /// Converting between pitch notations keeps the tempo map, meter table and key table.
-    /// Converting between time bases converts the key table’s times with the notes. Beat time to
-    /// wall time drops the tempo map and meter table, and wall time to beat time starts them out
+    /// Converting between time bases converts the key table’s times with the notes. Score time to
+    /// wall time drops the tempo map and meter table, and wall time to score time starts them out
     /// empty.
     ///
     /// Fermatas and caesuras are kept as signs by default, for playback to realize. With
     /// `appliesFermataHolds`, a time-basis conversion first turns their holds and pauses into time
-    /// — the tempo slowing over each hold in a beat work, as
+    /// — the tempo slowing over each hold in a score-time work, as
     /// ``RenderingOptions/FermataMode/tempoChanges`` does, or time inserted in a wall work — and
     /// then removes them (see ``rendered(options:)``).
     ///
@@ -123,8 +123,8 @@ extension Work {
 
     // MARK: Internal Type Methods
 
-    internal static func convertBeatTimes(in dynamicMap: DynamicMap<BeatTime>,
-                                          using timeConverter: TimeConverter) -> DynamicMap<WallTime> {
+    internal static func convertScoreTimes(in dynamicMap: DynamicMap<ScoreTime>,
+                                           using timeConverter: TimeConverter) -> DynamicMap<WallTime> {
         let entries = dynamicMap.entries.map { entry in
             DynamicMap<WallTime>.StoredEntry(time: timeConverter.wallTime(at: entry.time),
                                              dynamic: entry.dynamic,
@@ -134,8 +134,8 @@ extension Work {
         return DynamicMap<WallTime>(entries: entries)
     }
 
-    internal static func convertBeatTimes(in instrumentTable: InstrumentTable<BeatTime>,
-                                          using timeConverter: TimeConverter) -> InstrumentTable<WallTime> {
+    internal static func convertScoreTimes(in instrumentTable: InstrumentTable<ScoreTime>,
+                                           using timeConverter: TimeConverter) -> InstrumentTable<WallTime> {
         let entries = instrumentTable.entries.map { entry in
             InstrumentTable<WallTime>.StoredEntry(time: timeConverter.wallTime(at: entry.time),
                                                   instrumentID: entry.instrumentID,
@@ -145,8 +145,8 @@ extension Work {
         return InstrumentTable<WallTime>(entries: entries)
     }
 
-    internal static func convertBeatTimes(in panMap: PanMap<BeatTime>,
-                                          using timeConverter: TimeConverter) -> PanMap<WallTime> {
+    internal static func convertScoreTimes(in panMap: PanMap<ScoreTime>,
+                                           using timeConverter: TimeConverter) -> PanMap<WallTime> {
         let entries = panMap.entries.map { entry in
             PanMap<WallTime>.StoredEntry(time: timeConverter.wallTime(at: entry.time),
                                          pan: entry.pan,
@@ -156,20 +156,20 @@ extension Work {
         return PanMap<WallTime>(entries: entries)
     }
 
-    internal static func convertBeatTimes<PitchType: PitchProtocol>(in part: Part<BeatTime, PitchType>,
-                                                                    using timeConverter: TimeConverter,
-                                                                    tempoMap: TempoMap) -> Part<WallTime, PitchType> {
+    internal static func convertScoreTimes<PitchType: PitchProtocol>(in part: Part<ScoreTime, PitchType>,
+                                                                     using timeConverter: TimeConverter,
+                                                                     tempoMap: TempoMap) -> Part<WallTime, PitchType> {
         Part(partID: part.partID,
              name: part.name,
-             strands: part.mappingStrands(noteTable: { _convertBeatTimes(in: $0, using: timeConverter, tempoMap: tempoMap) },
-                                          instrumentTable: { convertBeatTimes(in: $0, using: timeConverter) },
-                                          dynamicMap: { convertBeatTimes(in: $0, using: timeConverter) }),
-             dynamicMap: convertBeatTimes(in: part.dynamicMap,
-                                          using: timeConverter),
-             instrumentTable: convertBeatTimes(in: part.instrumentTable,
-                                               using: timeConverter),
-             panMap: convertBeatTimes(in: part.panMap,
-                                      using: timeConverter),
+             strands: part.mappingStrands(noteTable: { _convertScoreTimes(in: $0, using: timeConverter, tempoMap: tempoMap) },
+                                          instrumentTable: { convertScoreTimes(in: $0, using: timeConverter) },
+                                          dynamicMap: { convertScoreTimes(in: $0, using: timeConverter) }),
+             dynamicMap: convertScoreTimes(in: part.dynamicMap,
+                                           using: timeConverter),
+             instrumentTable: convertScoreTimes(in: part.instrumentTable,
+                                                using: timeConverter),
+             panMap: convertScoreTimes(in: part.panMap,
+                                       using: timeConverter),
              pedals: part.pedals.mapValues { $0.mapTimes(timeConverter.wallTime(at:)) },
              harpPedals: part.harpPedals.mapTimes(timeConverter.wallTime(at:)),
              harpMuffles: part.harpMuffles.mapTimes(timeConverter.wallTime(at:)),
@@ -180,7 +180,7 @@ extension Work {
     }
 
     internal static func convertWallTimes<PitchType: PitchProtocol>(in part: Part<WallTime, PitchType>,
-                                                                    using timeConverter: TimeConverter) -> Part<BeatTime, PitchType> {
+                                                                    using timeConverter: TimeConverter) -> Part<ScoreTime, PitchType> {
         Part(partID: part.partID,
              name: part.name,
              strands: part.mappingStrands(noteTable: { _convertWallTimes(in: $0, using: timeConverter) },
@@ -192,10 +192,10 @@ extension Work {
                                                 using: timeConverter),
              panMap: _convertWallTimes(in: part.panMap,
                                        using: timeConverter),
-             pedals: part.pedals.mapValues { $0.mapTimes(timeConverter.beatTime(at:)) },
-             harpPedals: part.harpPedals.mapTimes(timeConverter.beatTime(at:)),
-             harpMuffles: part.harpMuffles.mapTimes(timeConverter.beatTime(at:)),
-             markTable: part.markTable.convertedTimes(timeConverter.beatTime(at:)),
+             pedals: part.pedals.mapValues { $0.mapTimes(timeConverter.scoreTime(at:)) },
+             harpPedals: part.harpPedals.mapTimes(timeConverter.scoreTime(at:)),
+             harpMuffles: part.harpMuffles.mapTimes(timeConverter.scoreTime(at:)),
+             markTable: part.markTable.convertedTimes(timeConverter.scoreTime(at:)),
              interpretationRules: part.interpretationRules,
              targetGrade: part.targetGrade,
              extras: part.extras)
@@ -223,34 +223,6 @@ extension Work {
     }
 
     // MARK: Private Type Methods
-
-    private static func _convertBeatTimes<PitchType: PitchProtocol>(in noteTable: NoteTable<BeatTime, PitchType>,
-                                                                    using timeConverter: TimeConverter,
-                                                                    tempoMap: TempoMap) -> NoteTable<WallTime, PitchType> {
-        typealias BeatNotes = NoteTable<BeatTime, PitchType>
-
-        let notes = noteTable.notes.map { note in
-            let wallAttack = timeConverter.wallTime(at: note.attack)
-            let wallDuration = timeConverter.wallTime(at: note.release) - wallAttack
-
-            let ornamentation = BeatNotes.retimed(note.ornamentation,
-                                                  at: note.attack,
-                                                  times: timeConverter.wallTime(at:)) {
-                BeatNotes.measuredTremoloRate($0,
-                                              at: note.attack,
-                                              using: tempoMap)
-            }
-
-            return NoteTable<WallTime, PitchType>.StoredNote(attack: wallAttack,
-                                                             duration: wallDuration,
-                                                             startPitch: note.startPitch,
-                                                             endPitch: note.endPitch,
-                                                             extras: note.extras,
-                                                             ornamentation: ornamentation)
-        }
-
-        return NoteTable(notes: notes)
-    }
 
     private static func _convertPitches<TimeType: TimeProtocol,
                                         FromPitchType: PitchProtocol,
@@ -318,23 +290,23 @@ extension Work {
                                               with context: ConvertContext,
                                               dropsUnconvertibleNotes: Bool) throws -> Content {
         switch (content.cases, targetNotation) {
-        case let (.absoluteBeat(parts, tempoMap, meterTable, keyTable), .keyboard):
-            // Absolute/Beat → Keyboard/Beat
-            try .keyboardBeat(_convertPitches(in: parts,
-                                              using: _makeAbsoluteToKeyboardPitchConverter(with: context),
-                                              dropsUnconvertibleNotes: dropsUnconvertibleNotes),
-                              tempoMap,
-                              meterTable,
-                              keyTable)
+        case let (.absoluteScore(parts, tempoMap, meterTable, keyTable), .keyboard):
+            // Absolute/Score → Keyboard/Score
+            try .keyboardScore(_convertPitches(in: parts,
+                                               using: _makeAbsoluteToKeyboardPitchConverter(with: context),
+                                               dropsUnconvertibleNotes: dropsUnconvertibleNotes),
+                               tempoMap,
+                               meterTable,
+                               keyTable)
 
-        case let (.absoluteBeat(parts, tempoMap, meterTable, keyTable), .standard):
-            // Absolute/Beat → Standard/Beat
-            try .standardBeat(_convertPitches(in: parts,
-                                              using: _makeAbsoluteToStandardPitchConverter(with: context),
-                                              dropsUnconvertibleNotes: dropsUnconvertibleNotes),
-                              tempoMap,
-                              meterTable,
-                              keyTable)
+        case let (.absoluteScore(parts, tempoMap, meterTable, keyTable), .standard):
+            // Absolute/Score → Standard/Score
+            try .standardScore(_convertPitches(in: parts,
+                                               using: _makeAbsoluteToStandardPitchConverter(with: context),
+                                               dropsUnconvertibleNotes: dropsUnconvertibleNotes),
+                               tempoMap,
+                               meterTable,
+                               keyTable)
 
         case let (.absoluteWall(parts, keyTable), .keyboard):
             // Absolute/Wall → Keyboard/Wall
@@ -350,23 +322,23 @@ extension Work {
                                               dropsUnconvertibleNotes: dropsUnconvertibleNotes),
                               keyTable)
 
-        case let (.keyboardBeat(parts, tempoMap, meterTable, keyTable), .absolute):
-            // Keyboard/Beat → Absolute/Beat
-            try .absoluteBeat(_convertPitches(in: parts,
-                                              using: makeKeyboardToAbsolutePitchConverter(with: context),
-                                              dropsUnconvertibleNotes: dropsUnconvertibleNotes),
-                              tempoMap,
-                              meterTable,
-                              keyTable)
+        case let (.keyboardScore(parts, tempoMap, meterTable, keyTable), .absolute):
+            // Keyboard/Score → Absolute/Score
+            try .absoluteScore(_convertPitches(in: parts,
+                                               using: makeKeyboardToAbsolutePitchConverter(with: context),
+                                               dropsUnconvertibleNotes: dropsUnconvertibleNotes),
+                               tempoMap,
+                               meterTable,
+                               keyTable)
 
-        case let (.keyboardBeat(parts, tempoMap, meterTable, keyTable), .standard):
-            // Keyboard/Beat → Standard/Beat
-            try .standardBeat(_convertPitches(in: parts,
-                                              using: _makeKeyboardToStandardPitchConverter(with: context),
-                                              dropsUnconvertibleNotes: dropsUnconvertibleNotes),
-                              tempoMap,
-                              meterTable,
-                              keyTable)
+        case let (.keyboardScore(parts, tempoMap, meterTable, keyTable), .standard):
+            // Keyboard/Score → Standard/Score
+            try .standardScore(_convertPitches(in: parts,
+                                               using: _makeKeyboardToStandardPitchConverter(with: context),
+                                               dropsUnconvertibleNotes: dropsUnconvertibleNotes),
+                               tempoMap,
+                               meterTable,
+                               keyTable)
 
         case let (.keyboardWall(parts, keyTable), .absolute):
             // Keyboard/Wall → Absolute/Wall
@@ -382,23 +354,23 @@ extension Work {
                                               dropsUnconvertibleNotes: dropsUnconvertibleNotes),
                               keyTable)
 
-        case let (.standardBeat(parts, tempoMap, meterTable, keyTable), .absolute):
-            // Standard/Beat → Absolute/Beat
-            try .absoluteBeat(_convertPitches(in: parts,
-                                              using: makeStandardToAbsolutePitchConverter(with: context),
-                                              dropsUnconvertibleNotes: dropsUnconvertibleNotes),
-                              tempoMap,
-                              meterTable,
-                              keyTable)
+        case let (.standardScore(parts, tempoMap, meterTable, keyTable), .absolute):
+            // Standard/Score → Absolute/Score
+            try .absoluteScore(_convertPitches(in: parts,
+                                               using: makeStandardToAbsolutePitchConverter(with: context),
+                                               dropsUnconvertibleNotes: dropsUnconvertibleNotes),
+                               tempoMap,
+                               meterTable,
+                               keyTable)
 
-        case let (.standardBeat(parts, tempoMap, meterTable, keyTable), .keyboard):
-            // Standard/Beat → Keyboard/Beat
-            try .keyboardBeat(_convertPitches(in: parts,
-                                              using: _makeStandardToKeyboardPitchConverter(with: context),
-                                              dropsUnconvertibleNotes: dropsUnconvertibleNotes),
-                              tempoMap,
-                              meterTable,
-                              keyTable)
+        case let (.standardScore(parts, tempoMap, meterTable, keyTable), .keyboard):
+            // Standard/Score → Keyboard/Score
+            try .keyboardScore(_convertPitches(in: parts,
+                                               using: _makeStandardToKeyboardPitchConverter(with: context),
+                                               dropsUnconvertibleNotes: dropsUnconvertibleNotes),
+                               tempoMap,
+                               meterTable,
+                               keyTable)
 
         case let (.standardWall(parts, keyTable), .absolute):
             // Standard/Wall → Absolute/Wall
@@ -419,10 +391,38 @@ extension Work {
         }
     }
 
+    private static func _convertScoreTimes<PitchType: PitchProtocol>(in noteTable: NoteTable<ScoreTime, PitchType>,
+                                                                     using timeConverter: TimeConverter,
+                                                                     tempoMap: TempoMap) -> NoteTable<WallTime, PitchType> {
+        typealias ScoreNotes = NoteTable<ScoreTime, PitchType>
+
+        let notes = noteTable.notes.map { note in
+            let wallAttack = timeConverter.wallTime(at: note.attack)
+            let wallDuration = timeConverter.wallTime(at: note.release) - wallAttack
+
+            let ornamentation = ScoreNotes.retimed(note.ornamentation,
+                                                   at: note.attack,
+                                                   times: timeConverter.wallTime(at:)) {
+                ScoreNotes.measuredTremoloRate($0,
+                                               at: note.attack,
+                                               using: tempoMap)
+            }
+
+            return NoteTable<WallTime, PitchType>.StoredNote(attack: wallAttack,
+                                                             duration: wallDuration,
+                                                             startPitch: note.startPitch,
+                                                             endPitch: note.endPitch,
+                                                             extras: note.extras,
+                                                             ornamentation: ornamentation)
+        }
+
+        return NoteTable(notes: notes)
+    }
+
     private static func _convertTimeBasis(of content: Content,
                                           to targetBasis: TimeBasis) -> Content {
         switch targetBasis {
-        case .beat:
+        case .score:
             unwarpedContent(content,
                             using: TempoMap()) ?? content
 
@@ -432,57 +432,57 @@ extension Work {
     }
 
     private static func _convertWallTimes(in dynamicMap: DynamicMap<WallTime>,
-                                          using timeConverter: TimeConverter) -> DynamicMap<BeatTime> {
+                                          using timeConverter: TimeConverter) -> DynamicMap<ScoreTime> {
         let entries = dynamicMap.entries.map { entry in
-            DynamicMap<BeatTime>.StoredEntry(time: timeConverter.beatTime(at: entry.time),
-                                             dynamic: entry.dynamic,
-                                             extras: entry.extras)
+            DynamicMap<ScoreTime>.StoredEntry(time: timeConverter.scoreTime(at: entry.time),
+                                              dynamic: entry.dynamic,
+                                              extras: entry.extras)
         }
 
-        return DynamicMap<BeatTime>(entries: entries)
+        return DynamicMap<ScoreTime>(entries: entries)
     }
 
     private static func _convertWallTimes(in instrumentTable: InstrumentTable<WallTime>,
-                                          using timeConverter: TimeConverter) -> InstrumentTable<BeatTime> {
+                                          using timeConverter: TimeConverter) -> InstrumentTable<ScoreTime> {
         let entries = instrumentTable.entries.map { entry in
-            InstrumentTable<BeatTime>.StoredEntry(time: timeConverter.beatTime(at: entry.time),
-                                                  instrumentID: entry.instrumentID,
-                                                  extras: entry.extras)
+            InstrumentTable<ScoreTime>.StoredEntry(time: timeConverter.scoreTime(at: entry.time),
+                                                   instrumentID: entry.instrumentID,
+                                                   extras: entry.extras)
         }
 
-        return InstrumentTable<BeatTime>(entries: entries)
+        return InstrumentTable<ScoreTime>(entries: entries)
     }
 
     private static func _convertWallTimes<PitchType: PitchProtocol>(in noteTable: NoteTable<WallTime, PitchType>,
-                                                                    using timeConverter: TimeConverter) -> NoteTable<BeatTime, PitchType> {
+                                                                    using timeConverter: TimeConverter) -> NoteTable<ScoreTime, PitchType> {
         typealias WallNotes = NoteTable<WallTime, PitchType>
 
         return NoteTable(notes: noteTable.notes.map { note in
-            let beatAttack = timeConverter.beatTime(at: note.attack)
-            let beatDuration = timeConverter.beatTime(at: note.release) - beatAttack
+            let scoreAttack = timeConverter.scoreTime(at: note.attack)
+            let scoreDuration = timeConverter.scoreTime(at: note.release) - scoreAttack
 
             let ornamentation = WallNotes.retimed(note.ornamentation,
                                                   at: note.attack,
-                                                  times: timeConverter.beatTime(at:))
+                                                  times: timeConverter.scoreTime(at:))
 
-            return NoteTable<BeatTime, PitchType>.StoredNote(attack: beatAttack,
-                                                             duration: beatDuration,
-                                                             startPitch: note.startPitch,
-                                                             endPitch: note.endPitch,
-                                                             extras: note.extras,
-                                                             ornamentation: ornamentation)
+            return NoteTable<ScoreTime, PitchType>.StoredNote(attack: scoreAttack,
+                                                              duration: scoreDuration,
+                                                              startPitch: note.startPitch,
+                                                              endPitch: note.endPitch,
+                                                              extras: note.extras,
+                                                              ornamentation: ornamentation)
         })
     }
 
     private static func _convertWallTimes(in panMap: PanMap<WallTime>,
-                                          using timeConverter: TimeConverter) -> PanMap<BeatTime> {
+                                          using timeConverter: TimeConverter) -> PanMap<ScoreTime> {
         let entries = panMap.entries.map { entry in
-            PanMap<BeatTime>.StoredEntry(time: timeConverter.beatTime(at: entry.time),
-                                         pan: entry.pan,
-                                         extras: entry.extras)
+            PanMap<ScoreTime>.StoredEntry(time: timeConverter.scoreTime(at: entry.time),
+                                          pan: entry.pan,
+                                          extras: entry.extras)
         }
 
-        return PanMap<BeatTime>(entries: entries)
+        return PanMap<ScoreTime>(entries: entries)
     }
 
     private static func _isRaw(_ keyboardLayout: KeyboardLayout) -> Bool {

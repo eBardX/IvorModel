@@ -54,9 +54,9 @@ extension RenderingDefaults {
     public static let graceMaximumShare = Proportion(numberValue: Number(numerator: 1,
                                                                          denominator: 2)).require()
 
-    /// How long each grace note is in a beat work, when nothing else says: a sixty-fourth.
-    public static let gracePerNoteBeat = PositiveDuration(BeatDuration(numberValue: Number(numerator: 1,
-                                                                                           denominator: 64)).require()).require()
+    /// How long each grace note is in a score-time work, when nothing else says: a sixty-fourth.
+    public static let gracePerNoteScore = PositiveDuration(ScoreDuration(numberValue: Number(numerator: 1,
+                                                                                             denominator: 64)).require()).require()
 
     /// How long each grace note is in a wall work, when nothing else says: 40 milliseconds.
     public static let gracePerNoteWall = PositiveDuration(WallDuration(numberValue: Number(numerator: 1,
@@ -76,7 +76,7 @@ extension RenderingDefaults {
     public static let ornamentStart = OrnamentStart.main
 
     /// How far a step partner with no written pitch lies from its main note: the diatonic step
-    /// in the key, for spelled pitches in a beat work with a key; otherwise a whole tone.
+    /// in the key, for spelled pitches in a score-time work with a key; otherwise a whole tone.
     public static let partnerRule = PartnerRule.diatonic
 
     // MARK: Private Type Methods

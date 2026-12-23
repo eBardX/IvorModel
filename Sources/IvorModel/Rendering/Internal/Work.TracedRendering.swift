@@ -13,7 +13,7 @@ extension Work {
     // and fermata holds, but report at what's written, such as the harp pedal checks.
     //
     // The rendered work keeps every part's tables, retimed as its notes are (a lead-in and the
-    // fermata holds move them too), and, in a beat work, the tempo map the holds may have slowed.
+    // fermata holds move them too), and, in a score-time work, the tempo map the holds may have slowed.
     //
     internal struct TracedRendering {
 

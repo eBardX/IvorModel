@@ -16,11 +16,11 @@ extension WorkRenderingTests {
     func init_storesEveryField() {
         let work = Work(name: "Rendered")
         let rendering = Work.Rendering(work: work,
-                                       leadIn: .beat(beats(frac(1, 4))),
-                                       fermataTimes: [.beat(beatTime(1)), .beat(beatTime(2))])
+                                       leadIn: .score(scoreDuration(frac(1, 4))),
+                                       fermataTimes: [.score(scoreTime(1)), .score(scoreTime(2))])
 
-        #expect(rendering.fermataTimes == [.beat(beatTime(1)), .beat(beatTime(2))])
-        #expect(rendering.leadIn == .beat(beats(frac(1, 4))))
+        #expect(rendering.fermataTimes == [.score(scoreTime(1)), .score(scoreTime(2))])
+        #expect(rendering.leadIn == .score(scoreDuration(frac(1, 4))))
         #expect(rendering.work == work)
     }
 

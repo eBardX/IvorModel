@@ -10,7 +10,7 @@ IvorModel organizes music as a hierarchy of value types:
 ```
 Project
 ├─ works:       [Work]
-│  ├─ content:      Work.Content       // parts and a key table, plus a tempo map and meter table in beat time
+│  ├─ content:      Work.Content       // parts and a key table, plus a tempo map and meter table in score time
 │  │  └─ [Part]                       // a performer
 │  │     ├─ strands:         [Strand]    // one line each, in score order
 │  │     │  ├─ noteTable:       NoteTable
@@ -39,11 +39,11 @@ Project
 Every work chooses a **time basis** and a **pitch notation**, from
 [IvorTiming](https://github.com/eBardX/IvorTiming) and
 [IvorTuning](https://github.com/eBardX/IvorTuning): times are metrical
-(`BeatTime`, counted in whole notes, so a quarter note is 1/4) or in seconds
+(`ScoreTime`, counted in whole notes, so a quarter note is 1/4) or in seconds
 (`WallTime`), and pitches are standard pitches (`Pitch`), frequencies
 (`Frequency`), or MIDI note numbers (`NoteNumber`). The generic types —
 ``Part``, ``NoteTable``, ``NoteEvent``, the parameter maps, and the instrument
-table — take those as their type parameters, so a `Part<BeatTime, Pitch>` holds
+table — take those as their type parameters, so a `Part<ScoreTime, Pitch>` holds
 notes in whole notes and standard pitch.
 
 ## Works
@@ -53,12 +53,12 @@ the work’s concrete time and pitch types: one of six, one for each combination
 time basis and pitch notation. Read it through ``Work/Content/body`` with a
 generic function, or through ``Work/Content/cases`` to handle each combination
 in its own way. Every body carries the work’s ``KeyTable`` (see [Keys](#Keys)),
-and a beat-time body also carries its `TempoMap` and its ``MeterTable`` (see
+and a score-time body also carries its `TempoMap` and its ``MeterTable`` (see
 [Meters](#Meters)).
 
 ```swift
 var work = Work(name: "Etude",
-                content: .empty(timeBasis: .beat, pitchNotation: .standard))
+                content: .empty(timeBasis: .score, pitchNotation: .standard))
 ```
 
 A work reports its ``Work/timeBasis``, ``Work/pitchNotation``,
@@ -99,13 +99,13 @@ types, so reading or editing one means naming its concrete type:
 ```swift
 let melody = try work.addPart(name: "Melody")
 
-try work.modifyPart(melody, as: Part<BeatTime, Pitch>.self) { part in
+try work.modifyPart(melody, as: Part<ScoreTime, Pitch>.self) { part in
     part.modifyStrand(part.strandIDs[0]) { strand in
         strand.noteTable.insert(attack: 0, duration: .quarter, pitch: .c4)
     }
 }
 
-let part = work.part(melody, as: Part<BeatTime, Pitch>.self)
+let part = work.part(melody, as: Part<ScoreTime, Pitch>.self)
 ```
 
 Both return `nil` when no part has the ID, or when the type doesn’t match the
@@ -113,9 +113,9 @@ work’s content. ``Work/addPart(name:)``, ``Work/duplicatePart(_:)``,
 ``Work/removePart(_:)``, ``Work/renamePart(_:to:)``, and
 ``Work/shiftPart(_:to:)`` edit the list of parts, and ``Work/partIDs`` lists
 them in order. ``Work/modifyTempoMap(_:)`` and ``Work/modifyMeterTable(_:)``
-edit a beat-time work’s tempo map and meter table.
-``Work/modifyBeatKeyTable(_:)`` and ``Work/modifyWallKeyTable(_:)`` edit the
-key table of a beat-time or a wall-time work.
+edit a score-time work’s tempo map and meter table.
+``Work/modifyScoreKeyTable(_:)`` and ``Work/modifyWallKeyTable(_:)`` edit the
+key table of a score-time or a wall-time work.
 
 ## Strands
 
@@ -143,19 +143,19 @@ an ID it doesn’t have:
   an earlier snapshot of this one), and ``Work/removeNotes(_:)`` removes them.
   Notes take on the instrument and dynamics of the strand they land in.
 - **Notes into new parts or strands:**
-  ``Work/copyNotesToNewParts(_:from:movedBy:)-(_,_,DirectedDuration<BeatDuration>)``
+  ``Work/copyNotesToNewParts(_:from:movedBy:)-(_,_,DirectedDuration<ScoreDuration>)``
   copies notes of any work into new parts, which bring the instruments, dynamics,
   pedals and other part tables in force while the notes sound.
-  ``Work/copyNotes(_:from:toNewStrandsOf:keepingInstrumentAndDynamics:movedBy:)-(_,_,_,_,DirectedDuration<BeatDuration>)``
+  ``Work/copyNotes(_:from:toNewStrandsOf:keepingInstrumentAndDynamics:movedBy:)-(_,_,_,_,DirectedDuration<ScoreDuration>)``
   copies them into new strands of a part, whose instrument and dynamics they
   follow unless told to keep their own. Both move the copies, and return a
   ``Work/CopiedNotes`` with the new IDs.
 - **The work’s tables:**
-  ``Work/copyTables(_:spanning:from:movedBy:)-(_,_,_,DirectedDuration<BeatDuration>)``
+  ``Work/copyTables(_:spanning:from:movedBy:)-(_,_,_,DirectedDuration<ScoreDuration>)``
   brings the tempo, meter or keys that another work has while some of its notes
   sound, for copies of them to play in. They change every part there, and this
   work’s own resume afterward.
-  ``Work/copyableTables(spanning:from:movedBy:)-(_,_,DirectedDuration<BeatDuration>)``
+  ``Work/copyableTables(spanning:from:movedBy:)-(_,_,DirectedDuration<ScoreDuration>)``
   tells which of them would change anything.
 - **Reshaping:** ``Work/splitStrand(_:scope:)``, ``Work/mergeStrands(_:)``,
   ``Work/extractStrand(_:)`` (to a new part), and ``Work/joinParts(_:)`` (parts
@@ -173,12 +173,12 @@ to an end pitch, and carry `Extras`: format-specific data about the note, such
 as its attack velocity:
 
 ```swift
-var table = NoteTable<BeatTime, Pitch>()
+var table = NoteTable<ScoreTime, Pitch>()
 
 let noteID = table.insert(attack: 0, duration: .half, pitch: .c4)
 
 table.insert(attack: 1, duration: .half, startPitch: .c4, endPitch: .g4)   // a glide
-table.moveAttack(noteID: noteID, to: BeatTime(plain: "1/4")!)
+table.moveAttack(noteID: noteID, to: ScoreTime(plain: "1/4")!)
 table.remove(noteID: noteID)
 ```
 
@@ -199,7 +199,7 @@ Transforms carry ornamentation with its note: transposing and inverting map
 grace and written partner pitches (an inversion also moves a step partner to
 the other side), augmenting and diminishing scale written lengths, and
 reversing turns a figure before the note into a figure after it. Converting
-between beat and wall time converts written lengths at the tempo where they
+between score and wall time converts written lengths at the tempo where they
 start. Tones of one part, in any of its strands, that share an attack and an
 ``ArpeggioGroup`` roll as one; ``Part/unusedArpeggioGroup`` gives a group for a
 new roll. A roll never spans parts, so a duplicated part keeps its groups.
@@ -253,7 +253,7 @@ resolve gaps to the default, and the `instrumentIDs(playedBy:)` methods and
 ```swift
 let flute = try work.addInstrument(Instrument(name: "Flute")!)
 
-try work.modifyPart(melody, as: Part<BeatTime, Pitch>.self) { part in
+try work.modifyPart(melody, as: Part<ScoreTime, Pitch>.self) { part in
     part.instrumentTable.insert(time: 2, instrumentID: flute)   // Vanilla, then flute
 }
 
@@ -277,10 +277,10 @@ A definition’s profile can give a transposition (`Instrument.Transposition`): 
 interval a transposing instrument, such as a clarinet in B♭ or a guitar, sounds
 from what it reads. Pitches are always stored as they sound, at concert pitch,
 whatever the instrument; the written pitch is derived from them and never
-stored. A standard-notation work (pitches spelled, beat or wall time) has a
+stored. A standard-notation work (pitches spelled, score or wall time) has a
 written view of each part; works of frequencies or key numbers don’t.
 
-``Work/writtenPitchMap(for:strand:)-(Part<BeatTime,Pitch>,_)`` gives a part’s
+``Work/writtenPitchMap(for:strand:)-(Part<ScoreTime,Pitch>,_)`` gives a part’s
 ``Work/WrittenPitchMap``: for each time, the transposition of the instrument in
 effect (a gap counting as the default), the written key, and the written form
 of a concert pitch, or the concert pitch of a written one. With `strand: nil`
@@ -372,8 +372,8 @@ while another changes. A pedal with no table is up throughout, and an empty
 table is dropped when it is assigned.
 
 ```swift
-try work.modifyPart(melody, as: Part<BeatTime, Pitch>.self) { part in
-    var sustain = PedalTable<BeatTime>()
+try work.modifyPart(melody, as: Part<ScoreTime, Pitch>.self) { part in
+    var sustain = PedalTable<ScoreTime>()
 
     sustain.insert(time: 0, level: .down)
     sustain.insert(time: 1, level: .up)       // a re-pedal: up, then down again
@@ -416,10 +416,10 @@ part. Before the first entry nothing is in force, which is different from all
 naturals, so the table’s subscript returns `nil` there.
 
 ```swift
-let start = HarpPedals(key: work.beatKeyTable?.key(at: 0) ?? .atonal)   // from the key
+let start = HarpPedals(key: work.scoreKeyTable?.key(at: 0) ?? .atonal)  // from the key
 let change = try HarpPedals.Changes(parsing: "F♯ G♭")
 
-try work.modifyPart(harp, as: Part<BeatTime, Pitch>.self) { part in
+try work.modifyPart(harp, as: Part<ScoreTime, Pitch>.self) { part in
     part.harpPedals.insert(time: 0, pedals: start)
     part.harpPedals.insert(time: 2, pedals: start.applying(change))
 }
@@ -452,7 +452,7 @@ replacing the part’s table, or the entries from a time on:
 
 ```swift
 try work.pedalHarpPart(harp)                                   // the whole part
-try work.pedalHarpPart(harp, from: .beat(16))                  // keeps the entries before 16
+try work.pedalHarpPart(harp, from: .score(16))                 // keeps the entries before 16
 try work.pedalHarpPart(harp, addingMuffles: true)              // and muffles what still rings
 ```
 
@@ -477,7 +477,7 @@ four flavors: all strings, the bass wire strings (at or below the rules’
 ```swift
 let strings = try HarpMuffle(parsing: "D3 A3")
 
-try work.modifyPart(harp, as: Part<BeatTime, Pitch>.self) { part in
+try work.modifyPart(harp, as: Part<ScoreTime, Pitch>.self) { part in
     part.harpMuffles.insert(time: 3, muffle: .bassWire)
     part.harpMuffles.insert(time: 5, muffle: strings)
 }
@@ -512,12 +512,12 @@ notes that sound, for playback and export: grace figures, trills, mordents,
 tremolos, and rolled chords. Each plays as its own execution says, else as its
 part’s and work’s interpretation rules say, else by the built-in
 ``RenderingDefaults``. Grace notes before the first beat, or a chord rolled into
-it, move everything later by a ``Work/Rendering/LeadIn``; in a beat work the
+it, move everything later by a ``Work/Rendering/LeadIn``; in a score-time work the
 pickup grows to make room.
 
 Then each fermata holds every part — the longest hold at each moment wins — and
 each caesura pauses them. ``RenderingOptions/FermataMode`` says how: by slowing
-the tempo over the held span, so the bar grid stays (the default, in a beat
+the tempo over the held span, so the bar grid stays (the default, in a score-time
 work); by inserting the time, so everything later moves; or not at all. A wall
 work, which has no tempo map, inserts the time. The rendered work has no
 fermatas or caesuras left; ``Work/Rendering/fermataTimes`` says where each one
@@ -549,33 +549,33 @@ time, never stored, and rendering goes ahead regardless.
 
 ## Meters
 
-A beat-time work’s ``MeterTable`` says where its barlines and felt beats fall.
-Its meter never changes timing: beat time counts whole notes whatever the
+A score-time work’s ``MeterTable`` says where its barlines and felt beats fall.
+Its meter never changes timing: score time counts whole notes whatever the
 meter. Each entry is a `Meter` (from IvorTiming) — such as 3/4, 6/8, 2+2+3/8,
 4/3, or `Meter.free` — that starts a new bar at its time, and the table has a pickup:
 a first bar shorter than its meter, counted as bar 0.
 
 ```swift
 try work.modifyMeterTable { table in
-    _ = try? table.insert(beatTime: .zero, meter: Meter(plain: "6/8")!)
-    _ = try? table.insert(beatTime: 3, meter: Meter(plain: "2+2+3/8")!)
+    _ = try? table.insert(scoreTime: .zero, meter: Meter(plain: "6/8")!)
+    _ = try? table.insert(scoreTime: 3, meter: Meter(plain: "2+2+3/8")!)
     try? table.setPickup(.eighth)
 }
 
-work.meterTable?.position(at: BeatTime(plain: "1/2")!)   // bar 1, beat 2
+work.meterTable?.position(at: ScoreTime(plain: "1/2")!)  // bar 1, beat 2
 ```
 
 A meter’s `pulse` gives its felt beats: two dotted quarter notes for
 6/8, and a quarter, a quarter, and a dotted quarter for 2+2+3/8. The table
 answers where a time falls (``MeterTable/position(at:)``), the reverse
-(``MeterTable/beatTime(bar:beat:offset:)``), and which bars overlap a range
+(``MeterTable/scoreTime(bar:beat:offset:)``), and which bars overlap a range
 (``MeterTable/bars(overlapping:)``). An entry that cuts the bar before it short
 is a restart (``MeterTable/isRestart(entryID:)``).
 
 ## Keys
 
 A work’s ``KeyTable`` says which key is in effect where, in either time basis:
-``Work/beatKeyTable`` and ``Work/wallKeyTable`` read it. Each entry
+``Work/scoreKeyTable`` and ``Work/wallKeyTable`` read it. Each entry
 is a `Key` (from IvorTuning): atonal, diatonic (one of the 15 diatonic
 signatures, with a mode (F♯ minor, say) or without one), or custom (any other
 signature, such as {B♭, F♯}). A key is descriptive: it never changes how a note
@@ -583,32 +583,32 @@ is spelled or played. Before the first entry nothing is said about the key, and
 entries can fall anywhere, not only on barlines.
 
 ```swift
-try work.modifyBeatKeyTable { table in
+try work.modifyScoreKeyTable { table in
     _ = try? table.insert(time: .zero,
                           key: Key.diatonic(tonic: .fSharp, mode: .minor)!)
 }
 
-work.beatKeyTable?.key(at: 4)   // F♯ minor
+work.scoreKeyTable?.key(at: 4)  // F♯ minor
 ```
 
 A work can also work out its keys from its notes.
-``Work/detectedBeatKeys(options:)`` returns a key table without changing the
+``Work/detectedScoreKeys(options:)`` returns a key table without changing the
 work: one key for the whole work by default, or, with changes allowed, a key per
 bar that changes where the music does. A ``Work/KeyDetectionOptions`` scope
 chooses which parts and strands count. ``Work/detectedWallKeys(options:)`` does
 the same for a wall-time work, which has no bars, in segments of
 ``Work/KeyDetectionOptions/wallSegmentLength`` (2 seconds by default).
-``Work/simplifiedBeatKeys(sensitivity:scope:)`` and
+``Work/simplifiedScoreKeys(sensitivity:scope:)`` and
 ``Work/simplifiedWallKeys(sensitivity:wallSegmentLength:scope:)`` instead return
 the work’s own key table with only its predominant keys kept, never adding or
 moving an entry. None needs the work unlocked; apply the result with
-``Work/modifyBeatKeyTable(_:)`` or ``Work/modifyWallKeyTable(_:)``. All use
+``Work/modifyScoreKeyTable(_:)`` or ``Work/modifyWallKeyTable(_:)``. All use
 IvorTuning’s `KeyDetector`.
 
 ```swift
-let detected = try work.detectedBeatKeys(options: .init(changes: .allowed(.usual)))
+let detected = try work.detectedScoreKeys(options: .init(changes: .allowed(.usual)))
 
-try work.modifyBeatKeyTable { $0 = detected }
+try work.modifyScoreKeyTable { $0 = detected }
 ```
 
 ## Transforming a work
@@ -636,10 +636,10 @@ of whole parts, whole strands, and single notes, built with
 
 ```swift
 try work.transpose(by: DirectedInterval(interval: .perfect5, direction: .ascending))
-try work.augment(by: 2, anchor: BeatTime.zero)  // twice as slow, from the start
+try work.augment(by: 2, anchor: ScoreTime.zero) // twice as slow, from the start
 ```
 
-The time transforms come in a beat-time and a wall-time form, so give the anchor
+The time transforms come in a score-time and a wall-time form, so give the anchor
 (or the duration, or the range) in the work’s own time type. They carry tables along
 with the notes, but only a table when the scope covers everything that shares it: the
 work’s tempo map, meter table, and key table (in either time basis) need the whole work; a part’s pedals,
@@ -701,7 +701,7 @@ let context = Work.ConvertContext.default
     .tuningSystem(LinearTemperament.quarterCommaMeantone)
     .pitchStandard(.a415)
 
-let baroque = try work.convert(timeBasis: .beat,
+let baroque = try work.convert(timeBasis: .score,
                                pitchNotation: .absolute,
                                context: context)
 ```
@@ -715,14 +715,14 @@ their context.
 
 Three more conversions change only the time basis, using a tempo map:
 
-- ``Work/warped(appliesFermataHolds:)`` converts beat time to wall time with the work’s own tempo
+- ``Work/warped(appliesFermataHolds:)`` converts score time to wall time with the work’s own tempo
   map — a fixed-media rendering of the tempo curve. The key table’s times
   convert with the notes’. Wall time has no bars, so the meter table is
   dropped.
-- ``Work/unwarped(using:)`` converts wall time to beat time with a tempo map
+- ``Work/unwarped(using:)`` converts wall time to score time with a tempo map
   you supply, such as a tapped-in or detected one. The key table’s times
   convert with the notes’, and the meter table starts out empty.
-- ``Work/varispeeded(normalTempo:)`` converts beat-time, absolute-pitch music to
+- ``Work/varispeeded(normalTempo:)`` converts score-time, absolute-pitch music to
   wall time like ``Work/warped(appliesFermataHolds:)``, and also shifts each note’s pitch with the
   tempo in effect, as a tape played faster or slower would.
 
@@ -788,7 +788,7 @@ given work and part names, from a ``Template/GenerationOptions`` recipe and a
 seed. The same template, recipe, and
 seed always give the same notes, and the new work records the recipe and seed
 in its ``Work/generation``, so it can be generated again or varied. The work
-starts out in its source’s key (``Template/SourceContext``), and a beat-time
+starts out in its source’s key (``Template/SourceContext``), and a score-time
 work also in its source’s tempo and meter, with a pickup that puts the first
 note as far into its bar as the source’s was, and its one part — with one
 unnamed strand — starts in the source’s dynamic, instrument, and pan. These are
@@ -799,7 +799,7 @@ let template = try Template.analyzeNoteEvents(in: work,
                                               scope: Work.Scope(parts: [melodyID]),
                                               maximumOrder: 2,
                                               name: "Melody")
-let options  = Template.GenerationOptions<BeatTime, Pitch>(order: 1,
+let options  = Template.GenerationOptions<ScoreTime, Pitch>(order: 1,
                                                            length: .noteCount(12),
                                                            stopsAtEnd: false)
 

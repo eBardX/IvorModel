@@ -13,7 +13,7 @@ struct RenderableTimeTests {
 extension RenderableTimeTests {
     @Test
     func initNumber_aNegativeNumberIsNoTimeForEveryConformer() {
-        let types: [any RenderableTime.Type] = [BeatTime.self, WallTime.self]
+        let types: [any RenderableTime.Type] = [ScoreTime.self, WallTime.self]
 
         for type in types {
             let time = type.init(number: -1)
@@ -24,7 +24,7 @@ extension RenderableTimeTests {
 
     @Test
     func number_roundTripsForEveryConformer() {
-        let types: [any RenderableTime.Type] = [BeatTime.self, WallTime.self]
+        let types: [any RenderableTime.Type] = [ScoreTime.self, WallTime.self]
 
         for type in types {
             let time = type.init(number: frac(3, 2))

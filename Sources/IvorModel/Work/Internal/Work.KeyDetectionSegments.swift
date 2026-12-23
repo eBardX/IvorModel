@@ -10,5 +10,5 @@ extension Work {
     //
     // The segments key detection reads, with their starts.
     //
-    internal typealias KeyDetectionSegments<PitchType: PitchProtocol> = (starts: [BeatTime], segments: [KeyDetector.Segment<PitchType>])
+    internal typealias KeyDetectionSegments<PitchType: PitchProtocol> = (starts: [ScoreTime], segments: [KeyDetector.Segment<PitchType>])
 }

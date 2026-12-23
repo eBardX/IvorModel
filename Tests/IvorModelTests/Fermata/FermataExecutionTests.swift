@@ -12,7 +12,7 @@ struct FermataExecutionTests {
 // MARK: -
 
 extension FermataExecutionTests {
-    typealias Execution = FermataExecution<BeatTime>
+    typealias Execution = FermataExecution<ScoreTime>
 
     @Test
     func codable_omitsNilFields() throws {
@@ -43,12 +43,12 @@ extension FermataExecutionTests {
 
     @Test
     func scaled() {
-        let execution = Execution(hold: .added(positiveBeats(1, 4)),
-                                  pauseAfter: .added(positiveBeats(1, 8)),
+        let execution = Execution(hold: .added(positiveDur(1, 4)),
+                                  pauseAfter: .added(positiveDur(1, 8)),
                                   isPlayed: true)
 
-        #expect(execution.scaled(by: 2) == Execution(hold: .added(positiveBeats(1, 2)),
-                                                     pauseAfter: .added(positiveBeats(1, 4)),
+        #expect(execution.scaled(by: 2) == Execution(hold: .added(positiveDur(1, 2)),
+                                                     pauseAfter: .added(positiveDur(1, 4)),
                                                      isPlayed: true))
         #expect(execution.scaled(by: 0) == nil)
         #expect(Execution().scaled(by: 0) == Execution())

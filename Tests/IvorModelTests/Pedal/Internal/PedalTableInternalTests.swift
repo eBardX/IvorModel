@@ -17,23 +17,23 @@ struct PedalTableInternalTests {
 extension PedalTableInternalTests {
     @Test
     func deduplicated_empty() {
-        #expect(PedalTable<BeatTime>.deduplicated([]).isEmpty)
+        #expect(PedalTable<ScoreTime>.deduplicated([]).isEmpty)
     }
 
     @Test
     func deduplicated_foldsOnlyNeighbors() {
-        let first = PedalTable<BeatTime>.StoredEntry(time: 1, level: .down, extras: nil)
-        let duplicate = PedalTable<BeatTime>.StoredEntry(time: 1, level: .down, extras: nil)
-        let up = PedalTable<BeatTime>.StoredEntry(time: 1, level: .up, extras: nil)
-        let repress = PedalTable<BeatTime>.StoredEntry(time: 1, level: .down, extras: nil)
-        let result = PedalTable<BeatTime>.deduplicated([first, duplicate, up, repress])
+        let first = PedalTable<ScoreTime>.StoredEntry(time: 1, level: .down, extras: nil)
+        let duplicate = PedalTable<ScoreTime>.StoredEntry(time: 1, level: .down, extras: nil)
+        let up = PedalTable<ScoreTime>.StoredEntry(time: 1, level: .up, extras: nil)
+        let repress = PedalTable<ScoreTime>.StoredEntry(time: 1, level: .down, extras: nil)
+        let result = PedalTable<ScoreTime>.deduplicated([first, duplicate, up, repress])
 
         #expect(result.map(\.entryID) == [first.entryID, up.entryID, repress.entryID])
     }
 
     @Test
     func firstIndex_entryID_found() throws {
-        var table = PedalTable<BeatTime>()
+        var table = PedalTable<ScoreTime>()
         var foundEntryID: EntryID?
 
         table.insert(time: 1, level: downLevel)
@@ -47,7 +47,7 @@ extension PedalTableInternalTests {
 
     @Test
     func firstIndex_entryID_notFound() {
-        let table = PedalTable<BeatTime>()
+        let table = PedalTable<ScoreTime>()
         let position = table.firstIndex(entryID: EntryID())
 
         #expect(position == nil)
@@ -55,30 +55,30 @@ extension PedalTableInternalTests {
 
     @Test
     func hasExtras_withExtras() {
-        let entries = [PedalTable<BeatTime>.StoredEntry(time: 1,
-                                                        level: downLevel,
-                                                        extras: Extras(elements: [Extra(name: "muted")]))]
+        let entries = [PedalTable<ScoreTime>.StoredEntry(time: 1,
+                                                         level: downLevel,
+                                                         extras: Extras(elements: [Extra(name: "muted")]))]
 
-        #expect(PedalTable<BeatTime>.hasExtras(in: entries))
+        #expect(PedalTable<ScoreTime>.hasExtras(in: entries))
     }
 
     @Test
     func hasExtras_withoutExtras() {
-        let entries = [PedalTable<BeatTime>.StoredEntry(time: 1, level: downLevel, extras: nil)]
+        let entries = [PedalTable<ScoreTime>.StoredEntry(time: 1, level: downLevel, extras: nil)]
 
-        #expect(!PedalTable<BeatTime>.hasExtras(in: entries))
+        #expect(!PedalTable<ScoreTime>.hasExtras(in: entries))
     }
 
     @Test
     func insertionIndex_empty() {
-        let table = PedalTable<BeatTime>()
+        let table = PedalTable<ScoreTime>()
 
         #expect(table.insertionIndex(for: 1) == 0)
     }
 
     @Test
     func insertionIndex_middle() {
-        var table = PedalTable<BeatTime>()
+        var table = PedalTable<ScoreTime>()
 
         table.insert(time: 1, level: downLevel)
         table.insert(time: 3, level: upLevel)
@@ -89,7 +89,7 @@ extension PedalTableInternalTests {
     @Test
     func trimmed_carriesALiftThroughToUp() {
         let half = Pedal.Level(Number(numerator: 1, denominator: 2))
-        var table = PedalTable<BeatTime>()
+        var table = PedalTable<ScoreTime>()
 
         table.insert(time: 2, level: downLevel)
         table.insert(time: 5, level: half)
@@ -105,13 +105,13 @@ extension PedalTableInternalTests {
 
     @Test
     func trimmed_empty_staysEmpty() {
-        #expect(PedalTable<BeatTime>().trimmed(to: 1...2).isEmpty)
+        #expect(PedalTable<ScoreTime>().trimmed(to: 1...2).isEmpty)
     }
 
     @Test
     func trimmed_pressUnderWay_isEnteredAtTheStart() {
         let extras = Extras(elements: [Extra(name: "tag")])
-        var table = PedalTable<BeatTime>()
+        var table = PedalTable<ScoreTime>()
 
         table.insert(time: 0, level: downLevel, extras: extras)
         table.insert(time: 2, level: upLevel)
@@ -134,7 +134,7 @@ extension PedalTableInternalTests {
 
     @Test
     func trimmed_up_entersNothing() {
-        var table = PedalTable<BeatTime>()
+        var table = PedalTable<ScoreTime>()
 
         table.insert(time: 0, level: downLevel)
         table.insert(time: 1, level: upLevel)

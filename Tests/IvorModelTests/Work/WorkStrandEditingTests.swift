@@ -63,13 +63,13 @@ extension WorkStrandEditingTests {
 
     @Test
     func removeEmptyStrands_neverEmptiesAPart() throws {
-        var work = Work(content: .standardBeat([Part(name: "Empty")], TempoMap(), MeterTable(), KeyTable()))
+        var work = Work(content: .standardScore([Part(name: "Empty")], TempoMap(), MeterTable(), KeyTable()))
         let partID = work.partIDs[0]
-        let first = try #require(work.part(partID, as: Part<BeatTime, Pitch>.self)?.strandIDs.first)
+        let first = try #require(work.part(partID, as: Part<ScoreTime, Pitch>.self)?.strandIDs.first)
         let second = try work.addStrand(to: partID)
 
         #expect(try work.removeEmptyStrands() == [second])
-        #expect(work.part(partID, as: Part<BeatTime, Pitch>.self)?.strandIDs == [first])
+        #expect(work.part(partID, as: Part<ScoreTime, Pitch>.self)?.strandIDs == [first])
     }
 
     @Test
@@ -82,7 +82,7 @@ extension WorkStrandEditingTests {
         var scoped = work
 
         #expect(try scoped.removeEmptyStrands(scope: Work.Scope(parts: [pianoID])) == [pedals])
-        #expect(scoped.part(fluteID, as: Part<BeatTime, Pitch>.self)?.strandIDs.contains(divisi) == true)
+        #expect(scoped.part(fluteID, as: Part<ScoreTime, Pitch>.self)?.strandIDs.contains(divisi) == true)
         #expect(try work.removeEmptyStrands() == [pedals, divisi])
         #expect(StrandFixture.piano(work).strands.count == 2)
     }
@@ -119,7 +119,7 @@ extension WorkStrandEditingTests {
     func removeStrand_removesItsNotesAndRefusesTheLast() throws {
         var work = StrandFixture.work()
         let (rightHand, leftHand) = StrandFixture.hands(work)
-        let fluteStrand = try #require(work.part(StrandFixture.fluteID(work), as: Part<BeatTime, Pitch>.self)?.strandIDs.first)
+        let fluteStrand = try #require(work.part(StrandFixture.fluteID(work), as: Part<ScoreTime, Pitch>.self)?.strandIDs.first)
 
         try work.removeStrand(leftHand)
 

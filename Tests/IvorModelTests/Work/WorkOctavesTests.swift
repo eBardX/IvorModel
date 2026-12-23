@@ -64,18 +64,18 @@ extension WorkOctavesTests {
             try #require(Frequency(numberValue: Number(floatLiteral: 440 * pow(2, Double(key - 69) / 24))))
         }
         let layout = try KeyboardLayout(frequencies: frequencies)
-        var part = Part<BeatTime, NoteNumber>(name: "Keys")
+        var part = Part<ScoreTime, NoteNumber>(name: "Keys")
 
         try part.strands[0].noteTable.insert(attack: 0, duration: 1, pitch: #require(NoteNumber(uintValue: 121)))
 
-        let quarterTone = try PlayabilityFixture.work(.keyboardBeat([part], TempoMap(), MeterTable(), KeyTable()))
+        let quarterTone = try PlayabilityFixture.work(.keyboardScore([part], TempoMap(), MeterTable(), KeyTable()))
             .playabilityIssues(context: .default.keyboardLayout(layout))
 
         part.strands[0].noteTable = NoteTable()
 
         try part.strands[0].noteTable.insert(attack: 0, duration: 1, pitch: #require(NoteNumber(uintValue: 100)))
 
-        let piano = try PlayabilityFixture.work(.keyboardBeat([part], TempoMap(), MeterTable(), KeyTable()))
+        let piano = try PlayabilityFixture.work(.keyboardScore([part], TempoMap(), MeterTable(), KeyTable()))
             .playabilityIssues()
 
         #expect(quarterTone.map(\.kind) == [.outsidePossibleRange])
@@ -113,37 +113,37 @@ extension WorkOctavesTests {
 
     @Test
     func transposeByOctaves_absolute_doubles() throws {
-        var part = Part<BeatTime, Frequency>(name: "Tone")
+        var part = Part<ScoreTime, Frequency>(name: "Tone")
 
         try part.strands[0].noteTable.insert(attack: 0, duration: 1, pitch: #require(Frequency(numberValue: 220)))
 
-        var work = Work(content: .absoluteBeat([part], TempoMap(), MeterTable(), KeyTable()))
+        var work = Work(content: .absoluteScore([part], TempoMap(), MeterTable(), KeyTable()))
 
         try work.transpose(byOctaves: 2, scope: .all)
 
-        let notes = try #require(work.part(work.partIDs[0], as: Part<BeatTime, Frequency>.self)?.strands[0].noteTable)
+        let notes = try #require(work.part(work.partIDs[0], as: Part<ScoreTime, Frequency>.self)?.strands[0].noteTable)
 
         #expect(try notes.map(\.startPitch) == [#require(Frequency(numberValue: 880))])
     }
 
     @Test
     func transposeByOctaves_keyboard_movesByThePeriod() throws {
-        var part = Part<BeatTime, NoteNumber>(name: "Keys")
+        var part = Part<ScoreTime, NoteNumber>(name: "Keys")
 
         try part.strands[0].noteTable.insert(attack: 0, duration: 1, pitch: #require(NoteNumber(uintValue: 60)))
 
-        var work = Work(content: .keyboardBeat([part], TempoMap(), MeterTable(), KeyTable()))
+        var work = Work(content: .keyboardScore([part], TempoMap(), MeterTable(), KeyTable()))
 
         try work.transpose(byOctaves: -1, scope: .all)
 
-        let notes = try #require(work.part(work.partIDs[0], as: Part<BeatTime, NoteNumber>.self)?.strands[0].noteTable)
+        let notes = try #require(work.part(work.partIDs[0], as: Part<ScoreTime, NoteNumber>.self)?.strands[0].noteTable)
 
         #expect(try notes.map(\.startPitch) == [#require(NoteNumber(uintValue: 48))])
     }
 
     @Test
     func transposeByOctaves_keyboard_withoutALayout_throws() {
-        var work = makeKeyboardBeatWork([60])
+        var work = makeKeyboardScoreWork([60])
 
         #expect(throws: Work.Error.missingKeyboardLayout) {
             try work.transpose(byOctaves: 1,
@@ -155,26 +155,26 @@ extension WorkOctavesTests {
     @Test
     func transposeByOctaves_standard_onlyTheScopeAndNotTheKeys() throws {
         var part = try PlayabilityFixture.part([WrittenNote(0, 1, "C4"), WrittenNote(1, 1, "E4")])
-        var keyTable = KeyTable<BeatTime>()
+        var keyTable = KeyTable<ScoreTime>()
 
         try keyTable.insert(time: 0, key: #require(Key.diatonic(fifths: 0, mode: .major)))
         part.name = "Line"
 
-        var work = Work(content: .standardBeat([part], TempoMap(), MeterTable(), keyTable))
-        let notes = try #require(work.part(work.partIDs[0], as: Part<BeatTime, Pitch>.self)?.strands[0].noteTable)
+        var work = Work(content: .standardScore([part], TempoMap(), MeterTable(), keyTable))
+        let notes = try #require(work.part(work.partIDs[0], as: Part<ScoreTime, Pitch>.self)?.strands[0].noteTable)
 
         try work.transpose(byOctaves: -2, scope: Work.Scope(notes: [#require(notes.first).noteID]))
 
-        let moved = try #require(work.part(work.partIDs[0], as: Part<BeatTime, Pitch>.self)?.strands[0].noteTable)
+        let moved = try #require(work.part(work.partIDs[0], as: Part<ScoreTime, Pitch>.self)?.strands[0].noteTable)
 
         #expect(try moved.map(\.startPitch) == [#require(Pitch(plain: "C2")), #require(Pitch(plain: "E4"))])
-        #expect(try work.beatKeyTable?.map(\.key) == [#require(Key.diatonic(fifths: 0, mode: .major))])
+        #expect(try work.scoreKeyTable?.map(\.key) == [#require(Key.diatonic(fifths: 0, mode: .major))])
     }
 
     @Test
     func transposeByOctaves_zero_changesNothing() throws {
         let part = try PlayabilityFixture.part([WrittenNote(0, 1, "C4")])
-        var work = Work(content: .standardBeat([part], TempoMap(), MeterTable(), KeyTable()))
+        var work = Work(content: .standardScore([part], TempoMap(), MeterTable(), KeyTable()))
         let before = work
 
         try work.transpose(byOctaves: 0, scope: .all)

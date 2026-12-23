@@ -9,14 +9,14 @@ extension Work {
 
     // MARK: Public Instance Methods
 
-    /// Copies notes into new strands of a part of this beat-time work, and moves the copies.
+    /// Copies notes into new strands of a part of this score-time work, and moves the copies.
     ///
     /// Each strand of `source` with copied notes gives one new strand, of the same name, after
     /// the part’s last. The copies follow the part’s instrument table and dynamic map, unless
     /// `keepingInstrumentAndDynamics` gives each new strand its own: those its notes follow in
     /// `source`, cut to the span of the notes copied from their part, along with the strand’s
     /// balance and extras. Instruments are matched, and slurs split, as
-    /// ``copyNotesToNewParts(_:from:movedBy:)-(_,_,DirectedDuration<BeatDuration>)`` describes. Rolled copies get fresh
+    /// ``copyNotesToNewParts(_:from:movedBy:)-(_,_,DirectedDuration<ScoreDuration>)`` describes. Rolled copies get fresh
     /// arpeggio groups in the part. Pan, pedals, harp pedals, harp muffles and marks belong to a
     /// whole part, so they stay behind.
     ///
@@ -34,7 +34,7 @@ extension Work {
     ///
     /// - Throws:   ``Work/Error/workIsLocked`` if this work is locked;
     ///             ``Work/Error/timeBasisMismatch(expected:)`` if this work or `source` does not
-    ///             use beat time; ``Work/Error/pitchNotationMismatch(expected:)`` if `source`
+    ///             use score time; ``Work/Error/pitchNotationMismatch(expected:)`` if `source`
     ///             doesn’t share this work’s pitch notation; ``Work/Error/unknownPartID(_:)`` if
     ///             the part isn’t in this work; ``Work/Error/unknownNoteID(_:)`` if a note isn’t
     ///             in `source`; otherwise, a transform-failure case naming the part of `source`
@@ -44,7 +44,7 @@ extension Work {
                                    from source: Work,
                                    toNewStrandsOf partID: PartID,
                                    keepingInstrumentAndDynamics: Bool = false,
-                                   movedBy offset: DirectedDuration<BeatDuration>) throws(Error) -> CopiedNotes {
+                                   movedBy offset: DirectedDuration<ScoreDuration>) throws(Error) -> CopiedNotes {
         try _copyNotes(noteIDs,
                        from: source,
                        to: .newStrands(partID: partID,
@@ -95,7 +95,7 @@ extension Work {
                        movedBy: offset)
     }
 
-    /// Copies notes into new parts of this beat-time work, with what their own parts have in force
+    /// Copies notes into new parts of this score-time work, with what their own parts have in force
     /// while they sound, and moves the copies.
     ///
     /// Each part of `source` with copied notes gives one new part, after this work’s last, with
@@ -106,7 +106,7 @@ extension Work {
     /// its value at each edge, and a pedal still down at the end keeps its release. A slur with
     /// only one end copied is dropped. The rules and target grade of `source` itself stay behind,
     /// and so do its tempo map, meter table and key table, which
-    /// ``copyTables(_:spanning:from:movedBy:)-(_,_,_,DirectedDuration<BeatDuration>)`` can bring.
+    /// ``copyTables(_:spanning:from:movedBy:)-(_,_,_,DirectedDuration<ScoreDuration>)`` can bring.
     ///
     /// Each instrument the tables name is this work’s own definition, if `source` is an earlier
     /// state of this work that still has it; otherwise an equal definition of this work, or else
@@ -123,14 +123,14 @@ extension Work {
     ///
     /// - Throws:   ``Work/Error/workIsLocked`` if this work is locked;
     ///             ``Work/Error/timeBasisMismatch(expected:)`` if this work or `source` does not
-    ///             use beat time; ``Work/Error/pitchNotationMismatch(expected:)`` if `source`
+    ///             use score time; ``Work/Error/pitchNotationMismatch(expected:)`` if `source`
     ///             doesn’t share this work’s pitch notation; ``Work/Error/unknownNoteID(_:)`` if
     ///             a note isn’t in `source`; otherwise, a transform-failure case naming the part
     ///             of `source` whose copies can’t be moved by `offset`.
     @discardableResult
     public mutating func copyNotesToNewParts(_ noteIDs: Set<NoteID>,
                                              from source: Work,
-                                             movedBy offset: DirectedDuration<BeatDuration>) throws(Error) -> CopiedNotes {
+                                             movedBy offset: DirectedDuration<ScoreDuration>) throws(Error) -> CopiedNotes {
         try _copyNotes(noteIDs,
                        from: source,
                        to: .newParts,
@@ -292,11 +292,11 @@ extension Work {
     private mutating func _copyNotes(_ noteIDs: Set<NoteID>,
                                      from source: Work,
                                      to destination: NoteCopyDestination,
-                                     movedBy offset: DirectedDuration<BeatDuration>) throws(Error) -> CopiedNotes {
+                                     movedBy offset: DirectedDuration<ScoreDuration>) throws(Error) -> CopiedNotes {
         try ensureUnlocked()
 
-        guard let body = content.body as? any BeatTimeBody
-        else { throw .timeBasisMismatch(expected: .beat) }
+        guard let body = content.body as? any ScoreTimeBody
+        else { throw .timeBasisMismatch(expected: .score) }
 
         return try _copyNotes(noteIDs,
                               from: source,

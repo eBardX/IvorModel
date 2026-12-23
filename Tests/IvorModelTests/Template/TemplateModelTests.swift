@@ -17,13 +17,13 @@ struct TemplateModelTests {
 extension TemplateModelTests {
     @Test
     func codable() throws {
-        let markovChain = try #require(MarkovChain<StandardBeatState>(maximumOrder: 2))
-        let vocabulary = Template.Vocabulary<BeatTime, Pitch>(durations: [beats(1): 3],
-                                                              pitches: [.c4: 2, .e4: 1])
+        let markovChain = try #require(MarkovChain<StandardScoreState>(maximumOrder: 2))
+        let vocabulary = Template.Vocabulary<ScoreTime, Pitch>(durations: [scoreDuration(1): 3],
+                                                               pitches: [.c4: 2, .e4: 1])
         let original = Template.Model(chains: .joint(markovChain),
                                       vocabulary: vocabulary)
         let data = try JSONEncoder().encode(original)
-        let decoded = try JSONDecoder().decode(Template.Model<BeatTime, Pitch>.self,
+        let decoded = try JSONDecoder().decode(Template.Model<ScoreTime, Pitch>.self,
                                                from: data)
 
         #expect(decoded.chains.maximumOrder == 2)
@@ -32,8 +32,8 @@ extension TemplateModelTests {
 
     @Test
     func init_defaultVocabularyIsEmpty() throws {
-        let markovChain = try #require(MarkovChain<StandardBeatState>(maximumOrder: 1))
-        let model = Template.Model<BeatTime, Pitch>(chains: .joint(markovChain))
+        let markovChain = try #require(MarkovChain<StandardScoreState>(maximumOrder: 1))
+        let model = Template.Model<ScoreTime, Pitch>(chains: .joint(markovChain))
 
         #expect(model.chains.maximumOrder == 1)
         #expect(model.vocabulary == Template.Vocabulary())
@@ -41,8 +41,8 @@ extension TemplateModelTests {
 
     @Test
     func init_storesVocabulary() throws {
-        let markovChain = try #require(MarkovChain<StandardBeatState>(maximumOrder: 1))
-        let vocabulary = Template.Vocabulary<BeatTime, Pitch>(pitches: [.c4: 1])
+        let markovChain = try #require(MarkovChain<StandardScoreState>(maximumOrder: 1))
+        let vocabulary = Template.Vocabulary<ScoreTime, Pitch>(pitches: [.c4: 1])
         let model = Template.Model(chains: .joint(markovChain),
                                    vocabulary: vocabulary)
 

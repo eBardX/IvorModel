@@ -38,8 +38,8 @@ extension WorkTests {
     }
 
     @Test
-    func codable_goldenAbsoluteBeat() throws {
-        try expectGoldenEncoding(.absoluteBeat, built: WorkGoldenFixture.absoluteBeatWork)
+    func codable_goldenAbsoluteScore() throws {
+        try expectGoldenEncoding(.absoluteScore, built: WorkGoldenFixture.absoluteScoreWork)
     }
 
     @Test
@@ -48,8 +48,8 @@ extension WorkTests {
     }
 
     @Test
-    func codable_goldenKeyboardBeat() throws {
-        try expectGoldenEncoding(.keyboardBeat, built: WorkGoldenFixture.keyboardBeatWork)
+    func codable_goldenKeyboardScore() throws {
+        try expectGoldenEncoding(.keyboardScore, built: WorkGoldenFixture.keyboardScoreWork)
     }
 
     @Test
@@ -58,8 +58,8 @@ extension WorkTests {
     }
 
     @Test
-    func codable_goldenStandardBeat() throws {
-        try expectGoldenEncoding(.standardBeat, built: WorkGoldenFixture.standardBeatWork)
+    func codable_goldenStandardScore() throws {
+        try expectGoldenEncoding(.standardScore, built: WorkGoldenFixture.standardScoreWork)
     }
 
     @Test
@@ -140,7 +140,7 @@ extension WorkTests {
     func codable_roundTripsRulesAndMarks() throws {
         let work = makeRuledWork()
         let decoded = try JSONDecoder().decode(Work.self, from: JSONEncoder().encode(work))
-        let part = try #require(standardBeatParts(of: decoded).first)
+        let part = try #require(standardScoreParts(of: decoded).first)
 
         #expect(decoded.interpretationRules == ruledWorkRules())
         #expect(part.interpretationRules == ruledPartRules())
@@ -153,7 +153,7 @@ extension WorkTests {
         // Note IDs are never saved (see `NoteID`), so decoding gives every note a fresh one:
         // even a work built with shared IDs (`Work.init` doesn't check) decodes with none.
         let (violin, cello) = makePartsSharingNotes()
-        let data = try JSONEncoder().encode(Work(content: .standardBeat([violin, cello], TempoMap(), MeterTable(), KeyTable())))
+        let data = try JSONEncoder().encode(Work(content: .standardScore([violin, cello], TempoMap(), MeterTable(), KeyTable())))
         let decoded = try JSONDecoder().decode(Work.self, from: data)
 
         #expect(decoded.noteCount == 4)
@@ -167,7 +167,7 @@ extension WorkTests {
 
         overridden.targetGrade = .professional
 
-        let work = Work(content: .standardBeat([part, overridden], TempoMap(), MeterTable(), KeyTable()),
+        let work = Work(content: .standardScore([part, overridden], TempoMap(), MeterTable(), KeyTable()),
                         targetGrade: .amateur)
         let decoded = try JSONDecoder().decode(Work.self, from: JSONEncoder().encode(work))
 
@@ -192,8 +192,8 @@ extension WorkTests {
 
     @Test
     func duplicated() {
-        let part = Part<BeatTime, Pitch>(name: "Viola")
-        let original = Work(name: "Quartet", content: .standardBeat([part], TempoMap(), MeterTable(), KeyTable()))
+        let part = Part<ScoreTime, Pitch>(name: "Viola")
+        let original = Work(name: "Quartet", content: .standardScore([part], TempoMap(), MeterTable(), KeyTable()))
         let duplicate = original.duplicated()
 
         #expect(duplicate.workID != original.workID)
@@ -421,23 +421,23 @@ extension WorkTests {
 
     @Test
     func partCount_empty() {
-        let work = Work(content: .standardBeat([], TempoMap(), MeterTable(), KeyTable()))
+        let work = Work(content: .standardScore([], TempoMap(), MeterTable(), KeyTable()))
 
         #expect(work.partCount == 0)
     }
 
     @Test
     func partCount_nonEmpty() {
-        let part = Part<BeatTime, Pitch>(name: "Piano")
-        let work = Work(content: .standardBeat([part], TempoMap(), MeterTable(), KeyTable()))
+        let part = Part<ScoreTime, Pitch>(name: "Piano")
+        let work = Work(content: .standardScore([part], TempoMap(), MeterTable(), KeyTable()))
 
         #expect(work.partCount == 1)
     }
 
     @Test
     func partName() {
-        let part = Part<BeatTime, Pitch>(name: "Violin")
-        let work = Work(content: .standardBeat([part], TempoMap(), MeterTable(), KeyTable()))
+        let part = Part<ScoreTime, Pitch>(name: "Violin")
+        let work = Work(content: .standardScore([part], TempoMap(), MeterTable(), KeyTable()))
 
         #expect(work.partName(at: 0) == "Violin")
     }
@@ -458,7 +458,7 @@ extension WorkTests {
 
     @Test
     func pitchNotation_standard() {
-        let work = Work(content: .standardBeat([], TempoMap(), MeterTable(), KeyTable()))
+        let work = Work(content: .standardScore([], TempoMap(), MeterTable(), KeyTable()))
 
         #expect(work.pitchNotation == .standard)
     }
@@ -505,28 +505,28 @@ extension WorkTests {
 
     @Test
     func replaceContent_duplicateNoteID_throws() throws {
-        var work = Work(content: .standardBeat([], TempoMap(), MeterTable(), KeyTable()))
+        var work = Work(content: .standardScore([], TempoMap(), MeterTable(), KeyTable()))
         let (violin, cello) = makePartsSharingNotes()
         let sharedID = try #require(violin.strands[0].noteTable.first?.noteID)
 
         #expect(throws: Work.Error.duplicateNoteID(sharedID)) {
-            try work.replaceContent(with: .standardBeat([violin, cello], TempoMap(), MeterTable(), KeyTable()))
+            try work.replaceContent(with: .standardScore([violin, cello], TempoMap(), MeterTable(), KeyTable()))
         }
         #expect(work.partIDs.isEmpty)
     }
 
     @Test
     func replaceContent_duplicateNoteIDWithinOnePart_throws() throws {
-        var work = Work(content: .standardBeat([], TempoMap(), MeterTable(), KeyTable()))
+        var work = Work(content: .standardScore([], TempoMap(), MeterTable(), KeyTable()))
         let (violin, _) = makePartsSharingNotes()
         var doubled = violin.strands[0].noteTable
 
         doubled.merge(with: violin.strands[0].noteTable)
 
-        let part = Part<BeatTime, Pitch>(name: "Violin", noteTable: doubled)
+        let part = Part<ScoreTime, Pitch>(name: "Violin", noteTable: doubled)
 
         #expect(throws: try Work.Error.duplicateNoteID(#require(violin.strands[0].noteTable.first?.noteID))) {
-            try work.replaceContent(with: .standardBeat([part], TempoMap(), MeterTable(), KeyTable()))
+            try work.replaceContent(with: .standardScore([part], TempoMap(), MeterTable(), KeyTable()))
         }
         #expect(work.partIDs.isEmpty)
     }
@@ -544,13 +544,13 @@ extension WorkTests {
 
     @Test
     func replaceContent_duplicateStrandID_throws() throws {
-        var work = Work(content: .standardBeat([], TempoMap(), MeterTable(), KeyTable()))
-        let strand = Strand<BeatTime, Pitch>()
+        var work = Work(content: .standardScore([], TempoMap(), MeterTable(), KeyTable()))
+        let strand = Strand<ScoreTime, Pitch>()
         let violin = Part(name: "Violin", strands: [strand])
         let viola = Part(name: "Viola", strands: [strand])
 
         #expect(throws: Work.Error.duplicateStrandID(strand.strandID)) {
-            try work.replaceContent(with: .standardBeat([violin, viola], TempoMap(), MeterTable(), KeyTable()))
+            try work.replaceContent(with: .standardScore([violin, viola], TempoMap(), MeterTable(), KeyTable()))
         }
         #expect(work.partIDs.isEmpty)
     }
@@ -570,11 +570,11 @@ extension WorkTests {
 
     @Test
     func replaceContent_partWithNoStrands_throws() throws {
-        var work = Work(content: .standardBeat([], TempoMap(), MeterTable(), KeyTable()))
-        let part = Part<BeatTime, Pitch>(partID: PartID(), name: "Empty", strands: [])
+        var work = Work(content: .standardScore([], TempoMap(), MeterTable(), KeyTable()))
+        let part = Part<ScoreTime, Pitch>(partID: PartID(), name: "Empty", strands: [])
 
         #expect(throws: Work.Error.partHasNoStrands(part.partID)) {
-            try work.replaceContent(with: .standardBeat([part], TempoMap(), MeterTable(), KeyTable()))
+            try work.replaceContent(with: .standardScore([part], TempoMap(), MeterTable(), KeyTable()))
         }
     }
 
@@ -711,7 +711,7 @@ extension WorkTests {
 
         part.targetGrade = .amateur
 
-        let work = Work(content: .standardBeat([part], TempoMap(), MeterTable(), KeyTable()),
+        let work = Work(content: .standardScore([part], TempoMap(), MeterTable(), KeyTable()),
                         targetGrade: .professional)
 
         #expect(work.targetGrade(for: part.partID) == .amateur)
@@ -723,8 +723,8 @@ extension WorkTests {
     }
 
     @Test
-    func tempoMap_beat() {
-        let work = Work(content: .standardBeat([], TempoMap(), MeterTable(), KeyTable()))
+    func tempoMap_score() {
+        let work = Work(content: .standardScore([], TempoMap(), MeterTable(), KeyTable()))
 
         #expect(work.tempoMap != nil)
     }
@@ -737,10 +737,10 @@ extension WorkTests {
     }
 
     @Test
-    func timeBasis_beat() {
-        let work = Work(content: .standardBeat([], TempoMap(), MeterTable(), KeyTable()))
+    func timeBasis_score() {
+        let work = Work(content: .standardScore([], TempoMap(), MeterTable(), KeyTable()))
 
-        #expect(work.timeBasis == .beat)
+        #expect(work.timeBasis == .score)
     }
 
     @Test
@@ -751,8 +751,8 @@ extension WorkTests {
     }
 
     @Test
-    func wallTimeRange_beat() {
-        let work = Work(content: .standardBeat([], TempoMap(), MeterTable(), KeyTable()))
+    func wallTimeRange_score() {
+        let work = Work(content: .standardScore([], TempoMap(), MeterTable(), KeyTable()))
 
         #expect(work.wallTimeRange == nil)
     }

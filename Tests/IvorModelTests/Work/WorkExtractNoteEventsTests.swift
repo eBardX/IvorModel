@@ -15,18 +15,18 @@ struct WorkExtractNoteEventsTests {
 
 extension WorkExtractNoteEventsTests {
     @Test
-    func extractNoteEvents_absoluteBeat_returnsMatchingOverloadOnly() {
-        var part = Part<BeatTime, Frequency>(name: "Violin")
+    func extractNoteEvents_absoluteScore_returnsMatchingOverloadOnly() {
+        var part = Part<ScoreTime, Frequency>(name: "Violin")
 
         part.strands[0].noteTable.insert(attack: 0, duration: 1, pitch: Frequency(440))
 
-        let work = Work(content: .absoluteBeat([part], TempoMap(), MeterTable(), KeyTable()))
+        let work = Work(content: .absoluteScore([part], TempoMap(), MeterTable(), KeyTable()))
 
-        let matching: [Work.TaggedNoteEvent<BeatTime, Frequency>]? = work.extractNoteEvents()
+        let matching: [Work.TaggedNoteEvent<ScoreTime, Frequency>]? = work.extractNoteEvents()
         let mismatch1: [Work.TaggedNoteEvent<WallTime, Frequency>]? = work.extractNoteEvents()
-        let mismatch2: [Work.TaggedNoteEvent<BeatTime, NoteNumber>]? = work.extractNoteEvents()
+        let mismatch2: [Work.TaggedNoteEvent<ScoreTime, NoteNumber>]? = work.extractNoteEvents()
         let mismatch3: [Work.TaggedNoteEvent<WallTime, NoteNumber>]? = work.extractNoteEvents()
-        let mismatch4: [Work.TaggedNoteEvent<BeatTime, Pitch>]? = work.extractNoteEvents()
+        let mismatch4: [Work.TaggedNoteEvent<ScoreTime, Pitch>]? = work.extractNoteEvents()
         let mismatch5: [Work.TaggedNoteEvent<WallTime, Pitch>]? = work.extractNoteEvents()
 
         #expect(matching != nil)
@@ -46,7 +46,7 @@ extension WorkExtractNoteEventsTests {
         let work = Work(content: .absoluteWall([part], KeyTable()))
 
         let matching: [Work.TaggedNoteEvent<WallTime, Frequency>]? = work.extractNoteEvents()
-        let mismatch: [Work.TaggedNoteEvent<BeatTime, Frequency>]? = work.extractNoteEvents()
+        let mismatch: [Work.TaggedNoteEvent<ScoreTime, Frequency>]? = work.extractNoteEvents()
 
         #expect(matching != nil)
         #expect(mismatch == nil)
@@ -54,9 +54,9 @@ extension WorkExtractNoteEventsTests {
 
     @Test
     func extractNoteEvents_emptyWork_returnsEmptyArrayNotNil() throws {
-        let work = Work(content: .standardBeat([], TempoMap(), MeterTable(), KeyTable()))
+        let work = Work(content: .standardScore([], TempoMap(), MeterTable(), KeyTable()))
 
-        let events: [Work.TaggedNoteEvent<BeatTime, Pitch>]? = work.extractNoteEvents()
+        let events: [Work.TaggedNoteEvent<ScoreTime, Pitch>]? = work.extractNoteEvents()
         let unwrapped = try #require(events)
 
         #expect(unwrapped.isEmpty)
@@ -64,8 +64,8 @@ extension WorkExtractNoteEventsTests {
 
     @Test
     func extractNoteEvents_ignoresOrnamentation() throws {
-        var plain = BeatNotes()
-        var ornamented = BeatNotes()
+        var plain = ScoreNotes()
+        var ornamented = ScoreNotes()
 
         plain.insert(attack: 0, duration: 1, pitch: .c4)
         try ornamented.insert(attack: 0,
@@ -77,14 +77,14 @@ extension WorkExtractNoteEventsTests {
     }
 
     @Test
-    func extractNoteEvents_keyboardBeat_returnsMatchingOverloadOnly() {
-        var part = Part<BeatTime, NoteNumber>(name: "Violin")
+    func extractNoteEvents_keyboardScore_returnsMatchingOverloadOnly() {
+        var part = Part<ScoreTime, NoteNumber>(name: "Violin")
 
         part.strands[0].noteTable.insert(attack: 0, duration: 1, pitch: NoteNumber(60))
 
-        let work = Work(content: .keyboardBeat([part], TempoMap(), MeterTable(), KeyTable()))
+        let work = Work(content: .keyboardScore([part], TempoMap(), MeterTable(), KeyTable()))
 
-        let matching: [Work.TaggedNoteEvent<BeatTime, NoteNumber>]? = work.extractNoteEvents()
+        let matching: [Work.TaggedNoteEvent<ScoreTime, NoteNumber>]? = work.extractNoteEvents()
         let mismatch: [Work.TaggedNoteEvent<WallTime, NoteNumber>]? = work.extractNoteEvents()
 
         #expect(matching != nil)
@@ -100,7 +100,7 @@ extension WorkExtractNoteEventsTests {
         let work = Work(content: .keyboardWall([part], KeyTable()))
 
         let matching: [Work.TaggedNoteEvent<WallTime, NoteNumber>]? = work.extractNoteEvents()
-        let mismatch: [Work.TaggedNoteEvent<BeatTime, NoteNumber>]? = work.extractNoteEvents()
+        let mismatch: [Work.TaggedNoteEvent<ScoreTime, NoteNumber>]? = work.extractNoteEvents()
 
         #expect(matching != nil)
         #expect(mismatch == nil)
@@ -108,8 +108,8 @@ extension WorkExtractNoteEventsTests {
 
     @Test
     func extractNoteEvents_multiPart_mergesSortedByAttackTimeAcrossParts() throws {
-        var part1 = Part<BeatTime, Pitch>(name: "Violin")
-        var part2 = Part<BeatTime, Pitch>(name: "Cello")
+        var part1 = Part<ScoreTime, Pitch>(name: "Violin")
+        var part2 = Part<ScoreTime, Pitch>(name: "Cello")
 
         // Each part's own notes are contiguous (no gaps), so `extractNoteEvents()` doesn't insert
         // any rest events for that part; only the cross-part merge/sort is under test here.
@@ -122,9 +122,9 @@ extension WorkExtractNoteEventsTests {
 
         let part1ID = part1.partID
         let part2ID = part2.partID
-        let work = Work(content: .standardBeat([part1, part2], TempoMap(), MeterTable(), KeyTable()))
+        let work = Work(content: .standardScore([part1, part2], TempoMap(), MeterTable(), KeyTable()))
 
-        let events: [Work.TaggedNoteEvent<BeatTime, Pitch>]? = work.extractNoteEvents()
+        let events: [Work.TaggedNoteEvent<ScoreTime, Pitch>]? = work.extractNoteEvents()
         let unwrapped = try #require(events)
 
         #expect(unwrapped.map(\.attack) == [0, 0, 1, 2, 2])
@@ -133,10 +133,10 @@ extension WorkExtractNoteEventsTests {
 
     @Test
     func extractNoteEvents_partWithEmptyNoteTable_returnsEmptyArrayNotNil() throws {
-        let part = Part<BeatTime, Pitch>(name: "Violin")
-        let work = Work(content: .standardBeat([part], TempoMap(), MeterTable(), KeyTable()))
+        let part = Part<ScoreTime, Pitch>(name: "Violin")
+        let work = Work(content: .standardScore([part], TempoMap(), MeterTable(), KeyTable()))
 
-        let events: [Work.TaggedNoteEvent<BeatTime, Pitch>]? = work.extractNoteEvents()
+        let events: [Work.TaggedNoteEvent<ScoreTime, Pitch>]? = work.extractNoteEvents()
         let unwrapped = try #require(events)
 
         #expect(unwrapped.isEmpty)
@@ -144,7 +144,7 @@ extension WorkExtractNoteEventsTests {
 
     @Test
     func extractNoteEvents_singlePart_matchesNoteTableExtractionAndAttackTimes() throws {
-        var part = Part<BeatTime, Pitch>(name: "Violin")
+        var part = Part<ScoreTime, Pitch>(name: "Violin")
 
         part.strands[0].noteTable.insert(attack: 0, duration: 2, pitch: .c4)
         part.strands[0].noteTable.insert(attack: 2, duration: 3, pitch: .d4)
@@ -152,9 +152,9 @@ extension WorkExtractNoteEventsTests {
 
         let expectedEvents = part.strands[0].noteTable.extractNoteEvents()
         let partID = part.partID
-        let work = Work(content: .standardBeat([part], TempoMap(), MeterTable(), KeyTable()))
+        let work = Work(content: .standardScore([part], TempoMap(), MeterTable(), KeyTable()))
 
-        let events: [Work.TaggedNoteEvent<BeatTime, Pitch>]? = work.extractNoteEvents()
+        let events: [Work.TaggedNoteEvent<ScoreTime, Pitch>]? = work.extractNoteEvents()
         let unwrapped = try #require(events)
 
         #expect(unwrapped.count == expectedEvents.count)
@@ -169,14 +169,14 @@ extension WorkExtractNoteEventsTests {
     }
 
     @Test
-    func extractNoteEvents_standardBeat_returnsMatchingOverloadOnly() {
-        var part = Part<BeatTime, Pitch>(name: "Violin")
+    func extractNoteEvents_standardScore_returnsMatchingOverloadOnly() {
+        var part = Part<ScoreTime, Pitch>(name: "Violin")
 
         part.strands[0].noteTable.insert(attack: 0, duration: 1, pitch: .c4)
 
-        let work = Work(content: .standardBeat([part], TempoMap(), MeterTable(), KeyTable()))
+        let work = Work(content: .standardScore([part], TempoMap(), MeterTable(), KeyTable()))
 
-        let matching: [Work.TaggedNoteEvent<BeatTime, Pitch>]? = work.extractNoteEvents()
+        let matching: [Work.TaggedNoteEvent<ScoreTime, Pitch>]? = work.extractNoteEvents()
         let mismatch: [Work.TaggedNoteEvent<WallTime, Pitch>]? = work.extractNoteEvents()
 
         #expect(matching != nil)
@@ -192,7 +192,7 @@ extension WorkExtractNoteEventsTests {
         let work = Work(content: .standardWall([part], KeyTable()))
 
         let matching: [Work.TaggedNoteEvent<WallTime, Pitch>]? = work.extractNoteEvents()
-        let mismatch: [Work.TaggedNoteEvent<BeatTime, Pitch>]? = work.extractNoteEvents()
+        let mismatch: [Work.TaggedNoteEvent<ScoreTime, Pitch>]? = work.extractNoteEvents()
 
         #expect(matching != nil)
         #expect(mismatch == nil)

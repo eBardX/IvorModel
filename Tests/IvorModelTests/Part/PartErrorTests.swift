@@ -13,7 +13,7 @@ struct PartErrorTests {
 // MARK: -
 
 extension PartErrorTests {
-    private typealias PartSB = Part<BeatTime, Pitch>
+    private typealias PartSB = Part<ScoreTime, Pitch>
 
     @Test
     func category() {

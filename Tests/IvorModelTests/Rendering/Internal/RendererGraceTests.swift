@@ -13,11 +13,11 @@ struct RendererGraceTests {
 // MARK: -
 
 extension RendererGraceTests {
-    private typealias Moment = Renderer<BeatTime, Pitch>.Moment
+    private typealias Moment = Renderer<ScoreTime, Pitch>.Moment
 
     @Test
     func applyChordDelays_delaysEveryNoteOfTheChord() throws {
-        let ornamentation = try BeatNotes.Ornamentation(graceBefore: graceFigure([.d5], isSlashed: true))
+        let ornamentation = try ScoreNotes.Ornamentation(graceBefore: graceFigure([.d5], isSlashed: true))
         var renderer = try makeRenderer([renderingPart([WrittenNote(0, frac(1, 2), .c4, ornamentation),
                                                         WrittenNote(0, frac(1, 2), .e4)])])
 
@@ -38,7 +38,7 @@ extension RendererGraceTests {
 
     @Test
     func planGraceFiguresAfter_takesTheEndOfTheMainNote() throws {
-        let ornamentation = try BeatNotes.Ornamentation(graceAfter: graceFigure([.d4, .e4]))
+        let ornamentation = try ScoreNotes.Ornamentation(graceAfter: graceFigure([.d4, .e4]))
         var renderer = try makeRenderer([renderingPart([WrittenNote(0, frac(1, 2), .c4, ornamentation)])])
 
         renderer.planGraceFiguresAfter()
@@ -53,7 +53,7 @@ extension RendererGraceTests {
 
     @Test
     func planGraceFiguresBefore_appoggiaturaTakesHalfTheMainNote() throws {
-        var renderer = try makeRenderer([renderingPart([WrittenNote(0, frac(1, 2), .c4, BeatNotes.Ornamentation(graceBefore: graceFigure([.d4])))])])
+        var renderer = try makeRenderer([renderingPart([WrittenNote(0, frac(1, 2), .c4, ScoreNotes.Ornamentation(graceBefore: graceFigure([.d4])))])])
 
         renderer.planGraceFiguresBefore()
 
@@ -67,9 +67,9 @@ extension RendererGraceTests {
 
     @Test
     func planGraceFiguresBefore_fromPreviousShortensTheNoteBefore() throws {
-        let figure = try graceFigure([.e4], execution: BeatNotes.GraceExecution(fromPrevious: .duration(positiveBeats(1, 16))))
+        let figure = try graceFigure([.e4], execution: ScoreNotes.GraceExecution(fromPrevious: .duration(positiveDur(1, 16))))
         var renderer = try makeRenderer([renderingPart([WrittenNote(0, frac(1, 2), .c4),
-                                                        WrittenNote(frac(1, 2), frac(1, 2), .d4, BeatNotes.Ornamentation(graceBefore: figure))])])
+                                                        WrittenNote(frac(1, 2), frac(1, 2), .d4, ScoreNotes.Ornamentation(graceBefore: figure))])])
 
         renderer.planGraceFiguresBefore()
 

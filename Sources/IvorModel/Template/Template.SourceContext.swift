@@ -9,7 +9,7 @@ extension Template {
     // MARK: Public Nested Types
 
     /// The setting a template’s first source started in: its dynamic level, instrument definition
-    /// and pan position, and — in beat time — its work’s tempo, meter and key, and where in
+    /// and pan position, and — in score time — its work’s tempo, meter and key, and where in
     /// the bar it started.
     ///
     /// Analysis learns only pitches and durations; the source context carries the rest of the
@@ -40,13 +40,13 @@ extension Template {
         ///                             there. Defaults to `nil`.
         /// - Parameter barPosition:    The distance from the start of the bar to the first
         ///                             attack, in whole notes. Defaults to 0.
-        public init(dynamic: Dynamic = DynamicMap<BeatTime>.defaultDynamic,
+        public init(dynamic: Dynamic = DynamicMap<ScoreTime>.defaultDynamic,
                     instrument: Instrument = .vanilla,
-                    pan: Pan = PanMap<BeatTime>.defaultPan,
+                    pan: Pan = PanMap<ScoreTime>.defaultPan,
                     tempo: Tempo? = nil,
                     meter: Meter? = nil,
                     key: Key? = nil,
-                    barPosition: BeatDuration = .zero) {
+                    barPosition: ScoreDuration = .zero) {
             self.barPosition = barPosition
             self.dynamic = dynamic
             self.instrument = instrument
@@ -61,7 +61,7 @@ extension Template {
         /// The distance, in whole notes, from the start of the bar that contains the first attack
         /// to the attack itself. A pickup bar counts as the tail of a full bar. It’s 0 whenever
         /// ``meter`` is `nil` or free.
-        public let barPosition: BeatDuration
+        public let barPosition: ScoreDuration
 
         /// The dynamic level.
         public let dynamic: Dynamic
@@ -96,7 +96,7 @@ extension Template {
             let instrument = { (instrumentID: InstrumentID?) in work.instrument(work.resolvedInstrumentID(instrumentID)) ?? work.defaultInstrument }
 
             switch work.content.cases {
-            case let .absoluteBeat(parts, tempoMap, meterTable, keyTable):
+            case let .absoluteScore(parts, tempoMap, meterTable, keyTable):
                 self.init(parts: parts,
                           source: source,
                           instrument: instrument,
@@ -112,7 +112,7 @@ extension Template {
                           barOffset: { _ in nil },
                           key: { keepsKey ? keyTable.key(at: $0) : nil })
 
-            case let .keyboardBeat(parts, tempoMap, meterTable, keyTable):
+            case let .keyboardScore(parts, tempoMap, meterTable, keyTable):
                 self.init(parts: parts,
                           source: source,
                           instrument: instrument,
@@ -128,7 +128,7 @@ extension Template {
                           barOffset: { _ in nil },
                           key: { keepsKey ? keyTable.key(at: $0) : nil })
 
-            case let .standardBeat(parts, tempoMap, meterTable, keyTable):
+            case let .standardScore(parts, tempoMap, meterTable, keyTable):
                 self.init(parts: parts,
                           source: source,
                           instrument: instrument,
@@ -157,7 +157,7 @@ extension Template {
                         source: Template.SourceScope,
                         instrument: (InstrumentID?) -> Instrument,
                         tempo: (T) -> Tempo?,
-                        barOffset: (T) -> (meter: Meter, offset: BeatDuration)?,
+                        barOffset: (T) -> (meter: Meter, offset: ScoreDuration)?,
                         key: (T) -> Key?) {
             let notes = source.notes(in: parts)
             let time = notes?.noteTable.timeRange?.lowerBound ?? .zero
@@ -218,7 +218,7 @@ extension Template.SourceContext {
         guard let meter
         else { return meterTable }
 
-        _ = try? meterTable.insert(beatTime: .zero,
+        _ = try? meterTable.insert(scoreTime: .zero,
                                    meter: meter)
 
         if let barLength = meter.barLength,
@@ -268,7 +268,7 @@ extension Template.SourceContext {
         var tempoMap = TempoMap()
 
         if let tempo, tempo != tempoMap.defaultTempo {
-            tempoMap.insert(beatTime: .zero,
+            tempoMap.insert(scoreTime: .zero,
                             tempo: tempo)
         }
 

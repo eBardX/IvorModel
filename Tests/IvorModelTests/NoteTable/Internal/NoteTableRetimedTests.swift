@@ -13,7 +13,7 @@ struct NoteTableRetimedTests {
 extension NoteTableRetimedTests {
     @Test
     func retimed_keepsThePitchTypeAndTakesTheNewTimeType() {
-        #expect(BeatNotes.Retimed<WallTime>.self == NoteTable<WallTime, Pitch>.self)
-        #expect(NoteTable<WallTime, NoteNumber>.Retimed<BeatTime>.self == NoteTable<BeatTime, NoteNumber>.self)
+        #expect(ScoreNotes.Retimed<WallTime>.self == NoteTable<WallTime, Pitch>.self)
+        #expect(NoteTable<WallTime, NoteNumber>.Retimed<ScoreTime>.self == NoteTable<ScoreTime, NoteNumber>.self)
     }
 }

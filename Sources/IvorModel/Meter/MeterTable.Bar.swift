@@ -11,9 +11,9 @@ extension MeterTable {
 
         // MARK: Public Instance Properties
 
-        /// The beat times at which the bar’s beats start, within ``range``, or an empty array in a
+        /// The score times at which the bar’s beats start, within ``range``, or an empty array in a
         /// free bar. A pickup bar lists only the beats that start inside it.
-        public let beatStarts: [BeatTime]
+        public let beatStarts: [ScoreTime]
 
         /// A Boolean value indicating whether this bar is the pickup bar, bar 0.
         public let isPickup: Bool
@@ -32,16 +32,16 @@ extension MeterTable {
         ///
         /// A free bar that runs on forever, after the last entry, ends at the upper bound of the
         /// query that returned it.
-        public let range: Range<BeatTime>
+        public let range: Range<ScoreTime>
 
         // MARK: Internal Initializers
 
         internal init(number: Int,
-                      range: Range<BeatTime>,
+                      range: Range<ScoreTime>,
                       meter: Meter,
                       isPickup: Bool,
                       isShort: Bool,
-                      beatStarts: [BeatTime]) {
+                      beatStarts: [ScoreTime]) {
             self.beatStarts = beatStarts
             self.isPickup = isPickup
             self.isShort = isShort

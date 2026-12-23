@@ -11,7 +11,7 @@ struct DynamicMapErrorTests {
 // MARK: -
 
 extension DynamicMapErrorTests {
-    private typealias ErrorSB = DynamicMap<BeatTime>.Error
+    private typealias ErrorSB = DynamicMap<ScoreTime>.Error
 
     @Test
     func category() {

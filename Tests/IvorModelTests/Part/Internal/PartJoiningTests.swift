@@ -57,7 +57,7 @@ extension PartJoiningTests {
 
     @Test
     func extractingStrand_renumbersArpeggioGroupsFromOne() throws {
-        var notes = NoteTable<BeatTime, Pitch>()
+        var notes = NoteTable<ScoreTime, Pitch>()
 
         try notes.insert(attack: 0, duration: 1, pitch: .c4, ornamentation: .init(arpeggio: .init(group: 7)))
 
@@ -69,7 +69,7 @@ extension PartJoiningTests {
 
     @Test
     func extractingStrand_unnamedStrand_takesThePartsName() {
-        let part = Part<BeatTime, Pitch>(name: "Piano", strands: [Strand(name: "RH"), Strand()])
+        let part = Part<ScoreTime, Pitch>(name: "Piano", strands: [Strand(name: "RH"), Strand()])
         let (_, extracted) = part.extractingStrand(at: 1)
 
         #expect(extracted.name == "Piano")
@@ -79,7 +79,7 @@ extension PartJoiningTests {
     @Test
     func joining_adoptsHarpPedalsWhenThisPartHasNone() {
         let other = HarpPedalFixture.makePart()
-        let (joined, dropped) = Part<BeatTime, Pitch>(name: "Mine").joining(other)
+        let (joined, dropped) = Part<ScoreTime, Pitch>(name: "Mine").joining(other)
 
         #expect(dropped.isEmpty)
         #expect(joined.harpPedals == other.harpPedals)
@@ -103,15 +103,15 @@ extension PartJoiningTests {
 
     @Test
     func joining_adoptsWhatThisPartLacks() {
-        var other = Part<BeatTime, Pitch>(name: "Other")
-        var sustain = PedalTable<BeatTime>()
+        var other = Part<ScoreTime, Pitch>(name: "Other")
+        var sustain = PedalTable<ScoreTime>()
 
         sustain.insert(time: 0, level: .down)
         other.panMap.insert(time: 0, pan: .left)
         _ = other.markTable.insert(time: 1, mark: .caesura(nil))
         other.pedals[.sustain] = sustain
 
-        let (joined, dropped) = Part<BeatTime, Pitch>(name: "Mine").joining(other)
+        let (joined, dropped) = Part<ScoreTime, Pitch>(name: "Mine").joining(other)
 
         #expect(dropped.isEmpty)
         #expect(joined.panMap.map(\.pan) == [.left])
@@ -121,8 +121,8 @@ extension PartJoiningTests {
 
     @Test
     func joining_appendsTheOthersStrandsAndKeepsThisPartsName() {
-        let mine = Part<BeatTime, Pitch>(name: "Mine", strands: [Strand(name: "A")])
-        let other = Part<BeatTime, Pitch>(name: "Other", strands: [Strand(name: "B"), Strand(name: "C")])
+        let mine = Part<ScoreTime, Pitch>(name: "Mine", strands: [Strand(name: "A")])
+        let other = Part<ScoreTime, Pitch>(name: "Other", strands: [Strand(name: "B"), Strand(name: "C")])
         let (joined, dropped) = mine.joining(other)
 
         #expect(joined.partID == mine.partID)
@@ -147,10 +147,10 @@ extension PartJoiningTests {
 
     @Test
     func joining_differingTablesAreReportedDropped() {
-        var mine = Part<BeatTime, Pitch>(name: "Mine")
-        var other = Part<BeatTime, Pitch>(name: "Other")
-        var down = PedalTable<BeatTime>()
-        var up = PedalTable<BeatTime>()
+        var mine = Part<ScoreTime, Pitch>(name: "Mine")
+        var other = Part<ScoreTime, Pitch>(name: "Other")
+        var down = PedalTable<ScoreTime>()
+        var up = PedalTable<ScoreTime>()
 
         down.insert(time: 0, level: .down)
         up.insert(time: 1, level: .down)
@@ -165,8 +165,8 @@ extension PartJoiningTests {
 
         #expect(dropped == [.mark, .pan, .pedal])
         #expect(joined.panMap.map(\.pan) == [.left])
-        #expect(joined.markTable.map(\.time) == [beatTime(0)])
-        #expect(joined.pedals[.sustain]?.map(\.time) == [beatTime(0)])
+        #expect(joined.markTable.map(\.time) == [scoreTime(0)])
+        #expect(joined.pedals[.sustain]?.map(\.time) == [scoreTime(0)])
     }
 
     @Test
@@ -179,8 +179,8 @@ extension PartJoiningTests {
 
     @Test
     func joining_identicalTablesAreNotReported() {
-        var mine = Part<BeatTime, Pitch>(name: "Mine")
-        var other = Part<BeatTime, Pitch>(name: "Other")
+        var mine = Part<ScoreTime, Pitch>(name: "Mine")
+        var other = Part<ScoreTime, Pitch>(name: "Other")
 
         mine.panMap.insert(time: 0, pan: .left)
         other.panMap.insert(time: 0, pan: .left)
@@ -196,7 +196,7 @@ extension PartJoiningTests {
     @Test
     func joining_keepsHarpPedalsWhenTheOtherHasNone() {
         let mine = HarpPedalFixture.makePart()
-        let (joined, dropped) = mine.joining(Part<BeatTime, Pitch>(name: "Other"))
+        let (joined, dropped) = mine.joining(Part<ScoreTime, Pitch>(name: "Other"))
 
         #expect(dropped.isEmpty)
         #expect(joined.harpPedals == mine.harpPedals)
@@ -204,12 +204,12 @@ extension PartJoiningTests {
 
     @Test
     func joining_othersDifferingMapsBecomeItsStrandsOwn() {
-        var other = Part<BeatTime, Pitch>(name: "Other", strands: [Strand(name: "B")])
+        var other = Part<ScoreTime, Pitch>(name: "Other", strands: [Strand(name: "B")])
 
         other.dynamicMap.insert(time: 0, dynamic: .pp)
         other.instrumentTable.insert(time: 0, instrumentID: Fixtures.oboe)
 
-        let (joined, _) = Part<BeatTime, Pitch>(name: "Mine").joining(other)
+        let (joined, _) = Part<ScoreTime, Pitch>(name: "Mine").joining(other)
 
         #expect(joined.dynamicMap.isEmpty)
         #expect(joined.strands[1].dynamicMap?.map(\.dynamic) == [.pp])
@@ -218,8 +218,8 @@ extension PartJoiningTests {
 
     @Test
     func joining_renumbersTheOthersArpeggioGroupsAboveThisPartsOwn() throws {
-        var mineNotes = NoteTable<BeatTime, Pitch>()
-        var otherNotes = NoteTable<BeatTime, Pitch>()
+        var mineNotes = NoteTable<ScoreTime, Pitch>()
+        var otherNotes = NoteTable<ScoreTime, Pitch>()
 
         try mineNotes.insert(attack: 0, duration: 1, pitch: .c4, ornamentation: .init(arpeggio: .init(group: 1)))
         try otherNotes.insert(attack: 0, duration: 1, pitch: .e4, ornamentation: .init(arpeggio: .init(group: 1)))

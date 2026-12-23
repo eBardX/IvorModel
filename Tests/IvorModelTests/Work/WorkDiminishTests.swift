@@ -20,32 +20,32 @@ extension WorkDiminishTests {
         var carried = work
         var left = work
 
-        try carried.diminish(by: 2, anchor: BeatTime.zero)
-        try left.diminish(by: 2, anchor: BeatTime.zero, applyTo: [.meter, .tempo])
+        try carried.diminish(by: 2, anchor: ScoreTime.zero)
+        try left.diminish(by: 2, anchor: ScoreTime.zero, applyTo: [.meter, .tempo])
 
-        #expect(carried.beatKeyTable?.map(\.time) == [0, 1])
-        #expect(left.beatKeyTable?.map(\.time) == [0, 2])
+        #expect(carried.scoreKeyTable?.map(\.time) == [0, 1])
+        #expect(left.scoreKeyTable?.map(\.time) == [0, 2])
     }
 
     @Test
     func diminish_emptyWork_onlyKeys_changesNothing() throws {
-        var work = Work(content: .standardBeat([], TempoMap(), MeterTable(), KeyTable()))
+        var work = Work(content: .standardScore([], TempoMap(), MeterTable(), KeyTable()))
 
-        try work.diminish(by: 2, anchor: nil as BeatTime?, applyTo: [.key])
+        try work.diminish(by: 2, anchor: nil as ScoreTime?, applyTo: [.key])
 
         #expect(work.partIDs.isEmpty)
         #expect(work.tempoMap?.isEmpty == true)
         #expect(work.meterTable?.isEmpty == true)
-        #expect(work.beatKeyTable?.isEmpty == true)
+        #expect(work.scoreKeyTable?.isEmpty == true)
     }
 
     @Test
     func diminish_keepingSound_emptyTempoMap_writesTheDefaultTempoOut() throws {
-        var work = Work(content: .standardBeat([], TempoMap(), MeterTable(), KeyTable()))
+        var work = Work(content: .standardScore([], TempoMap(), MeterTable(), KeyTable()))
 
-        try work.diminish(by: 2, anchor: nil as BeatTime?, keepingSound: true)
+        try work.diminish(by: 2, anchor: nil as ScoreTime?, keepingSound: true)
 
-        #expect(work.tempoMap?.map(\.beatTime) == [0])
+        #expect(work.tempoMap?.map(\.scoreTime) == [0])
         #expect(work.tempoMap?.map(\.tempo) == [Tempo(60, unit: .eighth)])
     }
 
@@ -56,14 +56,14 @@ extension WorkDiminishTests {
         //
         var tempoMap = TempoMap()
 
-        tempoMap.insert(beatTime: .zero, tempo: Tempo(240))
+        tempoMap.insert(scoreTime: .zero, tempo: Tempo(240))
 
         let work = try makeMeterWork(meterTable: makeMeterTable([(0, "3/4")]),
                                      tempoMap: tempoMap,
                                      notes: [0, frac(1, 4), frac(3, 4), frac(7, 4)])
         var diminished = work
 
-        try diminished.diminish(by: 2, anchor: nil as BeatTime?, keepingSound: true)
+        try diminished.diminish(by: 2, anchor: nil as ScoreTime?, keepingSound: true)
 
         try expectSameWallTimes(diminished, work)
         #expect(diminished.meterTable?.map(\.meter) == [meter("3/8")])
@@ -73,17 +73,17 @@ extension WorkDiminishTests {
     @Test
     func diminish_lockedWork_throwsAndLeavesWorkUnchanged() {
         var (work, partID) = makeLockedWorkSB()
-        let beatTimeRange = work.beatTimeRange
+        let scoreTimeRange = work.scoreTimeRange
 
         #expect(throws: Work.Error.workIsLocked) {
-            try work.diminish(by: Number(2), anchor: nil as BeatTime?, scope: Work.Scope(parts: [partID]))
+            try work.diminish(by: Number(2), anchor: nil as ScoreTime?, scope: Work.Scope(parts: [partID]))
         }
 
         #expect(throws: Work.Error.workIsLocked) {
-            try work.diminish(by: Number(2), anchor: nil as BeatTime?)
+            try work.diminish(by: Number(2), anchor: nil as ScoreTime?)
         }
 
-        #expect(work.beatTimeRange == beatTimeRange)
+        #expect(work.scoreTimeRange == scoreTimeRange)
         #expect(work.pitchRange?.lowerBound as? Pitch == .c4)
     }
 
@@ -94,7 +94,7 @@ extension WorkDiminishTests {
         // the first note attacks at 1. With no explicit anchor, the work resolves one from the
         // notes alone (1), which every map then rejects as later than its own first entry (0).
         //
-        var part = Part<BeatTime, Pitch>(name: "Violin")
+        var part = Part<ScoreTime, Pitch>(name: "Violin")
 
         part.strands[0].noteTable.insert(attack: 1, duration: 1, pitch: .c4)
         part.strands[0].noteTable.insert(attack: 2, duration: 1, pitch: .e4)
@@ -102,11 +102,11 @@ extension WorkDiminishTests {
 
         var tempoMap = TempoMap()
 
-        tempoMap.insert(beatTime: 0, tempo: .default)
+        tempoMap.insert(scoreTime: 0, tempo: .default)
 
-        var work = Work(content: .standardBeat([part], tempoMap, MeterTable(), KeyTable()))
+        var work = Work(content: .standardScore([part], tempoMap, MeterTable(), KeyTable()))
 
-        try work.diminish(by: Number(2), anchor: nil as BeatTime?)
+        try work.diminish(by: Number(2), anchor: nil as ScoreTime?)
     }
 
     @Test
@@ -116,26 +116,26 @@ extension WorkDiminishTests {
         //
         let t60 = Tempo(60)
         let t120 = Tempo(120)
-        var part = Part<BeatTime, Pitch>(name: "Violin")
+        var part = Part<ScoreTime, Pitch>(name: "Violin")
 
         part.strands[0].noteTable.insert(attack: 0, duration: 4, pitch: .c4)
 
         var tempoMap = TempoMap()
 
-        tempoMap.insert(beatTime: 0,
+        tempoMap.insert(scoreTime: 0,
                         tempo: t60,
                         extras: Extras(elements: [Extra(name: Extra.rampStartTempo.name, values: [.double(60)]),
                                                   Extra(name: Extra.rampEndTempo.name, values: [.double(120)]),
                                                   Extra(name: Extra.rampDuration.name, values: [.double(4)])]))
-        tempoMap.insert(beatTime: 4, tempo: t120)
+        tempoMap.insert(scoreTime: 4, tempo: t120)
 
-        var work = Work(content: .standardBeat([part], tempoMap, MeterTable(), KeyTable()))
+        var work = Work(content: .standardScore([part], tempoMap, MeterTable(), KeyTable()))
 
-        try work.diminish(by: Number(2), anchor: nil as BeatTime?)
+        try work.diminish(by: Number(2), anchor: nil as ScoreTime?)
 
         let entries = Array(work.tempoMap ?? TempoMap())
 
-        #expect(entries.map(\.beatTime) == [0, 2])
+        #expect(entries.map(\.scoreTime) == [0, 2])
 
         #expect(extraValues(.rampDuration, in: entries.first?.extras) == [.double(2)])
     }
@@ -192,7 +192,7 @@ extension WorkDiminishTests {
 
     @Test
     func diminish_wall_wrongTimeBasisThrows() {
-        var work = Work(content: .standardBeat([], TempoMap(), MeterTable(), KeyTable()))
+        var work = Work(content: .standardScore([], TempoMap(), MeterTable(), KeyTable()))
 
         #expect(throws: Work.Error.timeBasisMismatch(expected: .wall)) {
             try work.diminish(by: Number(2), anchor: nil as WallTime?)
@@ -220,7 +220,7 @@ extension WorkDiminishTests {
         var expected = meterTable
 
         try expected.diminish(by: 3)
-        try work.diminish(by: 3, anchor: nil as BeatTime?)
+        try work.diminish(by: 3, anchor: nil as ScoreTime?)
 
         #expect(work.meterTable == expected)
         #expect(work.meterTable?.map(\.meter) == [meter("6/24"), meter("3/12")])
@@ -232,7 +232,7 @@ extension WorkDiminishTests {
         var work = try makeMeterWork(meterTable: meterTable,
                                      notes: [0, frac(3, 4)])
 
-        try work.diminish(by: 2, anchor: nil as BeatTime?, applyTo: [.tempo])
+        try work.diminish(by: 2, anchor: nil as ScoreTime?, applyTo: [.tempo])
 
         #expect(work.meterTable == meterTable)
     }
@@ -241,8 +241,8 @@ extension WorkDiminishTests {
     func diminish_wrongTimeBasisThrows() {
         var work = Work(content: .standardWall([], KeyTable()))
 
-        #expect(throws: Work.Error.timeBasisMismatch(expected: .beat)) {
-            try work.diminish(by: Number(2), anchor: nil as BeatTime?)
+        #expect(throws: Work.Error.timeBasisMismatch(expected: .score)) {
+            try work.diminish(by: Number(2), anchor: nil as ScoreTime?)
         }
     }
 }

@@ -10,20 +10,20 @@ extension Template {
     /// A generation recipe whose time and pitch types are chosen at run time, parameterized by
     /// pitch notation and time basis like ``Template/Content``.
     public enum AnyGenerationOptions {
-        /// A recipe for a beat-time template using absolute (frequency) pitch notation.
-        case absoluteBeat(GenerationOptions<BeatTime, Frequency>)
+        /// A recipe for a score-time template using absolute (frequency) pitch notation.
+        case absoluteScore(GenerationOptions<ScoreTime, Frequency>)
 
         /// A recipe for a wall-time template using absolute (frequency) pitch notation.
         case absoluteWall(GenerationOptions<WallTime, Frequency>)
 
-        /// A recipe for a beat-time template using keyboard (MIDI note number) pitch notation.
-        case keyboardBeat(GenerationOptions<BeatTime, NoteNumber>)
+        /// A recipe for a score-time template using keyboard (MIDI note number) pitch notation.
+        case keyboardScore(GenerationOptions<ScoreTime, NoteNumber>)
 
         /// A recipe for a wall-time template using keyboard (MIDI note number) pitch notation.
         case keyboardWall(GenerationOptions<WallTime, NoteNumber>)
 
-        /// A recipe for a beat-time template using standard (staff) pitch notation.
-        case standardBeat(GenerationOptions<BeatTime, Pitch>)
+        /// A recipe for a score-time template using standard (staff) pitch notation.
+        case standardScore(GenerationOptions<ScoreTime, Pitch>)
 
         /// A recipe for a wall-time template using standard (staff) pitch notation.
         case standardWall(GenerationOptions<WallTime, Pitch>)
@@ -36,20 +36,20 @@ extension Template {
         /// - Parameter options:    The typed recipe.
         public init?(_ options: Template.GenerationOptions<some Any, some Any>) {
             switch options {
-            case let options as Template.GenerationOptions<BeatTime, Frequency>:
-                self = .absoluteBeat(options)
+            case let options as Template.GenerationOptions<ScoreTime, Frequency>:
+                self = .absoluteScore(options)
 
             case let options as Template.GenerationOptions<WallTime, Frequency>:
                 self = .absoluteWall(options)
 
-            case let options as Template.GenerationOptions<BeatTime, NoteNumber>:
-                self = .keyboardBeat(options)
+            case let options as Template.GenerationOptions<ScoreTime, NoteNumber>:
+                self = .keyboardScore(options)
 
             case let options as Template.GenerationOptions<WallTime, NoteNumber>:
                 self = .keyboardWall(options)
 
-            case let options as Template.GenerationOptions<BeatTime, Pitch>:
-                self = .standardBeat(options)
+            case let options as Template.GenerationOptions<ScoreTime, Pitch>:
+                self = .standardScore(options)
 
             case let options as Template.GenerationOptions<WallTime, Pitch>:
                 self = .standardWall(options)
@@ -71,19 +71,19 @@ extension Template.AnyGenerationOptions {
     /// ``Template/GenerationOptions/templateMix``.
     public var otherTemplates: [Template.OtherTemplate] {
         switch self {
-        case let .absoluteBeat(options):
+        case let .absoluteScore(options):
             options.templateMix?.otherTemplates ?? []
 
         case let .absoluteWall(options):
             options.templateMix?.otherTemplates ?? []
 
-        case let .keyboardBeat(options):
+        case let .keyboardScore(options):
             options.templateMix?.otherTemplates ?? []
 
         case let .keyboardWall(options):
             options.templateMix?.otherTemplates ?? []
 
-        case let .standardBeat(options):
+        case let .standardScore(options):
             options.templateMix?.otherTemplates ?? []
 
         case let .standardWall(options):
@@ -94,15 +94,15 @@ extension Template.AnyGenerationOptions {
     /// The pitch notation of templates this recipe applies to.
     public var pitchNotation: PitchNotation {
         switch self {
-        case .absoluteBeat,
+        case .absoluteScore,
              .absoluteWall:
             .absolute
 
-        case .keyboardBeat,
+        case .keyboardScore,
              .keyboardWall:
             .keyboard
 
-        case .standardBeat,
+        case .standardScore,
              .standardWall:
             .standard
         }
@@ -111,10 +111,10 @@ extension Template.AnyGenerationOptions {
     /// The time basis of templates this recipe applies to.
     public var timeBasis: TimeBasis {
         switch self {
-        case .absoluteBeat,
-             .keyboardBeat,
-             .standardBeat:
-            .beat
+        case .absoluteScore,
+             .keyboardScore,
+             .standardScore:
+            .score
 
         case .absoluteWall,
              .keyboardWall,
@@ -145,25 +145,25 @@ extension Template.AnyGenerationOptions: Codable {
                                              forKey: .timeBasis)
 
         switch (pitchNotation, timeBasis) {
-        case (.absolute, .beat):
-            self = try .absoluteBeat(container.decode(Template.GenerationOptions<BeatTime, Frequency>.self,
-                                                      forKey: .options))
+        case (.absolute, .score):
+            self = try .absoluteScore(container.decode(Template.GenerationOptions<ScoreTime, Frequency>.self,
+                                                       forKey: .options))
 
         case (.absolute, .wall):
             self = try .absoluteWall(container.decode(Template.GenerationOptions<WallTime, Frequency>.self,
                                                       forKey: .options))
 
-        case (.keyboard, .beat):
-            self = try .keyboardBeat(container.decode(Template.GenerationOptions<BeatTime, NoteNumber>.self,
-                                                      forKey: .options))
+        case (.keyboard, .score):
+            self = try .keyboardScore(container.decode(Template.GenerationOptions<ScoreTime, NoteNumber>.self,
+                                                       forKey: .options))
 
         case (.keyboard, .wall):
             self = try .keyboardWall(container.decode(Template.GenerationOptions<WallTime, NoteNumber>.self,
                                                       forKey: .options))
 
-        case (.standard, .beat):
-            self = try .standardBeat(container.decode(Template.GenerationOptions<BeatTime, Pitch>.self,
-                                                      forKey: .options))
+        case (.standard, .score):
+            self = try .standardScore(container.decode(Template.GenerationOptions<ScoreTime, Pitch>.self,
+                                                       forKey: .options))
 
         case (.standard, .wall):
             self = try .standardWall(container.decode(Template.GenerationOptions<WallTime, Pitch>.self,
@@ -191,7 +191,7 @@ extension Template.AnyGenerationOptions: Codable {
                              forKey: .timeBasis)
 
         switch self {
-        case let .absoluteBeat(options):
+        case let .absoluteScore(options):
             try container.encode(options,
                                  forKey: .options)
 
@@ -199,7 +199,7 @@ extension Template.AnyGenerationOptions: Codable {
             try container.encode(options,
                                  forKey: .options)
 
-        case let .keyboardBeat(options):
+        case let .keyboardScore(options):
             try container.encode(options,
                                  forKey: .options)
 
@@ -207,7 +207,7 @@ extension Template.AnyGenerationOptions: Codable {
             try container.encode(options,
                                  forKey: .options)
 
-        case let .standardBeat(options):
+        case let .standardScore(options):
             try container.encode(options,
                                  forKey: .options)
 

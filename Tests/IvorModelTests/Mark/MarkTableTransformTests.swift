@@ -12,7 +12,7 @@ struct MarkTableTransformTests {
 // MARK: -
 
 extension MarkTableTransformTests {
-    private typealias Table = MarkTable<BeatTime>
+    private typealias Table = MarkTable<ScoreTime>
 
     @Test
     func augment_errors() {
@@ -44,7 +44,7 @@ extension MarkTableTransformTests {
         try table.augment(by: 2)
 
         #expect(table.map(\.time) == [1, 3])
-        #expect(table.map(\.mark) == [fermataMark(beats(frac(1, 2))), .caesura(nil)])
+        #expect(table.map(\.mark) == [fermataMark(scoreDuration(frac(1, 2))), .caesura(nil)])
     }
 
     @Test
@@ -82,8 +82,8 @@ extension MarkTableTransformTests {
 
         try table.diminish(by: 2, anchor: 0)
 
-        #expect(table.map(\.time) == [beatTime(frac(1, 2)), 1])
-        #expect(table.first?.mark == fermataMark(beats(frac(1, 8))))
+        #expect(table.map(\.time) == [scoreTime(frac(1, 2)), 1])
+        #expect(table.first?.mark == fermataMark(scoreDuration(frac(1, 8))))
     }
 
     @Test
@@ -92,7 +92,7 @@ extension MarkTableTransformTests {
 
         table.insert(time: 1, mark: .caesura(nil), extras: sampleExtras("x"))
 
-        try table.move(by: DirectedDuration(duration: beats(1), direction: .forward))
+        try table.move(by: DirectedDuration(duration: scoreDuration(1), direction: .forward))
 
         #expect(table.map(\.time) == [2])
         #expect(table.first?.extras == sampleExtras("x"))
@@ -102,13 +102,13 @@ extension MarkTableTransformTests {
     func move_keepsSpans() throws {
         var table = markedTable()
 
-        try table.move(by: DirectedDuration(duration: beats(1), direction: .forward))
+        try table.move(by: DirectedDuration(duration: scoreDuration(1), direction: .forward))
 
         #expect(table.map(\.time) == [2, 3])
-        #expect(table.first?.mark == fermataMark(beats(frac(1, 4))))
+        #expect(table.first?.mark == fermataMark(scoreDuration(frac(1, 4))))
 
         #expect(throws: Table.Error.moveFailure(2)) {
-            try table.move(by: DirectedDuration(duration: beats(3), direction: .backward))
+            try table.move(by: DirectedDuration(duration: scoreDuration(3), direction: .backward))
         }
     }
 
@@ -116,22 +116,22 @@ extension MarkTableTransformTests {
     func quantize_collapsedSpanEndsOnTheGrid() throws {
         var table = Table()
 
-        table.insert(time: 0, mark: fermataMark(beats(frac(1, 100))))
+        table.insert(time: 0, mark: fermataMark(scoreDuration(frac(1, 100))))
 
-        try table.quantize(using: BeatQuantizer(factors: [16, 12]))
+        try table.quantize(using: ScoreQuantizer(factors: [16, 12]))
 
-        #expect(table.first?.mark == fermataMark(beats(frac(1, 16))))
+        #expect(table.first?.mark == fermataMark(scoreDuration(frac(1, 16))))
     }
 
     @Test
     func quantize_snapsTimesAndSpanEnds() throws {
-        let quantizer = try BeatQuantizer(factors: [2])
-        let start = beatTime(frac(1, 3))
-        let end = beatTime(frac(5, 3))
+        let quantizer = try ScoreQuantizer(factors: [2])
+        let start = scoreTime(frac(1, 3))
+        let end = scoreTime(frac(5, 3))
         var table = Table()
 
         table.insert(time: start, mark: fermataMark(end - start))
-        table.insert(time: 1, mark: fermataMark(beats(frac(1, 1_000))))
+        table.insert(time: 1, mark: fermataMark(scoreDuration(frac(1, 1_000))))
 
         table.quantize(using: quantizer)
 
@@ -158,7 +158,7 @@ extension MarkTableTransformTests {
     func reverse_mirrorsSpansAndMoments() throws {
         var table = Table()
 
-        table.insert(time: 0, mark: fermataMark(beats(1)))
+        table.insert(time: 0, mark: fermataMark(scoreDuration(1)))
         table.insert(time: 3, mark: .caesura(nil))
 
         try table.reverse(within: 0...4)
@@ -167,7 +167,7 @@ extension MarkTableTransformTests {
         // The fermata over 0…1 mirrors to 3…4; the caesura at 3 to 1.
         //
         #expect(table.map(\.time) == [1, 3])
-        #expect(table.map(\.mark) == [.caesura(nil), fermataMark(beats(1))])
+        #expect(table.map(\.mark) == [.caesura(nil), fermataMark(scoreDuration(1))])
     }
 
     @Test
@@ -176,7 +176,7 @@ extension MarkTableTransformTests {
 
         #expect(table.timeRange == nil)
 
-        table.insert(time: 1, mark: fermataMark(beats(3)))
+        table.insert(time: 1, mark: fermataMark(scoreDuration(3)))
         table.insert(time: 2, mark: .caesura(nil))
 
         #expect(table.timeRange == 1...4)

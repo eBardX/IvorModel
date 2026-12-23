@@ -199,8 +199,8 @@ extension Work {
     }
 
     private static func _workTime(_ time: some TimeProtocol) -> WorkTime? {
-        if let beatTime = time as? BeatTime {
-            return .beat(beatTime)
+        if let scoreTime = time as? ScoreTime {
+            return .score(scoreTime)
         }
 
         return (time as? WallTime).map(WorkTime.wall)

@@ -33,18 +33,18 @@ import IvorModel
 import IvorTiming
 import IvorTuning
 
-// A work in beat time and standard pitch, with one part.
+// A work in score time and standard pitch, with one part.
 var work = Work(name: "Etude",
-                content: .empty(timeBasis: .beat,
+                content: .empty(timeBasis: .score,
                                 pitchNotation: .standard))
 let melody = try work.addPart(name: "Melody")
 
-// Seven quarter notes. Beat time counts whole notes, so a quarter note is 1/4.
+// Seven quarter notes. Score time counts whole notes, so a quarter note is 1/4.
 let pitches = ["C4", "E4", "G4", "E4", "C4", "G3", "C4"]
 
-try work.modifyPart(melody, as: Part<BeatTime, Pitch>.self) { part in
+try work.modifyPart(melody, as: Part<ScoreTime, Pitch>.self) { part in
     part.modifyStrand(part.strandIDs[0]) { strand in
-        var attack = BeatTime.zero
+        var attack = ScoreTime.zero
 
         for name in pitches {
             strand.noteTable.insert(attack: attack,
@@ -57,7 +57,7 @@ try work.modifyPart(melody, as: Part<BeatTime, Pitch>.self) { part in
 
 // In 3/4, starting with a one-beat pickup.
 try work.modifyMeterTable { table in
-    _ = try? table.insert(beatTime: .zero, meter: Meter(plain: "3/4")!)
+    _ = try? table.insert(scoreTime: .zero, meter: Meter(plain: "3/4")!)
     try? table.setPickup(.quarter)
 }
 
@@ -73,7 +73,7 @@ let template = try Template.analyzeNoteEvents(in: work,
                                               scope: Work.Scope(parts: [melody]),
                                               maximumOrder: 2,
                                               name: "Melody")
-let options  = Template.GenerationOptions<BeatTime, Pitch>(order: 1,
+let options  = Template.GenerationOptions<ScoreTime, Pitch>(order: 1,
                                                            length: .noteCount(12),
                                                            stopsAtEnd: false)
 let variation = try template.generateWork(name: "Variation",
@@ -195,9 +195,9 @@ maps, pedals, harp pedals, meters, transforms, conversion, realizations, templat
 ### Keys
 
 - ``KeyTable``
-- ``Work/detectedBeatKeys(options:)``
+- ``Work/detectedScoreKeys(options:)``
 - ``Work/detectedWallKeys(options:)``
-- ``Work/simplifiedBeatKeys(sensitivity:scope:)``
+- ``Work/simplifiedScoreKeys(sensitivity:scope:)``
 - ``Work/simplifiedWallKeys(sensitivity:wallSegmentLength:scope:)``
 - ``Work/KeyDetectionOptions``
 

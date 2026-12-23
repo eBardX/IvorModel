@@ -14,7 +14,7 @@ extension Template {
     /// Generating from the same template with the same recipe and seed always gives the same
     /// notes. The new work records the recipe and seed in its ``Work/generation``. It has one
     /// part, named `partName`. Both start out in this template’s ``sourceContext``: the part at
-    /// its dynamic level and pan position, and the work in its key and — in beat time — its tempo
+    /// its dynamic level and pan position, and the work in its key and — in score time — its tempo
     /// and meter, with a pickup that puts the first note as far into its bar as the source’s
     /// was. The work’s default instrument is a copy of the source context’s, and the part’s
     /// instrument table is empty.
@@ -356,7 +356,7 @@ extension Template {
 
     //
     // The tolerances are the template's own, for a phrase to continue (see `PhraseLearner`); the
-    // part and, in beat time, the tempo map start out in `sourceContext`.
+    // part and, in score time, the tempo map start out in `sourceContext`.
     //
     private static func _generateWorkContent(from content: Template.Content,
                                              partName: String,
@@ -369,20 +369,20 @@ extension Template {
         let pitches = analysisOptions.pitches
 
         return switch (content, options) {
-        case let (.absoluteBeat(model), .absoluteBeat(options)):
-            try .absoluteBeat([sourceContext.part(name: partName,
-                                                  noteTable: _generatePartNoteTable(using: model,
-                                                                                    mixingWith: _models(others) {
-                                                                                        if case let .absoluteBeat(model) = $0 { model } else { nil }
-                                                                                    },
-                                                                                    options: options,
-                                                                                    analysisOptions: analysisOptions,
-                                                                                    grouping: beatGrouping(durations),
-                                                                                    rounding: frequencyRounding(pitches),
-                                                                                    seed: seed))],
-                              sourceContext.tempoMap(),
-                              sourceContext.meterTable(),
-                              sourceContext.keyTable())
+        case let (.absoluteScore(model), .absoluteScore(options)):
+            try .absoluteScore([sourceContext.part(name: partName,
+                                                   noteTable: _generatePartNoteTable(using: model,
+                                                                                     mixingWith: _models(others) {
+                                                                                         if case let .absoluteScore(model) = $0 { model } else { nil }
+                                                                                     },
+                                                                                     options: options,
+                                                                                     analysisOptions: analysisOptions,
+                                                                                     grouping: scoreGrouping(durations),
+                                                                                     rounding: frequencyRounding(pitches),
+                                                                                     seed: seed))],
+                               sourceContext.tempoMap(),
+                               sourceContext.meterTable(),
+                               sourceContext.keyTable())
 
         case let (.absoluteWall(model), .absoluteWall(options)):
             try .absoluteWall([sourceContext.part(name: partName,
@@ -397,20 +397,20 @@ extension Template {
                                                                                     seed: seed))],
                               sourceContext.keyTable())
 
-        case let (.keyboardBeat(model), .keyboardBeat(options)):
-            try .keyboardBeat([sourceContext.part(name: partName,
-                                                  noteTable: _generatePartNoteTable(using: model,
-                                                                                    mixingWith: _models(others) {
-                                                                                        if case let .keyboardBeat(model) = $0 { model } else { nil }
-                                                                                    },
-                                                                                    options: options,
-                                                                                    analysisOptions: analysisOptions,
-                                                                                    grouping: beatGrouping(durations),
-                                                                                    rounding: exactRounding(pitches),
-                                                                                    seed: seed))],
-                              sourceContext.tempoMap(),
-                              sourceContext.meterTable(),
-                              sourceContext.keyTable())
+        case let (.keyboardScore(model), .keyboardScore(options)):
+            try .keyboardScore([sourceContext.part(name: partName,
+                                                   noteTable: _generatePartNoteTable(using: model,
+                                                                                     mixingWith: _models(others) {
+                                                                                         if case let .keyboardScore(model) = $0 { model } else { nil }
+                                                                                     },
+                                                                                     options: options,
+                                                                                     analysisOptions: analysisOptions,
+                                                                                     grouping: scoreGrouping(durations),
+                                                                                     rounding: exactRounding(pitches),
+                                                                                     seed: seed))],
+                               sourceContext.tempoMap(),
+                               sourceContext.meterTable(),
+                               sourceContext.keyTable())
 
         case let (.keyboardWall(model), .keyboardWall(options)):
             try .keyboardWall([sourceContext.part(name: partName,
@@ -425,20 +425,20 @@ extension Template {
                                                                                     seed: seed))],
                               sourceContext.keyTable())
 
-        case let (.standardBeat(model), .standardBeat(options)):
-            try .standardBeat([sourceContext.part(name: partName,
-                                                  noteTable: _generatePartNoteTable(using: model,
-                                                                                    mixingWith: _models(others) {
-                                                                                        if case let .standardBeat(model) = $0 { model } else { nil }
-                                                                                    },
-                                                                                    options: options,
-                                                                                    analysisOptions: analysisOptions,
-                                                                                    grouping: beatGrouping(durations),
-                                                                                    rounding: exactRounding(pitches),
-                                                                                    seed: seed))],
-                              sourceContext.tempoMap(),
-                              sourceContext.meterTable(),
-                              sourceContext.keyTable())
+        case let (.standardScore(model), .standardScore(options)):
+            try .standardScore([sourceContext.part(name: partName,
+                                                   noteTable: _generatePartNoteTable(using: model,
+                                                                                     mixingWith: _models(others) {
+                                                                                         if case let .standardScore(model) = $0 { model } else { nil }
+                                                                                     },
+                                                                                     options: options,
+                                                                                     analysisOptions: analysisOptions,
+                                                                                     grouping: scoreGrouping(durations),
+                                                                                     rounding: exactRounding(pitches),
+                                                                                     seed: seed))],
+                               sourceContext.tempoMap(),
+                               sourceContext.meterTable(),
+                               sourceContext.keyTable())
 
         case let (.standardWall(model), .standardWall(options)):
             try .standardWall([sourceContext.part(name: partName,
@@ -624,25 +624,25 @@ extension Template {
     private func _defaultOptions(order: Int,
                                  limit: Int) -> AnyGenerationOptions {
         switch content {
-        case .absoluteBeat:
-            .absoluteBeat(GenerationOptions(order: order,
-                                            length: .noteCount(limit)))
+        case .absoluteScore:
+            .absoluteScore(GenerationOptions(order: order,
+                                             length: .noteCount(limit)))
 
         case .absoluteWall:
             .absoluteWall(GenerationOptions(order: order,
                                             length: .noteCount(limit)))
 
-        case .keyboardBeat:
-            .keyboardBeat(GenerationOptions(order: order,
-                                            length: .noteCount(limit)))
+        case .keyboardScore:
+            .keyboardScore(GenerationOptions(order: order,
+                                             length: .noteCount(limit)))
 
         case .keyboardWall:
             .keyboardWall(GenerationOptions(order: order,
                                             length: .noteCount(limit)))
 
-        case .standardBeat:
-            .standardBeat(GenerationOptions(order: order,
-                                            length: .noteCount(limit)))
+        case .standardScore:
+            .standardScore(GenerationOptions(order: order,
+                                             length: .noteCount(limit)))
 
         case .standardWall:
             .standardWall(GenerationOptions(order: order,

@@ -22,10 +22,10 @@ extension PartTableRuleTests {
     @Test
     func own_someNotes_takesTheEntriesWithinTheirRange() {
         let entryID = EntryID()
-        let range = beatTime(1)...beatTime(2)
+        let range = scoreTime(1)...scoreTime(2)
         let rule = makeTableRule(strandRanges: [range],
                                  strandSelections: [.notes([NoteID()])])
-        var asked: ClosedRange<BeatTime>?
+        var asked: ClosedRange<ScoreTime>?
 
         let carry = rule.own(.dynamic, at: 0) { asked = $0; return [entryID] }
 
@@ -79,11 +79,11 @@ extension PartTableRuleTests {
     @Test
     func shared_optedInForSomeNotes_takesTheEntriesWithinTheNotesRange() {
         let entryID = EntryID()
-        let range = beatTime(0)...beatTime(3)
+        let range = scoreTime(0)...scoreTime(3)
         let rule = makeTableRule(alsoCarry: [.pan],
                                  noteTimeRange: range,
                                  strandSelections: [.notes([NoteID()]), .whole])
-        var asked: ClosedRange<BeatTime>?
+        var asked: ClosedRange<ScoreTime>?
 
         let carry = rule.shared(.pan, covered: false) { asked = $0; return [entryID] }
 

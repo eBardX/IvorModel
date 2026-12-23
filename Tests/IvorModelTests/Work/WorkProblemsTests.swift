@@ -15,7 +15,7 @@ struct WorkProblemsTests {
 // MARK: -
 
 extension WorkProblemsTests {
-    private typealias Ornamentation = BeatNotes.Ornamentation
+    private typealias Ornamentation = ScoreNotes.Ornamentation
 
     @Test
     func ambiguousHoldSpan() throws {
@@ -30,7 +30,7 @@ extension WorkProblemsTests {
                                           strandIndex: 0,
                                           strandID: held.strands[0].strandID,
                                           noteID: noteID,
-                                          time: .beat(0))])
+                                          time: .score(0))])
     }
 
     @Test
@@ -76,30 +76,30 @@ extension WorkProblemsTests {
 
     @Test
     func conflictingArpeggio() throws {
-        let part = try renderingPart([WrittenNote(0, frac(1, 4), .c4, Ornamentation(arpeggio: BeatNotes.Arpeggio(group: 1, direction: .up))),
-                                      WrittenNote(0, frac(1, 4), .e4, Ornamentation(arpeggio: BeatNotes.Arpeggio(group: 1, direction: .down))),
-                                      WrittenNote(0, frac(1, 4), .g4, Ornamentation(arpeggio: BeatNotes.Arpeggio(group: 2, direction: .down)))])
+        let part = try renderingPart([WrittenNote(0, frac(1, 4), .c4, Ornamentation(arpeggio: ScoreNotes.Arpeggio(group: 1, direction: .up))),
+                                      WrittenNote(0, frac(1, 4), .e4, Ornamentation(arpeggio: ScoreNotes.Arpeggio(group: 1, direction: .down))),
+                                      WrittenNote(0, frac(1, 4), .g4, Ornamentation(arpeggio: ScoreNotes.Arpeggio(group: 2, direction: .down)))])
 
-        #expect(renderingWork([part]).problems() == [Work.Problem(severity: .error, kind: .conflictingArpeggio, partIndex: 0, time: .beat(0))])
+        #expect(renderingWork([part]).problems() == [Work.Problem(severity: .error, kind: .conflictingArpeggio, partIndex: 0, time: .score(0))])
     }
 
     @Test
     func conflictingArpeggio_acrossStrandsOnly() throws {
-        let rollUp = Ornamentation(arpeggio: BeatNotes.Arpeggio(group: 1, direction: .up))
-        let rollDown = Ornamentation(arpeggio: BeatNotes.Arpeggio(group: 1, direction: .down))
+        let rollUp = Ornamentation(arpeggio: ScoreNotes.Arpeggio(group: 1, direction: .up))
+        let rollDown = Ornamentation(arpeggio: ScoreNotes.Arpeggio(group: 1, direction: .down))
         let stranded = try renderingStrandedPart([[WrittenNote(0, frac(1, 4), .c4, rollUp)],
                                                   [WrittenNote(0, frac(1, 4), .e4, rollDown)]])
         let upper = try renderingPart([WrittenNote(0, frac(1, 4), .c4, rollUp)])
         let lower = try renderingPart([WrittenNote(0, frac(1, 4), .e4, rollDown)])
 
-        #expect(renderingWork([stranded]).problems() == [Work.Problem(severity: .error, kind: .conflictingArpeggio, partIndex: 0, time: .beat(0))])
+        #expect(renderingWork([stranded]).problems() == [Work.Problem(severity: .error, kind: .conflictingArpeggio, partIndex: 0, time: .score(0))])
         #expect(renderingWork([upper, lower]).problems().isEmpty)
     }
 
     @Test
     func conflictingHolds() throws {
         let explicit = { (stretch: Int) in
-            let hold = FermataExecution<BeatTime>.Hold.stretch(FermataStretch(numberValue: Number(stretch)).unsafelyUnwrapped)
+            let hold = FermataExecution<ScoreTime>.Hold.stretch(FermataStretch(numberValue: Number(stretch)).unsafelyUnwrapped)
 
             return Ornamentation(fermata: Fermata(execution: FermataExecution(hold: hold)))
         }
@@ -110,8 +110,8 @@ extension WorkProblemsTests {
         let agreeingParts = try [renderingPart([WrittenNote(0, frac(1, 2), .c4, Ornamentation(fermata: Fermata()))]),
                                  renderingPart([WrittenNote(0, frac(1, 2), .e4, explicit(2))])]
 
-        #expect(renderingWork(explicitParts).problems() == [Work.Problem(severity: .error, kind: .conflictingExplicitHolds, time: .beat(0))])
-        #expect(renderingWork(defaultParts).problems() == [Work.Problem(severity: .warning, kind: .conflictingDefaultHolds, time: .beat(0))])
+        #expect(renderingWork(explicitParts).problems() == [Work.Problem(severity: .error, kind: .conflictingExplicitHolds, time: .score(0))])
+        #expect(renderingWork(defaultParts).problems() == [Work.Problem(severity: .warning, kind: .conflictingDefaultHolds, time: .score(0))])
         #expect(renderingWork(agreeingParts).problems().isEmpty)
     }
 
@@ -124,10 +124,10 @@ extension WorkProblemsTests {
 
     @Test
     func unorderedGraceAmounts() throws {
-        let inside = BeatNotes.GraceExecution(fromMain: .duration(positiveBeats(1, 32)))
-        let outside = BeatNotes.GraceExecution(fromPrevious: .duration(positiveBeats(1, 32)))
-        let unordered = try #require(BeatNotes.GraceFigure(events: [graceEvent([.d4], execution: inside), graceEvent([.e4], execution: outside)]))
-        let ordered = try #require(BeatNotes.GraceFigure(events: [graceEvent([.d4], execution: outside), graceEvent([.e4], execution: inside)]))
+        let inside = ScoreNotes.GraceExecution(fromMain: .duration(positiveDur(1, 32)))
+        let outside = ScoreNotes.GraceExecution(fromPrevious: .duration(positiveDur(1, 32)))
+        let unordered = try #require(ScoreNotes.GraceFigure(events: [graceEvent([.d4], execution: inside), graceEvent([.e4], execution: outside)]))
+        let ordered = try #require(ScoreNotes.GraceFigure(events: [graceEvent([.d4], execution: outside), graceEvent([.e4], execution: inside)]))
         let part = try renderingPart([WrittenNote(0, frac(1, 2), .c4, Ornamentation(graceBefore: ordered)),
                                       WrittenNote(frac(1, 2), frac(1, 2), .c4, Ornamentation(graceBefore: unordered)),
                                       WrittenNote(1, frac(1, 2), .c4, Ornamentation(graceAfter: ordered))])
@@ -137,7 +137,7 @@ extension WorkProblemsTests {
         // Before a note the outside event must come first; after it, last.
         //
         #expect(problems.map(\.kind) == [.unorderedGraceAmounts, .unorderedGraceAmounts])
-        #expect(problems.map(\.time) == [.beat(beatTime(frac(1, 2))), .beat(1)])
+        #expect(problems.map(\.time) == [.score(scoreTime(frac(1, 2))), .score(1)])
     }
 
     @Test

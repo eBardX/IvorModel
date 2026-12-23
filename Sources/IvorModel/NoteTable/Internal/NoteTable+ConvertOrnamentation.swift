@@ -95,7 +95,7 @@ extension NoteTable {
 
 // MARK: -
 
-extension NoteTable where TimeType == BeatTime {
+extension NoteTable where TimeType == ScoreTime {
 
     // MARK: Internal Type Methods
 
@@ -105,7 +105,7 @@ extension NoteTable where TimeType == BeatTime {
     // exact, rather than from converted times, which are rounded.
     //
     internal static func measuredTremoloRate(_ strokes: TremoloStrokes,
-                                             at attack: BeatTime,
+                                             at attack: ScoreTime,
                                              using tempoMap: TempoMap) -> NotesPerSecond? {
         let wholeNotesPerSecond = tempoMap[attack].numberValue / 60
 

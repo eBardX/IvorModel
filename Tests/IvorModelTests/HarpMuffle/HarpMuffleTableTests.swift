@@ -15,7 +15,7 @@ struct HarpMuffleTableTests {
 // MARK: -
 
 extension HarpMuffleTableTests {
-    private typealias Table = HarpMuffleTable<BeatTime>
+    private typealias Table = HarpMuffleTable<ScoreTime>
 
     @Test
     func codable_roundTrip() throws {
@@ -46,8 +46,8 @@ extension HarpMuffleTableTests {
 
     @Test
     func codable_sortsStablyAndFoldsDuplicates() throws {
-        let one = try encodedJSON(1 as BeatTime)
-        let two = try encodedJSON(2 as BeatTime)
+        let one = try encodedJSON(1 as ScoreTime)
+        let two = try encodedJSON(2 as ScoreTime)
         let json = "{\"entries\":[[\(two),\"D3\"],[\(one),\"all\"],[\(two),\"bass\"],[\(two),\"bass\"]]}"
         let table = try decodeJSON(Table.self, json)
 

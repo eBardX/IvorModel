@@ -5,7 +5,7 @@
 ///
 /// Every field is optional. An arpeggio’s own sign and execution override these, and a field
 /// left out here comes from the work’s rules (for a part) or a built-in default. Every field is
-/// time-neutral, so the rules never need converting between beat and wall time.
+/// time-neutral, so the rules never need converting between score and wall time.
 public struct ArpeggioRules {
 
     // MARK: Public Initializers

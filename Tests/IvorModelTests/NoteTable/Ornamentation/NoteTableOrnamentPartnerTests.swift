@@ -12,7 +12,7 @@ struct NoteTableOrnamentPartnerTests {
 // MARK: -
 
 extension NoteTableOrnamentPartnerTests {
-    typealias Partner = BeatNotes.Ornament.Partner
+    typealias Partner = ScoreNotes.Ornament.Partner
 
     @Test
     func codable_encodesOneCase() throws {

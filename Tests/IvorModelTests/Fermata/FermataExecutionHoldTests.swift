@@ -12,7 +12,7 @@ struct FermataExecutionHoldTests {
 // MARK: -
 
 extension FermataExecutionHoldTests {
-    typealias Hold = FermataExecution<BeatTime>.Hold
+    typealias Hold = FermataExecution<ScoreTime>.Hold
 
     @Test(arguments: [#"{}"#, #"{"stretch":1,"added":1}"#, #"{"longer":1}"#])
     func codable_rejectsInvalid(_ json: String) {
@@ -32,7 +32,7 @@ extension FermataExecutionHoldTests {
 
     @Test
     func codable_roundTrip() throws {
-        for hold in [Hold.added(positiveBeats(1, 2)), .seconds(positiveSeconds(3, 2)), .stretch(FermataStretch(2))] {
+        for hold in [Hold.added(positiveDur(1, 2)), .seconds(positiveSeconds(3, 2)), .stretch(FermataStretch(2))] {
             #expect(try codingRoundTrip(hold) == hold)
         }
 
@@ -46,9 +46,9 @@ extension FermataExecutionHoldTests {
 
     @Test
     func scaled_scalesOnlyTheWorksOwnTime() {
-        #expect(Hold.added(positiveBeats(1, 4)).scaled(by: 2) == .added(positiveBeats(1, 2)))
+        #expect(Hold.added(positiveDur(1, 4)).scaled(by: 2) == .added(positiveDur(1, 2)))
         #expect(Hold.seconds(positiveSeconds(1)).scaled(by: 2) == .seconds(positiveSeconds(1)))
         #expect(Hold.stretch(FermataStretch(2)).scaled(by: 2) == .stretch(FermataStretch(2)))
-        #expect(Hold.added(positiveBeats(1, 4)).scaled(by: 0) == nil)
+        #expect(Hold.added(positiveDur(1, 4)).scaled(by: 0) == nil)
     }
 }

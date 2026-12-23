@@ -260,21 +260,21 @@ extension DynamicMap {
 
 // MARK: -
 
-extension DynamicMap where TimeType == BeatTime {
+extension DynamicMap where TimeType == ScoreTime {
 
     // MARK: Public Instance Methods
 
     /// Quantizes entry times to the nearest grid point defined by `quantizer`.
     ///
     /// Unlike `augment`/`diminish`/`move`/`reverse`, this never throws — an already-built
-    /// `BeatQuantizer` has already had its factors validated, so there is nothing left for
+    /// `ScoreQuantizer` has already had its factors validated, so there is nothing left for
     /// this call to fail on, and snapping an entry to a grid point can never overflow the way a
     /// relative move can.
     ///
     /// - Parameter quantizer:  The quantizer whose grid to snap entry times to.
     /// - Parameter entryIDs:   The identities of the entries to quantize, or `nil` to quantize
     ///                         every entry in the map.
-    public mutating func quantize(using quantizer: BeatQuantizer,
+    public mutating func quantize(using quantizer: ScoreQuantizer,
                                   entryIDs: Set<EntryID>? = nil) {
         guard !entries.isEmpty
         else { return }

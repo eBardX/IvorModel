@@ -21,7 +21,7 @@ public struct Work {
     ///                                     normalized to a single line. Defaults to an empty
     ///                                     string.
     /// - Parameter content:                The ``Work/Content`` holding the parts. Defaults to an
-    ///                                     empty standard-beat content with an empty tempo map, an
+    ///                                     empty standard-score content with an empty tempo map, an
     ///                                     empty meter table and an empty key table.
     /// - Parameter smpteStartTime:         The SMPTE timecode at which the work’s wall time zero
     ///                                     falls. Defaults to ``defaultSMPTEStartTime``.
@@ -82,10 +82,10 @@ public struct Work {
             instruments[defaultID] = .vanilla
         }
 
-        let content = content ?? .standardBeat([],
-                                               TempoMap(),
-                                               MeterTable(),
-                                               KeyTable())
+        let content = content ?? .standardScore([],
+                                                TempoMap(),
+                                                MeterTable(),
+                                                KeyTable())
         let instrumentIDs = Set(instruments.keys)
 
         precondition(content.firstUnknownInstrumentID(in: instrumentIDs) == nil,
@@ -192,7 +192,7 @@ public struct Work {
     ///
     /// Its frame rate is the one the work’s times are shown and entered in when shown as timecode.
     /// It only has meaning for wall-time content, but is kept whatever the time basis, so it isn’t
-    /// lost if the content is converted to beat time and back. To change it, use
+    /// lost if the content is converted to score time and back. To change it, use
     /// ``setSMPTEStartTime(_:)``.
     public internal(set) var smpteStartTime: SMPTETime
 
@@ -233,16 +233,6 @@ extension Work {
 
     // MARK: Public Instance Properties
 
-    /// The key table of beat-time content, or `nil` for wall-time content.
-    public var beatKeyTable: KeyTable<BeatTime>? {
-        (content.body as? any BeatTimeBody)?.keyTable
-    }
-
-    /// The beat-time range spanned by all beat-time parts, or `nil` for wall-time content.
-    public var beatTimeRange: ClosedRange<BeatTime>? {
-        (content.body as? any BeatTimeBody)?.beatTimeRange
-    }
-
     /// The musical content of the work.
     ///
     /// To replace it, use ``replaceContent(with:)``.
@@ -261,9 +251,9 @@ extension Work {
         }
     }
 
-    /// The meter table associated with beat-time content, or `nil` for wall-time content.
+    /// The meter table associated with score-time content, or `nil` for wall-time content.
     public var meterTable: MeterTable? {
-        (content.body as? any BeatTimeBody)?.meterTable
+        (content.body as? any ScoreTimeBody)?.meterTable
     }
 
     /// The total number of notes across all parts in this work.
@@ -289,9 +279,19 @@ extension Work {
         content.body.pitchRange
     }
 
-    /// The tempo map associated with beat-time content, or `nil` for wall-time content.
+    /// The key table of score-time content, or `nil` for wall-time content.
+    public var scoreKeyTable: KeyTable<ScoreTime>? {
+        (content.body as? any ScoreTimeBody)?.keyTable
+    }
+
+    /// The score-time range spanned by all score-time parts, or `nil` for wall-time content.
+    public var scoreTimeRange: ClosedRange<ScoreTime>? {
+        (content.body as? any ScoreTimeBody)?.scoreTimeRange
+    }
+
+    /// The tempo map associated with score-time content, or `nil` for wall-time content.
     public var tempoMap: TempoMap? {
-        (content.body as? any BeatTimeBody)?.tempoMap
+        (content.body as? any ScoreTimeBody)?.tempoMap
     }
 
     /// The time basis used by this work.
@@ -299,12 +299,12 @@ extension Work {
         content.timeBasis
     }
 
-    /// The key table of wall-time content, or `nil` for beat-time content.
+    /// The key table of wall-time content, or `nil` for score-time content.
     public var wallKeyTable: KeyTable<WallTime>? {
         (content.body as? any WallTimeBody)?.keyTable
     }
 
-    /// The wall-time range spanned by all wall-time parts, or `nil` for beat-time content.
+    /// The wall-time range spanned by all wall-time parts, or `nil` for score-time content.
     public var wallTimeRange: ClosedRange<WallTime>? {
         (content.body as? any WallTimeBody)?.wallTimeRange
     }
@@ -481,7 +481,7 @@ extension Work {
     }
 
     //
-    // The time range spanned by the notes of `parts`: what `beatTimeRange` and `wallTimeRange`
+    // The time range spanned by the notes of `parts`: what `scoreTimeRange` and `wallTimeRange`
     // report.
     //
     internal static func aggregateTimeRange<TimeType: TimeProtocol>(of parts: [Part<TimeType, some PitchProtocol>]) -> ClosedRange<TimeType>? {

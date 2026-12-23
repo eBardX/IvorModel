@@ -17,11 +17,11 @@ struct TemplateStateTests {
 extension TemplateStateTests {
     @Test
     func codable() throws {
-        let original = StandardBeatState(isRest: false,
-                                         duration: .absolute(beats(1)),
-                                         pitches: .absolute([Template.Tone(value: .c4, startsTie: false, endsTie: false)]))
+        let original = StandardScoreState(isRest: false,
+                                          duration: .absolute(scoreDuration(1)),
+                                          pitches: .absolute([Template.Tone(value: .c4, startsTie: false, endsTie: false)]))
         let data = try JSONEncoder().encode(original)
-        let decoded = try JSONDecoder().decode(StandardBeatState.self,
+        let decoded = try JSONDecoder().decode(StandardScoreState.self,
                                                from: data)
 
         #expect(decoded == original)
@@ -29,15 +29,15 @@ extension TemplateStateTests {
 
     @Test
     func comparable_byDurationThenPitches() {
-        let shortC = StandardBeatState(isRest: false,
-                                       duration: .absolute(beats(1)),
+        let shortC = StandardScoreState(isRest: false,
+                                        duration: .absolute(scoreDuration(1)),
+                                        pitches: .absolute([Template.Tone(value: .c4, startsTie: false, endsTie: false)]))
+        let shortD = StandardScoreState(isRest: false,
+                                        duration: .absolute(scoreDuration(1)),
+                                        pitches: .absolute([Template.Tone(value: .d4, startsTie: false, endsTie: false)]))
+        let longC = StandardScoreState(isRest: false,
+                                       duration: .absolute(scoreDuration(2)),
                                        pitches: .absolute([Template.Tone(value: .c4, startsTie: false, endsTie: false)]))
-        let shortD = StandardBeatState(isRest: false,
-                                       duration: .absolute(beats(1)),
-                                       pitches: .absolute([Template.Tone(value: .d4, startsTie: false, endsTie: false)]))
-        let longC = StandardBeatState(isRest: false,
-                                      duration: .absolute(beats(2)),
-                                      pitches: .absolute([Template.Tone(value: .c4, startsTie: false, endsTie: false)]))
 
         #expect(shortC < shortD)
         #expect(shortD < longC)
@@ -45,9 +45,9 @@ extension TemplateStateTests {
 
     @Test
     func comparable_missingValuesFirst() {
-        let noDuration = StandardBeatState(isRest: false, duration: nil, pitches: nil)
-        let withDuration = StandardBeatState(isRest: false, duration: .absolute(beats(1)), pitches: nil)
-        let withPitches = StandardBeatState(isRest: false, duration: nil, pitches: .absolute([]))
+        let noDuration = StandardScoreState(isRest: false, duration: nil, pitches: nil)
+        let withDuration = StandardScoreState(isRest: false, duration: .absolute(scoreDuration(1)), pitches: nil)
+        let withPitches = StandardScoreState(isRest: false, duration: nil, pitches: .absolute([]))
 
         #expect(noDuration < withDuration)
         #expect(noDuration < withPitches)
@@ -56,8 +56,8 @@ extension TemplateStateTests {
 
     @Test
     func comparable_soundingBeforeRest() {
-        let sounding = StandardBeatState(isRest: false, duration: .absolute(beats(8)), pitches: nil)
-        let rest = StandardBeatState(isRest: true, duration: .absolute(beats(1)), pitches: nil)
+        let sounding = StandardScoreState(isRest: false, duration: .absolute(scoreDuration(8)), pitches: nil)
+        let rest = StandardScoreState(isRest: true, duration: .absolute(scoreDuration(1)), pitches: nil)
 
         #expect(sounding < rest)
         #expect(!(rest < sounding))
@@ -65,26 +65,26 @@ extension TemplateStateTests {
 
     @Test
     func durationHalf_dropsPitches() {
-        let state = StandardBeatState(isRest: false,
-                                      duration: .absolute(beats(1)),
-                                      pitches: .absolute([Template.Tone(value: .c4, startsTie: false, endsTie: false)]))
+        let state = StandardScoreState(isRest: false,
+                                       duration: .absolute(scoreDuration(1)),
+                                       pitches: .absolute([Template.Tone(value: .c4, startsTie: false, endsTie: false)]))
 
-        #expect(state.durationHalf == StandardBeatState(isRest: false, duration: .absolute(beats(1)), pitches: nil))
+        #expect(state.durationHalf == StandardScoreState(isRest: false, duration: .absolute(scoreDuration(1)), pitches: nil))
     }
 
     @Test
     func hashable() {
-        let states: Set = [StandardBeatState(isRest: true, duration: .absolute(beats(1)), pitches: nil),
-                           StandardBeatState(isRest: true, duration: .absolute(beats(1)), pitches: nil),
-                           StandardBeatState(isRest: false, duration: .absolute(beats(1)), pitches: nil)]
+        let states: Set = [StandardScoreState(isRest: true, duration: .absolute(scoreDuration(1)), pitches: nil),
+                           StandardScoreState(isRest: true, duration: .absolute(scoreDuration(1)), pitches: nil),
+                           StandardScoreState(isRest: false, duration: .absolute(scoreDuration(1)), pitches: nil)]
 
         #expect(states.count == 2)
     }
 
     @Test
     func init_storesValues() {
-        let pitches = StandardBeatState.PitchValue.absolute([Template.Tone(value: .c4, startsTie: false, endsTie: false)])
-        let state = StandardBeatState(isRest: false, duration: .relative(2), pitches: pitches)
+        let pitches = StandardScoreState.PitchValue.absolute([Template.Tone(value: .c4, startsTie: false, endsTie: false)])
+        let state = StandardScoreState(isRest: false, duration: .relative(2), pitches: pitches)
 
         #expect(state.duration == .relative(2))
         #expect(!state.isRest)
@@ -93,37 +93,37 @@ extension TemplateStateTests {
 
     @Test
     func initHalves_rest_ignoresPitchHalf() {
-        let durationHalf = StandardBeatState(isRest: true, duration: .absolute(beats(1)), pitches: nil)
-        let pitchHalf = StandardBeatState(isRest: false, duration: nil, pitches: .absolute([]))
+        let durationHalf = StandardScoreState(isRest: true, duration: .absolute(scoreDuration(1)), pitches: nil)
+        let pitchHalf = StandardScoreState(isRest: false, duration: nil, pitches: .absolute([]))
 
-        let state = StandardBeatState(durationHalf: durationHalf, pitchHalf: pitchHalf)
+        let state = StandardScoreState(durationHalf: durationHalf, pitchHalf: pitchHalf)
 
         #expect(state == durationHalf)
     }
 
     @Test
     func initHalves_sounding_joinsHalves() {
-        let pitches = StandardBeatState.PitchValue.absolute([Template.Tone(value: .c4, startsTie: false, endsTie: false)])
-        let durationHalf = StandardBeatState(isRest: false, duration: .absolute(beats(1)), pitches: nil)
-        let pitchHalf = StandardBeatState(isRest: false, duration: nil, pitches: pitches)
+        let pitches = StandardScoreState.PitchValue.absolute([Template.Tone(value: .c4, startsTie: false, endsTie: false)])
+        let durationHalf = StandardScoreState(isRest: false, duration: .absolute(scoreDuration(1)), pitches: nil)
+        let pitchHalf = StandardScoreState(isRest: false, duration: nil, pitches: pitches)
 
-        let state = StandardBeatState(durationHalf: durationHalf, pitchHalf: pitchHalf)
+        let state = StandardScoreState(durationHalf: durationHalf, pitchHalf: pitchHalf)
 
-        #expect(state == StandardBeatState(isRest: false, duration: .absolute(beats(1)), pitches: pitches))
+        #expect(state == StandardScoreState(isRest: false, duration: .absolute(scoreDuration(1)), pitches: pitches))
     }
 
     @Test
     func initHalves_withoutPitchHalf_hasNoPitches() {
-        let durationHalf = StandardBeatState(isRest: false, duration: .absolute(beats(1)), pitches: nil)
+        let durationHalf = StandardScoreState(isRest: false, duration: .absolute(scoreDuration(1)), pitches: nil)
 
-        #expect(StandardBeatState(durationHalf: durationHalf, pitchHalf: nil).pitches == nil)
+        #expect(StandardScoreState(durationHalf: durationHalf, pitchHalf: nil).pitches == nil)
     }
 
     @Test
     func pitchHalf_dropsDurationAndRest() {
-        let pitches = StandardBeatState.PitchValue.absolute([Template.Tone(value: .c4, startsTie: false, endsTie: false)])
-        let state = StandardBeatState(isRest: false, duration: .absolute(beats(1)), pitches: pitches)
+        let pitches = StandardScoreState.PitchValue.absolute([Template.Tone(value: .c4, startsTie: false, endsTie: false)])
+        let state = StandardScoreState(isRest: false, duration: .absolute(scoreDuration(1)), pitches: pitches)
 
-        #expect(state.pitchHalf == StandardBeatState(isRest: false, duration: nil, pitches: pitches))
+        #expect(state.pitchHalf == StandardScoreState(isRest: false, duration: nil, pitches: pitches))
     }
 }

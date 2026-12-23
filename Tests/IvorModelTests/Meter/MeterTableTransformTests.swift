@@ -25,23 +25,23 @@ extension MeterTableTransformTests {
     func augment_anchorInsidePickup_shortensPickup() throws {
         var table = try makeMeterTable([(0, "3/4")], pickup: frac(1, 2))
 
-        try table.augment(by: 2, anchor: beatTime(frac(1, 4)))
+        try table.augment(by: 2, anchor: scoreTime(frac(1, 4)))
 
         #expect(summary(of: table) == ["3/4@0", "3/2@1/4"])
-        #expect(table.pickup == beats(frac(1, 4)))
+        #expect(table.pickup == scoreDuration(frac(1, 4)))
     }
 
     @Test
     func augment_anchorMidBar_splitsTheBar() throws {
         var table = try makeMeterTable([(0, "4/4")])
 
-        try table.augment(by: 2, anchor: beatTime(frac(1, 2)))
+        try table.augment(by: 2, anchor: scoreTime(frac(1, 2)))
 
         #expect(summary(of: table) == ["4/4@0", "4/2@1/2"])
 
         let entries = Array(table)
 
-        #expect(table.shortBar(before: entries[1].entryID)?.actual == beats(frac(1, 2)))
+        #expect(table.shortBar(before: entries[1].entryID)?.actual == scoreDuration(frac(1, 2)))
         #expect(entries[1].extras == nil)
     }
 
@@ -64,7 +64,7 @@ extension MeterTableTransformTests {
         try table.augment(by: 2)
 
         #expect(summary(of: table) == ["3/2@0", "2/2@2"])
-        #expect(table.pickup == beats(frac(1, 2)))
+        #expect(table.pickup == scoreDuration(frac(1, 2)))
         expectPositionsKept(from: original, to: table, factor: 2, anchor: 0)
     }
 
@@ -74,7 +74,7 @@ extension MeterTableTransformTests {
         let extras = Extras(elements: [Extra(name: Extra.midiTimeSignature.name,
                                              values: [.int(36), .int(8)])])
 
-        try table.insert(beatTime: 0, meter: meter("6/8"), extras: extras)
+        try table.insert(scoreTime: 0, meter: meter("6/8"), extras: extras)
         try table.augment(by: 2)
 
         #expect(table.first?.extras == extras)
@@ -104,7 +104,7 @@ extension MeterTableTransformTests {
         try table.diminish(by: 2)
 
         #expect(summary(of: table) == ["6/16@0", "2/8@3/4"])
-        #expect(table.pickup == beats(frac(3, 16)))
+        #expect(table.pickup == scoreDuration(frac(3, 16)))
         expectPositionsKept(from: original, to: table, factor: frac(1, 2), anchor: 0)
     }
 
@@ -125,7 +125,7 @@ extension MeterTableTransformTests {
         table.move(by: earlier(frac(9, 4)))
 
         #expect(summary(of: table) == ["3/4@0", "2/4@1/4"])
-        #expect(table.pickup == beats(frac(1, 4)))
+        #expect(table.pickup == scoreDuration(frac(1, 4)))
     }
 
     @Test
@@ -133,8 +133,8 @@ extension MeterTableTransformTests {
         let extras = Extras(elements: [Extra(name: Extra.meterSymbol.name, values: [.string("common")])])
         var table = MeterTable()
 
-        try table.insert(beatTime: 0, meter: meter("4/4"), extras: extras)
-        try table.insert(beatTime: 2, meter: meter("3/4"))
+        try table.insert(scoreTime: 0, meter: meter("4/4"), extras: extras)
+        try table.insert(scoreTime: 2, meter: meter("3/4"))
 
         table.move(by: earlier(2))
 
@@ -152,8 +152,8 @@ extension MeterTableTransformTests {
 
         // 3/4 from 2 moves to -1/4, so its next barline lands at 1/2.
         #expect(summary(of: table) == ["3/4@0", "2/4@7/4"])
-        #expect(table.pickup == beats(frac(1, 2)))
-        expectBeatsKept(from: original, to: table, by: beats(frac(9, 4)), earlier: true)
+        #expect(table.pickup == scoreDuration(frac(1, 2)))
+        expectBeatsKept(from: original, to: table, by: scoreDuration(frac(9, 4)), earlier: true)
     }
 
     @Test
@@ -173,7 +173,7 @@ extension MeterTableTransformTests {
         table.move(by: earlier(frac(1, 4)))
 
         #expect(summary(of: table) == ["3/4@0"])
-        #expect(table.pickup == beats(frac(1, 4)))
+        #expect(table.pickup == scoreDuration(frac(1, 4)))
     }
 
     @Test
@@ -194,8 +194,8 @@ extension MeterTableTransformTests {
         table.move(by: later(frac(1, 4)))
 
         #expect(summary(of: table) == ["3/4@0", "2/4@7/4"])
-        #expect(table.pickup == beats(frac(1, 4)))
-        expectBeatsKept(from: original, to: table, by: beats(frac(1, 4)))
+        #expect(table.pickup == scoreDuration(frac(1, 4)))
+        expectBeatsKept(from: original, to: table, by: scoreDuration(frac(1, 4)))
     }
 
     @Test
@@ -215,7 +215,7 @@ extension MeterTableTransformTests {
         table.move(by: later(frac(1, 4)))
 
         #expect(table.pickup == .zero)
-        expectBeatsKept(from: original, to: table, by: beats(frac(1, 4)))
+        expectBeatsKept(from: original, to: table, by: scoreDuration(frac(1, 4)))
     }
 
     @Test
@@ -223,11 +223,11 @@ extension MeterTableTransformTests {
         let original = try makeMeterTable([(0, "3/4"), (frac(3, 4), "2/4")])
         var table = original
 
-        table.reverse(within: 0...beatTime(frac(5, 4)))
+        table.reverse(within: 0...scoreTime(frac(5, 4)))
 
         #expect(summary(of: table) == ["2/4@0", "3/4@1/2", "2/4@5/4"])
         #expect(table.pickup == .zero)
-        expectSameBarlines(original, table, from: beatTime(frac(5, 4)), to: 4)
+        expectSameBarlines(original, table, from: scoreTime(frac(5, 4)), to: 4)
     }
 
     @Test
@@ -235,10 +235,10 @@ extension MeterTableTransformTests {
         let extras = Extras(elements: [Extra(name: Extra.meterSymbol.name, values: [.string("cut")])])
         var table = MeterTable()
 
-        try table.insert(beatTime: 0, meter: meter("2/2"), extras: extras)
-        try table.insert(beatTime: 1, meter: meter("3/4"))
+        try table.insert(scoreTime: 0, meter: meter("2/2"), extras: extras)
+        try table.insert(scoreTime: 1, meter: meter("3/4"))
 
-        table.reverse(within: 0...beatTime(frac(7, 4)))
+        table.reverse(within: 0...scoreTime(frac(7, 4)))
 
         #expect(summary(of: table) == ["3/4@0", "2/2@3/4", "3/4@7/4"])
         #expect(Array(table)[1].extras == extras)
@@ -249,11 +249,11 @@ extension MeterTableTransformTests {
         let original = try makeMeterTable([(0, "3/4"), (frac(3, 2), "2/4")])
         var table = original
 
-        table.reverse(within: beatTime(frac(3, 4))...beatTime(frac(7, 4)))
+        table.reverse(within: scoreTime(frac(3, 4))...scoreTime(frac(7, 4)))
 
         #expect(summary(of: table) == ["3/4@0", "2/4@3/4", "3/4@1", "2/4@7/4", "2/4@2"])
         expectSameBarlines(original, table, from: 2, to: 4)
-        expectSameBarlines(original, table, from: 0, to: beatTime(frac(3, 4)))
+        expectSameBarlines(original, table, from: 0, to: scoreTime(frac(3, 4)))
     }
 
     @Test
@@ -283,8 +283,8 @@ extension MeterTableTransformTests {
         table.reverse(within: 0...1)
 
         #expect(summary(of: table) == ["2/4@0", "3/4@1/4", "2/4@1", "2/4@5/4"])
-        #expect(table.pickup == beats(frac(1, 4)))
-        expectSameBarlines(original, table, from: beatTime(frac(5, 4)), to: 4)
+        #expect(table.pickup == scoreDuration(frac(1, 4)))
+        expectSameBarlines(original, table, from: scoreTime(frac(5, 4)), to: 4)
     }
 
     @Test

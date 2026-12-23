@@ -16,11 +16,11 @@ struct KeyTableStoredEntryTests {
 extension KeyTableStoredEntryTests {
     @Test
     func codable_extended() throws {
-        let original = KeyTable<BeatTime>.StoredEntry(time: 1,
-                                                      key: key(2),
-                                                      extras: sampleExtras("major"))
+        let original = KeyTable<ScoreTime>.StoredEntry(time: 1,
+                                                       key: key(2),
+                                                       extras: sampleExtras("major"))
         let data = try JSONEncoder().encode(original)
-        let decoded = try JSONDecoder().decode(KeyTable<BeatTime>.StoredEntry.self,
+        let decoded = try JSONDecoder().decode(KeyTable<ScoreTime>.StoredEntry.self,
                                                from: data)
 
         #expect(decoded == original)
@@ -29,11 +29,11 @@ extension KeyTableStoredEntryTests {
 
     @Test
     func codable_simple() throws {
-        let original = KeyTable<BeatTime>.StoredEntry(time: 1,
-                                                      key: key(-3),
-                                                      extras: nil)
+        let original = KeyTable<ScoreTime>.StoredEntry(time: 1,
+                                                       key: key(-3),
+                                                       extras: nil)
         let data = try JSONEncoder().encode(original)
-        let decoded = try JSONDecoder().decode(KeyTable<BeatTime>.StoredEntry.self,
+        let decoded = try JSONDecoder().decode(KeyTable<ScoreTime>.StoredEntry.self,
                                                from: data)
 
         #expect(decoded == original)
@@ -42,11 +42,11 @@ extension KeyTableStoredEntryTests {
 
     @Test
     func decode_assignsFreshIdentity() throws {
-        let original = KeyTable<BeatTime>.StoredEntry(time: 1,
-                                                      key: key(2),
-                                                      extras: nil)
+        let original = KeyTable<ScoreTime>.StoredEntry(time: 1,
+                                                       key: key(2),
+                                                       extras: nil)
         let data = try JSONEncoder().encode(original)
-        let decoded = try JSONDecoder().decode(KeyTable<BeatTime>.StoredEntry.self,
+        let decoded = try JSONDecoder().decode(KeyTable<ScoreTime>.StoredEntry.self,
                                                from: data)
 
         #expect(decoded.entryID != original.entryID)
@@ -54,12 +54,12 @@ extension KeyTableStoredEntryTests {
 
     @Test
     func decode_normalizesExtraNames() throws {
-        let original = KeyTable<BeatTime>.StoredEntry(time: 1,
-                                                      key: key(2),
-                                                      extras: Extras(elements: [Extra(name: "Fingering",
-                                                                                      values: [.string("1")])]))
+        let original = KeyTable<ScoreTime>.StoredEntry(time: 1,
+                                                       key: key(2),
+                                                       extras: Extras(elements: [Extra(name: "Fingering",
+                                                                                       values: [.string("1")])]))
         let data = try JSONEncoder().encode(original)
-        let decoded = try JSONDecoder().decode(KeyTable<BeatTime>.StoredEntry.self,
+        let decoded = try JSONDecoder().decode(KeyTable<ScoreTime>.StoredEntry.self,
                                                from: data)
 
         #expect(decoded.extras == Extras(elements: [Extra(name: Extra.fingering.name,
@@ -68,12 +68,12 @@ extension KeyTableStoredEntryTests {
 
     @Test
     func equality_ignoresIdentity() {
-        let entry1 = KeyTable<BeatTime>.StoredEntry(time: 1,
-                                                    key: key(2),
-                                                    extras: nil)
-        let entry2 = KeyTable<BeatTime>.StoredEntry(time: 1,
-                                                    key: key(2),
-                                                    extras: nil)
+        let entry1 = KeyTable<ScoreTime>.StoredEntry(time: 1,
+                                                     key: key(2),
+                                                     extras: nil)
+        let entry2 = KeyTable<ScoreTime>.StoredEntry(time: 1,
+                                                     key: key(2),
+                                                     extras: nil)
 
         #expect(entry1.entryID != entry2.entryID)
         #expect(entry1 == entry2)
@@ -81,20 +81,20 @@ extension KeyTableStoredEntryTests {
 
     @Test
     func inequality() {
-        let entry = KeyTable<BeatTime>.StoredEntry(time: 1,
-                                                   key: key(2),
-                                                   extras: nil)
+        let entry = KeyTable<ScoreTime>.StoredEntry(time: 1,
+                                                    key: key(2),
+                                                    extras: nil)
 
-        #expect(entry != KeyTable<BeatTime>.StoredEntry(time: 2, key: key(2), extras: nil))
-        #expect(entry != KeyTable<BeatTime>.StoredEntry(time: 1, key: key(3), extras: nil))
-        #expect(entry != KeyTable<BeatTime>.StoredEntry(time: 1, key: key(2), extras: sampleExtras("major")))
+        #expect(entry != KeyTable<ScoreTime>.StoredEntry(time: 2, key: key(2), extras: nil))
+        #expect(entry != KeyTable<ScoreTime>.StoredEntry(time: 1, key: key(3), extras: nil))
+        #expect(entry != KeyTable<ScoreTime>.StoredEntry(time: 1, key: key(2), extras: sampleExtras("major")))
     }
 
     @Test
     func init_emptyExtras_isSimple() {
-        let entry = KeyTable<BeatTime>.StoredEntry(time: 0,
-                                                   key: key(0),
-                                                   extras: Extras(elements: []))
+        let entry = KeyTable<ScoreTime>.StoredEntry(time: 0,
+                                                    key: key(0),
+                                                    extras: Extras(elements: []))
 
         #expect(entry.extras == nil)
     }
@@ -102,19 +102,19 @@ extension KeyTableStoredEntryTests {
     @Test
     func init_keepsEntryID() {
         let entryID = EntryID()
-        let entry = KeyTable<BeatTime>.StoredEntry(entryID: entryID,
-                                                   time: 0,
-                                                   key: key(0),
-                                                   extras: nil)
+        let entry = KeyTable<ScoreTime>.StoredEntry(entryID: entryID,
+                                                    time: 0,
+                                                    key: key(0),
+                                                    extras: nil)
 
         #expect(entry.entryID == entryID)
     }
 
     @Test
     func init_withExtras_isExtended() {
-        let entry = KeyTable<BeatTime>.StoredEntry(time: 2,
-                                                   key: key(-1),
-                                                   extras: sampleExtras("major"))
+        let entry = KeyTable<ScoreTime>.StoredEntry(time: 2,
+                                                    key: key(-1),
+                                                    extras: sampleExtras("major"))
 
         #expect(entry.time == 2)
         #expect(entry.extras == sampleExtras("major"))
@@ -123,9 +123,9 @@ extension KeyTableStoredEntryTests {
 
     @Test
     func moved_keepsIdentityKeyAndExtras() {
-        let entry = KeyTable<BeatTime>.StoredEntry(time: 2,
-                                                   key: key(4),
-                                                   extras: sampleExtras("major"))
+        let entry = KeyTable<ScoreTime>.StoredEntry(time: 2,
+                                                    key: key(4),
+                                                    extras: sampleExtras("major"))
         let moved = entry.moved(to: 5)
 
         #expect(moved.time == 5)
@@ -136,9 +136,9 @@ extension KeyTableStoredEntryTests {
 
     @Test
     func with_keepsIdentityTimeAndExtras() {
-        let entry = KeyTable<BeatTime>.StoredEntry(time: 2,
-                                                   key: key(1, .major),
-                                                   extras: sampleExtras("major"))
+        let entry = KeyTable<ScoreTime>.StoredEntry(time: 2,
+                                                    key: key(1, .major),
+                                                    extras: sampleExtras("major"))
         let changed = entry.with(key(3, .major))
 
         #expect(changed.time == 2)

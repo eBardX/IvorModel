@@ -29,7 +29,7 @@ extension HarpPedalerTests {
                                            WrittenNote(1, frac(1, 8), "C♯4")])
         let entries = pedaler.entries()
 
-        #expect(entries.map(\.time) == [beatTime(0), beatTime(frac(3, 4)), beatTime(1)])
+        #expect(entries.map(\.time) == [scoreTime(0), scoreTime(frac(3, 4)), scoreTime(1)])
         #expect(entries.map { $0.pedals[letter: .d] } == [.natural, .sharp, .sharp])
         #expect(entries.map { $0.pedals[letter: .c] } == [.natural, .natural, .sharp])
     }
@@ -46,10 +46,10 @@ extension HarpPedalerTests {
                      WrittenNote(1, frac(1, 4), "C♯4")]
         let rules = HarpPedalRules(gutRingTime: positiveSeconds(1))
         let plain = try makeHarpPedaler(notes, rules: rules)
-        let strong = try makeHarpPedaler(notes, rules: rules) { $0 == beatTime(frac(1, 2)) ? 4 : 0 }
+        let strong = try makeHarpPedaler(notes, rules: rules) { $0 == scoreTime(frac(1, 2)) ? 4 : 0 }
 
-        #expect(plain.entries().map(\.time) == [beatTime(0), beatTime(1)])
-        #expect(strong.entries().map(\.time) == [beatTime(0), beatTime(frac(1, 2))])
+        #expect(plain.entries().map(\.time) == [scoreTime(0), scoreTime(1)])
+        #expect(strong.entries().map(\.time) == [scoreTime(0), scoreTime(frac(1, 2))])
     }
 
     @Test
@@ -59,7 +59,7 @@ extension HarpPedalerTests {
                                            WrittenNote(frac(1, 2), frac(1, 4), .e4)])
         let entries = pedaler.entries()
 
-        #expect(entries.map(\.time) == [beatTime(0)])
+        #expect(entries.map(\.time) == [scoreTime(0)])
         #expect(entries.map(\.pedals) == [.allNatural])
     }
 
@@ -78,7 +78,7 @@ extension HarpPedalerTests {
                                           from: 1)
         let entries = pedaler.entries()
 
-        #expect(entries.map(\.time) == [beatTime(1)])
+        #expect(entries.map(\.time) == [scoreTime(1)])
         #expect(entries.first?.pedals[letter: .c] == .sharp)
     }
 
@@ -89,7 +89,7 @@ extension HarpPedalerTests {
                                           from: 1)
         let entries = pedaler.entries()
 
-        #expect(entries.map(\.time) == [beatTime(1)])
+        #expect(entries.map(\.time) == [scoreTime(1)])
         #expect(entries.map(\.pedals) == [.allNatural])
     }
 
@@ -103,7 +103,7 @@ extension HarpPedalerTests {
                                           from: 1)
         let entries = pedaler.entries()
 
-        #expect(entries.map(\.time) == [beatTime(1), beatTime(2)])
+        #expect(entries.map(\.time) == [scoreTime(1), scoreTime(2)])
         #expect(entries.map { $0.pedals[letter: .f] } == [.natural, .sharp])
     }
 
@@ -113,7 +113,7 @@ extension HarpPedalerTests {
                                            WrittenNote(1, frac(1, 4), "C♯4")])
         let entries = pedaler.entries()
 
-        #expect(entries.map(\.time) == [beatTime(0), beatTime(1)])
+        #expect(entries.map(\.time) == [scoreTime(0), scoreTime(1)])
         #expect(entries.map { $0.pedals[letter: .c] } == [.natural, .sharp])
     }
 
@@ -130,7 +130,7 @@ extension HarpPedalerTests {
                                            WrittenNote(frac(1, 4), frac(1, 4), "B♭4")])
         let entries = pedaler.entries()
 
-        #expect(entries.map(\.time) == [beatTime(0), beatTime(frac(1, 4))])
+        #expect(entries.map(\.time) == [scoreTime(0), scoreTime(frac(1, 4))])
         #expect(entries.last?.pedals[letter: .b] == .flat)
         #expect(entries.last?.pedals[letter: .d] == .sharp)
     }
@@ -147,7 +147,7 @@ extension HarpPedalerTests {
                                            WrittenNote(frac(1, 2), frac(1, 4), "B♭4")])
         let entries = pedaler.entries()
 
-        #expect(entries.map(\.time) == [beatTime(0), beatTime(frac(1, 4)), beatTime(frac(1, 2))])
+        #expect(entries.map(\.time) == [scoreTime(0), scoreTime(frac(1, 4)), scoreTime(frac(1, 2))])
         #expect(entries.last?.pedals[letter: .b] == .flat)
         #expect(entries.last?.pedals[letter: .d] == .sharp)
     }
@@ -159,7 +159,7 @@ extension HarpPedalerTests {
                                           start: start)
         let entries = pedaler.entries()
 
-        #expect(entries.map(\.time) == [beatTime(0)])
+        #expect(entries.map(\.time) == [scoreTime(0)])
         #expect(entries.map(\.pedals) == [start])
     }
 
@@ -175,7 +175,7 @@ extension HarpPedalerTests {
                                            WrittenNote(frac(1, 4), frac(1, 4), "D♯4")])
         let entries = pedaler.entries()
 
-        #expect(entries.map(\.time) == [beatTime(0), beatTime(frac(1, 4))])
+        #expect(entries.map(\.time) == [scoreTime(0), scoreTime(frac(1, 4))])
         #expect(entries.last?.pedals[letter: .c] == .sharp)
         #expect(entries.last?.pedals[letter: .d] == .sharp)
     }
@@ -189,7 +189,7 @@ extension HarpPedalerTests {
                                            WrittenNote(1, frac(1, 4), .d4)])
         let entries = pedaler.entries()
 
-        #expect(entries.map(\.time) == [beatTime(0)])
+        #expect(entries.map(\.time) == [scoreTime(0)])
         #expect(entries.map(\.pedals) == [.allNatural])
     }
 }

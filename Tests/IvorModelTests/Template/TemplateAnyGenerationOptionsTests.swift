@@ -16,11 +16,11 @@ struct TemplateAnyGenerationOptionsTests {
 extension TemplateAnyGenerationOptionsTests {
     @Test
     func codable() throws {
-        let originals: [Template.AnyGenerationOptions] = [.absoluteBeat(.init(order: 4)),
+        let originals: [Template.AnyGenerationOptions] = [.absoluteScore(.init(order: 4)),
                                                           .absoluteWall(.init(order: 2)),
-                                                          .keyboardBeat(.init(length: .noteCount(12))),
+                                                          .keyboardScore(.init(length: .noteCount(12))),
                                                           .keyboardWall(.init(length: .noteCount(8))),
-                                                          .standardBeat(StandardBeatOptions(order: 3)),
+                                                          .standardScore(StandardScoreOptions(order: 3)),
                                                           .standardWall(.init(order: 5))]
 
         for original in originals {
@@ -34,8 +34,8 @@ extension TemplateAnyGenerationOptionsTests {
 
     @Test
     func hashable() {
-        let options: Set<Template.AnyGenerationOptions> = [.standardBeat(StandardBeatOptions()),
-                                                           .standardBeat(StandardBeatOptions()),
+        let options: Set<Template.AnyGenerationOptions> = [.standardScore(StandardScoreOptions()),
+                                                           .standardScore(StandardScoreOptions()),
                                                            .standardWall(.init())]
 
         #expect(options.count == 2)
@@ -43,32 +43,32 @@ extension TemplateAnyGenerationOptionsTests {
 
     @Test
     func init_absolute() {
-        #expect(Template.AnyGenerationOptions(Template.GenerationOptions<BeatTime, Frequency>()) == .absoluteBeat(.init()))
+        #expect(Template.AnyGenerationOptions(Template.GenerationOptions<ScoreTime, Frequency>()) == .absoluteScore(.init()))
         #expect(Template.AnyGenerationOptions(Template.GenerationOptions<WallTime, Frequency>()) == .absoluteWall(.init()))
     }
 
     @Test
     func init_keyboard() {
-        #expect(Template.AnyGenerationOptions(Template.GenerationOptions<BeatTime, NoteNumber>()) == .keyboardBeat(.init()))
+        #expect(Template.AnyGenerationOptions(Template.GenerationOptions<ScoreTime, NoteNumber>()) == .keyboardScore(.init()))
         #expect(Template.AnyGenerationOptions(Template.GenerationOptions<WallTime, NoteNumber>()) == .keyboardWall(.init()))
     }
 
     @Test
     func init_standard() {
-        #expect(Template.AnyGenerationOptions(StandardBeatOptions(order: 2)) == .standardBeat(StandardBeatOptions(order: 2)))
+        #expect(Template.AnyGenerationOptions(StandardScoreOptions(order: 2)) == .standardScore(StandardScoreOptions(order: 2)))
         #expect(Template.AnyGenerationOptions(Template.GenerationOptions<WallTime, Pitch>()) == .standardWall(.init()))
     }
 
     @Test
     func otherTemplates_withoutTemplateMix_isEmpty() {
-        #expect(Template.AnyGenerationOptions.standardBeat(StandardBeatOptions()).otherTemplates.isEmpty)
+        #expect(Template.AnyGenerationOptions.standardScore(StandardScoreOptions()).otherTemplates.isEmpty)
     }
 
     @Test
     func otherTemplates_withTemplateMix() {
         let other = Template.OtherTemplate(templateID: TemplateID(), templateName: "Other")
-        let options = Template.AnyGenerationOptions.standardBeat(StandardBeatOptions(templateMix: .blend([.init(template: other,
-                                                                                                                weight: 0.5)])))
+        let options = Template.AnyGenerationOptions.standardScore(StandardScoreOptions(templateMix: .blend([.init(template: other,
+                                                                                                                  weight: 0.5)])))
 
         #expect(options.otherTemplates == [other])
     }
@@ -76,16 +76,16 @@ extension TemplateAnyGenerationOptionsTests {
     @Test
     func otherTemplates_withTemplateMix_everyCase() {
         let other = Template.OtherTemplate(templateID: TemplateID(), templateName: "Other")
-        let options: [Template.AnyGenerationOptions] = [.absoluteBeat(.init(templateMix: .blend([.init(template: other,
-                                                                                                       weight: 0.5)]))),
+        let options: [Template.AnyGenerationOptions] = [.absoluteScore(.init(templateMix: .blend([.init(template: other,
+                                                                                                        weight: 0.5)]))),
                                                         .absoluteWall(.init(templateMix: .blend([.init(template: other,
                                                                                                        weight: 0.5)]))),
-                                                        .keyboardBeat(.init(templateMix: .blend([.init(template: other,
-                                                                                                       weight: 0.5)]))),
+                                                        .keyboardScore(.init(templateMix: .blend([.init(template: other,
+                                                                                                        weight: 0.5)]))),
                                                         .keyboardWall(.init(templateMix: .blend([.init(template: other,
                                                                                                        weight: 0.5)]))),
-                                                        .standardBeat(.init(templateMix: .blend([.init(template: other,
-                                                                                                       weight: 0.5)]))),
+                                                        .standardScore(.init(templateMix: .blend([.init(template: other,
+                                                                                                        weight: 0.5)]))),
                                                         .standardWall(.init(templateMix: .blend([.init(template: other,
                                                                                                        weight: 0.5)])))]
 
@@ -96,21 +96,21 @@ extension TemplateAnyGenerationOptionsTests {
 
     @Test
     func pitchNotation() {
-        #expect(Template.AnyGenerationOptions.absoluteBeat(.init()).pitchNotation == .absolute)
+        #expect(Template.AnyGenerationOptions.absoluteScore(.init()).pitchNotation == .absolute)
         #expect(Template.AnyGenerationOptions.absoluteWall(.init()).pitchNotation == .absolute)
-        #expect(Template.AnyGenerationOptions.keyboardBeat(.init()).pitchNotation == .keyboard)
+        #expect(Template.AnyGenerationOptions.keyboardScore(.init()).pitchNotation == .keyboard)
         #expect(Template.AnyGenerationOptions.keyboardWall(.init()).pitchNotation == .keyboard)
-        #expect(Template.AnyGenerationOptions.standardBeat(.init()).pitchNotation == .standard)
+        #expect(Template.AnyGenerationOptions.standardScore(.init()).pitchNotation == .standard)
         #expect(Template.AnyGenerationOptions.standardWall(.init()).pitchNotation == .standard)
     }
 
     @Test
     func timeBasis() {
-        #expect(Template.AnyGenerationOptions.absoluteBeat(.init()).timeBasis == .beat)
+        #expect(Template.AnyGenerationOptions.absoluteScore(.init()).timeBasis == .score)
         #expect(Template.AnyGenerationOptions.absoluteWall(.init()).timeBasis == .wall)
-        #expect(Template.AnyGenerationOptions.keyboardBeat(.init()).timeBasis == .beat)
+        #expect(Template.AnyGenerationOptions.keyboardScore(.init()).timeBasis == .score)
         #expect(Template.AnyGenerationOptions.keyboardWall(.init()).timeBasis == .wall)
-        #expect(Template.AnyGenerationOptions.standardBeat(.init()).timeBasis == .beat)
+        #expect(Template.AnyGenerationOptions.standardScore(.init()).timeBasis == .score)
         #expect(Template.AnyGenerationOptions.standardWall(.init()).timeBasis == .wall)
     }
 }

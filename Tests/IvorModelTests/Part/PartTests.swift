@@ -21,15 +21,15 @@ extension PartTests {
 
         #expect(part.noteCount == 3)
         #expect(part.pitchRange == Pitch.c3...Pitch.g4)
-        #expect(part.timeRange == beatTime(0)...beatTime(3))
-        #expect(part.attackingIn(beatTime(1)...beatTime(1)).count == 2)
-        #expect(part.soundingIn(beatTime(0)...beatTime(0)).count == 1)
+        #expect(part.timeRange == scoreTime(0)...scoreTime(3))
+        #expect(part.attackingIn(scoreTime(1)...scoreTime(1)).count == 2)
+        #expect(part.soundingIn(scoreTime(0)...scoreTime(0)).count == 1)
         #expect(part.pitchIn(Pitch.c3...Pitch.c3).count == 1)
     }
 
     @Test
     func attackingIn_matching() {
-        var part = Part<BeatTime, Pitch>(name: "Violin")
+        var part = Part<ScoreTime, Pitch>(name: "Violin")
 
         let matchID = part.strands[0].noteTable.insert(attack: 1, duration: 1, pitch: .c4)
 
@@ -42,7 +42,7 @@ extension PartTests {
 
     @Test
     func attackingIn_notMatching() {
-        var part = Part<BeatTime, Pitch>(name: "Violin")
+        var part = Part<ScoreTime, Pitch>(name: "Violin")
 
         part.strands[0].noteTable.insert(attack: 5, duration: 1, pitch: .c4)
 
@@ -53,9 +53,9 @@ extension PartTests {
 
     @Test
     func codable() throws {
-        let original = Part<BeatTime, Pitch>(name: "Violin")
+        let original = Part<ScoreTime, Pitch>(name: "Violin")
         let data = try JSONEncoder().encode(original)
-        let decoded = try JSONDecoder().decode(Part<BeatTime, Pitch>.self, from: data)
+        let decoded = try JSONDecoder().decode(Part<ScoreTime, Pitch>.self, from: data)
 
         #expect(decoded.name == original.name)
         #expect(decoded.timeRange == nil)
@@ -66,8 +66,8 @@ extension PartTests {
 
     @Test
     func codable_extrasRoundTrip() throws {
-        let part = Part<BeatTime, Pitch>(name: "Violin", extras: makeChannelExtras(3))
-        let decoded = try JSONDecoder().decode(Part<BeatTime, Pitch>.self, from: JSONEncoder().encode(part))
+        let part = Part<ScoreTime, Pitch>(name: "Violin", extras: makeChannelExtras(3))
+        let decoded = try JSONDecoder().decode(Part<ScoreTime, Pitch>.self, from: JSONEncoder().encode(part))
 
         #expect(decoded.extras == part.extras)
     }
@@ -80,7 +80,7 @@ extension PartTests {
 
         #expect(object["harpMuffles"] != nil)
 
-        let decoded = try JSONDecoder().decode(Part<BeatTime, Pitch>.self, from: data)
+        let decoded = try JSONDecoder().decode(Part<ScoreTime, Pitch>.self, from: data)
 
         #expect(decoded.harpMuffles == original.harpMuffles)
     }
@@ -93,23 +93,23 @@ extension PartTests {
 
         #expect(object["harpPedals"] != nil)
 
-        let decoded = try JSONDecoder().decode(Part<BeatTime, Pitch>.self, from: data)
+        let decoded = try JSONDecoder().decode(Part<ScoreTime, Pitch>.self, from: data)
 
         #expect(decoded.harpPedals == original.harpPedals)
     }
 
     @Test
     func codable_keepsPartID() throws {
-        let original = Part<BeatTime, Pitch>(name: "Violin")
+        let original = Part<ScoreTime, Pitch>(name: "Violin")
         let data = try JSONEncoder().encode(original)
-        let decoded = try JSONDecoder().decode(Part<BeatTime, Pitch>.self, from: data)
+        let decoded = try JSONDecoder().decode(Part<ScoreTime, Pitch>.self, from: data)
 
         #expect(decoded.partID == original.partID)
     }
 
     @Test
     func codable_missingPedalsKeyThrows() throws {
-        let data = try JSONEncoder().encode(Part<BeatTime, Pitch>(name: "Violin"))
+        let data = try JSONEncoder().encode(Part<ScoreTime, Pitch>(name: "Violin"))
         var object = try #require(JSONSerialization.jsonObject(with: data) as? [String: Any])
 
         object["pedals"] = nil
@@ -117,22 +117,22 @@ extension PartTests {
         let stripped = try JSONSerialization.data(withJSONObject: object)
 
         #expect(throws: DecodingError.self) {
-            try JSONDecoder().decode(Part<BeatTime, Pitch>.self, from: stripped)
+            try JSONDecoder().decode(Part<ScoreTime, Pitch>.self, from: stripped)
         }
     }
 
     @Test
     func codable_noExtrasOmitsKey() throws {
-        let data = try JSONEncoder().encode(Part<BeatTime, Pitch>(name: "Violin"))
+        let data = try JSONEncoder().encode(Part<ScoreTime, Pitch>(name: "Violin"))
         let object = try #require(JSONSerialization.jsonObject(with: data) as? [String: Any])
 
         #expect(object["extras"] == nil)
-        #expect(try JSONDecoder().decode(Part<BeatTime, Pitch>.self, from: data).extras == nil)
+        #expect(try JSONDecoder().decode(Part<ScoreTime, Pitch>.self, from: data).extras == nil)
     }
 
     @Test
     func codable_noPedalsEncodesEmptyObject() throws {
-        let data = try JSONEncoder().encode(Part<BeatTime, Pitch>(name: "Violin"))
+        let data = try JSONEncoder().encode(Part<ScoreTime, Pitch>(name: "Violin"))
         let object = try #require(JSONSerialization.jsonObject(with: data) as? [String: Any])
         let pedals = try #require(object["pedals"] as? [String: Any])
 
@@ -141,12 +141,12 @@ extension PartTests {
 
     @Test
     func codable_normalizesName() throws {
-        let data = try JSONEncoder().encode(Part<BeatTime, Pitch>(name: "Violin"))
+        let data = try JSONEncoder().encode(Part<ScoreTime, Pitch>(name: "Violin"))
         var object = try #require(JSONSerialization.jsonObject(with: data) as? [String: Any])
 
         object["name"] = " Violin \n 1 "
 
-        let decoded = try JSONDecoder().decode(Part<BeatTime, Pitch>.self,
+        let decoded = try JSONDecoder().decode(Part<ScoreTime, Pitch>.self,
                                                from: JSONSerialization.data(withJSONObject: object))
 
         #expect(decoded.name == "Violin 1")
@@ -159,19 +159,19 @@ extension PartTests {
 
         #expect(object["harpMuffles"] == nil)
 
-        let decoded = try JSONDecoder().decode(Part<BeatTime, Pitch>.self, from: data)
+        let decoded = try JSONDecoder().decode(Part<ScoreTime, Pitch>.self, from: data)
 
         #expect(decoded.harpMuffles.isEmpty)
     }
 
     @Test
     func codable_omitsEmptyHarpPedals() throws {
-        let data = try JSONEncoder().encode(Part<BeatTime, Pitch>(name: "Empty"))
+        let data = try JSONEncoder().encode(Part<ScoreTime, Pitch>(name: "Empty"))
         let object = try #require(JSONSerialization.jsonObject(with: data) as? [String: Any])
 
         #expect(object["harpPedals"] == nil)
 
-        let decoded = try JSONDecoder().decode(Part<BeatTime, Pitch>.self, from: data)
+        let decoded = try JSONDecoder().decode(Part<ScoreTime, Pitch>.self, from: data)
 
         #expect(decoded.harpPedals.isEmpty)
     }
@@ -192,14 +192,14 @@ extension PartTests {
 
     @Test
     func codable_pedalsRoundTrip() throws {
-        var sustain = PedalTable<BeatTime>()
+        var sustain = PedalTable<ScoreTime>()
 
         sustain.insert(time: 1, level: .down)
         sustain.insert(time: 3, level: .up)
         sustain.insert(time: 3, level: .down)
 
-        let part = Part<BeatTime, Pitch>(name: "Piano", pedals: [.sustain: sustain])
-        let decoded = try JSONDecoder().decode(Part<BeatTime, Pitch>.self, from: JSONEncoder().encode(part))
+        let part = Part<ScoreTime, Pitch>(name: "Piano", pedals: [.sustain: sustain])
+        let decoded = try JSONDecoder().decode(Part<ScoreTime, Pitch>.self, from: JSONEncoder().encode(part))
 
         #expect(Array(decoded.pedals.keys) == [.sustain])
         #expect(decoded.pedals[.sustain]?.map(\.time) == [1, 3, 3])
@@ -208,20 +208,20 @@ extension PartTests {
 
     @Test
     func codable_rejectsDuplicateStrandIDs() throws {
-        let strand = Strand<BeatTime, Pitch>()
-        let part = Part<BeatTime, Pitch>(partID: PartID(), name: "Bad", strands: [strand, strand])
+        let strand = Strand<ScoreTime, Pitch>()
+        let part = Part<ScoreTime, Pitch>(partID: PartID(), name: "Bad", strands: [strand, strand])
 
         #expect(throws: DecodingError.self) {
-            try JSONDecoder().decode(Part<BeatTime, Pitch>.self, from: JSONEncoder().encode(part))
+            try JSONDecoder().decode(Part<ScoreTime, Pitch>.self, from: JSONEncoder().encode(part))
         }
     }
 
     @Test
     func codable_rejectsNoStrands() throws {
-        let part = Part<BeatTime, Pitch>(partID: PartID(), name: "Bad", strands: [])
+        let part = Part<ScoreTime, Pitch>(partID: PartID(), name: "Bad", strands: [])
 
         #expect(throws: DecodingError.self) {
-            try JSONDecoder().decode(Part<BeatTime, Pitch>.self, from: JSONEncoder().encode(part))
+            try JSONDecoder().decode(Part<ScoreTime, Pitch>.self, from: JSONEncoder().encode(part))
         }
     }
 
@@ -241,7 +241,7 @@ extension PartTests {
     @Test
     func codable_roundTripsStrands() throws {
         let part = makeTwoHandPiano()
-        let decoded = try JSONDecoder().decode(Part<BeatTime, Pitch>.self, from: JSONEncoder().encode(part))
+        let decoded = try JSONDecoder().decode(Part<ScoreTime, Pitch>.self, from: JSONEncoder().encode(part))
 
         #expect(decoded.strandIDs == part.strandIDs)
         #expect(decoded.strands.map(\.name) == ["RH", "LH"])
@@ -251,7 +251,7 @@ extension PartTests {
 
     @Test
     func codable_targetGradeEncodedOnlyWhenSet() throws {
-        var part = Part<BeatTime, Pitch>(name: "P")
+        var part = Part<ScoreTime, Pitch>(name: "P")
         let plain = try #require(JSONSerialization.jsonObject(with: JSONEncoder().encode(part)) as? [String: Any])
 
         #expect(plain["targetGrade"] == nil)
@@ -262,12 +262,12 @@ extension PartTests {
         let set = try #require(JSONSerialization.jsonObject(with: data) as? [String: Any])
 
         #expect(set["targetGrade"] as? String == "amateur")
-        #expect(try JSONDecoder().decode(Part<BeatTime, Pitch>.self, from: data).targetGrade == .amateur)
+        #expect(try JSONDecoder().decode(Part<ScoreTime, Pitch>.self, from: data).targetGrade == .amateur)
     }
 
     @Test
     func duplicated() {
-        let original = Part<BeatTime, Pitch>(name: "Piano")
+        let original = Part<ScoreTime, Pitch>(name: "Piano")
         let duplicate = original.duplicated()
 
         #expect(duplicate.partID != original.partID)
@@ -289,13 +289,13 @@ extension PartTests {
 
     @Test
     func duplicated_givesNotesFreshIDs() throws {
-        var noteTable = NoteTable<BeatTime, Pitch>()
+        var noteTable = NoteTable<ScoreTime, Pitch>()
 
         noteTable.insert(attack: 0, duration: 1, pitch: .c4, extras: sampleExtras("first"))
         noteTable.insert(attack: 1, duration: 1, startPitch: .d4, endPitch: .e4)
         try noteTable.insert(attack: 2, duration: 1, pitch: .g4, ornamentation: fullOrnamentation())
 
-        let original = Part<BeatTime, Pitch>(name: "Piano", noteTable: noteTable)
+        let original = Part<ScoreTime, Pitch>(name: "Piano", noteTable: noteTable)
         let copy = original.duplicated()
 
         #expect(Set(copy.strands[0].noteTable.map(\.noteID)).isDisjoint(with: original.strands[0].noteTable.map(\.noteID)))
@@ -313,7 +313,7 @@ extension PartTests {
 
     @Test
     func duplicated_keepsExtras() {
-        let part = Part<BeatTime, Pitch>(name: "Violin", extras: makeChannelExtras(3))
+        let part = Part<ScoreTime, Pitch>(name: "Violin", extras: makeChannelExtras(3))
 
         #expect(part.duplicated().extras == part.extras)
     }
@@ -349,18 +349,18 @@ extension PartTests {
 
     @Test
     func duplicated_keepsPedals() {
-        var soft = PedalTable<BeatTime>()
+        var soft = PedalTable<ScoreTime>()
 
         soft.insert(time: 2, level: .down)
 
-        let part = Part<BeatTime, Pitch>(name: "Piano", pedals: [.soft: soft])
+        let part = Part<ScoreTime, Pitch>(name: "Piano", pedals: [.soft: soft])
 
         #expect(part.duplicated().pedals[.soft]?.map(\.time) == [2])
     }
 
     @Test
     func extras_emptyAssignmentBecomesNil() {
-        var part = Part<BeatTime, Pitch>(name: "Violin", extras: makeChannelExtras(3))
+        var part = Part<ScoreTime, Pitch>(name: "Violin", extras: makeChannelExtras(3))
 
         part.extras = Extras()
 
@@ -369,7 +369,7 @@ extension PartTests {
 
     @Test
     func init_defaults() {
-        let part = Part<BeatTime, Pitch>(name: "Piano")
+        let part = Part<ScoreTime, Pitch>(name: "Piano")
 
         #expect(part.name == "Piano")
         #expect(part.timeRange == nil)
@@ -381,50 +381,50 @@ extension PartTests {
 
     @Test
     func init_dropsEmptyPedalTables() {
-        var sustain = PedalTable<BeatTime>()
+        var sustain = PedalTable<ScoreTime>()
 
         sustain.insert(time: 0, level: .down)
 
-        let part = Part<BeatTime, Pitch>(name: "Piano",
-                                         pedals: [.sostenuto: PedalTable(), .sustain: sustain])
+        let part = Part<ScoreTime, Pitch>(name: "Piano",
+                                          pedals: [.sostenuto: PedalTable(), .sustain: sustain])
 
         #expect(Array(part.pedals.keys) == [.sustain])
     }
 
     @Test
     func init_emptyExtrasBecomeNil() {
-        #expect(Part<BeatTime, Pitch>(name: "Violin", extras: Extras()).extras == nil)
+        #expect(Part<ScoreTime, Pitch>(name: "Violin", extras: Extras()).extras == nil)
     }
 
     @Test
     func init_extras() {
-        #expect(Part<BeatTime, Pitch>(name: "Violin", extras: makeChannelExtras(3)).extras == makeChannelExtras(3))
+        #expect(Part<ScoreTime, Pitch>(name: "Violin", extras: makeChannelExtras(3)).extras == makeChannelExtras(3))
     }
 
     @Test
     func init_generatesUniquePartID() {
-        let part1 = Part<BeatTime, Pitch>(name: "Piano")
-        let part2 = Part<BeatTime, Pitch>(name: "Piano")
+        let part1 = Part<ScoreTime, Pitch>(name: "Piano")
+        let part2 = Part<ScoreTime, Pitch>(name: "Piano")
 
         #expect(part1.partID != part2.partID)
     }
 
     @Test
     func init_name() {
-        let part = Part<BeatTime, Pitch>(name: "Cello")
+        let part = Part<ScoreTime, Pitch>(name: "Cello")
 
         #expect(part.name == "Cello")
     }
 
     @Test
     func init_normalizesName() {
-        #expect(Part<BeatTime, Pitch>(name: "  Violin\t 1 ").name == "Violin 1")
-        #expect(Part<BeatTime, Pitch>(name: "   ").name.isEmpty)
+        #expect(Part<ScoreTime, Pitch>(name: "  Violin\t 1 ").name == "Violin 1")
+        #expect(Part<ScoreTime, Pitch>(name: "   ").name.isEmpty)
     }
 
     @Test
     func init_noteTable_makesOneUnnamedStrand() {
-        let part = Part<BeatTime, Pitch>(name: "Flute")
+        let part = Part<ScoreTime, Pitch>(name: "Flute")
 
         #expect(part.strands.count == 1)
         #expect(part.strands[0].name.isEmpty)
@@ -432,7 +432,7 @@ extension PartTests {
 
     @Test
     func init_targetGradeDefaultsToNil() {
-        #expect(Part<BeatTime, Pitch>(name: "P").targetGrade == nil)
+        #expect(Part<ScoreTime, Pitch>(name: "P").targetGrade == nil)
     }
 
     @Test
@@ -450,7 +450,7 @@ extension PartTests {
     func mergedNoteTable_holdsEveryNoteInTimeOrder() {
         let merged = makeTwoHandPiano().mergedNoteTable
 
-        #expect(merged.map(\.attack) == [0, 1, 1].map(beatTime))
+        #expect(merged.map(\.attack) == [0, 1, 1].map(scoreTime))
         #expect(merged.count == 3)
     }
 
@@ -468,7 +468,7 @@ extension PartTests {
 
     @Test
     func name_assignmentNormalizes() {
-        var part = Part<BeatTime, Pitch>(name: "Violin")
+        var part = Part<ScoreTime, Pitch>(name: "Violin")
 
         part.name = " Viola \n da  gamba "
 
@@ -477,7 +477,7 @@ extension PartTests {
 
     @Test
     func pedals_assignmentDropsEmptyTables() {
-        var part = Part<BeatTime, Pitch>(name: "Piano")
+        var part = Part<ScoreTime, Pitch>(name: "Piano")
 
         part.pedals[.legato] = PedalTable()
 
@@ -496,7 +496,7 @@ extension PartTests {
 
     @Test
     func pitchIn_matching() {
-        var part = Part<BeatTime, Pitch>(name: "Violin")
+        var part = Part<ScoreTime, Pitch>(name: "Violin")
 
         let matchID = part.strands[0].noteTable.insert(attack: 0, duration: 1, pitch: .e4)
 
@@ -509,7 +509,7 @@ extension PartTests {
 
     @Test
     func pitchIn_notMatching() {
-        var part = Part<BeatTime, Pitch>(name: "Violin")
+        var part = Part<ScoreTime, Pitch>(name: "Violin")
 
         part.strands[0].noteTable.insert(attack: 0, duration: 1, pitch: .a4)
 
@@ -529,7 +529,7 @@ extension PartTests {
 
     @Test
     func soundingIn_matching() {
-        var part = Part<BeatTime, Pitch>(name: "Violin")
+        var part = Part<ScoreTime, Pitch>(name: "Violin")
 
         // Attacks before the range, but sustains through it.
         let overlapID = part.strands[0].noteTable.insert(attack: 0, duration: 10, pitch: .c4)
@@ -541,7 +541,7 @@ extension PartTests {
 
     @Test
     func soundingIn_notMatching() {
-        var part = Part<BeatTime, Pitch>(name: "Violin")
+        var part = Part<ScoreTime, Pitch>(name: "Violin")
 
         part.strands[0].noteTable.insert(attack: 10, duration: 1, pitch: .c4)
 
@@ -561,15 +561,15 @@ extension PartTests {
 
     @Test
     func timeRange_empty() {
-        let part = Part<BeatTime, Pitch>(name: "Flute")
+        let part = Part<ScoreTime, Pitch>(name: "Flute")
 
         #expect(part.timeRange == nil)
     }
 
     @Test
     func unusedArpeggioGroup_looksAcrossStrands() throws {
-        var rightHand = NoteTable<BeatTime, Pitch>()
-        var leftHand = NoteTable<BeatTime, Pitch>()
+        var rightHand = NoteTable<ScoreTime, Pitch>()
+        var leftHand = NoteTable<ScoreTime, Pitch>()
 
         try rightHand.insert(attack: 0, duration: 1, pitch: .c4, ornamentation: .init(arpeggio: .init(group: 2)))
         try leftHand.insert(attack: 0, duration: 1, pitch: .c3, ornamentation: .init(arpeggio: .init(group: 5)))
@@ -577,8 +577,8 @@ extension PartTests {
         let part = Part(name: "Piano", strands: [Strand(noteTable: rightHand), Strand(noteTable: leftHand)])
 
         #expect(part.unusedArpeggioGroup == 6)
-        #expect(Part<BeatTime, Pitch>(name: "Empty").unusedArpeggioGroup == 1)
+        #expect(Part<ScoreTime, Pitch>(name: "Empty").unusedArpeggioGroup == 1)
     }
 
-    private typealias PartSB = Part<BeatTime, Pitch>
+    private typealias PartSB = Part<ScoreTime, Pitch>
 }

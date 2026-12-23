@@ -11,8 +11,8 @@ extension Meter {
     // The number of whole `length`s in `duration`, rounded down. `length` must be non-zero. Made
     // exact before converting, as `intValue` traps on an inexact number, even a whole one.
     //
-    internal static func floorQuotient(_ duration: BeatDuration,
-                                       _ length: BeatDuration) -> Int {
+    internal static func floorQuotient(_ duration: ScoreDuration,
+                                       _ length: ScoreDuration) -> Int {
         floor(duration.numberValue / length.numberValue).exact.intValue
     }
 
@@ -20,11 +20,11 @@ extension Meter {
     // What's left of `duration` after taking out as many whole `length`s as fit. `length` must be
     // non-zero.
     //
-    internal static func remainder(_ duration: BeatDuration,
-                                   _ length: BeatDuration) -> BeatDuration {
+    internal static func remainder(_ duration: ScoreDuration,
+                                   _ length: ScoreDuration) -> ScoreDuration {
         let quotient = floor(duration.numberValue / length.numberValue)
 
-        return BeatDuration(duration.numberValue - quotient * length.numberValue)
+        return ScoreDuration(duration.numberValue - quotient * length.numberValue)
     }
 
     // MARK: Internal Instance Properties
@@ -33,8 +33,8 @@ extension Meter {
     // The start of each beat of a full bar of this meter, measured from the start of the bar.
     // Empty if this meter is free.
     //
-    internal var beatOffsets: [BeatDuration] {
-        var start = BeatDuration.zero
+    internal var beatOffsets: [ScoreDuration] {
+        var start = ScoreDuration.zero
 
         return pulse.map { length in
             defer { start += length }
@@ -50,8 +50,8 @@ extension Meter {
     // its start and its length, all measured from the start of the full bar. `nil` if this meter
     // is free, or if `offset` isn't inside one bar.
     //
-    internal func beat(at offset: BeatDuration) -> (index: Int, start: BeatDuration, length: BeatDuration)? {
-        var start = BeatDuration.zero
+    internal func beat(at offset: ScoreDuration) -> (index: Int, start: ScoreDuration, length: ScoreDuration)? {
+        var start = ScoreDuration.zero
 
         for (index, length) in pulse.enumerated() {
             if offset < start + length {

@@ -20,7 +20,7 @@ extension Work.HarpPedalIssue {
         /// `HarpPedalRules.changeTime`, or under `HarpPedalRules.samePedalTime` when both
         /// changes move only the same pedal. The feet work independently, so a change on one
         /// foot puts no limit on the other’s. Measured in seconds, through the tempo map in a
-        /// beat work, after fermata holds. A warning.
+        /// score-time work, after fermata holds. A warning.
         case changeTooSoon
 
         /// An entry moves a pedal whose letter sounded on a gut or nylon string (any above

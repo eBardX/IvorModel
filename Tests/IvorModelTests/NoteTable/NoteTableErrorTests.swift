@@ -12,7 +12,7 @@ struct NoteTableErrorTests {
 // MARK: -
 
 extension NoteTableErrorTests {
-    private typealias ErrorSB = NoteTable<BeatTime, Pitch>.Error
+    private typealias ErrorSB = NoteTable<ScoreTime, Pitch>.Error
 
     @Test
     func category() {

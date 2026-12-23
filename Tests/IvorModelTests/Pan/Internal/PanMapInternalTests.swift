@@ -14,15 +14,15 @@ struct PanMapInternalTests {
 extension PanMapInternalTests {
     @Test
     func deduplicated_empty() {
-        #expect(PanMap<BeatTime>.deduplicated([]).isEmpty)
+        #expect(PanMap<ScoreTime>.deduplicated([]).isEmpty)
     }
 
     @Test
     func deduplicated_keepsFirstOccurrence() {
-        let first = PanMap<BeatTime>.StoredEntry(time: 1, pan: .left, extras: nil)
-        let duplicate = PanMap<BeatTime>.StoredEntry(time: 1, pan: .left, extras: nil)
-        let distinct = PanMap<BeatTime>.StoredEntry(time: 2, pan: .right, extras: nil)
-        let result = PanMap<BeatTime>.deduplicated([first, duplicate, distinct])
+        let first = PanMap<ScoreTime>.StoredEntry(time: 1, pan: .left, extras: nil)
+        let duplicate = PanMap<ScoreTime>.StoredEntry(time: 1, pan: .left, extras: nil)
+        let distinct = PanMap<ScoreTime>.StoredEntry(time: 2, pan: .right, extras: nil)
+        let result = PanMap<ScoreTime>.deduplicated([first, duplicate, distinct])
 
         #expect(result.count == 2)
         #expect(result[0].entryID == first.entryID)
@@ -31,7 +31,7 @@ extension PanMapInternalTests {
 
     @Test
     func firstIndex_entryID_found() throws {
-        var map = PanMap<BeatTime>()
+        var map = PanMap<ScoreTime>()
         var foundEntryID: EntryID?
 
         map.insert(time: 1, pan: .left)
@@ -45,7 +45,7 @@ extension PanMapInternalTests {
 
     @Test
     func firstIndex_entryID_notFound() {
-        let map = PanMap<BeatTime>()
+        let map = PanMap<ScoreTime>()
         let position = map.firstIndex(entryID: EntryID())
 
         #expect(position == nil)
@@ -53,7 +53,7 @@ extension PanMapInternalTests {
 
     @Test
     func firstIndex_found() {
-        var map = PanMap<BeatTime>()
+        var map = PanMap<ScoreTime>()
 
         map.insert(time: 1, pan: .left)
         map.insert(time: 2, pan: .right)
@@ -63,7 +63,7 @@ extension PanMapInternalTests {
 
     @Test
     func firstIndex_notFound() {
-        var map = PanMap<BeatTime>()
+        var map = PanMap<ScoreTime>()
 
         map.insert(time: 1, pan: .left)
 
@@ -74,30 +74,30 @@ extension PanMapInternalTests {
 
     @Test
     func hasExtras_withExtras() {
-        let entries = [PanMap<BeatTime>.StoredEntry(time: 1,
-                                                    pan: .left,
-                                                    extras: Extras(elements: [Extra(name: "auto")]))]
+        let entries = [PanMap<ScoreTime>.StoredEntry(time: 1,
+                                                     pan: .left,
+                                                     extras: Extras(elements: [Extra(name: "auto")]))]
 
-        #expect(PanMap<BeatTime>.hasExtras(in: entries))
+        #expect(PanMap<ScoreTime>.hasExtras(in: entries))
     }
 
     @Test
     func hasExtras_withoutExtras() {
-        let entries = [PanMap<BeatTime>.StoredEntry(time: 1, pan: .left, extras: nil)]
+        let entries = [PanMap<ScoreTime>.StoredEntry(time: 1, pan: .left, extras: nil)]
 
-        #expect(!PanMap<BeatTime>.hasExtras(in: entries))
+        #expect(!PanMap<ScoreTime>.hasExtras(in: entries))
     }
 
     @Test
     func insertionIndex_empty() {
-        let map = PanMap<BeatTime>()
+        let map = PanMap<ScoreTime>()
 
         #expect(map.insertionIndex(for: 1) == 0)
     }
 
     @Test
     func insertionIndex_middle() {
-        var map = PanMap<BeatTime>()
+        var map = PanMap<ScoreTime>()
 
         map.insert(time: 1, pan: .left)
         map.insert(time: 3, pan: .right)
@@ -107,7 +107,7 @@ extension PanMapInternalTests {
 
     @Test
     func trimmed_cutsARampAtBothEdges() {
-        var map = PanMap<BeatTime>()
+        var map = PanMap<ScoreTime>()
 
         map.insert(time: 0, pan: Pan(horizontal: -40))
         map.insert(time: 8, pan: Pan(horizontal: 40))
@@ -116,17 +116,17 @@ extension PanMapInternalTests {
 
         #expect(trimmed.map(\.time) == [2, 6])
         #expect(trimmed.map(\.pan) == [Pan(horizontal: -20), Pan(horizontal: 20)])
-        #expect(trimmed[4 as BeatTime] == map[4 as BeatTime])
+        #expect(trimmed[4 as ScoreTime] == map[4 as ScoreTime])
     }
 
     @Test
     func trimmed_empty_staysEmpty() {
-        #expect(PanMap<BeatTime>().trimmed(to: 1...2).isEmpty)
+        #expect(PanMap<ScoreTime>().trimmed(to: 1...2).isEmpty)
     }
 
     @Test
     func trimmed_keepsWhatLiesWithin() {
-        var map = PanMap<BeatTime>()
+        var map = PanMap<ScoreTime>()
 
         map.insert(time: 0, pan: .right)
         map.insert(time: 1, pan: .left)
@@ -138,7 +138,7 @@ extension PanMapInternalTests {
 
     @Test
     func trimmed_positionInForce_isEnteredAtTheStartOnly() {
-        var map = PanMap<BeatTime>()
+        var map = PanMap<ScoreTime>()
 
         map.insert(time: 0, pan: .left)
 

@@ -23,14 +23,14 @@ extension TempoMapIvorTests {
     func normalizingExtraNames_keepsEntryIdentityAndTime() throws {
         var tempoMap = TempoMap()
 
-        tempoMap.insert(beatTime: 2,
+        tempoMap.insert(scoreTime: 2,
                         tempo: .default,
                         extras: Extras(elements: [Extra(name: "TempoText", values: [.string("Lento")])]))
 
         let original = try #require(tempoMap.first)
         let normalized = try #require(tempoMap.normalizingExtraNames().first)
 
-        #expect(normalized.beatTime == original.beatTime)
+        #expect(normalized.scoreTime == original.scoreTime)
         #expect(normalized.entryID == original.entryID)
         #expect(normalized.tempo == original.tempo)
     }
@@ -39,9 +39,9 @@ extension TempoMapIvorTests {
     func normalizingExtraNames_leavesNormalizedAndBareEntriesAlone() {
         var tempoMap = TempoMap()
 
-        tempoMap.insert(beatTime: 0,
+        tempoMap.insert(scoreTime: 0,
                         tempo: .default)
-        tempoMap.insert(beatTime: 1,
+        tempoMap.insert(scoreTime: 1,
                         tempo: .default,
                         extras: Extras(elements: [Extra(name: Extra.tempoText.name, values: [.string("Allegro")])]))
 
@@ -52,10 +52,10 @@ extension TempoMapIvorTests {
     func normalizingExtraNames_normalizesEveryEntry() {
         var tempoMap = TempoMap()
 
-        tempoMap.insert(beatTime: 0,
+        tempoMap.insert(scoreTime: 0,
                         tempo: .default,
                         extras: Extras(elements: [Extra(name: "TempoText", values: [.string("Lento")])]))
-        tempoMap.insert(beatTime: 4,
+        tempoMap.insert(scoreTime: 4,
                         tempo: .default,
                         extras: Extras(elements: [Extra(name: "RampDuration", values: [.double(2)])]))
 

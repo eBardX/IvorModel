@@ -8,11 +8,11 @@ import XestiMarkov
 import XestiNumbers
 import XestiTools
 
-typealias BeatNotes = NoteTable<BeatTime, Pitch>
+typealias ScoreNotes = NoteTable<ScoreTime, Pitch>
 
-typealias StandardBeatOptions = Template.GenerationOptions<BeatTime, Pitch>
+typealias StandardScoreOptions = Template.GenerationOptions<ScoreTime, Pitch>
 
-typealias StandardBeatState = Template.State<BeatTime, Pitch>
+typealias StandardScoreState = Template.State<ScoreTime, Pitch>
 
 struct BeginCountVisitor: Template.ContentVisitor {
     let role: Template.ChainRole
@@ -76,8 +76,8 @@ struct MaximumOrderVisitor: Template.ContentVisitor {
 // are equal) and ignoring its note ID.
 //
 struct NoteTripleSB {
-    let attack: BeatTime
-    let duration: BeatDuration
+    let attack: ScoreTime
+    let duration: ScoreDuration
     let pitch: Pitch
 }
 
@@ -85,14 +85,14 @@ struct NoteTripleSB {
 // A pedaled harp part's table, with the work it's in.
 //
 struct PedaledTable {
-    let harpPedals: HarpPedalTable<BeatTime>
+    let harpPedals: HarpPedalTable<ScoreTime>
     let work: Work
 
     var count: Int {
         harpPedals.count
     }
 
-    var first: HarpPedalTable<BeatTime>.Entry? {
+    var first: HarpPedalTable<ScoreTime>.Entry? {
         harpPedals.first
     }
 }
@@ -146,14 +146,14 @@ struct WrittenNote {
     let pitch: Pitch
     let endPitch: Pitch?
     let extras: Extras?
-    let ornamentation: BeatNotes.Ornamentation?
+    let ornamentation: ScoreNotes.Ornamentation?
 
     init(_ attack: Number,
          _ duration: Number,
          _ pitch: Pitch,
          endPitch: Pitch? = nil,
          extras: Extras? = nil,
-         _ ornamentation: BeatNotes.Ornamentation? = nil) {
+         _ ornamentation: ScoreNotes.Ornamentation? = nil) {
         self.attack = attack
         self.duration = duration
         self.pitch = pitch
@@ -200,7 +200,7 @@ extension RenderedNote: Equatable {
 // MARK: - Sequence
 
 extension PedaledTable: Sequence {
-    func makeIterator() -> HarpPedalTable<BeatTime>.Iterator {
+    func makeIterator() -> HarpPedalTable<ScoreTime>.Iterator {
         harpPedals.makeIterator()
     }
 }

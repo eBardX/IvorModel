@@ -14,7 +14,7 @@ extension RenderingOptions {
         /// written tempo.
         case stretchedNotes
 
-        /// In a beat work, the tempo slows over each held span, so the bar grid is kept. A wall
+        /// In a score-time work, the tempo slows over each held span, so the bar grid is kept. A wall
         /// work, which has no tempo map, inserts the time instead.
         case tempoChanges
     }

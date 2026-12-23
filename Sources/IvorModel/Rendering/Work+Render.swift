@@ -15,7 +15,7 @@ extension Work {
     /// one’s execution says, else as its part’s and then its work’s interpretation rules say,
     /// else by the built-in ``RenderingDefaults``. Grace notes before the first beat, or a chord
     /// rolled into it, would start before time zero, so everything then moves later by a
-    /// ``Rendering/LeadIn``: in a beat work the pickup grows by that much, or one is created (a
+    /// ``Rendering/LeadIn``: in a score-time work the pickup grows by that much, or one is created (a
     /// pickup reaching a full bar adds a bar).
     ///
     /// Then each fermata — on a note, over a span in a mark — holds every part: the holds
@@ -52,7 +52,7 @@ extension Work {
         work.isLocked = false
 
         switch content.cases {
-        case let .absoluteBeat(parts, tempoMap, meterTable, keyTable):
+        case let .absoluteScore(parts, tempoMap, meterTable, keyTable):
             return try work._rendered(parts,
                                       clock: RenderingClock(tempoMap: tempoMap,
                                                             meterTable: meterTable,
@@ -64,7 +64,7 @@ extension Work {
                                       clock: RenderingClock(keyTable: keyTable),
                                       options: options)
 
-        case let .keyboardBeat(parts, tempoMap, meterTable, keyTable):
+        case let .keyboardScore(parts, tempoMap, meterTable, keyTable):
             return try work._rendered(parts,
                                       clock: RenderingClock(tempoMap: tempoMap,
                                                             meterTable: meterTable,
@@ -76,7 +76,7 @@ extension Work {
                                       clock: RenderingClock(keyTable: keyTable),
                                       options: options)
 
-        case let .standardBeat(parts, tempoMap, meterTable, keyTable):
+        case let .standardScore(parts, tempoMap, meterTable, keyTable):
             return try work._rendered(parts,
                                       clock: RenderingClock(tempoMap: tempoMap,
                                                             meterTable: meterTable,
@@ -139,12 +139,12 @@ extension Work {
         guard leadIn > 0
         else { return nil }
 
-        if TimeType.self == BeatTime.self,
-           let duration = BeatDuration(numberValue: leadIn) {
+        if TimeType.self == ScoreTime.self,
+           let duration = ScoreDuration(numberValue: leadIn) {
             try move(by: DirectedDuration(duration: duration,
                                           direction: .forward))
 
-            return .beat(duration)
+            return .score(duration)
         }
 
         if TimeType.self == WallTime.self,

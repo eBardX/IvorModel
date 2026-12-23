@@ -21,7 +21,7 @@ extension NoteTable {
 
 // MARK: -
 
-extension NoteTable where TimeType == BeatTime {
+extension NoteTable where TimeType == ScoreTime {
 
     // MARK: Public Instance Methods
 
@@ -36,10 +36,10 @@ extension NoteTable where TimeType == BeatTime {
     ///             positive.
     public mutating func quantize(to factors: [Int],
                                   noteIDs: Set<NoteID>? = nil) throws(Error) {
-        let quantizer: BeatQuantizer
+        let quantizer: ScoreQuantizer
 
         do {
-            quantizer = try BeatQuantizer(factors: factors)
+            quantizer = try ScoreQuantizer(factors: factors)
         } catch {
             switch error {
             case .emptyFactors:
@@ -61,7 +61,7 @@ extension NoteTable where TimeType == BeatTime {
     /// - Parameter quantizer:  The quantizer whose grid to snap attack/release times to.
     /// - Parameter noteIDs:    The identities of the notes to quantize, or `nil` to quantize
     ///                         every note in the table.
-    public mutating func quantize(using quantizer: BeatQuantizer,
+    public mutating func quantize(using quantizer: ScoreQuantizer,
                                   noteIDs: Set<NoteID>? = nil) {
         guard !notes.isEmpty
         else { return }
@@ -88,10 +88,10 @@ extension NoteTable where TimeType == BeatTime {
         timeRange = Self.timeRange(in: notes)
     }
 
-    /// Returns a new wall-time note table by converting beat-time note attack
+    /// Returns a new wall-time note table by converting score-time note attack
     /// and release times using a tempo map.
     ///
-    /// - Parameter tempoMap:   The tempo map used to convert beat times to wall
+    /// - Parameter tempoMap:   The tempo map used to convert score times to wall
     ///                         times.
     ///
     /// - Returns:  A new ``NoteTable`` keyed by `WallTime`.
@@ -130,48 +130,48 @@ extension NoteTable where TimeType == WallTime {
 
     // MARK: Public Instance Methods
 
-    /// Returns a new beat-time note table by converting wall-time note attack
+    /// Returns a new score-time note table by converting wall-time note attack
     /// and release times using a tempo map.
     ///
-    /// - Parameter tempoMap:   The tempo map used to convert wall times to beat
+    /// - Parameter tempoMap:   The tempo map used to convert wall times to score
     ///                         times.
     ///
-    /// - Returns:  A new ``NoteTable`` keyed by `BeatTime`.
-    public func unwarped(using tempoMap: TempoMap) -> NoteTable<BeatTime, PitchType> {
-        var btNotes: [NoteTable<BeatTime, PitchType>.StoredNote] = []
+    /// - Returns:  A new ``NoteTable`` keyed by `ScoreTime`.
+    public func unwarped(using tempoMap: TempoMap) -> NoteTable<ScoreTime, PitchType> {
+        var btNotes: [NoteTable<ScoreTime, PitchType>.StoredNote] = []
 
         if !notes.isEmpty {
             let tc = TimeConverter(tempoMap: tempoMap)
 
             for note in notes {
-                let beatAttack = tc.beatTime(at: note.attack)
-                let beatRelease = tc.beatTime(at: note.release)
+                let scoreAttack = tc.scoreTime(at: note.attack)
+                let scoreRelease = tc.scoreTime(at: note.release)
 
-                btNotes.append(.init(attack: beatAttack,
-                                     duration: beatRelease - beatAttack,
+                btNotes.append(.init(attack: scoreAttack,
+                                     duration: scoreRelease - scoreAttack,
                                      startPitch: note.startPitch,
                                      endPitch: note.endPitch,
                                      extras: note.extras,
                                      ornamentation: Self.retimed(note.ornamentation,
                                                                  at: note.attack,
-                                                                 times: tc.beatTime(at:))))
+                                                                 times: tc.scoreTime(at:))))
             }
         }
 
-        return NoteTable<BeatTime, PitchType>(notes: btNotes)
+        return NoteTable<ScoreTime, PitchType>(notes: btNotes)
     }
 }
 
 // MARK: -
 
-extension NoteTable where TimeType == BeatTime, PitchType == Frequency {
+extension NoteTable where TimeType == ScoreTime, PitchType == Frequency {
 
     // MARK: Public Instance Methods
 
-    /// Returns a new wall-time note table by converting beat-time note timings and applying
+    /// Returns a new wall-time note table by converting score-time note timings and applying
     /// varispeed pitch shifting.
     ///
-    /// - Parameter tempoMap:       The tempo map used to convert beat times to wall times.
+    /// - Parameter tempoMap:       The tempo map used to convert score times to wall times.
     /// - Parameter normalTempo:    The reference tempo used for pitch shifting. Defaults to
     ///                             `.default`.
     ///
@@ -241,11 +241,11 @@ extension NoteTable where TimeType == BeatTime, PitchType == Frequency {
     // MARK: Private Type Methods
 
     private static func _varispeed(of pitch: Frequency,
-                                   at beatTime: BeatTime,
+                                   at scoreTime: ScoreTime,
                                    using tempoMap: TempoMap,
                                    normalTempo: Tempo) -> Frequency? {
         _varispeed(of: pitch,
-                   by: tempoMap[beatTime].numberValue / normalTempo.numberValue)
+                   by: tempoMap[scoreTime].numberValue / normalTempo.numberValue)
     }
 
     private static func _varispeed(of pitch: Frequency,
@@ -268,15 +268,15 @@ extension NoteTable where TimeType == BeatTime, PitchType == Frequency {
     }
 
     //
-    // A pitch mapping that shifts each pitch by the tempo in effect at `beatTime`, throwing if a
+    // A pitch mapping that shifts each pitch by the tempo in effect at `scoreTime`, throwing if a
     // shifted pitch is out of range.
     //
-    private static func _varispeeding(at beatTime: BeatTime,
+    private static func _varispeeding(at scoreTime: ScoreTime,
                                       using tempoMap: TempoMap,
                                       normalTempo: Tempo) -> (Frequency) throws -> Frequency {
         { pitch in
             guard let shifted = _varispeed(of: pitch,
-                                           at: beatTime,
+                                           at: scoreTime,
                                            using: tempoMap,
                                            normalTempo: normalTempo)
             else { throw ConversionFailure() }

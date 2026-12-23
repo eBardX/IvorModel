@@ -13,7 +13,7 @@ struct MarkTableStoredEntryTests {
 // MARK: -
 
 extension MarkTableStoredEntryTests {
-    private typealias StoredEntry = MarkTable<BeatTime>.StoredEntry
+    private typealias StoredEntry = MarkTable<ScoreTime>.StoredEntry
 
     @Test
     func codable_caesura() throws {

@@ -10,7 +10,7 @@ extension Work {
 
     // MARK: Public Nested Types
 
-    /// Options for ``Work/detectedBeatKeys(options:)`` and ``Work/detectedWallKeys(options:)``.
+    /// Options for ``Work/detectedScoreKeys(options:)`` and ``Work/detectedWallKeys(options:)``.
     public struct KeyDetectionOptions {
 
         // MARK: Public Initializers
@@ -38,7 +38,7 @@ extension Work {
         /// Which notes count.
         public var scope: Scope
 
-        /// How long a segment lasts in a wall-time work. A beat-time work is cut at its bars
+        /// How long a segment lasts in a wall-time work. A score-time work is cut at its bars
         /// instead.
         public var wallSegmentLength: PositiveDuration<WallDuration>
     }

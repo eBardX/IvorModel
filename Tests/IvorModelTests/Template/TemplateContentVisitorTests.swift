@@ -14,8 +14,8 @@ struct TemplateContentVisitorTests {
 extension TemplateContentVisitorTests {
     @Test
     func visit_optionalResult_isNilWithoutChain() throws {
-        let markovChain = try #require(MarkovChain<Template.State<BeatTime, Pitch>>())
-        let template = Template(name: "T", content: .standardBeat(Template.Model(chains: .joint(markovChain))))
+        let markovChain = try #require(MarkovChain<Template.State<ScoreTime, Pitch>>())
+        let template = Template(name: "T", content: .standardScore(Template.Model(chains: .joint(markovChain))))
 
         #expect(template.accept(BeginCountVisitor(role: .joint)) == 0)
         #expect(template.accept(BeginCountVisitor(role: .pitch)) == nil)

@@ -134,19 +134,19 @@ extension Template {
     /// - Returns:  The result of the visit.
     public func accept<Visitor: ContentVisitor>(_ visitor: Visitor) -> Visitor.Result {
         switch content {
-        case let .absoluteBeat(model):
+        case let .absoluteScore(model):
             visitor.visit(model)
 
         case let .absoluteWall(model):
             visitor.visit(model)
 
-        case let .keyboardBeat(model):
+        case let .keyboardScore(model):
             visitor.visit(model)
 
         case let .keyboardWall(model):
             visitor.visit(model)
 
-        case let .standardBeat(model):
+        case let .standardScore(model):
             visitor.visit(model)
 
         case let .standardWall(model):
@@ -207,19 +207,19 @@ extension Template {
 
     private static func _maximumOrder(of content: Content) -> Int {
         switch content {
-        case let .absoluteBeat(model):
+        case let .absoluteScore(model):
             model.chains.maximumOrder
 
         case let .absoluteWall(model):
             model.chains.maximumOrder
 
-        case let .keyboardBeat(model):
+        case let .keyboardScore(model):
             model.chains.maximumOrder
 
         case let .keyboardWall(model):
             model.chains.maximumOrder
 
-        case let .standardBeat(model):
+        case let .standardScore(model):
             model.chains.maximumOrder
 
         case let .standardWall(model):

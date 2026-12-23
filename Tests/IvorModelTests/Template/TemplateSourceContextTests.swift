@@ -34,14 +34,14 @@ extension TemplateSourceContextTests {
     func analyze_allTwelveTranspositions_hasNoKey() throws {
         let variants = Template.AnalysisOptions.Variants(transpositions: (1...11).map { ascending(UInt($0)) })
         let work = try makeKeyedSourceWork([(0, 2)])
-        let converted = try #require(try work.convert(timeBasis: .beat, pitchNotation: .keyboard))
+        let converted = try #require(try work.convert(timeBasis: .score, pitchNotation: .keyboard))
         let template = try analyzeVariantsTemplate(converted, variants: variants)
 
         #expect(template.sourceContext.key == nil)
     }
 
     @Test
-    func analyze_beatWork_recordsSettingAtFirstAttack() throws {
+    func analyze_scoreWork_recordsSettingAtFirstAttack() throws {
         let template = try Template.analyzeNoteEvents(in: makeSourceContextWork(), scope: .all, maximumOrder: 1, name: "Test")
         let context = template.sourceContext
 
@@ -123,7 +123,7 @@ extension TemplateSourceContextTests {
         //
         // A one-beat pickup in 3/4, with the first attack at 0: that's beat 3.
         //
-        var work = makeStandardBeatWork([(0, frac(1, 4), .c4), (frac(1, 4), frac(1, 4), .d4)])
+        var work = makeStandardScoreWork([(0, frac(1, 4), .c4), (frac(1, 4), frac(1, 4), .d4)])
 
         let meterTable = try makeMeterTable([(0, "3/4")], pickup: frac(1, 4))
 
@@ -132,7 +132,7 @@ extension TemplateSourceContextTests {
         let template = try Template.analyzeNoteEvents(in: work, scope: .all, maximumOrder: 1, name: "Test")
 
         #expect(template.sourceContext.meter == meter("3/4"))
-        #expect(template.sourceContext.barPosition == beats(frac(1, 2)))
+        #expect(template.sourceContext.barPosition == scoreDuration(frac(1, 2)))
     }
 
     @Test
@@ -190,13 +190,13 @@ extension TemplateSourceContextTests {
         part.instrumentTable.insert(time: .zero, instrumentID: clarinetID)
 
         let work = Work(name: "Clarinet",
-                        content: .standardBeat([part], TempoMap(), MeterTable(), KeyTable()),
+                        content: .standardScore([part], TempoMap(), MeterTable(), KeyTable()),
                         instruments: [clarinetID: clarinet])
         let template = try Template.analyzeNoteEvents(in: work, scope: .all, maximumOrder: 1, name: "Test")
         let generated = try template.generateWork(name: "Out", partName: "Part", order: 1, limit: 4)
 
-        guard case let .standardBeat(parts, _, _, _) = generated.content.cases
-        else { Issue.record("not standard beat"); return }
+        guard case let .standardScore(parts, _, _, _) = generated.content.cases
+        else { Issue.record("not standard score"); return }
 
         #expect(generated.instruments.count == 1)
         #expect(generated.defaultInstrument == clarinet)
@@ -212,8 +212,8 @@ extension TemplateSourceContextTests {
 
         let generated = try template.generateWork(name: "Out", partName: "Part", order: 1, limit: 4)
 
-        guard case let .standardBeat(parts, tempoMap, _, _) = generated.content.cases
-        else { Issue.record("not standard beat"); return }
+        guard case let .standardScore(parts, tempoMap, _, _) = generated.content.cases
+        else { Issue.record("not standard score"); return }
 
         let part = try #require(parts.first)
 
@@ -240,7 +240,7 @@ extension TemplateSourceContextTests {
         let flute = try #require(Instrument(name: "Flute"))
         let fluteID = InstrumentID()
         let work = Work(name: "Flute",
-                        content: .standardBeat([makePlainSourcePart()], TempoMap(), MeterTable(), KeyTable()),
+                        content: .standardScore([makePlainSourcePart()], TempoMap(), MeterTable(), KeyTable()),
                         instruments: [fluteID: flute],
                         defaultInstrumentID: fluteID)
         let template = try Template.analyzeNoteEvents(in: work, scope: .all, maximumOrder: 1, name: "Test")
@@ -288,13 +288,13 @@ extension TemplateSourceContextTests {
                                                       name: "Test")
 
         #expect(template.sourceContext.meter == meter("3/4"))
-        #expect(template.sourceContext.barPosition == beats(frac(1, 2)))
+        #expect(template.sourceContext.barPosition == scoreDuration(frac(1, 2)))
 
         let generated = try template.generateWork(name: "Out", partName: "Part", order: 1, limit: 4)
         let meterTable = try #require(generated.meterTable)
 
         #expect(meterTable.map(\.meter) == [meter("3/4")])
-        #expect(meterTable.first?.beatTime == .zero)
+        #expect(meterTable.first?.scoreTime == .zero)
         #expect(meterTable.pickup == .quarter)
         #expect(meterTable.position(at: .zero)?.beat == 3)
     }
@@ -304,8 +304,8 @@ extension TemplateSourceContextTests {
         let template = try Template.analyzeNoteEvents(in: makeSourceContextWork(), scope: .all, maximumOrder: 1, name: "Test")
         let generated = try template.generateWork(name: "Out", partName: "Part", order: 1, limit: 4)
 
-        guard case let .standardBeat(parts, tempoMap, _, _) = generated.content.cases
-        else { Issue.record("not standard beat"); return }
+        guard case let .standardScore(parts, tempoMap, _, _) = generated.content.cases
+        else { Issue.record("not standard score"); return }
 
         let part = try #require(parts.first)
 
@@ -341,21 +341,21 @@ extension TemplateSourceContextTests {
 
     @Test
     func generate_writesSourceKeyAtZero() throws {
-        var table = KeyTable<BeatTime>()
+        var table = KeyTable<ScoreTime>()
 
         try table.insert(time: .zero, key: key(-2), extras: sampleExtras("minor"))
 
-        let work = Work(content: .standardBeat([makePlainSourcePart()], TempoMap(), MeterTable(), table))
+        let work = Work(content: .standardScore([makePlainSourcePart()], TempoMap(), MeterTable(), table))
         let template = try Template.analyzeNoteEvents(in: work, scope: .all, maximumOrder: 1, name: "Test")
         let generated = try template.generateWork(name: "Out", partName: "Part", order: 1, limit: 4)
 
         // The mode extra isn't carried, so the generated key has no name.
-        #expect(try generated.beatKeyTable == makeKeyTable([(0, -2)]))
+        #expect(try generated.scoreKeyTable == makeKeyTable([(0, -2)]))
     }
 
     @Test
     func keyTable_emptyWithoutKey() {
-        #expect(Template.SourceContext().keyTable() == KeyTable<BeatTime>())
+        #expect(Template.SourceContext().keyTable() == KeyTable<ScoreTime>())
         #expect(Template.SourceContext(key: key(4)).keyTable()
                     == (try? makeKeyTable([(0, 4)])))
         #expect(Template.SourceContext(key: key(4)).keyTable()
@@ -386,7 +386,7 @@ extension TemplateSourceContextTests {
     func part_hasNoPedals() throws {
         let template = try Template.analyzeNoteEvents(in: makeSourceContextWork(), scope: .all, maximumOrder: 1, name: "Test")
         let part = template.sourceContext.part(name: "Generated",
-                                               noteTable: NoteTable<BeatTime, Pitch>())
+                                               noteTable: NoteTable<ScoreTime, Pitch>())
 
         #expect(part.pedals.isEmpty)
     }

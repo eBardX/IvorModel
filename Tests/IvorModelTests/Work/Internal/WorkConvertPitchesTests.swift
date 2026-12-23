@@ -15,7 +15,7 @@ struct WorkConvertPitchesTests {
 extension WorkConvertPitchesTests {
     @Test
     func convertPitches_anUnconvertibleGracePitchDropsOnlyItsFigure() throws {
-        var table = BeatNotes()
+        var table = ScoreNotes()
 
         try table.insert(attack: 0,
                          duration: 1,
@@ -34,7 +34,7 @@ extension WorkConvertPitchesTests {
 
     @Test
     func convertPitches_anUnconvertibleGracePitchFailsWithoutDropping() throws {
-        var table = BeatNotes()
+        var table = ScoreNotes()
 
         try table.insert(attack: 0,
                          duration: 1,
@@ -48,7 +48,7 @@ extension WorkConvertPitchesTests {
 
     @Test
     func convertPitches_anUnconvertibleMainPitchDropsTheNote() throws {
-        var table = BeatNotes()
+        var table = ScoreNotes()
 
         table.insert(attack: 0, duration: 1, pitch: .c4)
         table.insert(attack: 1, duration: 1, pitch: .e4)
@@ -62,7 +62,7 @@ extension WorkConvertPitchesTests {
 
     @Test
     func convertPitches_anUnconvertibleMainPitchFailsWithoutDropping() {
-        var table = BeatNotes()
+        var table = ScoreNotes()
 
         table.insert(attack: 0, duration: 1, pitch: .c4)
 
@@ -73,7 +73,7 @@ extension WorkConvertPitchesTests {
 
     @Test
     func convertPitches_aPartnerOnTheWrongSideAfterConversionIsDropped() throws {
-        var table = BeatNotes()
+        var table = ScoreNotes()
 
         try table.insert(attack: 0, duration: 1, pitch: .c4, ornamentation: trillOrnamentation(written: .d4))
 
@@ -89,7 +89,7 @@ extension WorkConvertPitchesTests {
 
     @Test
     func convertPitches_convertsEverySlotAndKeepsTheRest() throws {
-        var table = BeatNotes()
+        var table = ScoreNotes()
 
         try table.insert(attack: 0,
                          duration: 1,
@@ -98,7 +98,7 @@ extension WorkConvertPitchesTests {
                          ornamentation: .init(graceBefore: graceFigure([.g4]),
                                               graceAfter: graceFigure([.c4]),
                                               ornament: ornament(.tremolo(.unmeasured), .pitches([.g4])),
-                                              arpeggio: BeatNotes.Arpeggio(group: 1)))
+                                              arpeggio: ScoreNotes.Arpeggio(group: 1)))
 
         let converted = try #require(Work.convertPitches(in: table,
                                                          using: { $0.map(swapCAndG) },
@@ -110,12 +110,12 @@ extension WorkConvertPitchesTests {
         #expect(note.ornamentation?.graceBefore?.pitches == [.c4])
         #expect(note.ornamentation?.graceAfter?.pitches == [.g4])
         #expect(note.ornamentation?.ornament?.partner == .pitches([.c4]))
-        #expect(note.ornamentation?.arpeggio == BeatNotes.Arpeggio(group: 1))
+        #expect(note.ornamentation?.arpeggio == ScoreNotes.Arpeggio(group: 1))
     }
 
     @Test
     func convertPitches_emptyTable() throws {
-        let converted = try #require(Work.convertPitches(in: BeatNotes(),
+        let converted = try #require(Work.convertPitches(in: ScoreNotes(),
                                                          using: { $0 },
                                                          dropsUnconvertibleNotes: false))
 
@@ -124,7 +124,7 @@ extension WorkConvertPitchesTests {
 
     @Test
     func convertPitches_passesPitchesInPerformanceOrder() throws {
-        var table = BeatNotes()
+        var table = ScoreNotes()
         var passed: [Pitch] = []
 
         table.insert(attack: 1, duration: 1, startPitch: .e4, endPitch: .f4)

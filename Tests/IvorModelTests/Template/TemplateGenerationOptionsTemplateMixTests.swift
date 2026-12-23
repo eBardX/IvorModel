@@ -22,11 +22,11 @@ extension TemplateGenerationOptionsTemplateMixTests {
         let cs = try analyzeMixTemplate(makeOneBeatWork(Array(repeating: .c4, count: 6)))
         let ds = try analyzeMixTemplate(makeOneBeatWork(Array(repeating: .d4, count: 6)))
 
-        let pitches = try standardBeatPitches(of: cs.generateWork(name: "G",
-                                                                  partName: "Part",
-                                                                  options: blendOptions(with: ds, weight: 0.5),
-                                                                  seed: 2,
-                                                                  mixingWith: [ds]))
+        let pitches = try standardScorePitches(of: cs.generateWork(name: "G",
+                                                                   partName: "Part",
+                                                                   options: blendOptions(with: ds, weight: 0.5),
+                                                                   seed: 2,
+                                                                   mixingWith: [ds]))
 
         #expect(Set(pitches) == [.c4, .d4])
     }
@@ -38,12 +38,12 @@ extension TemplateGenerationOptionsTemplateMixTests {
         var seen: Set<Pitch> = []
 
         for seed: UInt64 in 1...20 {
-            let pitches = try standardBeatPitches(of: cs.generateWork(name: "G",
-                                                                      partName: "Part",
-                                                                      options: blendOptions(with: ds,
-                                                                                            stopsAtEnd: true),
-                                                                      seed: seed,
-                                                                      mixingWith: [ds]))
+            let pitches = try standardScorePitches(of: cs.generateWork(name: "G",
+                                                                       partName: "Part",
+                                                                       options: blendOptions(with: ds,
+                                                                                             stopsAtEnd: true),
+                                                                       seed: seed,
+                                                                       mixingWith: [ds]))
 
             #expect(Set(pitches).count == 1)
 
@@ -59,11 +59,11 @@ extension TemplateGenerationOptionsTemplateMixTests {
         let thirds = try analyzeMixTemplate(makeOneBeatWork([.c4, .e4, .c4, .e4]), states: separated)
         let fifths = try analyzeMixTemplate(makeOneBeatWork([.c4, .g4, .c4, .g4]), states: separated)
 
-        let pitches = try standardBeatPitches(of: thirds.generateWork(name: "G",
-                                                                      partName: "Part",
-                                                                      options: blendOptions(with: fifths, weight: 0.5),
-                                                                      seed: 3,
-                                                                      mixingWith: [fifths]))
+        let pitches = try standardScorePitches(of: thirds.generateWork(name: "G",
+                                                                       partName: "Part",
+                                                                       options: blendOptions(with: fifths, weight: 0.5),
+                                                                       seed: 3,
+                                                                       mixingWith: [fifths]))
 
         #expect(pitches.contains(.e4))
         #expect(pitches.contains(.g4))
@@ -74,11 +74,11 @@ extension TemplateGenerationOptionsTemplateMixTests {
         let thirds = try analyzeMixTemplate(makeOneBeatWork([.c4, .e4, .c4, .e4, .c4, .e4]))
         let fifths = try analyzeMixTemplate(makeOneBeatWork([.c4, .g4, .c4, .g4, .c4, .g4]))
 
-        let pitches = try standardBeatPitches(of: thirds.generateWork(name: "G",
-                                                                      partName: "Part",
-                                                                      options: blendOptions(with: fifths, weight: 0.5),
-                                                                      seed: 3,
-                                                                      mixingWith: [fifths]))
+        let pitches = try standardScorePitches(of: thirds.generateWork(name: "G",
+                                                                       partName: "Part",
+                                                                       options: blendOptions(with: fifths, weight: 0.5),
+                                                                       seed: 3,
+                                                                       mixingWith: [fifths]))
 
         #expect(pitches.contains(.e4))
         #expect(pitches.contains(.g4))
@@ -96,31 +96,31 @@ extension TemplateGenerationOptionsTemplateMixTests {
 
     @Test
     func mix_everyContentKind_keepsNotationAndBasis() throws {
-        let works = try [WorkGoldenFixture.absoluteBeatWork(),
+        let works = try [WorkGoldenFixture.absoluteScoreWork(),
                          WorkGoldenFixture.absoluteWallWork(),
-                         WorkGoldenFixture.keyboardBeatWork(),
+                         WorkGoldenFixture.keyboardScoreWork(),
                          WorkGoldenFixture.keyboardWallWork(),
-                         WorkGoldenFixture.standardBeatWork(),
+                         WorkGoldenFixture.standardScoreWork(),
                          WorkGoldenFixture.standardWallWork()]
 
         for work in works {
             let template = try analyzeMixTemplate(work)
             let other = try analyzeMixTemplate(work)
             let options: Template.AnyGenerationOptions = switch (work.pitchNotation, work.timeBasis) {
-            case (.absolute, .beat):
-                .absoluteBeat(.init(templateMix: .blend([.init(template: .init(other), weight: 0.5)])))
+            case (.absolute, .score):
+                .absoluteScore(.init(templateMix: .blend([.init(template: .init(other), weight: 0.5)])))
 
             case (.absolute, .wall):
                 .absoluteWall(.init(templateMix: .blend([.init(template: .init(other), weight: 0.5)])))
 
-            case (.keyboard, .beat):
-                .keyboardBeat(.init(templateMix: .blend([.init(template: .init(other), weight: 0.5)])))
+            case (.keyboard, .score):
+                .keyboardScore(.init(templateMix: .blend([.init(template: .init(other), weight: 0.5)])))
 
             case (.keyboard, .wall):
                 .keyboardWall(.init(templateMix: .blend([.init(template: .init(other), weight: 0.5)])))
 
-            case (.standard, .beat):
-                .standardBeat(.init(templateMix: .blend([.init(template: .init(other), weight: 0.5)])))
+            case (.standard, .score):
+                .standardScore(.init(templateMix: .blend([.init(template: .init(other), weight: 0.5)])))
 
             case (.standard, .wall):
                 .standardWall(.init(templateMix: .blend([.init(template: .init(other), weight: 0.5)])))
@@ -158,11 +158,11 @@ extension TemplateGenerationOptionsTemplateMixTests {
     func mix_otherTooLowOrder_throws() throws {
         let thirds = try analyzeMixTemplate(makeOneBeatWork([.c4, .e4, .g4]), maximumOrder: 2)
         let fifths = try analyzeMixTemplate(makeOneBeatWork([.c4, .g4]), maximumOrder: 1)
-        let options = StandardBeatOptions(order: 2,
-                                          templateMix: .blend([.init(template: .init(fifths), weight: 0.5)]))
+        let options = StandardScoreOptions(order: 2,
+                                           templateMix: .blend([.init(template: .init(fifths), weight: 0.5)]))
 
         #expect(throws: Template.Error.incompatibleTemplates) {
-            try thirds.generateWork(name: "G", partName: "Part", options: .standardBeat(options), seed: 1, mixingWith: [fifths])
+            try thirds.generateWork(name: "G", partName: "Part", options: .standardScore(options), seed: 1, mixingWith: [fifths])
         }
     }
 
@@ -177,7 +177,7 @@ extension TemplateGenerationOptionsTemplateMixTests {
         let decoded = try JSONDecoder().decode(Template.AnyGenerationOptions.self,
                                                from: JSONEncoder().encode(options))
 
-        #expect(try standardBeatPitches(of: work1) == standardBeatPitches(of: work2))
+        #expect(try standardScorePitches(of: work1) == standardScorePitches(of: work2))
         #expect(work1.generation?.options == options)
         #expect(decoded == options)
         #expect(options.otherTemplates.map(\.templateName) == ["Fifths"])
@@ -187,12 +187,12 @@ extension TemplateGenerationOptionsTemplateMixTests {
     func mix_withOrderMixing_throws() throws {
         let thirds = try analyzeMixTemplate(makeOneBeatWork([.c4, .e4, .g4]), maximumOrder: 2)
         let fifths = try analyzeMixTemplate(makeOneBeatWork([.c4, .g4, .d5]), maximumOrder: 2)
-        let options = StandardBeatOptions(order: 2,
-                                          mixing: .blend(with: 1, weight: 0.5),
-                                          templateMix: .blend([.init(template: .init(fifths), weight: 0.5)]))
+        let options = StandardScoreOptions(order: 2,
+                                           mixing: .blend(with: 1, weight: 0.5),
+                                           templateMix: .blend([.init(template: .init(fifths), weight: 0.5)]))
 
         #expect(throws: Template.Error.incompatibleOptions) {
-            try thirds.generateWork(name: "G", partName: "Part", options: .standardBeat(options), seed: 1, mixingWith: [fifths])
+            try thirds.generateWork(name: "G", partName: "Part", options: .standardScore(options), seed: 1, mixingWith: [fifths])
         }
     }
 
@@ -200,16 +200,16 @@ extension TemplateGenerationOptionsTemplateMixTests {
     func morph_withBackOff_endsInOtherTemplate() throws {
         let cs = try analyzeMixTemplate(makeOneBeatWork(Array(repeating: .c4, count: 6)))
         let ds = try analyzeMixTemplate(makeOneBeatWork(Array(repeating: .d4, count: 6)))
-        let options = StandardBeatOptions(length: .noteCount(30),
-                                          stopsAtEnd: false,
-                                          backsOff: true,
-                                          templateMix: .morph(to: .init(ds), over: 10, curve: .linear))
+        let options = StandardScoreOptions(length: .noteCount(30),
+                                           stopsAtEnd: false,
+                                           backsOff: true,
+                                           templateMix: .morph(to: .init(ds), over: 10, curve: .linear))
 
-        let pitches = try standardBeatPitches(of: cs.generateWork(name: "G",
-                                                                  partName: "Part",
-                                                                  options: .standardBeat(options),
-                                                                  seed: 5,
-                                                                  mixingWith: [ds]))
+        let pitches = try standardScorePitches(of: cs.generateWork(name: "G",
+                                                                   partName: "Part",
+                                                                   options: .standardScore(options),
+                                                                   seed: 5,
+                                                                   mixingWith: [ds]))
 
         #expect(pitches.count == 30)
         #expect(pitches.first == .c4)

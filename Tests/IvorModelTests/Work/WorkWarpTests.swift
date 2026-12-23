@@ -22,8 +22,8 @@ extension WorkWarpTests {
     func unwarped_absoluteWall() throws {
         var tempoMap = TempoMap()
 
-        tempoMap.insert(beatTime: 0, tempo: Tempo(120))
-        tempoMap.insert(beatTime: 4, tempo: Tempo(90))
+        tempoMap.insert(scoreTime: 0, tempo: Tempo(120))
+        tempoMap.insert(scoreTime: 4, tempo: Tempo(90))
 
         let timeConverter = TimeConverter(tempoMap: tempoMap)
 
@@ -56,13 +56,13 @@ extension WorkWarpTests {
         let result = try #require(work.unwarped(using: tempoMap))
 
         #expect(result.name == "Test")
-        #expect(result.timeBasis == .beat)
+        #expect(result.timeBasis == .score)
         #expect(result.tempoMap == tempoMap)
 
-        guard case let .absoluteBeat(parts, resultTempoMap, _, _) = result.content.cases
-        else { Issue.record("Expected .absoluteBeat content."); return }
+        guard case let .absoluteScore(parts, resultTempoMap, _, _) = result.content.cases
+        else { Issue.record("Expected .absoluteScore content."); return }
 
-        let expectedTime = timeConverter.beatTime(at: 1_000)
+        let expectedTime = timeConverter.scoreTime(at: 1_000)
 
         #expect(resultTempoMap == tempoMap)
         #expect(parts[0].strands[0].noteTable.notes.first?.attack == expectedTime)
@@ -72,19 +72,19 @@ extension WorkWarpTests {
     }
 
     @Test
-    func unwarped_beatTimeContent_returnsNil() {
+    func unwarped_scoreTimeContent_returnsNil() {
         let tempoMap = TempoMap()
 
-        #expect(Work(content: .absoluteBeat([], tempoMap, MeterTable(), KeyTable())).unwarped(using: tempoMap) == nil)
-        #expect(Work(content: .keyboardBeat([], tempoMap, MeterTable(), KeyTable())).unwarped(using: tempoMap) == nil)
-        #expect(Work(content: .standardBeat([], tempoMap, MeterTable(), KeyTable())).unwarped(using: tempoMap) == nil)
+        #expect(Work(content: .absoluteScore([], tempoMap, MeterTable(), KeyTable())).unwarped(using: tempoMap) == nil)
+        #expect(Work(content: .keyboardScore([], tempoMap, MeterTable(), KeyTable())).unwarped(using: tempoMap) == nil)
+        #expect(Work(content: .standardScore([], tempoMap, MeterTable(), KeyTable())).unwarped(using: tempoMap) == nil)
     }
 
     @Test
     func unwarped_convertsPedalTimes() throws {
         var tempoMap = TempoMap()
 
-        tempoMap.insert(beatTime: 0, tempo: Tempo(120))
+        tempoMap.insert(scoreTime: 0, tempo: Tempo(120))
 
         let timeConverter = TimeConverter(tempoMap: tempoMap)
 
@@ -98,10 +98,10 @@ extension WorkWarpTests {
 
         let result = try #require(work.unwarped(using: tempoMap))
 
-        guard case let .absoluteBeat(parts, _, _, _) = result.content.cases
-        else { Issue.record("Expected .absoluteBeat content."); return }
+        guard case let .absoluteScore(parts, _, _, _) = result.content.cases
+        else { Issue.record("Expected .absoluteScore content."); return }
 
-        let expectedTime = timeConverter.beatTime(at: 1_000)
+        let expectedTime = timeConverter.scoreTime(at: 1_000)
 
         #expect(parts[0].pedals[.sustain]?.map(\.time) == [expectedTime, expectedTime])
         #expect(parts[0].pedals[.sustain]?.map(\.level) == [.up, .down])
@@ -116,7 +116,7 @@ extension WorkWarpTests {
         let result = try #require(work.unwarped(using: TempoMap()))
 
         #expect(result.extras == work.extras)
-        #expect(result.part(part.partID, as: Part<BeatTime, Pitch>.self)?.extras == part.extras)
+        #expect(result.part(part.partID, as: Part<ScoreTime, Pitch>.self)?.extras == part.extras)
     }
 
     @Test
@@ -127,8 +127,8 @@ extension WorkWarpTests {
 
         let result = try #require(work.unwarped(using: TempoMap()))
 
-        guard case .standardBeat = result.content.cases
-        else { Issue.record("Expected .standardBeat content."); return }
+        guard case .standardScore = result.content.cases
+        else { Issue.record("Expected .standardScore content."); return }
 
         #expect(result.info == work.info)
     }
@@ -151,7 +151,7 @@ extension WorkWarpTests {
         let part = Part<WallTime, NoteNumber>(name: "Piano", noteTable: table)
         let work = Work(content: .keyboardWall([part], KeyTable()))
 
-        #expect(work.unwarped(using: TempoMap())?.timeBasis == .beat)
+        #expect(work.unwarped(using: TempoMap())?.timeBasis == .score)
     }
 
     @Test
@@ -174,7 +174,7 @@ extension WorkWarpTests {
         let part = Part<WallTime, Pitch>(name: "Piano", noteTable: table)
         let work = Work(content: .standardWall([part], KeyTable()))
 
-        #expect(work.unwarped(using: TempoMap())?.timeBasis == .beat)
+        #expect(work.unwarped(using: TempoMap())?.timeBasis == .score)
     }
 
     @Test
@@ -190,18 +190,18 @@ extension WorkWarpTests {
     @Test
     func varispeeded_convertsAStrandsOwnTables() throws {
         var tempoMap = TempoMap()
-        var dynamicMap = DynamicMap<BeatTime>()
-        var instrumentTable = InstrumentTable<BeatTime>()
+        var dynamicMap = DynamicMap<ScoreTime>()
+        var instrumentTable = InstrumentTable<ScoreTime>()
 
-        tempoMap.insert(beatTime: 0, tempo: Tempo(120))
+        tempoMap.insert(scoreTime: 0, tempo: Tempo(120))
         dynamicMap.insert(time: 1, dynamic: .p)
         instrumentTable.insert(time: 2, instrumentID: Fixtures.oboe)
 
-        let part = Part<BeatTime, Frequency>(name: "Piano",
-                                             strands: [Strand(noteTable: NoteTable(),
-                                                              instrumentTable: instrumentTable,
-                                                              dynamicMap: dynamicMap)])
-        let work = Work(content: .absoluteBeat([part], tempoMap, MeterTable(), KeyTable()),
+        let part = Part<ScoreTime, Frequency>(name: "Piano",
+                                              strands: [Strand(noteTable: NoteTable(),
+                                                               instrumentTable: instrumentTable,
+                                                               dynamicMap: dynamicMap)])
+        let work = Work(content: .absoluteScore([part], tempoMap, MeterTable(), KeyTable()),
                         instruments: Fixtures.instruments,
                         defaultInstrumentID: Fixtures.vanilla)
         let result = try #require(try work.varispeeded())
@@ -216,14 +216,14 @@ extension WorkWarpTests {
 
     @Test
     func varispeeded_convertsKeyTimes() throws {
-        var table = NoteTable<BeatTime, Frequency>()
+        var table = NoteTable<ScoreTime, Frequency>()
 
         table.insert(attack: 0, duration: 1, pitch: Frequency(440))
 
-        let work = try Work(content: .absoluteBeat([Part(name: "Piano", noteTable: table)],
-                                                   TempoMap(),
-                                                   MeterTable(),
-                                                   makeKeyTable([(0, 2), (1, -1)])))
+        let work = try Work(content: .absoluteScore([Part(name: "Piano", noteTable: table)],
+                                                    TempoMap(),
+                                                    MeterTable(),
+                                                    makeKeyTable([(0, 2), (1, -1)])))
         let result = try #require(try work.varispeeded())
         let converter = TimeConverter(tempoMap: TempoMap())
 
@@ -235,32 +235,32 @@ extension WorkWarpTests {
     func varispeeded_convertsMapTimesButNotValues() throws {
         var tempoMap = TempoMap()
 
-        tempoMap.insert(beatTime: 0, tempo: Tempo(120))
+        tempoMap.insert(scoreTime: 0, tempo: Tempo(120))
 
         let timeConverter = TimeConverter(tempoMap: tempoMap)
 
-        var table = NoteTable<BeatTime, Frequency>()
+        var table = NoteTable<ScoreTime, Frequency>()
 
         table.insert(attack: 0, duration: 1, pitch: Frequency(440))
 
-        var dynamicMap = DynamicMap<BeatTime>()
+        var dynamicMap = DynamicMap<ScoreTime>()
 
         dynamicMap.insert(time: 1, dynamic: .mf)
 
-        var instrumentTable = InstrumentTable<BeatTime>()
+        var instrumentTable = InstrumentTable<ScoreTime>()
 
         instrumentTable.insert(time: 1, instrumentID: instrumentID("Piano"))
 
-        var panMap = PanMap<BeatTime>()
+        var panMap = PanMap<ScoreTime>()
 
         panMap.insert(time: 1, pan: .center)
 
-        let part = Part<BeatTime, Frequency>(name: "Piano",
-                                             noteTable: table,
-                                             dynamicMap: dynamicMap,
-                                             instrumentTable: instrumentTable,
-                                             panMap: panMap)
-        let work = Work(content: .absoluteBeat([part], tempoMap, MeterTable(), KeyTable()),
+        let part = Part<ScoreTime, Frequency>(name: "Piano",
+                                              noteTable: table,
+                                              dynamicMap: dynamicMap,
+                                              instrumentTable: instrumentTable,
+                                              panMap: panMap)
+        let work = Work(content: .absoluteScore([part], tempoMap, MeterTable(), KeyTable()),
                         instruments: Fixtures.instruments,
                         defaultInstrumentID: Fixtures.vanilla)
 
@@ -283,38 +283,38 @@ extension WorkWarpTests {
     func varispeeded_convertsPedalTimes() throws {
         var tempoMap = TempoMap()
 
-        tempoMap.insert(beatTime: 0, tempo: Tempo(120))
+        tempoMap.insert(scoreTime: 0, tempo: Tempo(120))
 
         let timeConverter = TimeConverter(tempoMap: tempoMap)
 
-        var table = NoteTable<BeatTime, Frequency>()
+        var table = NoteTable<ScoreTime, Frequency>()
 
         table.insert(attack: 0, duration: 1, pitch: Frequency(440))
 
-        var sustain = PedalTable<BeatTime>()
+        var sustain = PedalTable<ScoreTime>()
 
         sustain.insert(time: 1, level: .down)
         sustain.insert(time: 2, level: .up)
         sustain.insert(time: 2, level: .down)
 
-        let part = Part<BeatTime, Frequency>(name: "Piano",
-                                             noteTable: table,
-                                             pedals: [.sustain: sustain])
-        let work = Work(content: .absoluteBeat([part], tempoMap, MeterTable(), KeyTable()))
+        let part = Part<ScoreTime, Frequency>(name: "Piano",
+                                              noteTable: table,
+                                              pedals: [.sustain: sustain])
+        let work = Work(content: .absoluteScore([part], tempoMap, MeterTable(), KeyTable()))
 
         let result = try #require(try work.varispeeded(normalTempo: Tempo(60)))
 
         guard case let .absoluteWall(parts, _) = result.content.cases
         else { Issue.record("Expected .absoluteWall content."); return }
 
-        #expect(parts[0].pedals[.sustain]?.map(\.time) == [1, 2, 2].map { timeConverter.wallTime(at: BeatTime($0)) })
+        #expect(parts[0].pedals[.sustain]?.map(\.time) == [1, 2, 2].map { timeConverter.wallTime(at: ScoreTime($0)) })
         #expect(parts[0].pedals[.sustain]?.map(\.level) == [.down, .up, .down])
     }
 
     @Test
     func varispeeded_keepsExtras() throws {
-        let part = Part<BeatTime, Frequency>(name: "Violin", extras: makeChannelExtras(3))
-        let work = Work(content: .absoluteBeat([part], TempoMap(), MeterTable(), KeyTable()),
+        let part = Part<ScoreTime, Frequency>(name: "Violin", extras: makeChannelExtras(3))
+        let work = Work(content: .absoluteScore([part], TempoMap(), MeterTable(), KeyTable()),
                         extras: makeTimeCodeExtras())
 
         let result = try #require(try work.varispeeded())
@@ -325,8 +325,8 @@ extension WorkWarpTests {
 
     @Test
     func varispeeded_keepsInfo() throws {
-        let part = Part<BeatTime, Frequency>(name: "Violin")
-        let work = Work(content: .absoluteBeat([part], TempoMap(), MeterTable(), KeyTable()),
+        let part = Part<ScoreTime, Frequency>(name: "Violin")
+        let work = Work(content: .absoluteScore([part], TempoMap(), MeterTable(), KeyTable()),
                         info: makeWorkInfo())
 
         let result = try #require(try work.varispeeded())
@@ -340,7 +340,7 @@ extension WorkWarpTests {
     @Test
     func varispeeded_keepsSMPTEStartTime() throws {
         let startTime = try #require(SMPTETime(string: "01:00:00:00", frameRate: .fps24))
-        let work = Work(content: .absoluteBeat([], TempoMap(), MeterTable(), KeyTable()),
+        let work = Work(content: .absoluteScore([], TempoMap(), MeterTable(), KeyTable()),
                         smpteStartTime: startTime)
 
         #expect(try work.varispeeded()?.smpteStartTime == startTime)
@@ -348,7 +348,7 @@ extension WorkWarpTests {
 
     @Test
     func varispeeded_lockedWork_returnsUnlockedResult() throws {
-        var work = Work(content: .absoluteBeat([], TempoMap(), MeterTable(), KeyTable()))
+        var work = Work(content: .absoluteScore([], TempoMap(), MeterTable(), KeyTable()))
 
         work.isLocked = true
 
@@ -361,16 +361,16 @@ extension WorkWarpTests {
     func varispeeded_mapsHarpPedalTimes() throws {
         var tempoMap = TempoMap()
 
-        tempoMap.insert(beatTime: 0, tempo: Tempo(120))
+        tempoMap.insert(scoreTime: 0, tempo: Tempo(120))
 
-        var table = NoteTable<BeatTime, Frequency>()
+        var table = NoteTable<ScoreTime, Frequency>()
 
         table.insert(attack: 0, duration: 1, pitch: Frequency(440))
 
-        let part = Part<BeatTime, Frequency>(name: "Harp",
-                                             noteTable: table,
-                                             harpPedals: HarpPedalFixture.makeTable())
-        let work = Work(content: .absoluteBeat([part], tempoMap, MeterTable(), KeyTable()))
+        let part = Part<ScoreTime, Frequency>(name: "Harp",
+                                              noteTable: table,
+                                              harpPedals: HarpPedalFixture.makeTable())
+        let work = Work(content: .absoluteScore([part], tempoMap, MeterTable(), KeyTable()))
         let result = try #require(try work.varispeeded(normalTempo: Tempo(60)))
 
         guard case let .absoluteWall(parts, _) = result.content.cases
@@ -378,16 +378,16 @@ extension WorkWarpTests {
 
         let timeConverter = TimeConverter(tempoMap: tempoMap)
 
-        #expect(parts[0].harpPedals.map(\.time) == [0, 2, 4].map { timeConverter.wallTime(at: BeatTime($0)) })
+        #expect(parts[0].harpPedals.map(\.time) == [0, 2, 4].map { timeConverter.wallTime(at: ScoreTime($0)) })
         #expect(parts[0].harpPedals.map(\.pedals) == HarpPedalFixture.tableSettings)
     }
 
     @Test
-    func varispeeded_nonAbsoluteBeatContent_returnsNil() throws {
+    func varispeeded_nonAbsoluteScoreContent_returnsNil() throws {
         #expect(try Work(content: .absoluteWall([], KeyTable())).varispeeded() == nil)
-        #expect(try Work(content: .keyboardBeat([], TempoMap(), MeterTable(), KeyTable())).varispeeded() == nil)
+        #expect(try Work(content: .keyboardScore([], TempoMap(), MeterTable(), KeyTable())).varispeeded() == nil)
         #expect(try Work(content: .keyboardWall([], KeyTable())).varispeeded() == nil)
-        #expect(try Work(content: .standardBeat([], TempoMap(), MeterTable(), KeyTable())).varispeeded() == nil)
+        #expect(try Work(content: .standardScore([], TempoMap(), MeterTable(), KeyTable())).varispeeded() == nil)
         #expect(try Work(content: .standardWall([], KeyTable())).varispeeded() == nil)
     }
 
@@ -395,14 +395,14 @@ extension WorkWarpTests {
     func varispeeded_pitchOutOfRange_throwsTransformFailure() throws {
         var tempoMap = TempoMap()
 
-        tempoMap.insert(beatTime: 0, tempo: Tempo(1))
+        tempoMap.insert(scoreTime: 0, tempo: Tempo(1))
 
-        var table = NoteTable<BeatTime, Frequency>()
+        var table = NoteTable<ScoreTime, Frequency>()
 
         try table.insert(attack: 0, duration: 1, pitch: #require(Frequency(uintValue: 1)))
 
-        let part = Part<BeatTime, Frequency>(name: "Piano", noteTable: table)
-        let work = Work(content: .absoluteBeat([part], tempoMap, MeterTable(), KeyTable()))
+        let part = Part<ScoreTime, Frequency>(name: "Piano", noteTable: table)
+        let work = Work(content: .absoluteScore([part], tempoMap, MeterTable(), KeyTable()))
 
         do {
             _ = try work.varispeeded(normalTempo: Tempo(60))
@@ -422,14 +422,14 @@ extension WorkWarpTests {
     func varispeeded_tempoAboveNormalShiftsPitchUp() throws {
         var tempoMap = TempoMap()
 
-        tempoMap.insert(beatTime: 0, tempo: Tempo(120))
+        tempoMap.insert(scoreTime: 0, tempo: Tempo(120))
 
-        var table = NoteTable<BeatTime, Frequency>()
+        var table = NoteTable<ScoreTime, Frequency>()
 
         table.insert(attack: 0, duration: 1, pitch: Frequency(440))
 
-        let part = Part<BeatTime, Frequency>(name: "Piano", noteTable: table)
-        let work = Work(content: .absoluteBeat([part], tempoMap, MeterTable(), KeyTable()))
+        let part = Part<ScoreTime, Frequency>(name: "Piano", noteTable: table)
+        let work = Work(content: .absoluteScore([part], tempoMap, MeterTable(), KeyTable()))
 
         let result = try #require(try work.varispeeded(normalTempo: Tempo(60)))
 
@@ -445,14 +445,14 @@ extension WorkWarpTests {
     func varispeeded_tempoBelowNormalShiftsPitchDown() throws {
         var tempoMap = TempoMap()
 
-        tempoMap.insert(beatTime: 0, tempo: Tempo(30))
+        tempoMap.insert(scoreTime: 0, tempo: Tempo(30))
 
-        var table = NoteTable<BeatTime, Frequency>()
+        var table = NoteTable<ScoreTime, Frequency>()
 
         table.insert(attack: 0, duration: 1, pitch: Frequency(440))
 
-        let part = Part<BeatTime, Frequency>(name: "Piano", noteTable: table)
-        let work = Work(content: .absoluteBeat([part], tempoMap, MeterTable(), KeyTable()))
+        let part = Part<ScoreTime, Frequency>(name: "Piano", noteTable: table)
+        let work = Work(content: .absoluteScore([part], tempoMap, MeterTable(), KeyTable()))
 
         let result = try #require(try work.varispeeded(normalTempo: Tempo(60)))
 
@@ -468,14 +468,14 @@ extension WorkWarpTests {
     func varispeeded_tempoEqualToNormalPreservesPitch() throws {
         var tempoMap = TempoMap()
 
-        tempoMap.insert(beatTime: 0, tempo: Tempo(60))
+        tempoMap.insert(scoreTime: 0, tempo: Tempo(60))
 
-        var table = NoteTable<BeatTime, Frequency>()
+        var table = NoteTable<ScoreTime, Frequency>()
 
         table.insert(attack: 0, duration: 1, pitch: Frequency(440))
 
-        let part = Part<BeatTime, Frequency>(name: "Piano", noteTable: table)
-        let work = Work(content: .absoluteBeat([part], tempoMap, MeterTable(), KeyTable()))
+        let part = Part<ScoreTime, Frequency>(name: "Piano", noteTable: table)
+        let work = Work(content: .absoluteScore([part], tempoMap, MeterTable(), KeyTable()))
 
         let result = try #require(try work.varispeeded(normalTempo: Tempo(60)))
 
@@ -493,44 +493,44 @@ extension WorkWarpTests {
         let slower = TempoMap(defaultTempo: Tempo(60))
         let unwarped = try #require(warped.unwarped(using: slower))
 
-        #expect(warped.beatKeyTable == nil)
+        #expect(warped.scoreKeyTable == nil)
         #expect(warped.wallKeyTable?.map(\.time) == [converter.wallTime(at: 0), converter.wallTime(at: 1)])
-        #expect(unwarped.beatKeyTable?.map(\.time) == [beatTime(0),
-                                                       TimeConverter(tempoMap: slower).beatTime(at: converter.wallTime(at: 1))])
-        #expect(unwarped.beatKeyTable?.map(\.key) == [key(2), key(-1)])
+        #expect(unwarped.scoreKeyTable?.map(\.time) == [scoreTime(0),
+                                                        TimeConverter(tempoMap: slower).scoreTime(at: converter.wallTime(at: 1))])
+        #expect(unwarped.scoreKeyTable?.map(\.key) == [key(2), key(-1)])
     }
 
     @Test
-    func warped_absoluteBeat() throws {
+    func warped_absoluteScore() throws {
         var tempoMap = TempoMap()
 
-        tempoMap.insert(beatTime: 0, tempo: Tempo(120))
+        tempoMap.insert(scoreTime: 0, tempo: Tempo(120))
 
         let timeConverter = TimeConverter(tempoMap: tempoMap)
 
-        var table = NoteTable<BeatTime, Frequency>()
+        var table = NoteTable<ScoreTime, Frequency>()
 
         table.insert(attack: 1, duration: 1, pitch: Frequency(440))
 
-        var dynamicMap = DynamicMap<BeatTime>()
+        var dynamicMap = DynamicMap<ScoreTime>()
 
         dynamicMap.insert(time: 1, dynamic: .mf)
 
-        var instrumentTable = InstrumentTable<BeatTime>()
+        var instrumentTable = InstrumentTable<ScoreTime>()
 
         instrumentTable.insert(time: 1, instrumentID: instrumentID("Piano"))
 
-        var panMap = PanMap<BeatTime>()
+        var panMap = PanMap<ScoreTime>()
 
         panMap.insert(time: 1, pan: .center)
 
-        let part = Part<BeatTime, Frequency>(name: "Piano",
-                                             noteTable: table,
-                                             dynamicMap: dynamicMap,
-                                             instrumentTable: instrumentTable,
-                                             panMap: panMap)
+        let part = Part<ScoreTime, Frequency>(name: "Piano",
+                                              noteTable: table,
+                                              dynamicMap: dynamicMap,
+                                              instrumentTable: instrumentTable,
+                                              panMap: panMap)
         let work = Work(name: "Test",
-                        content: .absoluteBeat([part], tempoMap, MeterTable(), KeyTable()),
+                        content: .absoluteScore([part], tempoMap, MeterTable(), KeyTable()),
                         instruments: Fixtures.instruments,
                         defaultInstrumentID: Fixtures.vanilla)
 
@@ -560,8 +560,8 @@ extension WorkWarpTests {
 
     @Test
     func warped_keepsInfo() throws {
-        let part = Part<BeatTime, Pitch>(name: "Violin")
-        let work = Work(content: .standardBeat([part], TempoMap(), MeterTable(), KeyTable()),
+        let part = Part<ScoreTime, Pitch>(name: "Violin")
+        let work = Work(content: .standardScore([part], TempoMap(), MeterTable(), KeyTable()),
                         info: makeWorkInfo())
 
         let result = try #require(work.warped())
@@ -582,7 +582,7 @@ extension WorkWarpTests {
     @Test
     func warped_keepsSMPTEStartTime() throws {
         let startTime = try #require(SMPTETime(string: "01:00:00:00", frameRate: .fps24))
-        let work = Work(content: .standardBeat([], TempoMap(), MeterTable(), KeyTable()),
+        let work = Work(content: .standardScore([], TempoMap(), MeterTable(), KeyTable()),
                         smpteStartTime: startTime)
 
         #expect(work.warped()?.smpteStartTime == startTime)
@@ -594,7 +594,7 @@ extension WorkWarpTests {
 
         part.targetGrade = .professional
 
-        let work = Work(content: .standardBeat([part], TempoMap(), MeterTable(), KeyTable()),
+        let work = Work(content: .standardScore([part], TempoMap(), MeterTable(), KeyTable()),
                         targetGrade: .amateur)
         let warped = try #require(work.warped())
 
@@ -603,20 +603,20 @@ extension WorkWarpTests {
     }
 
     @Test
-    func warped_keyboardBeat() {
-        var table = NoteTable<BeatTime, NoteNumber>()
+    func warped_keyboardScore() {
+        var table = NoteTable<ScoreTime, NoteNumber>()
 
         table.insert(attack: 1, duration: 1, pitch: NoteNumber(uintValue: 69).require())
 
-        let part = Part<BeatTime, NoteNumber>(name: "Piano", noteTable: table)
-        let work = Work(content: .keyboardBeat([part], TempoMap(), MeterTable(), KeyTable()))
+        let part = Part<ScoreTime, NoteNumber>(name: "Piano", noteTable: table)
+        let work = Work(content: .keyboardScore([part], TempoMap(), MeterTable(), KeyTable()))
 
         #expect(work.warped()?.timeBasis == .wall)
     }
 
     @Test
     func warped_lockedWork_returnsUnlockedResult() throws {
-        var work = Work(content: .standardBeat([], TempoMap(), MeterTable(), KeyTable()))
+        var work = Work(content: .standardScore([], TempoMap(), MeterTable(), KeyTable()))
 
         work.isLocked = true
 
@@ -626,13 +626,13 @@ extension WorkWarpTests {
     }
 
     @Test
-    func warped_standardBeat() {
-        var table = NoteTable<BeatTime, Pitch>()
+    func warped_standardScore() {
+        var table = NoteTable<ScoreTime, Pitch>()
 
         table.insert(attack: 1, duration: 1, pitch: .a4)
 
-        let part = Part<BeatTime, Pitch>(name: "Piano", noteTable: table)
-        let work = Work(content: .standardBeat([part], TempoMap(), MeterTable(), KeyTable()))
+        let part = Part<ScoreTime, Pitch>(name: "Piano", noteTable: table)
+        let work = Work(content: .standardScore([part], TempoMap(), MeterTable(), KeyTable()))
 
         #expect(work.warped()?.timeBasis == .wall)
     }
@@ -646,29 +646,29 @@ extension WorkWarpTests {
 
     @Test
     func warpedThenUnwarped_roundTrips() throws {
-        // Constant tempo across two entries — keeps the beat↔wall arithmetic rational so the
+        // Constant tempo across two entries — keeps the score↔wall arithmetic rational so the
         // round trip is exact, matching `TimeConverterTests.roundTrip_multiEntry`'s own
         // convention of avoiding transcendental rounding error from an actual tempo change.
         var tempoMap = TempoMap()
 
-        tempoMap.insert(beatTime: 0, tempo: Tempo(120))
-        tempoMap.insert(beatTime: 4, tempo: Tempo(120))
+        tempoMap.insert(scoreTime: 0, tempo: Tempo(120))
+        tempoMap.insert(scoreTime: 4, tempo: Tempo(120))
 
-        var table = NoteTable<BeatTime, Pitch>()
+        var table = NoteTable<ScoreTime, Pitch>()
 
         table.insert(attack: 1, duration: 1, pitch: .a4)
 
-        let part = Part<BeatTime, Pitch>(name: "Piano", noteTable: table)
-        let work = Work(content: .standardBeat([part], tempoMap, MeterTable(), KeyTable()))
+        let part = Part<ScoreTime, Pitch>(name: "Piano", noteTable: table)
+        let work = Work(content: .standardScore([part], tempoMap, MeterTable(), KeyTable()))
 
         let warped = try #require(work.warped())
         let roundTripped = try #require(warped.unwarped(using: tempoMap))
 
-        #expect(roundTripped.content.timeBasis == .beat)
+        #expect(roundTripped.content.timeBasis == .score)
 
-        guard case let .standardBeat(originalParts, _, _, _) = work.content.cases,
-              case let .standardBeat(roundTrippedParts, _, _, _) = roundTripped.content.cases
-        else { Issue.record("Expected .standardBeat content."); return }
+        guard case let .standardScore(originalParts, _, _, _) = work.content.cases,
+              case let .standardScore(roundTrippedParts, _, _, _) = roundTripped.content.cases
+        else { Issue.record("Expected .standardScore content."); return }
 
         #expect(roundTrippedParts[0].strands[0].noteTable.notes.first?.attack == originalParts[0].strands[0].noteTable.notes.first?.attack)
         #expect(roundTrippedParts[0].strands[0].noteTable.notes.first?.duration == originalParts[0].strands[0].noteTable.notes.first?.duration)

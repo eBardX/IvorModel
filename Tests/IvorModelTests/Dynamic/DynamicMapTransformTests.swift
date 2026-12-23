@@ -12,7 +12,7 @@ struct DynamicMapTransformTests {
 // MARK: -
 
 extension DynamicMapTransformTests {
-    private typealias DynamicMapSB = DynamicMap<BeatTime>
+    private typealias DynamicMapSB = DynamicMap<ScoreTime>
 
     @Test
     func augment_entryIDsRestrictsAffectedEntries() throws {
@@ -24,7 +24,7 @@ extension DynamicMapTransformTests {
 
         try map.augment(by: Number(2), entryIDs: [entryID1])
 
-        var times: [BeatTime] = []
+        var times: [ScoreTime] = []
 
         for entry in map {
             times.append(entry.time)
@@ -78,8 +78,8 @@ extension DynamicMapTransformTests {
 
         try map.augment(by: Number(2), entryIDs: [entryID10, entryID14])
 
-        var time10: BeatTime?
-        var time14: BeatTime?
+        var time10: ScoreTime?
+        var time14: ScoreTime?
 
         for entry in map {
             if entry.entryID == entryID10 {
@@ -109,7 +109,7 @@ extension DynamicMapTransformTests {
 
         try map.augment(by: Number(2))
 
-        var times: [BeatTime] = []
+        var times: [ScoreTime] = []
 
         for entry in map {
             times.append(entry.time)
@@ -158,7 +158,7 @@ extension DynamicMapTransformTests {
 
         try map.augment(by: Number(2), anchor: 2)
 
-        var times: [BeatTime] = []
+        var times: [ScoreTime] = []
 
         for entry in map {
             times.append(entry.time)
@@ -215,7 +215,7 @@ extension DynamicMapTransformTests {
 
         try map.diminish(by: Number(2))
 
-        var times: [BeatTime] = []
+        var times: [ScoreTime] = []
 
         for entry in map {
             times.append(entry.time)
@@ -262,11 +262,11 @@ extension DynamicMapTransformTests {
 
         map.insert(time: 4, dynamic: .mf)
 
-        let directedDuration = try #require(BeatTime(0).duration(to: 2))
+        let directedDuration = try #require(ScoreTime(0).duration(to: 2))
 
         try map.move(by: directedDuration, entryIDs: [entryID1])
 
-        var times: [BeatTime] = []
+        var times: [ScoreTime] = []
 
         for entry in map {
             times.append(entry.time)
@@ -281,11 +281,11 @@ extension DynamicMapTransformTests {
 
         map.insert(time: 0, dynamic: .mp)
 
-        let directedDuration = try #require(BeatTime(0).duration(to: 2))
+        let directedDuration = try #require(ScoreTime(0).duration(to: 2))
 
         try map.move(by: directedDuration)
 
-        var times: [BeatTime] = []
+        var times: [ScoreTime] = []
 
         for entry in map {
             times.append(entry.time)
@@ -319,18 +319,18 @@ extension DynamicMapTransformTests {
         let entryID1 = map.insert(time: 0.49, dynamic: .mp).entryID
         let entryID2 = map.insert(time: 4.49, dynamic: .mf).entryID
 
-        let quantizer = try BeatQuantizer(factors: [1])
+        let quantizer = try ScoreQuantizer(factors: [1])
 
         map.quantize(using: quantizer, entryIDs: [entryID1])
 
-        var timesByID: [EntryID: BeatTime] = [:]
+        var timesByID: [EntryID: ScoreTime] = [:]
 
         for entry in map {
             timesByID[entry.entryID] = entry.time
         }
 
         #expect(timesByID[entryID1] == 0)
-        #expect(timesByID[entryID2] == BeatTime(4.49))
+        #expect(timesByID[entryID2] == ScoreTime(4.49))
     }
 
     @Test
@@ -340,11 +340,11 @@ extension DynamicMapTransformTests {
         map.insert(time: 0.49, dynamic: .mp)
         map.insert(time: 3.6, dynamic: .mf)
 
-        let quantizer = try BeatQuantizer(factors: [1])
+        let quantizer = try ScoreQuantizer(factors: [1])
 
         map.quantize(using: quantizer)
 
-        var times: [BeatTime] = []
+        var times: [ScoreTime] = []
 
         for entry in map {
             times.append(entry.time)
@@ -357,7 +357,7 @@ extension DynamicMapTransformTests {
     func reverse_empty_changesNothing() throws {
         var table = DynamicMapSB()
 
-        try table.reverse(within: BeatTime(0)...4)
+        try table.reverse(within: ScoreTime(0)...4)
 
         #expect(table.isEmpty)
     }
@@ -375,7 +375,7 @@ extension DynamicMapTransformTests {
 
         try map.reverse(entryIDs: [phraseID1, phraseID2])
 
-        var phraseTimes: [BeatTime] = []
+        var phraseTimes: [ScoreTime] = []
 
         for entry in map {
             if entry.entryID == phraseID1 || entry.entryID == phraseID2 {
@@ -390,7 +390,7 @@ extension DynamicMapTransformTests {
         //
         #expect(phraseTimes.sorted() == [10, 12])
 
-        var allTimes: [BeatTime] = []
+        var allTimes: [ScoreTime] = []
 
         for entry in map {
             allTimes.append(entry.time)
@@ -410,7 +410,7 @@ extension DynamicMapTransformTests {
         map.insert(time: 2, dynamic: .ff)
 
         #expect(throws: DynamicMapSB.Error.invalidAnchor) {
-            try map.reverse(within: BeatTime(1)...3)
+            try map.reverse(within: ScoreTime(1)...3)
         }
     }
 
@@ -423,7 +423,7 @@ extension DynamicMapTransformTests {
 
         try map.reverse()
 
-        var times: [BeatTime] = []
+        var times: [ScoreTime] = []
 
         for entry in map {
             times.append(entry.time)
@@ -447,7 +447,7 @@ extension DynamicMapTransformTests {
         written.insert(time: 8, dynamic: .pp)
 
         for step in 0...32 {
-            let time = BeatTime(Number(numerator: step, denominator: 4))
+            let time = ScoreTime(Number(numerator: step, denominator: 4))
 
             #expect(map[time] == written[time])
         }
@@ -470,7 +470,7 @@ extension DynamicMapTransformTests {
 
         try map.reverse()
 
-        var times: [BeatTime] = []
+        var times: [ScoreTime] = []
         var values: [Dynamic] = []
 
         for entry in map {
@@ -506,9 +506,9 @@ extension DynamicMapTransformTests {
         map.insert(time: 0, dynamic: .mp)
         map.insert(time: 2, dynamic: .ff)
 
-        try map.reverse(within: BeatTime(0)...2)
+        try map.reverse(within: ScoreTime(0)...2)
 
-        var times: [BeatTime] = []
+        var times: [ScoreTime] = []
 
         for entry in map {
             times.append(entry.time)

@@ -17,7 +17,7 @@ extension PartCopyingTests {
     @Test
     func changingInstrumentTables_changesThePartsAndEachStrandsOwn() {
         var part = StrandFixture.piano(StrandFixture.work())
-        var ownTable = InstrumentTable<BeatTime>()
+        var ownTable = InstrumentTable<ScoreTime>()
 
         ownTable.insert(time: 0, instrumentID: Fixtures.oboe)
         part.strands[1].instrumentTable = ownTable

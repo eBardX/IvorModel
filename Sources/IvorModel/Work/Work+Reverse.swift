@@ -10,7 +10,7 @@ extension Work {
 
     // MARK: Public Instance Methods
 
-    /// Reverses the order of notes within a beat-time range across the notes of this beat-time
+    /// Reverses the order of notes within a score-time range across the notes of this score-time
     /// work that `scope` takes, along with the tables it carries.
     ///
     /// A table is carried only when `scope` covers everything that shares it (see
@@ -20,7 +20,7 @@ extension Work {
     /// The meter table’s bars within the range are reversed as ``MeterTable/reverse(within:)``
     /// describes, and the grid after the range is kept.
     ///
-    /// - Parameter timeRange:  The beat-time range to mirror attack times around; it must take in
+    /// - Parameter timeRange:  The score-time range to mirror attack times around; it must take in
     ///                         every note being reversed. `nil` resolves to the span of
     ///                         everything being reversed: the scope’s notes and every table
     ///                         carried whole.
@@ -31,18 +31,18 @@ extension Work {
     /// - Parameter scope:      The notes to reverse. Defaults to ``Work/Scope/all``.
     ///
     /// - Throws:   ``Work/Error/workIsLocked`` if this work is locked;
-    ///             ``Work/Error/timeBasisMismatch(expected:)`` if this work does not use beat
+    ///             ``Work/Error/timeBasisMismatch(expected:)`` if this work does not use score
     ///             time; an unknown-ID case if `scope` names something not in this work;
     ///             otherwise, a transform-failure case naming the part (or the tempo map) and
     ///             sub-structure that failed.
-    public mutating func reverse(within timeRange: ClosedRange<BeatTime>? = nil,
+    public mutating func reverse(within timeRange: ClosedRange<ScoreTime>? = nil,
                                  applyTo: TransformTargets = .all,
                                  alsoCarry: TransformTargets = [],
                                  scope: Scope = .all) throws(Error) {
         try ensureUnlocked()
 
-        guard var body = content.body as? any BeatTimeBody
-        else { throw Error.timeBasisMismatch(expected: .beat) }
+        guard var body = content.body as? any ScoreTimeBody
+        else { throw Error.timeBasisMismatch(expected: .score) }
 
         try Self._reverse(&body,
                           within: timeRange,
@@ -109,22 +109,22 @@ extension Work {
     //
     private static func _moveRampExtras(in tempoMap: inout TempoMap,
                                         reversedFrom original: TempoMap,
-                                        within timeRange: ClosedRange<BeatTime>?) {
+                                        within timeRange: ClosedRange<ScoreTime>?) {
         guard let first = original.first,
               let last = original.last
         else { return }
 
-        let range = timeRange ?? first.beatTime...last.beatTime
+        let range = timeRange ?? first.scoreTime...last.scoreTime
         let mirrorSum = range.lowerBound.numberValue + range.upperBound.numberValue
-        var moves: [(entryID: TempoMap.EntryID, ramp: [Extra], newStart: BeatTime?)] = []
+        var moves: [(entryID: TempoMap.EntryID, ramp: [Extra], newStart: ScoreTime?)] = []
 
         for entry in original {
             guard let ramp = rampExtras(in: entry.extras),
                   case let .double(duration)? = ramp[2].values.first
             else { continue }
 
-            let end = entry.beatTime.numberValue + Number(duration)
-            let newStart = end <= range.upperBound.numberValue ? BeatTime(numberValue: mirrorSum - end) : nil
+            let end = entry.scoreTime.numberValue + Number(duration)
+            let newStart = end <= range.upperBound.numberValue ? ScoreTime(numberValue: mirrorSum - end) : nil
 
             moves.append((entry.entryID, ramp, newStart))
         }
@@ -148,12 +148,12 @@ extension Work {
                            Extra(name: Extra.rampEndTempo.name, values: move.ramp[0].values),
                            move.ramp[2]]
 
-            if let target = tempoMap.last(where: { $0.beatTime == newStart }) {
+            if let target = tempoMap.last(where: { $0.scoreTime == newStart }) {
                 tempoMap.update(entryID: target.entryID,
                                 tempo: target.tempo,
                                 extras: newRamp.reduce(target.extras ?? Extras()) { $0.inserting($1) })
             } else {
-                tempoMap.insert(beatTime: newStart,
+                tempoMap.insert(scoreTime: newStart,
                                 tempo: tempoMap[newStart],
                                 extras: Extras(elements: newRamp))
             }
@@ -164,15 +164,15 @@ extension Work {
     // `tempoText` labels the section that starts at its entry and runs to the next labeled
     // entry, or to the end of the range. Reversing mirrors entry times, which leaves each label
     // where its section now *ends*, so move each one to its section's new start: the last entry
-    // at that beat time, so that a step's new value carries it. Every section end but the last
-    // is a labeled entry's beat time, so it always has an entry to mirror; only the range's
+    // at that score time, so that a step's new value carries it. Every section end but the last
+    // is a labeled entry's score time, so it always has an entry to mirror; only the range's
     // upper bound may not, and its mirror is the lower bound, before every entry. There, insert
     // an entry holding the tempo already in effect, so playback doesn't change. A label whose
-    // section is empty (two labeled entries at the same beat time) stays on its entry.
+    // section is empty (two labeled entries at the same score time) stays on its entry.
     //
     private static func _moveTempoText(in tempoMap: inout TempoMap,
                                        reversedFrom original: TempoMap,
-                                       within timeRange: ClosedRange<BeatTime>?) {
+                                       within timeRange: ClosedRange<ScoreTime>?) {
         let labels = original.compactMap { entry in
             entry.extras?.elements.first { $0.name == Extra.tempoText.name }.map { (entry, $0) }
         }
@@ -182,13 +182,13 @@ extension Work {
               let last = original.last
         else { return }
 
-        let range = timeRange ?? first.beatTime...last.beatTime
-        var moves: [(entryID: TempoMap.EntryID, label: Extra, newStart: BeatTime)] = []
+        let range = timeRange ?? first.scoreTime...last.scoreTime
+        var moves: [(entryID: TempoMap.EntryID, label: Extra, newStart: ScoreTime)] = []
 
         for (idx, (entry, label)) in labels.enumerated() {
-            let sectionEnd = idx + 1 < labels.count ? labels[idx + 1].0.beatTime : range.upperBound
+            let sectionEnd = idx + 1 < labels.count ? labels[idx + 1].0.scoreTime : range.upperBound
 
-            guard sectionEnd > entry.beatTime,
+            guard sectionEnd > entry.scoreTime,
                   let dirDur = sectionEnd.duration(to: range.upperBound),
                   let newStart = range.lowerBound.moved(by: dirDur)
             else { continue }
@@ -208,20 +208,20 @@ extension Work {
         }
 
         for move in moves {
-            if let target = tempoMap.last(where: { $0.beatTime == move.newStart }) {
+            if let target = tempoMap.last(where: { $0.scoreTime == move.newStart }) {
                 tempoMap.update(entryID: target.entryID,
                                 tempo: target.tempo,
                                 extras: (target.extras ?? Extras()).inserting(move.label))
             } else {
-                tempoMap.insert(beatTime: move.newStart,
+                tempoMap.insert(scoreTime: move.newStart,
                                 tempo: tempoMap[move.newStart],
                                 extras: Extras(elements: [move.label]))
             }
         }
     }
 
-    private static func _reverse(_ body: inout some BeatTimeBody,
-                                 within timeRange: ClosedRange<BeatTime>?,
+    private static func _reverse(_ body: inout some ScoreTimeBody,
+                                 within timeRange: ClosedRange<ScoreTime>?,
                                  applyTo: TransformTargets,
                                  alsoCarry: TransformTargets,
                                  scope: Scope) throws(Error) {
@@ -275,14 +275,14 @@ extension Work {
     }
 
     //
-    // The work-wide tables a beat-time reverse carries along: the tempo map, meter table and key
+    // The work-wide tables a score-time reverse carries along: the tempo map, meter table and key
     // table, each only when `applyTo` (the work targets the scope carries) names it.
     //
     private static func _reversedTables(tempoMap: TempoMap,
                                         meterTable: MeterTable,
-                                        keyTable: KeyTable<BeatTime>,
-                                        within resolvedRange: ClosedRange<BeatTime>?,
-                                        applyTo: TransformTargets) throws(Error) -> (TempoMap, MeterTable, KeyTable<BeatTime>) {
+                                        keyTable: KeyTable<ScoreTime>,
+                                        within resolvedRange: ClosedRange<ScoreTime>?,
+                                        applyTo: TransformTargets) throws(Error) -> (TempoMap, MeterTable, KeyTable<ScoreTime>) {
         let newTempoMap = try Self.carried(tempoMap: tempoMap,
                                            applyTo: applyTo,
                                            kind: .reverse) { (tempo: inout TempoMap) throws(TempoMap.Error) in
@@ -306,7 +306,7 @@ extension Work {
         }
         let newKeyTable = try Self.carried(keyTable: keyTable,
                                            applyTo: applyTo,
-                                           kind: .reverse) { (key: inout KeyTable<BeatTime>) throws(KeyTable<BeatTime>.Error) in
+                                           kind: .reverse) { (key: inout KeyTable<ScoreTime>) throws(KeyTable<ScoreTime>.Error) in
             if let resolvedRange {
                 key.reverse(within: resolvedRange)
             }

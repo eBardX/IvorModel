@@ -21,7 +21,7 @@ struct PedalTableSimplifyTests {
 // MARK: -
 
 extension PedalTableSimplifyTests {
-    private typealias PedalTableSB = PedalTable<BeatTime>
+    private typealias PedalTableSB = PedalTable<ScoreTime>
 
     @Test
     func simplify_emptyTableIsNoOp() {
@@ -62,7 +62,7 @@ extension PedalTableSimplifyTests {
         let removed = table.simplify(.merge(tolerance: tolerance))
 
         #expect(removed.isEmpty)
-        #expect(table[BeatTime(1)] == .up)
+        #expect(table[ScoreTime(1)] == .up)
     }
 
     @Test

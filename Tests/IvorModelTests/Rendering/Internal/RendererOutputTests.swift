@@ -15,10 +15,10 @@ struct RendererOutputTests {
 extension RendererOutputTests {
     @Test
     func init_storesEveryField() {
-        let note = Renderer<BeatTime, Pitch>.Note(end: 1, endPitch: .c4, extras: nil, sourceID: NoteID(), start: 0, startPitch: .c4)
-        let output = Renderer<BeatTime, Pitch>.Output(fermataMarks: [[(time: 0, mark: quarterFermataMark(4))], []],
-                                                      leadIn: frac(1, 64),
-                                                      notes: [[[note]], [[]]])
+        let note = Renderer<ScoreTime, Pitch>.Note(end: 1, endPitch: .c4, extras: nil, sourceID: NoteID(), start: 0, startPitch: .c4)
+        let output = Renderer<ScoreTime, Pitch>.Output(fermataMarks: [[(time: 0, mark: quarterFermataMark(4))], []],
+                                                       leadIn: frac(1, 64),
+                                                       notes: [[[note]], [[]]])
 
         #expect(output.fermataMarks.map(\.count) == [1, 0])
         #expect(output.fermataMarks[0].first?.mark == quarterFermataMark(4))

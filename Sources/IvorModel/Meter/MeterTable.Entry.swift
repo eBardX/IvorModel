@@ -17,9 +17,6 @@ extension MeterTable {
 
         // MARK: Public Instance Properties
 
-        /// The beat time at which the entry starts a new bar.
-        public let beatTime: BeatTime
-
         /// The stable identity of the entry.
         public let entryID: EntryID
 
@@ -29,13 +26,16 @@ extension MeterTable {
         /// The meter in effect from the entry on.
         public let meter: Meter
 
+        /// The score time at which the entry starts a new bar.
+        public let scoreTime: ScoreTime
+
         // MARK: Internal Initializers
 
         internal init(_ entry: StoredEntry) {
-            self.beatTime = entry.beatTime
             self.entryID = entry.entryID
             self.extras = entry.extras
             self.meter = entry.meter
+            self.scoreTime = entry.scoreTime
         }
     }
 }

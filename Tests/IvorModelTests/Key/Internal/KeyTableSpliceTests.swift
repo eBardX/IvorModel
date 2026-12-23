@@ -24,7 +24,7 @@ extension KeyTableSpliceTests {
 
     @Test
     func replaceEntries_keepsExtrasAndRenewsIdentities() throws {
-        var other = KeyTable<BeatTime>()
+        var other = KeyTable<ScoreTime>()
         var table = try makeKeyTable([(0, 0)])
         let otherID = try other.insert(time: 1, key: key(0), extras: sampleExtras("a"))
 
@@ -38,7 +38,7 @@ extension KeyTableSpliceTests {
 
     @Test
     func replaceEntries_noKeyAfterwards_carriesOn() throws {
-        var table = KeyTable<BeatTime>()
+        var table = KeyTable<ScoreTime>()
 
         try table.replaceEntries(within: 2..<3, of: makeKeyTable([(0, 2)]), movedBy: earlier(2))
 

@@ -16,7 +16,7 @@ struct StrandTests {
 extension StrandTests {
     @Test
     func codable_leavesOutTablesItDoesNotHave() throws {
-        let strand = Strand<BeatTime, Pitch>(name: "RH")
+        let strand = Strand<ScoreTime, Pitch>(name: "RH")
         let object = try #require(JSONSerialization.jsonObject(with: JSONEncoder().encode(strand)) as? [String: Any])
 
         #expect(object["instrumentTable"] == nil)
@@ -26,9 +26,9 @@ extension StrandTests {
 
     @Test
     func codable_roundTripsEverything() throws {
-        var notes = NoteTable<BeatTime, Pitch>()
-        var dynamics = DynamicMap<BeatTime>()
-        var instruments = InstrumentTable<BeatTime>()
+        var notes = NoteTable<ScoreTime, Pitch>()
+        var dynamics = DynamicMap<ScoreTime>()
+        var instruments = InstrumentTable<ScoreTime>()
 
         notes.insert(attack: 0, duration: 1, pitch: .c4)
         dynamics.insert(time: 0, dynamic: .f)
@@ -40,7 +40,7 @@ extension StrandTests {
                             dynamicMap: dynamics,
                             balance: -3,
                             extras: sampleExtras("strand"))
-        let decoded = try JSONDecoder().decode(Strand<BeatTime, Pitch>.self, from: JSONEncoder().encode(strand))
+        let decoded = try JSONDecoder().decode(Strand<ScoreTime, Pitch>.self, from: JSONEncoder().encode(strand))
 
         #expect(decoded.strandID == strand.strandID)
         #expect(decoded.name == "Great")
@@ -53,7 +53,7 @@ extension StrandTests {
 
     @Test
     func codable_writesBalanceAlways() throws {
-        let strand = Strand<BeatTime, Pitch>(name: "RH")
+        let strand = Strand<ScoreTime, Pitch>(name: "RH")
         let object = try #require(JSONSerialization.jsonObject(with: JSONEncoder().encode(strand)) as? [String: Any])
 
         #expect(object["balance"] as? Int == 0)
@@ -61,7 +61,7 @@ extension StrandTests {
 
     @Test
     func duplicated_givesNewIdentities() {
-        var notes = NoteTable<BeatTime, Pitch>()
+        var notes = NoteTable<ScoreTime, Pitch>()
 
         notes.insert(attack: 0, duration: 1, pitch: .c4)
 
@@ -76,14 +76,14 @@ extension StrandTests {
 
     @Test
     func duplicated_keepsBalance() {
-        let strand = Strand<BeatTime, Pitch>(name: "RH", balance: 4)
+        let strand = Strand<ScoreTime, Pitch>(name: "RH", balance: 4)
 
         #expect(strand.duplicated().balance == 4)
     }
 
     @Test
     func init_clampsBalance() {
-        var strand = Strand<BeatTime, Pitch>(balance: 99)
+        var strand = Strand<ScoreTime, Pitch>(balance: 99)
 
         #expect(strand.balance == 12)
 
@@ -110,7 +110,7 @@ extension StrandTests {
 
     @Test
     func init_normalizesNameAndExtras() {
-        var strand = Strand<BeatTime, Pitch>(name: "  Right\nHand ", extras: Extras(elements: []))
+        var strand = Strand<ScoreTime, Pitch>(name: "  Right\nHand ", extras: Extras(elements: []))
 
         #expect(strand.name == "Right Hand")
         #expect(strand.extras == nil)

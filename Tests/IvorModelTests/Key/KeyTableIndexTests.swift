@@ -24,7 +24,7 @@ extension KeyTableIndexTests {
 
     @Test
     func comparable() {
-        #expect(KeyTable<BeatTime>.Index(0) < KeyTable<BeatTime>.Index(1))
-        #expect(KeyTable<BeatTime>.Index(1) == KeyTable<BeatTime>.Index(1))   // swiftlint:disable:this identical_operands
+        #expect(KeyTable<ScoreTime>.Index(0) < KeyTable<ScoreTime>.Index(1))
+        #expect(KeyTable<ScoreTime>.Index(1) == KeyTable<ScoreTime>.Index(1)) // swiftlint:disable:this identical_operands
     }
 }

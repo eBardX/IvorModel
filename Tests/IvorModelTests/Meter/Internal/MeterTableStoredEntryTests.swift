@@ -15,7 +15,7 @@ struct MeterTableStoredEntryTests {
 extension MeterTableStoredEntryTests {
     @Test
     func codable_extended() throws {
-        let original = MeterTable.StoredEntry(beatTime: 1,
+        let original = MeterTable.StoredEntry(scoreTime: 1,
                                               meter: meter("3/4"),
                                               extras: makeChannelExtras(2))
         let data = try JSONEncoder().encode(original)
@@ -27,8 +27,8 @@ extension MeterTableStoredEntryTests {
     }
 
     @Test
-    func codable_simple_encodesBeatTimeAndMeter() throws {
-        let original = MeterTable.StoredEntry(beatTime: 1,
+    func codable_simple_encodesScoreTimeAndMeter() throws {
+        let original = MeterTable.StoredEntry(scoreTime: 1,
                                               meter: meter("3/4"),
                                               extras: nil)
         let data = try JSONEncoder().encode(original)
@@ -38,7 +38,7 @@ extension MeterTableStoredEntryTests {
 
     @Test
     func decode_assignsFreshIdentity() throws {
-        let original = MeterTable.StoredEntry(beatTime: 1,
+        let original = MeterTable.StoredEntry(scoreTime: 1,
                                               meter: meter("3/4"),
                                               extras: nil)
         let data = try JSONEncoder().encode(original)
@@ -50,10 +50,10 @@ extension MeterTableStoredEntryTests {
 
     @Test
     func equality_ignoresIdentity() {
-        let entry1 = MeterTable.StoredEntry(beatTime: 1,
+        let entry1 = MeterTable.StoredEntry(scoreTime: 1,
                                             meter: meter("3/4"),
                                             extras: nil)
-        let entry2 = MeterTable.StoredEntry(beatTime: 1,
+        let entry2 = MeterTable.StoredEntry(scoreTime: 1,
                                             meter: meter("3/4"),
                                             extras: nil)
 
@@ -63,18 +63,18 @@ extension MeterTableStoredEntryTests {
 
     @Test
     func inequality() {
-        let entry = MeterTable.StoredEntry(beatTime: 1,
+        let entry = MeterTable.StoredEntry(scoreTime: 1,
                                            meter: meter("3/4"),
                                            extras: nil)
 
-        #expect(entry != MeterTable.StoredEntry(beatTime: 2, meter: meter("3/4"), extras: nil))
-        #expect(entry != MeterTable.StoredEntry(beatTime: 1, meter: meter("2/4"), extras: nil))
-        #expect(entry != MeterTable.StoredEntry(beatTime: 1, meter: meter("3/4"), extras: makeChannelExtras(1)))
+        #expect(entry != MeterTable.StoredEntry(scoreTime: 2, meter: meter("3/4"), extras: nil))
+        #expect(entry != MeterTable.StoredEntry(scoreTime: 1, meter: meter("2/4"), extras: nil))
+        #expect(entry != MeterTable.StoredEntry(scoreTime: 1, meter: meter("3/4"), extras: makeChannelExtras(1)))
     }
 
     @Test
     func init_emptyExtras_isSimple() {
-        let entry = MeterTable.StoredEntry(beatTime: 0,
+        let entry = MeterTable.StoredEntry(scoreTime: 0,
                                            meter: .free,
                                            extras: Extras(elements: []))
 
@@ -85,7 +85,7 @@ extension MeterTableStoredEntryTests {
     func init_keepsEntryID() {
         let entryID = EntryID()
         let entry = MeterTable.StoredEntry(entryID: entryID,
-                                           beatTime: 0,
+                                           scoreTime: 0,
                                            meter: .free,
                                            extras: nil)
 
@@ -94,23 +94,23 @@ extension MeterTableStoredEntryTests {
 
     @Test
     func init_withExtras_isExtended() {
-        let entry = MeterTable.StoredEntry(beatTime: 2,
+        let entry = MeterTable.StoredEntry(scoreTime: 2,
                                            meter: meter("6/8"),
                                            extras: makeChannelExtras(4))
 
-        #expect(entry.beatTime == 2)
+        #expect(entry.scoreTime == 2)
         #expect(entry.extras == makeChannelExtras(4))
         #expect(entry.meter == meter("6/8"))
     }
 
     @Test
     func moved_keepsIdentityMeterAndExtras() {
-        let entry = MeterTable.StoredEntry(beatTime: 2,
+        let entry = MeterTable.StoredEntry(scoreTime: 2,
                                            meter: meter("6/8"),
                                            extras: makeChannelExtras(4))
         let moved = entry.moved(to: 5)
 
-        #expect(moved.beatTime == 5)
+        #expect(moved.scoreTime == 5)
         #expect(moved.entryID == entry.entryID)
         #expect(moved.extras == entry.extras)
         #expect(moved.meter == entry.meter)

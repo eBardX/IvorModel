@@ -13,13 +13,13 @@ struct WorkContentCasesTests {
 
 extension WorkContentCasesTests {
     @Test
-    func cases_beatCarriesItsTables() throws {
+    func cases_scoreCarriesItsTables() throws {
         let meterTable = try makeMeterTable([(0, "3/4")])
         let keyTable = try makeKeyTable([(0, 2)])
-        let content = Work.Content.absoluteBeat([], TempoMap(), meterTable, keyTable)
+        let content = Work.Content.absoluteScore([], TempoMap(), meterTable, keyTable)
 
-        guard case let .absoluteBeat(parts, _, meters, keys) = content.cases
-        else { Issue.record("Expected absolute beat content"); return }
+        guard case let .absoluteScore(parts, _, meters, keys) = content.cases
+        else { Issue.record("Expected absolute score content"); return }
 
         #expect(parts.isEmpty)
         #expect(meters == meterTable)
@@ -39,11 +39,11 @@ extension WorkContentCasesTests {
 
     @Test
     func cases_matchTheFactories() {
-        let checks: [(Work.Content, String)] = [(.absoluteBeat([], TempoMap(), MeterTable(), KeyTable()), "absoluteBeat"),
+        let checks: [(Work.Content, String)] = [(.absoluteScore([], TempoMap(), MeterTable(), KeyTable()), "absoluteScore"),
                                                 (.absoluteWall([], KeyTable()), "absoluteWall"),
-                                                (.keyboardBeat([], TempoMap(), MeterTable(), KeyTable()), "keyboardBeat"),
+                                                (.keyboardScore([], TempoMap(), MeterTable(), KeyTable()), "keyboardScore"),
                                                 (.keyboardWall([], KeyTable()), "keyboardWall"),
-                                                (.standardBeat([], TempoMap(), MeterTable(), KeyTable()), "standardBeat"),
+                                                (.standardScore([], TempoMap(), MeterTable(), KeyTable()), "standardScore"),
                                                 (.standardWall([], KeyTable()), "standardWall")]
 
         for (content, name) in checks {

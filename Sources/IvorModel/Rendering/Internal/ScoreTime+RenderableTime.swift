@@ -5,15 +5,15 @@ internal import XestiNumbers
 
 // MARK: - RenderableTime
 
-extension BeatTime: RenderableTime {
+extension ScoreTime: RenderableTime {
 
     // MARK: Internal Type Methods
 
-    internal static func duration(fromNumber number: Number) -> BeatDuration? {
-        BeatDuration(numberValue: number)
+    internal static func duration(fromNumber number: Number) -> ScoreDuration? {
+        ScoreDuration(numberValue: number)
     }
 
-    internal static func number(of duration: BeatDuration) -> Number {
+    internal static func number(of duration: ScoreDuration) -> Number {
         duration.numberValue
     }
 

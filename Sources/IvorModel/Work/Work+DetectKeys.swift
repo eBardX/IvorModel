@@ -10,7 +10,7 @@ extension Work {
 
     // MARK: Public Instance Methods
 
-    /// Returns the keys detected from this beat-time work’s notes, as a key table, without
+    /// Returns the keys detected from this score-time work’s notes, as a key table, without
     /// changing the work.
     ///
     /// The music is cut into segments: one per bar of the meter table, including the pickup bar,
@@ -31,27 +31,27 @@ extension Work {
     ///
     /// - Throws:   ``Work/Error/timeBasisMismatch(expected:)`` if this work uses wall time; an
     ///             unknown-ID case if `options.scope` names something not in this work.
-    public func detectedBeatKeys(options: KeyDetectionOptions = KeyDetectionOptions()) throws(Error) -> KeyTable<BeatTime> {
-        guard let body = content.body as? any BeatTimeBody
-        else { throw Error.timeBasisMismatch(expected: .beat) }
+    public func detectedScoreKeys(options: KeyDetectionOptions = KeyDetectionOptions()) throws(Error) -> KeyTable<ScoreTime> {
+        guard let body = content.body as? any ScoreTimeBody
+        else { throw Error.timeBasisMismatch(expected: .score) }
 
         return try Self._detectedKeys(in: body,
                                       options: options,
-                                      segmentStarts: Self._beatSegmentStarts(meterTable: body.meterTable))
+                                      segmentStarts: Self._scoreSegmentStarts(meterTable: body.meterTable))
     }
 
     /// Returns the keys detected from this wall-time work’s notes, as a key table, without
     /// changing the work.
     ///
     /// The music is cut into segments of `options.wallSegmentLength` each, counted from time 0.
-    /// Otherwise the keys are detected as in ``detectedBeatKeys(options:)``.
+    /// Otherwise the keys are detected as in ``detectedScoreKeys(options:)``.
     ///
     /// - Parameter options:    What counts, whether the key may change, and how long a segment
     ///                         lasts.
     ///
     /// - Returns:  The detected key table, empty if `options.scope` takes no notes.
     ///
-    /// - Throws:   ``Work/Error/timeBasisMismatch(expected:)`` if this work uses beat time; an
+    /// - Throws:   ``Work/Error/timeBasisMismatch(expected:)`` if this work uses score time; an
     ///             unknown-ID case if `options.scope` names something not in this work.
     public func detectedWallKeys(options: KeyDetectionOptions = KeyDetectionOptions()) throws(Error) -> KeyTable<WallTime> {
         guard let body = content.body as? any WallTimeBody
@@ -62,11 +62,11 @@ extension Work {
                                       segmentStarts: Self._wallSegmentStarts(length: options.wallSegmentLength))
     }
 
-    /// Returns this beat-time work’s key table with only its predominant keys kept, without
+    /// Returns this score-time work’s key table with only its predominant keys kept, without
     /// changing the work.
     ///
     /// Each entry is weighed against the music it governs, up to the next entry, cut into
-    /// segments as in ``detectedBeatKeys(options:)`` and also at each entry. An entry is dropped
+    /// segments as in ``detectedScoreKeys(options:)`` and also at each entry. An entry is dropped
     /// when that music fits the key kept before it nearly as well. The first entry is always
     /// kept; kept entries keep their entry IDs and extras, and no entry is added or moved.
     ///
@@ -78,15 +78,15 @@ extension Work {
     ///
     /// - Throws:   ``Work/Error/timeBasisMismatch(expected:)`` if this work uses wall time; an
     ///             unknown-ID case if `scope` names something not in this work.
-    public func simplifiedBeatKeys(sensitivity: KeyDetector.Sensitivity,
-                                   scope: Scope = .all) throws(Error) -> KeyTable<BeatTime> {
-        guard let body = content.body as? any BeatTimeBody
-        else { throw Error.timeBasisMismatch(expected: .beat) }
+    public func simplifiedScoreKeys(sensitivity: KeyDetector.Sensitivity,
+                                    scope: Scope = .all) throws(Error) -> KeyTable<ScoreTime> {
+        guard let body = content.body as? any ScoreTimeBody
+        else { throw Error.timeBasisMismatch(expected: .score) }
 
         return try Self._simplifiedKeys(in: body,
                                         sensitivity: sensitivity,
                                         scope: scope,
-                                        segmentStarts: Self._beatSegmentStarts(meterTable: body.meterTable))
+                                        segmentStarts: Self._scoreSegmentStarts(meterTable: body.meterTable))
     }
 
     /// Returns this wall-time work’s key table with only its predominant keys kept, without
@@ -94,7 +94,7 @@ extension Work {
     ///
     /// The music is cut into segments as in ``detectedWallKeys(options:)``, with
     /// `wallSegmentLength`, and also at each entry. Otherwise the table is simplified as in
-    /// ``simplifiedBeatKeys(sensitivity:scope:)``.
+    /// ``simplifiedScoreKeys(sensitivity:scope:)``.
     ///
     /// - Parameter sensitivity:        How readily an entry is kept: `.fewer` keeps the fewest.
     /// - Parameter wallSegmentLength:  How long a segment lasts. Defaults to
@@ -104,7 +104,7 @@ extension Work {
     /// - Returns:  The simplified key table. An empty table, or one with a single entry, comes
     ///             back unchanged.
     ///
-    /// - Throws:   ``Work/Error/timeBasisMismatch(expected:)`` if this work uses beat time; an
+    /// - Throws:   ``Work/Error/timeBasisMismatch(expected:)`` if this work uses score time; an
     ///             unknown-ID case if `scope` names something not in this work.
     public func simplifiedWallKeys(sensitivity: KeyDetector.Sensitivity,
                                    wallSegmentLength: PositiveDuration<WallDuration> = KeyDetectionOptions.defaultWallSegmentLength,
@@ -120,16 +120,16 @@ extension Work {
 
     // MARK: Internal Instance Methods
 
-    // The segments `detectedBeatKeys(options:)` reads, with their starts, for an evaluation harness
+    // The segments `detectedScoreKeys(options:)` reads, with their starts, for an evaluation harness
     // that scores key detection against a corpus. `nil` if the pitch type isn’t `PitchType`.
     internal func keyDetectionSegments<PitchType: PitchProtocol>(scope: Scope = .all,
                                                                  as _: PitchType.Type) throws(Error) -> KeyDetectionSegments<PitchType>? {
-        guard let body = content.body as? any BeatTimeBody
-        else { throw Error.timeBasisMismatch(expected: .beat) }
+        guard let body = content.body as? any ScoreTimeBody
+        else { throw Error.timeBasisMismatch(expected: .score) }
 
         return try Self._keyDetectionSegments(in: body,
                                               scope: scope,
-                                              segmentStarts: Self._beatSegmentStarts(meterTable: body.meterTable),
+                                              segmentStarts: Self._scoreSegmentStarts(meterTable: body.meterTable),
                                               as: PitchType.self)
     }
 
@@ -149,51 +149,6 @@ extension Work {
     private static let unbarredSegmentLength: Number = 1
 
     // MARK: Private Type Methods
-
-    // The starts of beat-time segments: each bar's start, and every whole note within a free bar
-    // longer than that; every whole note from time 0 before the bars, and from their end after
-    // them.
-    private static func _beatSegmentStarts(meterTable: MeterTable) -> SegmentStarts {
-        { range, extraStarts in
-            let length = unbarredSegmentLength
-            let lowerBound = BeatTime(numberValue: range.lowerBound).require()
-            let upperBound = BeatTime(numberValue: range.upperBound).require()
-            let bars = meterTable.bars(overlapping: lowerBound..<upperBound)
-            var starts = Set(extraStarts.filter { range.contains($0) })
-
-            for bar in bars {
-                let lower = bar.range.lowerBound.numberValue
-                let upper = bar.range.upperBound.numberValue
-                var start = lower
-
-                repeat {
-                    starts.insert(start)
-
-                    start += length
-                } while bar.meter.isFree && start < upper
-            }
-
-            let barredLower = bars.first?.range.lowerBound.numberValue ?? range.upperBound
-            let barredUpper = bars.last?.range.upperBound.numberValue ?? range.upperBound
-            var start = floor(range.lowerBound / length) * length
-
-            while start < barredLower {
-                starts.insert(start)
-
-                start += length
-            }
-
-            start = barredUpper
-
-            while start < range.upperBound {
-                starts.insert(start)
-
-                start += length
-            }
-
-            return starts.sorted()
-        }
-    }
 
     private static func _detectedKeys<TimeType: RenderableTime>(in body: some Body<TimeType, some PitchProtocol>,
                                                                 options: KeyDetectionOptions,
@@ -237,7 +192,7 @@ extension Work {
         }
     }
 
-    private static func _keyDetectionSegments<PitchType: PitchProtocol>(in body: some BeatTimeBody,
+    private static func _keyDetectionSegments<PitchType: PitchProtocol>(in body: some ScoreTimeBody,
                                                                         scope: Scope,
                                                                         segmentStarts: SegmentStarts,
                                                                         as _: PitchType.Type) throws(Error) -> KeyDetectionSegments<PitchType>? {
@@ -329,6 +284,51 @@ extension Work {
                     return []
                 }
             }
+        }
+    }
+
+    // The starts of score-time segments: each bar's start, and every whole note within a free bar
+    // longer than that; every whole note from time 0 before the bars, and from their end after
+    // them.
+    private static func _scoreSegmentStarts(meterTable: MeterTable) -> SegmentStarts {
+        { range, extraStarts in
+            let length = unbarredSegmentLength
+            let lowerBound = ScoreTime(numberValue: range.lowerBound).require()
+            let upperBound = ScoreTime(numberValue: range.upperBound).require()
+            let bars = meterTable.bars(overlapping: lowerBound..<upperBound)
+            var starts = Set(extraStarts.filter { range.contains($0) })
+
+            for bar in bars {
+                let lower = bar.range.lowerBound.numberValue
+                let upper = bar.range.upperBound.numberValue
+                var start = lower
+
+                repeat {
+                    starts.insert(start)
+
+                    start += length
+                } while bar.meter.isFree && start < upper
+            }
+
+            let barredLower = bars.first?.range.lowerBound.numberValue ?? range.upperBound
+            let barredUpper = bars.last?.range.upperBound.numberValue ?? range.upperBound
+            var start = floor(range.lowerBound / length) * length
+
+            while start < barredLower {
+                starts.insert(start)
+
+                start += length
+            }
+
+            start = barredUpper
+
+            while start < range.upperBound {
+                starts.insert(start)
+
+                start += length
+            }
+
+            return starts.sorted()
         }
     }
 

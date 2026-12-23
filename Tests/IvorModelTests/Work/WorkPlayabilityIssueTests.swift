@@ -17,15 +17,15 @@ extension WorkPlayabilityIssueTests {
         let partID = PartID()
         let first = Work.PlayabilityIssue(kind: .outsidePossibleRange,
                                           partID: partID,
-                                          time: .beat(beatTime(1)),
+                                          time: .score(scoreTime(1)),
                                           side: .above)
         let same = Work.PlayabilityIssue(kind: .outsidePossibleRange,
                                          partID: partID,
-                                         time: .beat(beatTime(1)),
+                                         time: .score(scoreTime(1)),
                                          side: .above)
         let other = Work.PlayabilityIssue(kind: .outsidePossibleRange,
                                           partID: partID,
-                                          time: .beat(beatTime(1)),
+                                          time: .score(scoreTime(1)),
                                           side: .below)
 
         #expect(first == same)
@@ -56,7 +56,7 @@ extension WorkPlayabilityIssueTests {
         let strandID = StrandID()
         let issue = Work.PlayabilityIssue(kind: .outsideTargetRange(.amateur),
                                           partID: partID,
-                                          time: .beat(beatTime(2)),
+                                          time: .score(scoreTime(2)),
                                           strandID: strandID,
                                           noteID: noteID,
                                           instrumentID: instrumentID,
@@ -68,13 +68,13 @@ extension WorkPlayabilityIssueTests {
         #expect(issue.partID == partID)
         #expect(issue.side == .below)
         #expect(issue.strandID == strandID)
-        #expect(issue.time == .beat(beatTime(2)))
+        #expect(issue.time == .score(scoreTime(2)))
     }
 
     @Test
     func severity_followsKind() {
         let partID = PartID()
-        let time = WorkTime.beat(beatTime(0))
+        let time = WorkTime.score(scoreTime(0))
 
         #expect(Work.PlayabilityIssue(kind: .harpDataWithoutPedalHarp, partID: partID, time: time).severity == .notice)
         #expect(Work.PlayabilityIssue(kind: .outsidePossibleRange, partID: partID, time: time).severity == .error)

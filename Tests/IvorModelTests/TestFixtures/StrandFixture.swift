@@ -21,9 +21,9 @@ enum StrandFixture {
 
     // MARK: Internal Type Methods
 
-    static func flute(_ work: Work) -> Part<BeatTime, Pitch> {
+    static func flute(_ work: Work) -> Part<ScoreTime, Pitch> {
         // swiftlint:disable:next force_unwrapping
-        work.part(fluteID(work), as: Part<BeatTime, Pitch>.self)!
+        work.part(fluteID(work), as: Part<ScoreTime, Pitch>.self)!
     }
 
     static func fluteID(_ work: Work) -> PartID {
@@ -36,9 +36,9 @@ enum StrandFixture {
         return (strandIDs[0], strandIDs[1])
     }
 
-    static func piano(_ work: Work) -> Part<BeatTime, Pitch> {
+    static func piano(_ work: Work) -> Part<ScoreTime, Pitch> {
         // swiftlint:disable:next force_unwrapping
-        work.part(pianoID(work), as: Part<BeatTime, Pitch>.self)!
+        work.part(pianoID(work), as: Part<ScoreTime, Pitch>.self)!
     }
 
     static func pianoID(_ work: Work) -> PartID {
@@ -46,14 +46,14 @@ enum StrandFixture {
     }
 
     static func work() -> Work {
-        let roll = NoteTable<BeatTime, Pitch>.Ornamentation(arpeggio: .init(group: 1))
-        var rightHand = NoteTable<BeatTime, Pitch>()
-        var leftHand = NoteTable<BeatTime, Pitch>()
-        var fluteNotes = NoteTable<BeatTime, Pitch>()
-        var partDynamics = DynamicMap<BeatTime>()
-        var leftDynamics = DynamicMap<BeatTime>()
-        var instruments = InstrumentTable<BeatTime>()
-        var sustain = PedalTable<BeatTime>()
+        let roll = NoteTable<ScoreTime, Pitch>.Ornamentation(arpeggio: .init(group: 1))
+        var rightHand = NoteTable<ScoreTime, Pitch>()
+        var leftHand = NoteTable<ScoreTime, Pitch>()
+        var fluteNotes = NoteTable<ScoreTime, Pitch>()
+        var partDynamics = DynamicMap<ScoreTime>()
+        var leftDynamics = DynamicMap<ScoreTime>()
+        var instruments = InstrumentTable<ScoreTime>()
+        var sustain = PedalTable<ScoreTime>()
 
         // swiftlint:disable force_try
         try! rightHand.insert(attack: 0, duration: 1, pitch: .e4, ornamentation: roll)
@@ -77,10 +77,10 @@ enum StrandFixture {
         piano.pedals[.sustain] = sustain
         piano.panMap.insert(time: 0, pan: .center)
 
-        return Work(content: .standardBeat([piano, Part(name: "Flute", noteTable: fluteNotes)],
-                                           TempoMap(),
-                                           MeterTable(),
-                                           KeyTable()),
+        return Work(content: .standardScore([piano, Part(name: "Flute", noteTable: fluteNotes)],
+                                            TempoMap(),
+                                            MeterTable(),
+                                            KeyTable()),
                     instruments: Fixtures.instruments,
                     defaultInstrumentID: Fixtures.vanilla)
     }

@@ -55,8 +55,8 @@ extension RenderingDefaultsTests {
     }
 
     @Test
-    func gracePerNoteBeat() {
-        #expect(RenderingDefaults.gracePerNoteBeat == positiveBeats(1, 64))
+    func gracePerNoteScore() {
+        #expect(RenderingDefaults.gracePerNoteScore == positiveDur(1, 64))
     }
 
     @Test

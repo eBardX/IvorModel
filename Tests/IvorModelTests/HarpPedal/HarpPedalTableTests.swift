@@ -15,7 +15,7 @@ struct HarpPedalTableTests {
 // MARK: -
 
 extension HarpPedalTableTests {
-    private typealias TableSB = HarpPedalTable<BeatTime>
+    private typealias TableSB = HarpPedalTable<ScoreTime>
 
     @Test
     func changes_firstEntryIsNil() throws {
@@ -171,7 +171,7 @@ extension HarpPedalTableTests {
         #expect(result.entryID == entryID)
         #expect(!result.inserted)
         #expect(table.map(\.time) == [0, 2, 4])
-        #expect(table[BeatTime(2)] == HarpPedalFixture.bFlat)
+        #expect(table[ScoreTime(2)] == HarpPedalFixture.bFlat)
         #expect(table.hasExtras)
     }
 
@@ -246,37 +246,37 @@ extension HarpPedalTableTests {
 
         #expect(table.isEmpty)
         #expect(!table.hasExtras)
-        #expect(table[BeatTime(8)] == nil)
+        #expect(table[ScoreTime(8)] == nil)
     }
 
     @Test
     func subscript_time() {
         let table = HarpPedalFixture.makeTable()
 
-        #expect(table[BeatTime(0)] == .allNatural)
-        #expect(table[BeatTime(1)] == .allNatural)
-        #expect(table[BeatTime(2)] == HarpPedalFixture.fSharp)
-        #expect(table[BeatTime(3.5)] == HarpPedalFixture.fSharp)
-        #expect(table[BeatTime(4)] == HarpPedalFixture.bFlat)
-        #expect(table[BeatTime(100)] == HarpPedalFixture.bFlat)
+        #expect(table[ScoreTime(0)] == .allNatural)
+        #expect(table[ScoreTime(1)] == .allNatural)
+        #expect(table[ScoreTime(2)] == HarpPedalFixture.fSharp)
+        #expect(table[ScoreTime(3.5)] == HarpPedalFixture.fSharp)
+        #expect(table[ScoreTime(4)] == HarpPedalFixture.bFlat)
+        #expect(table[ScoreTime(100)] == HarpPedalFixture.bFlat)
     }
 
     @Test
     func subscript_time_beforeFirstEntry() {
         var table = TableSB()
 
-        #expect(table[BeatTime(0)] == nil)
+        #expect(table[ScoreTime(0)] == nil)
 
         table.insert(time: 2, pedals: .allNatural)
 
-        #expect(table[BeatTime(1)] == nil)
-        #expect(table[BeatTime(2)] == .allNatural)
+        #expect(table[ScoreTime(1)] == nil)
+        #expect(table[ScoreTime(2)] == .allNatural)
     }
 
     @Test
     func timeRange() {
         #expect(TableSB().timeRange == nil)
-        #expect(HarpPedalFixture.makeTable().timeRange == BeatTime(0)...4)
+        #expect(HarpPedalFixture.makeTable().timeRange == ScoreTime(0)...4)
     }
 
     @Test
@@ -291,8 +291,8 @@ extension HarpPedalTableTests {
         #expect(updated)
         #expect(!updatedUnknown)
         #expect(table.map(\.time) == [0, 2, 4])
-        #expect(table[BeatTime(2)] == HarpPedalFixture.bFlat)
-        #expect(table[BeatTime(4)] == HarpPedalFixture.bFlat)
+        #expect(table[ScoreTime(2)] == HarpPedalFixture.bFlat)
+        #expect(table[ScoreTime(4)] == HarpPedalFixture.bFlat)
     }
 
     @Test

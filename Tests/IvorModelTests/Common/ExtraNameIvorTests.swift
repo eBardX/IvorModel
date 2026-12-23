@@ -17,21 +17,21 @@ extension ExtraNameIvorTests {
     func decodedWork_normalizesExtraNamesEverywhere() throws {
         var tempoMap = TempoMap()
 
-        tempoMap.insert(beatTime: .zero,
+        tempoMap.insert(scoreTime: .zero,
                         tempo: .default,
                         extras: Extras(elements: [Extra(name: "TempoText", values: [.string("Lento")])]))
 
         var meterTable = MeterTable()
 
-        try meterTable.insert(beatTime: .zero,
+        try meterTable.insert(scoreTime: .zero,
                               meter: #require(Meter(plain: "4/4")),
                               extras: Extras(elements: [Extra(name: "MeterSymbol", values: [.string("common")])]))
 
         let work = Work(name: "Tune",
-                        content: .standardBeat([Part<BeatTime, Pitch>(name: "Part 1")],
-                                               tempoMap,
-                                               meterTable,
-                                               KeyTable()),
+                        content: .standardScore([Part<ScoreTime, Pitch>(name: "Part 1")],
+                                                tempoMap,
+                                                meterTable,
+                                                KeyTable()),
                         extras: Extras(elements: [Extra(name: "SMPTENote")]))
         let decoded = try JSONDecoder().decode(Work.self, from: JSONEncoder().encode(work))
 

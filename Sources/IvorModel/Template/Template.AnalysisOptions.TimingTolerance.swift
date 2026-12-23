@@ -9,7 +9,7 @@ extension Template.AnalysisOptions {
     /// A way of aligning a part’s attack and release times before it is sliced into note events.
     public enum TimingTolerance {
         /// A quantization of attack and release times to the nearest subdivision given by
-        /// `factors`, as ``NoteTable/quantize(to:noteIDs:)`` does. For beat-time works only.
+        /// `factors`, as ``NoteTable/quantize(to:noteIDs:)`` does. For score-time works only.
         case grid(factors: [Int])
 
         /// A merging of attack and release times that lie within the given window of the first

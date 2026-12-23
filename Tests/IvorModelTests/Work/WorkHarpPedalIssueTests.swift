@@ -16,7 +16,7 @@ struct WorkHarpPedalIssueTests {
 extension WorkHarpPedalIssueTests {
     @Test
     func equality() {
-        let time = WorkTime.beat(beatTime(1))
+        let time = WorkTime.score(scoreTime(1))
 
         let issue = Work.HarpPedalIssue(kind: .tooManyPedals, time: time)
 
@@ -25,7 +25,7 @@ extension WorkHarpPedalIssueTests {
 
     @Test
     func hashable() {
-        let time = WorkTime.beat(beatTime(1))
+        let time = WorkTime.score(scoreTime(1))
         let issues: Set = [Work.HarpPedalIssue(kind: .tooManyPedals, time: time),
                            Work.HarpPedalIssue(kind: .tooManyPedals, time: time),
                            Work.HarpPedalIssue(kind: .changeTooSoon, time: time)]
@@ -35,15 +35,15 @@ extension WorkHarpPedalIssueTests {
 
     @Test
     func inequality() {
-        let issue = Work.HarpPedalIssue(kind: .uncoveredNote, time: .beat(beatTime(1)))
+        let issue = Work.HarpPedalIssue(kind: .uncoveredNote, time: .score(scoreTime(1)))
 
-        #expect(issue != Work.HarpPedalIssue(kind: .uncoveredNote, time: .beat(beatTime(2))))
-        #expect(issue != Work.HarpPedalIssue(kind: .uncoveredNote, time: .beat(beatTime(1)), noteID: NoteID()))
+        #expect(issue != Work.HarpPedalIssue(kind: .uncoveredNote, time: .score(scoreTime(2))))
+        #expect(issue != Work.HarpPedalIssue(kind: .uncoveredNote, time: .score(scoreTime(1)), noteID: NoteID()))
     }
 
     @Test
     func init_defaults() {
-        let issue = Work.HarpPedalIssue(kind: .changeTooSoon, time: .beat(beatTime(2)))
+        let issue = Work.HarpPedalIssue(kind: .changeTooSoon, time: .score(scoreTime(2)))
 
         #expect(issue.entryID == nil)
         #expect(issue.fix == nil)
@@ -51,7 +51,7 @@ extension WorkHarpPedalIssueTests {
         #expect(issue.kind == .changeTooSoon)
         #expect(issue.noteID == nil)
         #expect(issue.strandID == nil)
-        #expect(issue.time == .beat(beatTime(2)))
+        #expect(issue.time == .score(scoreTime(2)))
     }
 
     @Test
@@ -69,18 +69,18 @@ extension WorkHarpPedalIssueTests {
         let noteID = NoteID()
         let strandID = StrandID()
         let issue = Work.HarpPedalIssue(kind: .uncoveredNote,
-                                        time: .beat(beatTime(3)),
+                                        time: .score(scoreTime(3)),
                                         entryID: entryID,
                                         noteID: noteID,
                                         strandID: strandID,
                                         fix: fix,
-                                        fixTime: .beat(beatTime(2)))
+                                        fixTime: .score(scoreTime(2)))
 
         #expect(issue.entryID == entryID)
         #expect(issue.fix == fix)
-        #expect(issue.fixTime == .beat(beatTime(2)))
+        #expect(issue.fixTime == .score(scoreTime(2)))
         #expect(issue.noteID == noteID)
         #expect(issue.strandID == strandID)
-        #expect(issue.time == .beat(beatTime(3)))
+        #expect(issue.time == .score(scoreTime(3)))
     }
 }

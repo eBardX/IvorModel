@@ -14,10 +14,10 @@ struct NoteTableAdvancedTests {
 // MARK: -
 
 extension NoteTableAdvancedTests {
-    private typealias NoteTableFB = NoteTable<BeatTime, Frequency>
-    private typealias NoteTableSB = NoteTable<BeatTime, Pitch>
+    private typealias NoteTableFB = NoteTable<ScoreTime, Frequency>
+    private typealias NoteTableSB = NoteTable<ScoreTime, Pitch>
     private typealias NoteTableSW = NoteTable<WallTime, Pitch>
-    private typealias Ornamentation = BeatNotes.Ornamentation
+    private typealias Ornamentation = ScoreNotes.Ornamentation
 
     @Test
     func extractNoteEvents() {
@@ -33,9 +33,9 @@ extension NoteTableAdvancedTests {
     @Test
     func quantize_collapsedNoteKeepsOneSubdivision() throws {
         var table = NoteTableSB()
-        let quantizer = try BeatQuantizer(factors: [4])
+        let quantizer = try ScoreQuantizer(factors: [4])
 
-        table.insert(attack: BeatTime(0.01), duration: BeatDuration(0.02), pitch: .c4)
+        table.insert(attack: ScoreTime(0.01), duration: ScoreDuration(0.02), pitch: .c4)
 
         table.quantize(using: quantizer)
 
@@ -51,15 +51,15 @@ extension NoteTableAdvancedTests {
         // between.
         //
         var table = NoteTableSB()
-        let quantizer = try BeatQuantizer(factors: [16, 12])
+        let quantizer = try ScoreQuantizer(factors: [16, 12])
 
-        table.insert(attack: 0, duration: beats(frac(1, 100)), pitch: .c4)
+        table.insert(attack: 0, duration: scoreDuration(frac(1, 100)), pitch: .c4)
 
         table.quantize(using: quantizer)
 
         let release = try #require(table.first?.release)
 
-        #expect(release == beatTime(frac(1, 16)))
+        #expect(release == scoreTime(frac(1, 16)))
     }
 
     @Test
@@ -87,26 +87,26 @@ extension NoteTableAdvancedTests {
     func quantize_noteIDsRestrictsAffectedNotes() throws {
         var table = NoteTableSB()
 
-        let noteID1 = table.insert(attack: BeatTime(0.49), duration: 1, pitch: .c4)
-        let noteID2 = table.insert(attack: BeatTime(4.49), duration: 1, pitch: .d4)
+        let noteID1 = table.insert(attack: ScoreTime(0.49), duration: 1, pitch: .c4)
+        let noteID2 = table.insert(attack: ScoreTime(4.49), duration: 1, pitch: .d4)
 
         try table.quantize(to: [1], noteIDs: [noteID1])
 
-        var attacksByID: [NoteID: BeatTime] = [:]
+        var attacksByID: [NoteID: ScoreTime] = [:]
 
         for note in table {
             attacksByID[note.noteID] = note.attack
         }
 
         #expect(attacksByID[noteID1] == 0)
-        #expect(attacksByID[noteID2] == BeatTime(4.49))
+        #expect(attacksByID[noteID2] == ScoreTime(4.49))
     }
 
     @Test
     func quantize_passesOrnamentationThrough() throws {
         var table = try c4Table(transformableOrnamentation())
 
-        try table.quantize(using: BeatQuantizer(factors: [4]))
+        try table.quantize(using: ScoreQuantizer(factors: [4]))
 
         #expect(try table.first?.ornamentation == transformableOrnamentation())
     }
@@ -115,7 +115,7 @@ extension NoteTableAdvancedTests {
     func quantize_snapsToGrid() throws {
         var table = NoteTableSB()
 
-        table.insert(attack: BeatTime(0.49), duration: 1, pitch: .c4)
+        table.insert(attack: ScoreTime(0.49), duration: 1, pitch: .c4)
 
         try table.quantize(to: [1])
 
@@ -123,7 +123,7 @@ extension NoteTableAdvancedTests {
     }
 
     @Test
-    func unwarped_convertsToBeatTime() {
+    func unwarped_convertsToScoreTime() {
         var table = NoteTableSW()
 
         // 1,000,000 µs = 1 second, which at the default tempo (♩ = 60) is a quarter note.
@@ -131,14 +131,14 @@ extension NoteTableAdvancedTests {
 
         let result = table.unwarped(using: TempoMap())
 
-        #expect(result.timeRange?.lowerBound == BeatTime(Number(numerator: 1, denominator: 4)))
+        #expect(result.timeRange?.lowerBound == ScoreTime(Number(numerator: 1, denominator: 4)))
     }
 
     @Test
     func unwarped_convertsWrittenLengthsAtTheAttack() throws {
         var tempoMap = TempoMap()
 
-        tempoMap.insert(beatTime: 0, tempo: Tempo(60))
+        tempoMap.insert(scoreTime: 0, tempo: Tempo(60))
 
         var table = NoteTable<WallTime, Pitch>()
         let event = try #require(NoteTable<WallTime, Pitch>.GraceFigure.Event(pitches: [.d5],
@@ -152,13 +152,13 @@ extension NoteTableAdvancedTests {
 
         let unwarped = table.unwarped(using: tempoMap)
         let converter = TimeConverter(tempoMap: tempoMap)
-        let attack = converter.beatTime(at: wallTime(1_000))
-        let expected = converter.beatTime(at: wallTime(1_250)) - attack
+        let attack = converter.scoreTime(at: wallTime(1_000))
+        let expected = converter.scoreTime(at: wallTime(1_250)) - attack
 
         let length = try #require(unwarped.first?.ornamentation?.graceBefore?.events.first?.length)
 
         //
-        // Wall-to-beat conversion goes through floating point, so compare closely, not exactly.
+        // Wall-to-score conversion goes through floating point, so compare closely, not exactly.
         //
         #expect(abs(length.duration.numberValue.doubleValue - expected.numberValue.doubleValue) < 1e-9)
         #expect(expected.numberValue.doubleValue > 0.06)
@@ -169,7 +169,7 @@ extension NoteTableAdvancedTests {
         var table = NoteTableFB()
         var tempoMap = TempoMap()
 
-        tempoMap.insert(beatTime: 0, tempo: Tempo(90))
+        tempoMap.insert(scoreTime: 0, tempo: Tempo(90))
 
         let tremolo = try #require(NoteTableFB.Ornament(sign: .tremolo(.measured(2)), partner: .repeat))
 
@@ -189,7 +189,7 @@ extension NoteTableAdvancedTests {
         var tempoMap = TempoMap()
         let lowestPitch = try #require(Frequency(uintValue: 1))
 
-        tempoMap.insert(beatTime: 0, tempo: Tempo(1))
+        tempoMap.insert(scoreTime: 0, tempo: Tempo(1))
         table.insert(attack: 0, duration: 1, pitch: lowestPitch)
 
         #expect(throws: NoteTableFB.Error.varispeedFailure(0, 1, lowestPitch, lowestPitch)) {
@@ -201,12 +201,12 @@ extension NoteTableAdvancedTests {
     func varispeeded_shiftsGracePitchesByTheirTempo() throws {
         var tempoMap = TempoMap()
 
-        tempoMap.insert(beatTime: 0, tempo: Tempo(120))
-        tempoMap.insert(beatTime: 1, tempo: Tempo(30))
+        tempoMap.insert(scoreTime: 0, tempo: Tempo(120))
+        tempoMap.insert(scoreTime: 1, tempo: Tempo(30))
 
-        let event = try #require(NoteTable<BeatTime, Frequency>.GraceFigure.Event(pitches: [Frequency(440)]))
-        let figure = try #require(NoteTable<BeatTime, Frequency>.GraceFigure(events: [event]))
-        var table = NoteTable<BeatTime, Frequency>()
+        let event = try #require(NoteTable<ScoreTime, Frequency>.GraceFigure.Event(pitches: [Frequency(440)]))
+        let figure = try #require(NoteTable<ScoreTime, Frequency>.GraceFigure(events: [event]))
+        var table = NoteTable<ScoreTime, Frequency>()
 
         try table.insert(attack: 0,
                          duration: 1,
@@ -233,7 +233,7 @@ extension NoteTableAdvancedTests {
         var table = NoteTableFB()
         var tempoMap = TempoMap()
 
-        tempoMap.insert(beatTime: 0, tempo: Tempo(120))
+        tempoMap.insert(scoreTime: 0, tempo: Tempo(120))
         table.insert(attack: 0, duration: 1, pitch: Frequency(440))
 
         let result = try table.varispeeded(using: tempoMap, normalTempo: Tempo(60))
@@ -247,7 +247,7 @@ extension NoteTableAdvancedTests {
         var table = NoteTableFB()
         var tempoMap = TempoMap()
 
-        tempoMap.insert(beatTime: 0, tempo: Tempo(30))
+        tempoMap.insert(scoreTime: 0, tempo: Tempo(30))
         table.insert(attack: 0, duration: 1, pitch: Frequency(440))
 
         let result = try table.varispeeded(using: tempoMap, normalTempo: Tempo(60))
@@ -285,21 +285,21 @@ extension NoteTableAdvancedTests {
     func warped_convertsWrittenLengthsAndGivesMeasuredTremolosARate() throws {
         var tempoMap = TempoMap()
 
-        tempoMap.insert(beatTime: 0, tempo: Tempo(90))
+        tempoMap.insert(scoreTime: 0, tempo: Tempo(90))
 
         let tremolo = try ornament(.tremolo(.measured(TremoloStrokes(uintValue: 2).unsafelyUnwrapped)), .repeat)
-        var table = BeatNotes()
+        var table = ScoreNotes()
 
         try table.insert(attack: 1,
                          duration: 1,
                          pitch: .c4,
-                         ornamentation: Ornamentation(graceBefore: graceFigure([.d5], length: positiveBeats(1, 16)),
+                         ornamentation: Ornamentation(graceBefore: graceFigure([.d5], length: positiveDur(1, 16)),
                                                       ornament: tremolo))
 
         let warped = table.warped(using: tempoMap)
         let converter = TimeConverter(tempoMap: tempoMap)
         let attack = converter.wallTime(at: 1)
-        let expected = converter.wallTime(at: beatTime(frac(17, 16))) - attack
+        let expected = converter.wallTime(at: scoreTime(frac(17, 16))) - attack
         let ornamentation = try #require(warped.first?.ornamentation)
 
         #expect(ornamentation.graceBefore?.events.first?.length == PositiveDuration(expected))

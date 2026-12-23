@@ -13,7 +13,7 @@ struct RendererMomentTests {
 // MARK: -
 
 extension RendererMomentTests {
-    private typealias Moment = Renderer<BeatTime, Pitch>.Moment
+    private typealias Moment = Renderer<ScoreTime, Pitch>.Moment
 
     @Test
     func equality() {

@@ -25,7 +25,7 @@ extension WorkWrittenPitchMapTests {
 
     @Test
     func consecutiveEqualTranspositionsCollapse() throws {
-        var part = Part<BeatTime, Pitch>(name: "Winds")
+        var part = Part<ScoreTime, Pitch>(name: "Winds")
 
         part.instrumentTable.insert(time: 0, instrumentID: instrumentID("ClarinetBb"))
         part.instrumentTable.insert(time: 2, instrumentID: instrumentID("TrumpetBb"))
@@ -49,11 +49,11 @@ extension WorkWrittenPitchMapTests {
 
     @Test
     func identity() throws {
-        var part = Part<BeatTime, Pitch>(name: "Flute")
+        var part = Part<ScoreTime, Pitch>(name: "Flute")
 
         part.instrumentTable.insert(time: 2, instrumentID: Fixtures.flute)
 
-        let work = try Work(content: .standardBeat([part], TempoMap(), MeterTable(), makeKeyTable([(0, 2), (4, -1)])),
+        let work = try Work(content: .standardScore([part], TempoMap(), MeterTable(), makeKeyTable([(0, 2), (4, -1)])),
                             instruments: Fixtures.instruments,
                             defaultInstrumentID: Fixtures.vanilla)
         let map = work.writtenPitchMap(for: part)
@@ -94,7 +94,7 @@ extension WorkWrittenPitchMapTests {
 
     @Test
     func noKey() throws {
-        var part = Part<BeatTime, Pitch>(name: "Clarinet")
+        var part = Part<ScoreTime, Pitch>(name: "Clarinet")
 
         part.instrumentTable.insert(time: 0, instrumentID: instrumentID("ClarinetBb"))
 
@@ -108,8 +108,8 @@ extension WorkWrittenPitchMapTests {
 
     @Test
     func strandTable() throws {
-        var part = Part<BeatTime, Pitch>(name: "Winds")
-        var strandTable = InstrumentTable<BeatTime>()
+        var part = Part<ScoreTime, Pitch>(name: "Winds")
+        var strandTable = InstrumentTable<ScoreTime>()
 
         part.instrumentTable.insert(time: 0, instrumentID: Fixtures.flute)
         strandTable.insert(time: 0, instrumentID: instrumentID("ClarinetA"))

@@ -11,16 +11,16 @@ struct MarkTableInternalTests {
 // MARK: -
 
 extension MarkTableInternalTests {
-    private typealias StoredEntry = MarkTable<BeatTime>.StoredEntry
+    private typealias StoredEntry = MarkTable<ScoreTime>.StoredEntry
 
     @Test
     func convertedTimes_dropsAMarkWhoseSpanConvertsToZero() {
-        var table = MarkTable<BeatTime>()
+        var table = MarkTable<ScoreTime>()
 
         table.insert(time: 1, mark: quarterFermataMark(1))
         table.insert(time: 2, mark: .caesura(nil))
 
-        let converted = table.convertedTimes { _ in beatTime(5) }
+        let converted = table.convertedTimes { _ in scoreTime(5) }
 
         #expect(converted.map(\.mark) == [.caesura(nil)])
         #expect(converted.map(\.time) == [5])
@@ -28,7 +28,7 @@ extension MarkTableInternalTests {
 
     @Test
     func convertedTimes_keepsTheOrderAtOneTime() {
-        var table = MarkTable<BeatTime>()
+        var table = MarkTable<ScoreTime>()
 
         table.insert(time: 1, mark: .caesura(nil))
         table.insert(time: 1, mark: quarterFermataMark(1))
@@ -40,12 +40,12 @@ extension MarkTableInternalTests {
 
     @Test
     func convertedTimes_mapsTimesAndSpans() {
-        var table = MarkTable<BeatTime>()
+        var table = MarkTable<ScoreTime>()
 
         table.insert(time: 1, mark: quarterFermataMark(1))
         table.insert(time: 2, mark: .caesura(nil))
 
-        let converted = table.convertedTimes { beatTime($0.numberValue * 2) }
+        let converted = table.convertedTimes { scoreTime($0.numberValue * 2) }
 
         #expect(converted.map(\.time) == [2, 4])
         #expect(converted.map(\.mark) == [quarterFermataMark(2), .caesura(nil)])
@@ -53,21 +53,21 @@ extension MarkTableInternalTests {
 
     @Test
     func convertedTimes_spanConvertsAtTheMark() {
-        var table = MarkTable<BeatTime>()
+        var table = MarkTable<ScoreTime>()
 
         table.insert(time: 1, mark: quarterFermataMark(4))
 
         //
         // Squaring times: a whole note starting at 1 ends at 2, so it spans 4 − 1 = 3.
         //
-        let converted = table.convertedTimes { beatTime($0.numberValue * $0.numberValue) }
+        let converted = table.convertedTimes { scoreTime($0.numberValue * $0.numberValue) }
 
-        #expect(converted.map(\.mark) == [.fermata(Fermata(), span: positiveBeats(3))])
+        #expect(converted.map(\.mark) == [.fermata(Fermata(), span: positiveDur(3))])
     }
 
     @Test
     func deduplicated_empty() {
-        #expect(MarkTable<BeatTime>.deduplicated([]).isEmpty)
+        #expect(MarkTable<ScoreTime>.deduplicated([]).isEmpty)
     }
 
     @Test
@@ -76,14 +76,14 @@ extension MarkTableInternalTests {
         let duplicate = StoredEntry(time: 1, mark: .caesura(nil), extras: nil)
         let fermata = StoredEntry(time: 1, mark: quarterFermataMark(1), extras: nil)
         let again = StoredEntry(time: 1, mark: .caesura(nil), extras: nil)
-        let result = MarkTable<BeatTime>.deduplicated([first, duplicate, fermata, again])
+        let result = MarkTable<ScoreTime>.deduplicated([first, duplicate, fermata, again])
 
         #expect(result.map(\.entryID) == [first.entryID, fermata.entryID, again.entryID])
     }
 
     @Test
     func firstIndex_entryID_found() {
-        var table = MarkTable<BeatTime>()
+        var table = MarkTable<ScoreTime>()
 
         table.insert(time: 1, mark: .caesura(nil))
 
@@ -94,14 +94,14 @@ extension MarkTableInternalTests {
 
     @Test
     func firstIndex_entryID_notFound() {
-        let position = MarkTable<BeatTime>().firstIndex(entryID: EntryID())
+        let position = MarkTable<ScoreTime>().firstIndex(entryID: EntryID())
 
         #expect(position == nil)
     }
 
     @Test
     func insertionIndex_afterEntriesAtTheSameTime() {
-        var table = MarkTable<BeatTime>()
+        var table = MarkTable<ScoreTime>()
 
         table.insert(time: 1, mark: .caesura(nil))
         table.insert(time: 1, mark: quarterFermataMark(1))
@@ -112,12 +112,12 @@ extension MarkTableInternalTests {
 
     @Test
     func insertionIndex_empty() {
-        #expect(MarkTable<BeatTime>().insertionIndex(for: 1) == 0)
+        #expect(MarkTable<ScoreTime>().insertionIndex(for: 1) == 0)
     }
 
     @Test
     func insertionIndex_middle() {
-        var table = MarkTable<BeatTime>()
+        var table = MarkTable<ScoreTime>()
 
         table.insert(time: 1, mark: .caesura(nil))
         table.insert(time: 3, mark: .caesura(nil))
@@ -127,13 +127,13 @@ extension MarkTableInternalTests {
 
     @Test
     func trimmed_keepsOnlyWhatLiesWithin() {
-        var table = MarkTable<BeatTime>()
+        var table = MarkTable<ScoreTime>()
 
-        for time: BeatTime in [0, 1, 2, 3, 4] {
+        for time: ScoreTime in [0, 1, 2, 3, 4] {
             table.insert(time: time, mark: .caesura(nil))
         }
 
         #expect(table.trimmed(to: 1...3).map(\.time) == [1, 2, 3])
-        #expect(MarkTable<BeatTime>().trimmed(to: 1...3).isEmpty)
+        #expect(MarkTable<ScoreTime>().trimmed(to: 1...3).isEmpty)
     }
 }

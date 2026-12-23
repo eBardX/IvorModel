@@ -14,7 +14,7 @@ struct PedalTableEntryTests {
 extension PedalTableEntryTests {
     @Test
     func collection_yieldsInsertedEntry() throws {
-        var table = PedalTable<BeatTime>()
+        var table = PedalTable<ScoreTime>()
 
         let (entryID, _) = table.insert(time: 2,
                                         level: .down,
@@ -30,33 +30,33 @@ extension PedalTableEntryTests {
 
     @Test
     func equality() {
-        let stored = PedalTable<BeatTime>.StoredEntry(time: 1,
-                                                      level: .down,
-                                                      extras: nil)
+        let stored = PedalTable<ScoreTime>.StoredEntry(time: 1,
+                                                       level: .down,
+                                                       extras: nil)
 
-        #expect(PedalTable<BeatTime>.Entry(stored) == PedalTable<BeatTime>.Entry(stored)) // swiftlint:disable:this identical_operands
+        #expect(PedalTable<ScoreTime>.Entry(stored) == PedalTable<ScoreTime>.Entry(stored)) // swiftlint:disable:this identical_operands
     }
 
     @Test
     func inequality_differentEntryID() {
-        let stored1 = PedalTable<BeatTime>.StoredEntry(time: 1,
-                                                       level: .down,
-                                                       extras: nil)
-        let stored2 = PedalTable<BeatTime>.StoredEntry(time: 1,
-                                                       level: .down,
-                                                       extras: nil)
+        let stored1 = PedalTable<ScoreTime>.StoredEntry(time: 1,
+                                                        level: .down,
+                                                        extras: nil)
+        let stored2 = PedalTable<ScoreTime>.StoredEntry(time: 1,
+                                                        level: .down,
+                                                        extras: nil)
 
-        #expect(PedalTable<BeatTime>.Entry(stored1) != PedalTable<BeatTime>.Entry(stored2))
+        #expect(PedalTable<ScoreTime>.Entry(stored1) != PedalTable<ScoreTime>.Entry(stored2))
     }
 
     @Test
     func init_copiesStoredEntry() {
         let entryID = EntryID()
-        let stored = PedalTable<BeatTime>.StoredEntry(entryID: entryID,
-                                                      time: 3,
-                                                      level: .up,
-                                                      extras: makeChannelExtras(1))
-        let entry = PedalTable<BeatTime>.Entry(stored)
+        let stored = PedalTable<ScoreTime>.StoredEntry(entryID: entryID,
+                                                       time: 3,
+                                                       level: .up,
+                                                       extras: makeChannelExtras(1))
+        let entry = PedalTable<ScoreTime>.Entry(stored)
 
         #expect(entry.entryID == entryID)
         #expect(entry.extras == makeChannelExtras(1))
@@ -66,10 +66,10 @@ extension PedalTableEntryTests {
 
     @Test
     func init_withoutExtras_hasNilExtras() {
-        let stored = PedalTable<BeatTime>.StoredEntry(time: 0,
-                                                      level: .down,
-                                                      extras: nil)
+        let stored = PedalTable<ScoreTime>.StoredEntry(time: 0,
+                                                       level: .down,
+                                                       extras: nil)
 
-        #expect(PedalTable<BeatTime>.Entry(stored).extras == nil)
+        #expect(PedalTable<ScoreTime>.Entry(stored).extras == nil)
     }
 }

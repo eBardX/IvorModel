@@ -27,9 +27,9 @@ extension PartScopedTransformTests {
                          applyTo: .all,
                          alsoCarry: [])
 
-        #expect(part.strands[0].noteTable.map(\.attack) == [0, 1].map(beatTime))
-        #expect(part.strands[1].noteTable.first?.attack == beatTime(1))
-        #expect(part.strands[1].noteTable.first?.duration == beats(4))
+        #expect(part.strands[0].noteTable.map(\.attack) == [0, 1].map(scoreTime))
+        #expect(part.strands[1].noteTable.first?.attack == scoreTime(1))
+        #expect(part.strands[1].noteTable.first?.duration == scoreDuration(4))
     }
 
     @Test
@@ -38,9 +38,9 @@ extension PartScopedTransformTests {
 
         try part.augment(by: 2, anchor: nil, selection: .whole, applyTo: .all, alsoCarry: [])
 
-        #expect(part.strands[0].noteTable.map(\.attack) == [0, 2].map(beatTime))
-        #expect(part.strands[1].noteTable.map(\.attack) == [beatTime(2)])
-        #expect(part.strands[1].dynamicMap?.map(\.time) == [beatTime(2)])
+        #expect(part.strands[0].noteTable.map(\.attack) == [0, 2].map(scoreTime))
+        #expect(part.strands[1].noteTable.map(\.attack) == [scoreTime(2)])
+        #expect(part.strands[1].dynamicMap?.map(\.time) == [scoreTime(2)])
     }
 
     @Test
@@ -49,9 +49,9 @@ extension PartScopedTransformTests {
 
         try part.diminish(by: 2, anchor: nil, selection: .whole, applyTo: .all, alsoCarry: [])
 
-        #expect(part.strands[0].noteTable.map(\.attack) == [0, frac(1, 2)].map(beatTime))
-        #expect(part.strands[1].noteTable.first?.duration == beats(1))
-        #expect(part.strands[1].dynamicMap?.map(\.time) == [beatTime(frac(1, 2))])
+        #expect(part.strands[0].noteTable.map(\.attack) == [0, frac(1, 2)].map(scoreTime))
+        #expect(part.strands[1].noteTable.first?.duration == scoreDuration(1))
+        #expect(part.strands[1].dynamicMap?.map(\.time) == [scoreTime(frac(1, 2))])
     }
 
     @Test
@@ -75,9 +75,9 @@ extension PartScopedTransformTests {
                       applyTo: .all,
                       alsoCarry: [])
 
-        #expect(part.strands[0].noteTable.map(\.attack) == [0, 1].map(beatTime))
-        #expect(part.strands[1].noteTable.map(\.attack) == [beatTime(2)])
-        #expect(part.strands[1].dynamicMap?.map(\.time) == [beatTime(2)])
+        #expect(part.strands[0].noteTable.map(\.attack) == [0, 1].map(scoreTime))
+        #expect(part.strands[1].noteTable.map(\.attack) == [scoreTime(2)])
+        #expect(part.strands[1].dynamicMap?.map(\.time) == [scoreTime(2)])
     }
 
     @Test
@@ -91,21 +91,21 @@ extension PartScopedTransformTests {
                       applyTo: .all,
                       alsoCarry: [])
 
-        #expect(part.strands[0].noteTable.map(\.attack) == [0, 3].map(beatTime))
-        #expect(part.strands[1].noteTable.map(\.attack) == [beatTime(1)])
+        #expect(part.strands[0].noteTable.map(\.attack) == [0, 3].map(scoreTime))
+        #expect(part.strands[1].noteTable.map(\.attack) == [scoreTime(1)])
     }
 
     @Test
     func quantize_whole_snapsEveryStrand() throws {
         var part = makeTwoHandPiano()
-        let quantizer = try BeatQuantizer(factors: [1])
+        let quantizer = try ScoreQuantizer(factors: [1])
 
         try part.move(by: later(frac(1, 3)), selection: .whole, applyTo: .all, alsoCarry: [])
 
         part.quantize(using: quantizer, selection: .whole, applyTo: .all, alsoCarry: [])
 
-        #expect(part.strands[0].noteTable.map(\.attack) == [0, 1].map(beatTime))
-        #expect(part.strands[1].noteTable.map(\.attack) == [beatTime(1)])
+        #expect(part.strands[0].noteTable.map(\.attack) == [0, 1].map(scoreTime))
+        #expect(part.strands[1].noteTable.map(\.attack) == [scoreTime(1)])
     }
 
     @Test
@@ -119,8 +119,8 @@ extension PartScopedTransformTests {
                          alsoCarry: [])
 
         #expect(part.strands[0].noteTable.map(\.startPitch) == [.g4, .e4])
-        #expect(part.strands[0].noteTable.map(\.attack) == [0, 1].map(beatTime))
-        #expect(part.strands[1].noteTable.map(\.attack) == [beatTime(1)])
+        #expect(part.strands[0].noteTable.map(\.attack) == [0, 1].map(scoreTime))
+        #expect(part.strands[1].noteTable.map(\.attack) == [scoreTime(1)])
     }
 
     @Test

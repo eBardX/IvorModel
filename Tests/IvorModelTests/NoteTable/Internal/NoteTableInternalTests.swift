@@ -13,7 +13,7 @@ struct NoteTableInternalTests {
 // MARK: -
 
 extension NoteTableInternalTests {
-    private typealias NoteTableSB = NoteTable<BeatTime, Pitch>
+    private typealias NoteTableSB = NoteTable<ScoreTime, Pitch>
 
     @Test
     func firstIndex_noteID_found() throws {
@@ -113,7 +113,7 @@ extension NoteTableInternalTests {
 
     @Test
     func mergeTimeRanges() {
-        let merged = NoteTableSB.mergeTimeRanges(BeatTime(0)...BeatTime(1), BeatTime(2)...BeatTime(3))
+        let merged = NoteTableSB.mergeTimeRanges(ScoreTime(0)...ScoreTime(1), ScoreTime(2)...ScoreTime(3))
 
         #expect(merged.lowerBound == 0)
         #expect(merged.upperBound == 3)
@@ -140,7 +140,7 @@ extension NoteTableInternalTests {
         let notes = [NoteTableSB.StoredNote(attack: 3, duration: 1, startPitch: .c4, endPitch: .c4, extras: nil, ornamentation: nil),
                      NoteTableSB.StoredNote(attack: 0, duration: 2, startPitch: .c4, endPitch: .c4, extras: nil, ornamentation: nil)]
 
-        #expect(NoteTableSB.timeRange(in: notes) == BeatTime(0)...BeatTime(4))
+        #expect(NoteTableSB.timeRange(in: notes) == ScoreTime(0)...ScoreTime(4))
     }
 
     @Test

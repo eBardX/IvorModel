@@ -38,7 +38,7 @@ extension PedalTable {
     }
 
     //
-    // This table with every entry's time converted, as between beat and wall time. The entries
+    // This table with every entry's time converted, as between score and wall time. The entries
     // keep their order, levels and extras, so a re-pedal survives; `transform` must not reorder
     // times.
     //

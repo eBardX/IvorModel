@@ -13,7 +13,7 @@ struct InstrumentTableTransformTests {
 // MARK: -
 
 extension InstrumentTableTransformTests {
-    private typealias InstrumentTableSB = InstrumentTable<BeatTime>
+    private typealias InstrumentTableSB = InstrumentTable<ScoreTime>
 
     @Test
     func augment_entryIDsRestrictsAffectedEntries() throws {
@@ -26,7 +26,7 @@ extension InstrumentTableTransformTests {
 
         try table.augment(by: Number(2), entryIDs: [entryID1])
 
-        var times: [BeatTime] = []
+        var times: [ScoreTime] = []
 
         for entry in table {
             times.append(entry.time)
@@ -82,8 +82,8 @@ extension InstrumentTableTransformTests {
 
         try table.augment(by: Number(2), entryIDs: [entryID10, entryID14])
 
-        var time10: BeatTime?
-        var time14: BeatTime?
+        var time10: ScoreTime?
+        var time14: ScoreTime?
 
         for entry in table {
             if entry.entryID == entryID10 {
@@ -115,7 +115,7 @@ extension InstrumentTableTransformTests {
 
         try table.augment(by: Number(2))
 
-        var times: [BeatTime] = []
+        var times: [ScoreTime] = []
 
         for entry in table {
             times.append(entry.time)
@@ -164,7 +164,7 @@ extension InstrumentTableTransformTests {
 
         try table.augment(by: Number(2), anchor: 2)
 
-        var times: [BeatTime] = []
+        var times: [ScoreTime] = []
 
         for entry in table {
             times.append(entry.time)
@@ -223,7 +223,7 @@ extension InstrumentTableTransformTests {
 
         try table.diminish(by: Number(2))
 
-        var times: [BeatTime] = []
+        var times: [ScoreTime] = []
 
         for entry in table {
             times.append(entry.time)
@@ -271,11 +271,11 @@ extension InstrumentTableTransformTests {
 
         table.insert(time: 4, instrumentID: guitar)
 
-        let directedDuration = try #require(BeatTime(0).duration(to: 2))
+        let directedDuration = try #require(ScoreTime(0).duration(to: 2))
 
         try table.move(by: directedDuration, entryIDs: [entryID1])
 
-        var times: [BeatTime] = []
+        var times: [ScoreTime] = []
 
         for entry in table {
             times.append(entry.time)
@@ -290,11 +290,11 @@ extension InstrumentTableTransformTests {
 
         table.insert(time: 0, instrumentID: nil)
 
-        let directedDuration = try #require(BeatTime(0).duration(to: 2))
+        let directedDuration = try #require(ScoreTime(0).duration(to: 2))
 
         try table.move(by: directedDuration)
 
-        var times: [BeatTime] = []
+        var times: [ScoreTime] = []
 
         for entry in table {
             times.append(entry.time)
@@ -329,18 +329,18 @@ extension InstrumentTableTransformTests {
         let entryID1 = table.insert(time: 0.49, instrumentID: nil).entryID
         let entryID2 = table.insert(time: 4.49, instrumentID: guitar).entryID
 
-        let quantizer = try BeatQuantizer(factors: [1])
+        let quantizer = try ScoreQuantizer(factors: [1])
 
         table.quantize(using: quantizer, entryIDs: [entryID1])
 
-        var timesByID: [EntryID: BeatTime] = [:]
+        var timesByID: [EntryID: ScoreTime] = [:]
 
         for entry in table {
             timesByID[entry.entryID] = entry.time
         }
 
         #expect(timesByID[entryID1] == 0)
-        #expect(timesByID[entryID2] == BeatTime(4.49))
+        #expect(timesByID[entryID2] == ScoreTime(4.49))
     }
 
     @Test
@@ -353,11 +353,11 @@ extension InstrumentTableTransformTests {
 
         table.insert(time: 3.6, instrumentID: guitar)
 
-        let quantizer = try BeatQuantizer(factors: [1])
+        let quantizer = try ScoreQuantizer(factors: [1])
 
         table.quantize(using: quantizer)
 
-        var times: [BeatTime] = []
+        var times: [ScoreTime] = []
 
         for entry in table {
             times.append(entry.time)
@@ -370,7 +370,7 @@ extension InstrumentTableTransformTests {
     func reverse_empty_changesNothing() throws {
         var table = InstrumentTableSB()
 
-        try table.reverse(within: BeatTime(0)...4)
+        try table.reverse(within: ScoreTime(0)...4)
 
         #expect(table.isEmpty)
     }
@@ -390,7 +390,7 @@ extension InstrumentTableTransformTests {
 
         try table.reverse(entryIDs: [phraseID1, phraseID2])
 
-        var phraseTimes: [BeatTime] = []
+        var phraseTimes: [ScoreTime] = []
 
         for entry in table {
             if entry.entryID == phraseID1 || entry.entryID == phraseID2 {
@@ -406,9 +406,9 @@ extension InstrumentTableTransformTests {
         // guitar:
         //
         #expect(phraseTimes == [10, 10])
-        #expect(table[BeatTime(10)] == guitar)
+        #expect(table[ScoreTime(10)] == guitar)
 
-        var allTimes: [BeatTime] = []
+        var allTimes: [ScoreTime] = []
 
         for entry in table {
             allTimes.append(entry.time)
@@ -429,7 +429,7 @@ extension InstrumentTableTransformTests {
         table.insert(time: 2, instrumentID: guitar)
 
         #expect(throws: InstrumentTableSB.Error.invalidAnchor) {
-            try table.reverse(within: BeatTime(1)...3)
+            try table.reverse(within: ScoreTime(1)...3)
         }
     }
 
@@ -450,7 +450,7 @@ extension InstrumentTableTransformTests {
         let piccoloID = table.insert(time: 4, instrumentID: piccolo).entryID
         let oboeID = table.insert(time: 6, instrumentID: oboe).entryID
 
-        try table.reverse(within: BeatTime(2)...8,
+        try table.reverse(within: ScoreTime(2)...8,
                           entryIDs: [piccoloID, oboeID])
 
         #expect(table.map(\.time) == [0, 2, 4, 6])
@@ -470,7 +470,7 @@ extension InstrumentTableTransformTests {
         table.insert(time: 0, instrumentID: flute)
         table.insert(time: 4, instrumentID: piccolo)
 
-        try table.reverse(within: BeatTime(0)...8)
+        try table.reverse(within: ScoreTime(0)...8)
 
         #expect(table.map(\.time) == [0, 4])
         #expect(table.map(\.instrumentID) == [piccolo, flute])
@@ -490,7 +490,7 @@ extension InstrumentTableTransformTests {
         table.insert(time: 2, instrumentID: flute)
         table.insert(time: 4, instrumentID: piccolo)
 
-        try table.reverse(within: BeatTime(0)...8)
+        try table.reverse(within: ScoreTime(0)...8)
 
         #expect(table.map(\.time) == [0, 4, 6])
         #expect(table.map(\.instrumentID) == [piccolo, flute, nil])
@@ -512,11 +512,11 @@ extension InstrumentTableTransformTests {
         table.insert(time: 4, instrumentID: flute)
         table.insert(time: 4, instrumentID: piccolo)
 
-        try table.reverse(within: BeatTime(0)...8)
+        try table.reverse(within: ScoreTime(0)...8)
 
         #expect(table.map(\.time) == [0, 4, 4])
         #expect(table.map(\.instrumentID) == [piccolo, flute, oboe])
-        #expect(table[BeatTime(4)] == oboe)
+        #expect(table[ScoreTime(4)] == oboe)
     }
 
     @Test
@@ -541,13 +541,13 @@ extension InstrumentTableTransformTests {
         table.insert(time: 0, instrumentID: nil)
         table.insert(time: 2, instrumentID: guitar)
 
-        try table.reverse(within: BeatTime(0)...2)
+        try table.reverse(within: ScoreTime(0)...2)
 
         //
         // Vanilla holds for all of 0…2, so it starts at 0. Guitar's stretch ends where the
         // range does, so it has no length and mirrors to 0 as well, ahead of vanilla:
         //
         #expect(table.map(\.time) == [0, 0])
-        #expect(table[BeatTime(0)] == nil)
+        #expect(table[ScoreTime(0)] == nil)
     }
 }

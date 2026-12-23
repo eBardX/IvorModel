@@ -81,7 +81,7 @@ extension TemplateSourceTests {
 
     @Test
     func initWorkSource_missingPart_isNil() {
-        let work = makeStandardBeatWork(Fixtures.threeNoteMelody)
+        let work = makeStandardScoreWork(Fixtures.threeNoteMelody)
 
         #expect(Template.Source(work: work, source: Template.SourceScope(partID: PartID(), selection: .whole)) == nil)
     }
@@ -100,10 +100,10 @@ extension TemplateSourceTests {
 
     @Test
     func initWorkSource_wholePart() throws {
-        let work = makeNamedStandardBeatWork("Tune", Fixtures.threeNoteMelody)
+        let work = makeNamedStandardScoreWork("Tune", Fixtures.threeNoteMelody)
         let partID = work.partIDs[0]
         let source = try #require(Template.Source(work: work, source: Template.SourceScope(partID: partID, selection: .whole)))
-        let strandID = try #require(work.part(partID, as: Part<BeatTime, Pitch>.self)?.strandIDs.first)
+        let strandID = try #require(work.part(partID, as: Part<ScoreTime, Pitch>.self)?.strandIDs.first)
 
         #expect(source.partID == partID)
         #expect(source.partName == "Piano")

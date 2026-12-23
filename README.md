@@ -92,16 +92,16 @@ import IvorModel
 import IvorTiming
 import IvorTuning
 
-// A work in beat time and standard pitch, with one part.
+// A work in score time and standard pitch, with one part.
 var work = Work(name: "Etude",
-                content: .empty(timeBasis: .beat,
+                content: .empty(timeBasis: .score,
                                 pitchNotation: .standard))
 let melody = try work.addPart(name: "Melody")
 
-let notes: [(BeatTime, String)] = [(0, "C4"), (1, "E4"), (2, "G4"), (3, "E4"),
+let notes: [(ScoreTime, String)] = [(0, "C4"), (1, "E4"), (2, "G4"), (3, "E4"),
                                    (4, "C4"), (5, "G3"), (6, "C4")]
 
-try work.modifyPart(melody, as: Part<BeatTime, Pitch>.self) { part in
+try work.modifyPart(melody, as: Part<ScoreTime, Pitch>.self) { part in
     for (attack, name) in notes {
         part.noteTable.insert(attack: attack,
                               duration: 1,
@@ -120,7 +120,7 @@ let template = try Template.analyzeNoteEvents(in: work,
                                               at: 0,
                                               maximumOrder: 2,
                                               name: "Melody")
-let options  = Template.GenerationOptions<BeatTime, Pitch>(order: 1,
+let options  = Template.GenerationOptions<ScoreTime, Pitch>(order: 1,
                                                            length: .noteCount(12),
                                                            stopsAtEnd: false)
 let variation = try template.generateWork(name: "Variation",

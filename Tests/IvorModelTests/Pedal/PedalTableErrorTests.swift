@@ -11,7 +11,7 @@ struct PedalTableErrorTests {
 // MARK: -
 
 extension PedalTableErrorTests {
-    private typealias ErrorSB = PedalTable<BeatTime>.Error
+    private typealias ErrorSB = PedalTable<ScoreTime>.Error
 
     @Test
     func category() {

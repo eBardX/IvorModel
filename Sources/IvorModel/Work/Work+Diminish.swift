@@ -10,7 +10,7 @@ extension Work {
     // MARK: Public Instance Methods
 
     /// Diminishes note attack times and durations by a rational factor across the notes of this
-    /// beat-time work that `scope` takes, along with the tables it carries.
+    /// score-time work that `scope` takes, along with the tables it carries.
     ///
     /// A table is carried only when `scope` covers everything that shares it (see
     /// ``Work/Scope``), and `applyTo` names its kind; `alsoCarry` opts shared tables in anyway.
@@ -25,7 +25,7 @@ extension Work {
     /// `TempoMap.scaleUnits(by:from:)`), so nothing sounds different.
     ///
     /// - Parameter factor:         A rational number ≥ 1 by which to compress the note timings.
-    /// - Parameter anchor:         The low beat-time bound to compress attack times relative to.
+    /// - Parameter anchor:         The low score-time bound to compress attack times relative to.
     ///                             `nil` resolves to the start of everything being diminished: the
     ///                             scope’s notes and every table carried whole.
     /// - Parameter applyTo:        The kinds of table to diminish along with the notes. Defaults to
@@ -38,20 +38,20 @@ extension Work {
     /// - Parameter scope:          The notes to diminish. Defaults to ``Work/Scope/all``.
     ///
     /// - Throws:   ``Work/Error/workIsLocked`` if this work is locked;
-    ///             ``Work/Error/timeBasisMismatch(expected:)`` if this work does not use beat
+    ///             ``Work/Error/timeBasisMismatch(expected:)`` if this work does not use score
     ///             time; an unknown-ID case if `scope` names something not in this work;
     ///             otherwise, a transform-failure case naming the part (or the tempo map,
     ///             meter table or key table) and sub-structure that failed.
     public mutating func diminish(by factor: Number,
-                                  anchor: BeatTime? = nil,
+                                  anchor: ScoreTime? = nil,
                                   applyTo: TransformTargets = .all,
                                   alsoCarry: TransformTargets = [],
                                   keepingSound: Bool = false,
                                   scope: Scope = .all) throws(Error) {
         try ensureUnlocked()
 
-        guard var body = content.body as? any BeatTimeBody
-        else { throw Error.timeBasisMismatch(expected: .beat) }
+        guard var body = content.body as? any ScoreTimeBody
+        else { throw Error.timeBasisMismatch(expected: .score) }
 
         try Self._diminish(&body,
                            by: factor,
@@ -108,9 +108,9 @@ extension Work {
 
     // MARK: Private Type Methods
 
-    private static func _diminish(_ body: inout some BeatTimeBody,
+    private static func _diminish(_ body: inout some ScoreTimeBody,
                                   by factor: Number,
-                                  anchor: BeatTime?,
+                                  anchor: ScoreTime?,
                                   applyTo: TransformTargets,
                                   alsoCarry: TransformTargets,
                                   keepingSound: Bool,
@@ -169,16 +169,16 @@ extension Work {
     }
 
     //
-    // The work-wide tables a beat-time diminish carries along: the tempo map, meter table and key
+    // The work-wide tables a score-time diminish carries along: the tempo map, meter table and key
     // table, each only when `applyTo` (the work targets the scope carries) names it.
     //
     private static func _diminishedTables(tempoMap: TempoMap,
                                           meterTable: MeterTable,
-                                          keyTable: KeyTable<BeatTime>,
+                                          keyTable: KeyTable<ScoreTime>,
                                           by factor: Number,
-                                          anchor resolvedAnchor: BeatTime?,
+                                          anchor resolvedAnchor: ScoreTime?,
                                           applyTo: TransformTargets,
-                                          keepingSound: Bool) throws(Error) -> (TempoMap, MeterTable, KeyTable<BeatTime>) {
+                                          keepingSound: Bool) throws(Error) -> (TempoMap, MeterTable, KeyTable<ScoreTime>) {
         let newTempoMap = try Self.carried(tempoMap: tempoMap,
                                            applyTo: applyTo,
                                            kind: .diminish) { (tempo: inout TempoMap) throws(TempoMap.Error) in
@@ -200,7 +200,7 @@ extension Work {
         }
         let newKeyTable = try Self.carried(keyTable: keyTable,
                                            applyTo: applyTo,
-                                           kind: .diminish) { (key: inout KeyTable<BeatTime>) throws(KeyTable<BeatTime>.Error) in
+                                           kind: .diminish) { (key: inout KeyTable<ScoreTime>) throws(KeyTable<ScoreTime>.Error) in
             try key.diminish(by: factor,
                              anchor: resolvedAnchor ?? .zero)
         }

@@ -14,7 +14,7 @@ struct NoteTableStoredNoteTests {
 // MARK: -
 
 extension NoteTableStoredNoteTests {
-    private typealias StoredNote = NoteTable<BeatTime, Pitch>.StoredNote
+    private typealias StoredNote = NoteTable<ScoreTime, Pitch>.StoredNote
 
     @Test
     func attack() {
@@ -52,14 +52,14 @@ extension NoteTableStoredNoteTests {
     func codable_ornamentationAfterAnExtrasSlot() throws {
         let ornamentation = try trillOrnamentation(written: .d4)
         let note = StoredNote(attack: 0, duration: 1, startPitch: .c4, endPitch: .c4, extras: nil, ornamentation: ornamentation)
-        let head = try [encodedJSON(0 as BeatTime), encodedJSON(1 as BeatDuration), encodedJSON(Pitch.c4), encodedJSON(Pitch.c4)]
+        let head = try [encodedJSON(0 as ScoreTime), encodedJSON(1 as ScoreDuration), encodedJSON(Pitch.c4), encodedJSON(Pitch.c4)]
 
         #expect(try encodedJSON(note) == "[" + head.joined(separator: ",") + ",null," + encodedJSON(ornamentation) + "]")
     }
 
     @Test
     func codable_rejectsAPartnerOnTheWrongSide() throws {
-        let head = try [encodedJSON(0 as BeatTime), encodedJSON(1 as BeatDuration), encodedJSON(Pitch.e4)]
+        let head = try [encodedJSON(0 as ScoreTime), encodedJSON(1 as ScoreDuration), encodedJSON(Pitch.e4)]
         let trillJSON = try encodedJSON(trillOrnamentation(written: .d4))
         let json = try "[" + head.joined(separator: ",") + "," + encodedJSON(Pitch.e4) + ",null," + trillJSON + "]"
 
@@ -169,7 +169,7 @@ extension NoteTableStoredNoteTests {
 
     @Test
     func init_emptyOrnamentationStaysSimple() {
-        let note = StoredNote(attack: 0, duration: 1, startPitch: .c4, endPitch: .c4, extras: Extras(), ornamentation: BeatNotes.Ornamentation())
+        let note = StoredNote(attack: 0, duration: 1, startPitch: .c4, endPitch: .c4, extras: Extras(), ornamentation: ScoreNotes.Ornamentation())
 
         guard case .simple = note
         else { Issue.record("Expected a simple note"); return }

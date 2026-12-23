@@ -11,7 +11,7 @@ struct PanMapErrorTests {
 // MARK: -
 
 extension PanMapErrorTests {
-    private typealias ErrorSB = PanMap<BeatTime>.Error
+    private typealias ErrorSB = PanMap<ScoreTime>.Error
 
     @Test
     func category() {

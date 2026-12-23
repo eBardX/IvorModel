@@ -14,7 +14,7 @@ struct InstrumentTableEntryTests {
 extension InstrumentTableEntryTests {
     @Test
     func collection_yieldsInsertedEntry() throws {
-        var map = InstrumentTable<BeatTime>()
+        var map = InstrumentTable<ScoreTime>()
 
         let (entryID, _) = map.insert(time: 2,
                                       instrumentID: Fixtures.oboe,
@@ -30,33 +30,33 @@ extension InstrumentTableEntryTests {
 
     @Test
     func equality() {
-        let stored = InstrumentTable<BeatTime>.StoredEntry(time: 1,
-                                                           instrumentID: Fixtures.oboe,
-                                                           extras: nil)
+        let stored = InstrumentTable<ScoreTime>.StoredEntry(time: 1,
+                                                            instrumentID: Fixtures.oboe,
+                                                            extras: nil)
 
-        #expect(InstrumentTable<BeatTime>.Entry(stored) == InstrumentTable<BeatTime>.Entry(stored)) // swiftlint:disable:this identical_operands
+        #expect(InstrumentTable<ScoreTime>.Entry(stored) == InstrumentTable<ScoreTime>.Entry(stored)) // swiftlint:disable:this identical_operands
     }
 
     @Test
     func inequality_differentEntryID() {
-        let stored1 = InstrumentTable<BeatTime>.StoredEntry(time: 1,
-                                                            instrumentID: Fixtures.oboe,
-                                                            extras: nil)
-        let stored2 = InstrumentTable<BeatTime>.StoredEntry(time: 1,
-                                                            instrumentID: Fixtures.oboe,
-                                                            extras: nil)
+        let stored1 = InstrumentTable<ScoreTime>.StoredEntry(time: 1,
+                                                             instrumentID: Fixtures.oboe,
+                                                             extras: nil)
+        let stored2 = InstrumentTable<ScoreTime>.StoredEntry(time: 1,
+                                                             instrumentID: Fixtures.oboe,
+                                                             extras: nil)
 
-        #expect(InstrumentTable<BeatTime>.Entry(stored1) != InstrumentTable<BeatTime>.Entry(stored2))
+        #expect(InstrumentTable<ScoreTime>.Entry(stored1) != InstrumentTable<ScoreTime>.Entry(stored2))
     }
 
     @Test
     func init_copiesStoredEntry() {
         let entryID = EntryID()
-        let stored = InstrumentTable<BeatTime>.StoredEntry(entryID: entryID,
-                                                           time: 3,
-                                                           instrumentID: Fixtures.flute,
-                                                           extras: makeChannelExtras(1))
-        let entry = InstrumentTable<BeatTime>.Entry(stored)
+        let stored = InstrumentTable<ScoreTime>.StoredEntry(entryID: entryID,
+                                                            time: 3,
+                                                            instrumentID: Fixtures.flute,
+                                                            extras: makeChannelExtras(1))
+        let entry = InstrumentTable<ScoreTime>.Entry(stored)
 
         #expect(entry.entryID == entryID)
         #expect(entry.extras == makeChannelExtras(1))
@@ -66,10 +66,10 @@ extension InstrumentTableEntryTests {
 
     @Test
     func init_withoutExtras_hasNilExtras() {
-        let stored = InstrumentTable<BeatTime>.StoredEntry(time: 0,
-                                                           instrumentID: Fixtures.oboe,
-                                                           extras: nil)
+        let stored = InstrumentTable<ScoreTime>.StoredEntry(time: 0,
+                                                            instrumentID: Fixtures.oboe,
+                                                            extras: nil)
 
-        #expect(InstrumentTable<BeatTime>.Entry(stored).extras == nil)
+        #expect(InstrumentTable<ScoreTime>.Entry(stored).extras == nil)
     }
 }

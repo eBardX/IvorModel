@@ -148,11 +148,11 @@ extension Part {
 
 // MARK: -
 
-extension Part where TimeType == BeatTime {
+extension Part where TimeType == ScoreTime {
 
     // MARK: Internal Instance Methods
 
-    internal mutating func quantize(using quantizer: BeatQuantizer,
+    internal mutating func quantize(using quantizer: ScoreQuantizer,
                                     selection: Work.PartSelection,
                                     applyTo: TransformTargets,
                                     alsoCarry: TransformTargets) {

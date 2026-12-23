@@ -13,36 +13,36 @@ struct MarkTableIndexTests {
 extension MarkTableIndexTests {
     @Test
     func comparable() {
-        #expect(MarkTable<BeatTime>.Index(0) < MarkTable<BeatTime>.Index(1))
-        #expect(!(MarkTable<BeatTime>.Index(1) < MarkTable<BeatTime>.Index(0)))
+        #expect(MarkTable<ScoreTime>.Index(0) < MarkTable<ScoreTime>.Index(1))
+        #expect(!(MarkTable<ScoreTime>.Index(1) < MarkTable<ScoreTime>.Index(0)))
     }
 
     @Test
     func comparable_notLessThanSelf() {
-        #expect(!(MarkTable<BeatTime>.Index(2) < MarkTable<BeatTime>.Index(2))) // swiftlint:disable:this identical_operands
+        #expect(!(MarkTable<ScoreTime>.Index(2) < MarkTable<ScoreTime>.Index(2))) // swiftlint:disable:this identical_operands
     }
 
     @Test
     func equality() {
-        #expect(MarkTable<BeatTime>.Index(3) == MarkTable<BeatTime>.Index(3)) // swiftlint:disable:this identical_operands
+        #expect(MarkTable<ScoreTime>.Index(3) == MarkTable<ScoreTime>.Index(3)) // swiftlint:disable:this identical_operands
     }
 
     @Test
     func hashable() {
-        let indices: Set = [MarkTable<BeatTime>.Index(0),
-                            MarkTable<BeatTime>.Index(0),
-                            MarkTable<BeatTime>.Index(1)]
+        let indices: Set = [MarkTable<ScoreTime>.Index(0),
+                            MarkTable<ScoreTime>.Index(0),
+                            MarkTable<ScoreTime>.Index(1)]
 
         #expect(indices.count == 2)
     }
 
     @Test
     func inequality() {
-        #expect(MarkTable<BeatTime>.Index(3) != MarkTable<BeatTime>.Index(4))
+        #expect(MarkTable<ScoreTime>.Index(3) != MarkTable<ScoreTime>.Index(4))
     }
 
     @Test
     func init_storesOffset() {
-        #expect(MarkTable<BeatTime>.Index(5).offset == 5)
+        #expect(MarkTable<ScoreTime>.Index(5).offset == 5)
     }
 }

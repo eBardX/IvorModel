@@ -73,7 +73,7 @@ extension WorkHarpPedalIssuesTests {
 
     @Test
     func keyboardWork_throws() {
-        let work = Work(content: .keyboardBeat([Part(name: "K")], TempoMap(), MeterTable(), KeyTable()))
+        let work = Work(content: .keyboardScore([Part(name: "K")], TempoMap(), MeterTable(), KeyTable()))
 
         #expect(throws: Work.Error.pitchNotationMismatch(expected: .standard)) {
             try work.harpPedalIssues(partID: work.partIDs[0])

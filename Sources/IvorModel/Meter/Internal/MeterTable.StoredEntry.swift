@@ -8,8 +8,8 @@ extension MeterTable {
     // MARK: Internal Nested Types
 
     internal enum StoredEntry {
-        case extended(EntryID, BeatTime, Meter, Extras)
-        case simple(EntryID, BeatTime, Meter)
+        case extended(EntryID, ScoreTime, Meter, Extras)
+        case simple(EntryID, ScoreTime, Meter)
 
         // MARK: Internal Initializers
 
@@ -19,13 +19,13 @@ extension MeterTable {
         // change, as `update(entryID:meter:extras:)`, `move(entryID:to:)` and the transforms do.
         //
         internal init(entryID: EntryID = EntryID(),
-                      beatTime: BeatTime,
+                      scoreTime: ScoreTime,
                       meter: Meter,
                       extras: Extras?) {
             if let extras, !extras.isEmpty {
-                self = .extended(entryID, beatTime, meter, extras)
+                self = .extended(entryID, scoreTime, meter, extras)
             } else {
-                self = .simple(entryID, beatTime, meter)
+                self = .simple(entryID, scoreTime, meter)
             }
         }
     }
@@ -36,14 +36,6 @@ extension MeterTable {
 extension MeterTable.StoredEntry {
 
     // MARK: Internal Instance Properties
-
-    internal var beatTime: BeatTime {
-        switch self {
-        case let .extended(_, beatTime, _, _),
-            let .simple(_, beatTime, _):
-            beatTime
-        }
-    }
 
     internal var entryID: EntryID {
         switch self {
@@ -71,14 +63,22 @@ extension MeterTable.StoredEntry {
         }
     }
 
+    internal var scoreTime: ScoreTime {
+        switch self {
+        case let .extended(_, scoreTime, _, _),
+            let .simple(_, scoreTime, _):
+            scoreTime
+        }
+    }
+
     // MARK: Internal Instance Methods
 
     //
-    // This entry, keeping its identity, meter and extras, at another beat time.
+    // This entry, keeping its identity, meter and extras, at another score time.
     //
-    internal func moved(to beatTime: BeatTime) -> Self {
+    internal func moved(to scoreTime: ScoreTime) -> Self {
         Self(entryID: entryID,
-             beatTime: beatTime,
+             scoreTime: scoreTime,
              meter: meter,
              extras: extras)
     }
@@ -98,11 +98,11 @@ extension MeterTable.StoredEntry: Codable {
     internal init(from decoder: any Decoder) throws {
         var container = try decoder.unkeyedContainer()
 
-        let beatTime = try container.decode(BeatTime.self)
+        let scoreTime = try container.decode(ScoreTime.self)
         let meter = try container.decode(Meter.self)
         let extras = try container.decodeIfPresent(Extras.self)?.normalizingNames()
 
-        self.init(beatTime: beatTime,
+        self.init(scoreTime: scoreTime,
                   meter: meter,
                   extras: extras)
     }
@@ -112,7 +112,7 @@ extension MeterTable.StoredEntry: Codable {
     internal func encode(to encoder: any Encoder) throws {
         var container = encoder.unkeyedContainer()
 
-        try container.encode(beatTime)
+        try container.encode(scoreTime)
         try container.encode(meter)
 
         if let extras {
@@ -129,12 +129,12 @@ extension MeterTable.StoredEntry: Equatable {
 
     //
     // Identity is deliberately excluded: two entries are equal here exactly when they carry
-    // the same beat time, meter, and extras, regardless of which `EntryID` each holds — so two
+    // the same score time, meter, and extras, regardless of which `EntryID` each holds — so two
     // meter tables with the same content compare equal.
     //
     internal static func == (lhs: Self,
                              rhs: Self) -> Bool {
-        (lhs.beatTime, lhs.meter, lhs.extras) == (rhs.beatTime, rhs.meter, rhs.extras)
+        (lhs.scoreTime, lhs.meter, lhs.extras) == (rhs.scoreTime, rhs.meter, rhs.extras)
     }
 }
 

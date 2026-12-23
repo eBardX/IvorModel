@@ -45,12 +45,12 @@ extension MeterTablePositionTests {
     func init_storesValues() {
         let position = MeterTable.Position(bar: 4,
                                            beat: 2,
-                                           offset: beats(frac(1, 8)),
-                                           beatLength: beats(frac(3, 8)))
+                                           offset: scoreDuration(frac(1, 8)),
+                                           beatLength: scoreDuration(frac(3, 8)))
 
         #expect(position.bar == 4)
         #expect(position.beat == 2)
-        #expect(position.beatLength == beats(frac(3, 8)))
-        #expect(position.offset == beats(frac(1, 8)))
+        #expect(position.beatLength == scoreDuration(frac(3, 8)))
+        #expect(position.offset == scoreDuration(frac(1, 8)))
     }
 }

@@ -12,8 +12,8 @@ struct NoteTableAssemblerTests {
 // MARK: -
 
 extension NoteTableAssemblerTests {
-    typealias NoteEventSB = NoteEvent<BeatTime, Pitch>  // SB: StandardBeat
-    typealias NoteTableSB = NoteTable<BeatTime, Pitch>
+    typealias NoteEventSB = NoteEvent<ScoreTime, Pitch> // SB: StandardScore
+    typealias NoteTableSB = NoteTable<ScoreTime, Pitch>
     typealias TiedPitchSB = NoteEventSB.TiedPitch
 
     @Test
@@ -80,8 +80,8 @@ extension NoteTableAssemblerTests {
                       // Leading and inner rests
         [(1, 1, .a4), (3, 0.5, .e5), (3, 1, .a4)],
                       // Unison doubling
-        [(0, 2, .a4), (1, 2, .a4)]] as [[(attack: BeatTime, duration: BeatDuration, pitch: Pitch)]])
-    func assemble_roundTrip(_ rawNotes: [(attack: BeatTime, duration: BeatDuration, pitch: Pitch)]) {
+        [(0, 2, .a4), (1, 2, .a4)]] as [[(attack: ScoreTime, duration: ScoreDuration, pitch: Pitch)]])
+    func assemble_roundTrip(_ rawNotes: [(attack: ScoreTime, duration: ScoreDuration, pitch: Pitch)]) {
         let ntab = makeNoteTableSB(rawNotes)
 
         #expect(makeNoteTriplesSB(assembleNoteTable(ntab.extractNoteEvents())) == makeNoteTriplesSB(ntab))

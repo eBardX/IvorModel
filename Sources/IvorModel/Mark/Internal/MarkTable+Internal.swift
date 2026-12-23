@@ -29,7 +29,7 @@ extension MarkTable {
     // MARK: Internal Instance Methods
 
     //
-    // This table with every entry's time converted, as between beat and wall time, and each
+    // This table with every entry's time converted, as between score and wall time, and each
     // mark's lengths in the work's own time — a fermata's span, an added hold or pause —
     // converted as starting at the mark (see `FermataConverter.init(at:times:)`). The entries
     // keep their order; `times` must not reorder them. A mark whose length converts to zero,

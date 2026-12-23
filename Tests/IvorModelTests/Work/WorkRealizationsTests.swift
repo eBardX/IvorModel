@@ -73,9 +73,9 @@ extension WorkRealizationsTests {
 
     @Test
     func convert_keepsPartIDsAndRealizations() throws {
-        let part = Part<BeatTime, Pitch>(name: "Violin")
+        let part = Part<ScoreTime, Pitch>(name: "Violin")
         let realization = try Realization(partTables: [part.partID: makeOrganPatchTable()])
-        let work = Work(content: .standardBeat([part], TempoMap(), MeterTable(), KeyTable()),
+        let work = Work(content: .standardScore([part], TempoMap(), MeterTable(), KeyTable()),
                         instruments: Fixtures.instruments,
                         defaultInstrumentID: Fixtures.vanilla,
                         realizations: [realization])
@@ -241,9 +241,9 @@ extension WorkRealizationsTests {
 
     @Test
     func warped_keepsPartIDsAndRealizations() throws {
-        let part = Part<BeatTime, Pitch>(name: "Violin")
+        let part = Part<ScoreTime, Pitch>(name: "Violin")
         let realization = try Realization(partTables: [part.partID: makeOrganPatchTable()])
-        let work = Work(content: .standardBeat([part], TempoMap(), MeterTable(), KeyTable()),
+        let work = Work(content: .standardScore([part], TempoMap(), MeterTable(), KeyTable()),
                         instruments: Fixtures.instruments,
                         defaultInstrumentID: Fixtures.vanilla,
                         realizations: [realization])

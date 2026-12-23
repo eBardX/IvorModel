@@ -13,7 +13,7 @@ struct NoteTableSlursTests {
 // MARK: -
 
 extension NoteTableSlursTests {
-    private typealias NoteTableSB = NoteTable<BeatTime, Pitch>
+    private typealias NoteTableSB = NoteTable<ScoreTime, Pitch>
 
     @Test
     func partitioned_aNoteLeftWithNoExtras_hasNone() {

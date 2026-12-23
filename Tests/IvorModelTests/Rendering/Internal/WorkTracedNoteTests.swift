@@ -14,7 +14,7 @@ struct WorkTracedNoteTests {
 extension WorkTracedNoteTests {
     @Test
     func init_storesValues() throws {
-        var table = BeatNotes()
+        var table = ScoreNotes()
 
         table.insert(attack: 1, duration: 1, pitch: .c4)
 

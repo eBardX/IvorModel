@@ -14,7 +14,7 @@ struct WorkKeyTransformTests {
 extension WorkKeyTransformTests {
     @Test
     func keyTransform_mutatesTableInPlace() throws {
-        let transform: Work.KeyTransform<BeatTime> = { keyTable in
+        let transform: Work.KeyTransform<ScoreTime> = { keyTable in
             keyTable.removeAll()
         }
         var keyTable = try makeKeyTable([(0, 2)])

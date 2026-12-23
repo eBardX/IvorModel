@@ -28,16 +28,16 @@ extension HarpPedalerMoveTests {
 
     @Test
     func init_storesItsValues() {
-        let move = HarpPedaler<BeatTime>.Move(isLowerInclusive: true,
-                                              letter: .f,
-                                              lower: beatTime(1),
-                                              position: .sharp,
-                                              upper: beatTime(2))
+        let move = HarpPedaler<ScoreTime>.Move(isLowerInclusive: true,
+                                               letter: .f,
+                                               lower: scoreTime(1),
+                                               position: .sharp,
+                                               upper: scoreTime(2))
 
         #expect(move.isLowerInclusive)
         #expect(move.letter == .f)
-        #expect(move.lower == beatTime(1))
+        #expect(move.lower == scoreTime(1))
         #expect(move.position == .sharp)
-        #expect(move.upper == beatTime(2))
+        #expect(move.upper == scoreTime(2))
     }
 }

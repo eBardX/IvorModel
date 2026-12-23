@@ -12,15 +12,15 @@ struct NoteEventTests {
 // MARK: -
 
 extension NoteEventTests {
-    typealias NoteEventSB = NoteEvent<BeatTime, Pitch>  // SB: StandardBeat
+    typealias NoteEventSB = NoteEvent<ScoreTime, Pitch> // SB: StandardScore
     typealias TiedPitchS  = NoteEventSB.TiedPitch
 
     @Test
     func comparable_differentPitchesOrdersByPitches() {
         let lower = NoteEventSB(tiedPitches: [TiedPitchS(pitch: .a4)],
-                                duration: BeatDuration(2))
+                                duration: ScoreDuration(2))
         let higher = NoteEventSB(tiedPitches: [TiedPitchS(pitch: .e5)],
-                                 duration: BeatDuration("1/4"))
+                                 duration: ScoreDuration("1/4"))
 
         #expect(lower < higher)
         #expect(!(higher < lower))
@@ -28,9 +28,9 @@ extension NoteEventTests {
 
     @Test
     func comparable_restPrecedesNote() {
-        let rest = NoteEventSB(duration: BeatDuration(4))
+        let rest = NoteEventSB(duration: ScoreDuration(4))
         let note = NoteEventSB(tiedPitches: [TiedPitchS(pitch: .a4)],
-                               duration: BeatDuration("1/4"))
+                               duration: ScoreDuration("1/4"))
 
         #expect(rest < note)
     }
@@ -38,9 +38,9 @@ extension NoteEventTests {
     @Test
     func comparable_samePitchesOrdersByDuration() {
         let shorter = NoteEventSB(tiedPitches: [TiedPitchS(pitch: .a4)],
-                                  duration: BeatDuration("1/4"))
+                                  duration: ScoreDuration("1/4"))
         let longer = NoteEventSB(tiedPitches: [TiedPitchS(pitch: .a4)],
-                                 duration: BeatDuration("1/2"))
+                                 duration: ScoreDuration("1/2"))
 
         #expect(shorter < longer)
         #expect(!(longer < shorter))
@@ -51,7 +51,7 @@ extension NoteEventTests {
         let expectedTiedPitches = [TiedPitchS(pitch: .a4),
                                    TiedPitchS(pitch: .cSharp5),
                                    TiedPitchS(pitch: .e5)]
-        let expectedDuration = BeatDuration("3/2")
+        let expectedDuration = ScoreDuration("3/2")
         let event = NoteEventSB(tiedPitches: expectedTiedPitches,
                                 duration: expectedDuration)
 
@@ -69,7 +69,7 @@ extension NoteEventTests {
                                    TiedPitchS(pitch: .e5,
                                               endsTie: true),
                                    TiedPitchS(pitch: .g5)]
-        let expectedDuration = BeatDuration("1/2")
+        let expectedDuration = ScoreDuration("1/2")
         let event = NoteEventSB(tiedPitches: expectedTiedPitches,
                                 duration: expectedDuration)
 
@@ -79,7 +79,7 @@ extension NoteEventTests {
 
     @Test
     func init_rest() {
-        let expectedDuration = BeatDuration(2)
+        let expectedDuration = ScoreDuration(2)
         let event = NoteEventSB(duration: expectedDuration)
 
         #expect(event.duration == expectedDuration)
@@ -89,7 +89,7 @@ extension NoteEventTests {
     @Test
     func init_single() {
         let expectedTiedPitches = [TiedPitchS(pitch: .a4)]
-        let expectedDuration = BeatDuration("1/4")
+        let expectedDuration = ScoreDuration("1/4")
         let event = NoteEventSB(tiedPitches: expectedTiedPitches,
                                 duration: expectedDuration)
 

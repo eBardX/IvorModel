@@ -13,7 +13,7 @@ struct NoteTableOrnamentTremoloKindTests {
 // MARK: -
 
 extension NoteTableOrnamentTremoloKindTests {
-    typealias Kind = BeatNotes.Ornament.TremoloKind
+    typealias Kind = ScoreNotes.Ornament.TremoloKind
 
     @Test
     func codable_encodesOneCase() throws {

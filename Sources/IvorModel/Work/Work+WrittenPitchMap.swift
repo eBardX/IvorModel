@@ -9,7 +9,7 @@ extension Work {
 
     // MARK: Public Instance Methods
 
-    /// Returns the map that writes a beat-time part, or one of its strands, at written pitch.
+    /// Returns the map that writes a score-time part, or one of its strands, at written pitch.
     ///
     /// - Parameter part:   A part of this work.
     /// - Parameter strand: One of `part`’s strands, to follow the instrument table it uses, or
@@ -17,11 +17,11 @@ extension Work {
     ///
     /// - Returns:  The map, which reads this work’s concert keys and the transposition of each
     ///             instrument in effect, a gap counting as ``defaultInstrument``.
-    public func writtenPitchMap(for part: Part<BeatTime, Pitch>,
-                                strand: Strand<BeatTime, Pitch>? = nil) -> WrittenPitchMap<BeatTime> {
+    public func writtenPitchMap(for part: Part<ScoreTime, Pitch>,
+                                strand: Strand<ScoreTime, Pitch>? = nil) -> WrittenPitchMap<ScoreTime> {
         _writtenPitchMap(for: part,
                          strand: strand,
-                         keyTable: beatKeyTable ?? KeyTable())
+                         keyTable: scoreKeyTable ?? KeyTable())
     }
 
     /// Returns the map that writes a wall-time part, or one of its strands, at written pitch.

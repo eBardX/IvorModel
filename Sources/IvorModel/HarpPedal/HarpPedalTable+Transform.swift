@@ -272,7 +272,7 @@ extension HarpPedalTable {
 
 // MARK: -
 
-extension HarpPedalTable where TimeType == BeatTime {
+extension HarpPedalTable where TimeType == ScoreTime {
 
     // MARK: Public Instance Methods
 
@@ -284,7 +284,7 @@ extension HarpPedalTable where TimeType == BeatTime {
     /// - Parameter quantizer:  The quantizer whose grid to snap entry times to.
     /// - Parameter entryIDs:   The identities of the entries to quantize, or `nil` to quantize
     ///                         every entry in the table.
-    public mutating func quantize(using quantizer: BeatQuantizer,
+    public mutating func quantize(using quantizer: ScoreQuantizer,
                                   entryIDs: Set<EntryID>? = nil) {
         var newEntries = entries
 

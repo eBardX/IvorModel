@@ -37,7 +37,7 @@ extension KeyTable {
     }
 
     //
-    // This table with every entry's time converted, as between beat and wall time, or as
+    // This table with every entry's time converted, as between score and wall time, or as
     // rendering retimes it. The entries keep their identities, keys and extras. `transform`
     // shouldn't reorder times; if it brings two entries to one time, the later one is kept, since
     // its key is the one in effect from there.

@@ -14,21 +14,21 @@ struct WorkBodyTests {
 extension WorkBodyTests {
     @Test
     func existential_readsCountsAndNames() {
-        var notes = NoteTable<BeatTime, Frequency>()
+        var notes = NoteTable<ScoreTime, Frequency>()
 
         notes.insert(attack: 0, duration: 1, pitch: Frequency(440))
         notes.insert(attack: 1, duration: 1, pitch: Frequency(220))
 
-        let violin = Part<BeatTime, Frequency>(name: "Violin", noteTable: notes)
-        let cello = Part<BeatTime, Frequency>(name: "Cello")
-        let body: any Work.Body = Work.BeatBody(parts: [violin, cello])
+        let violin = Part<ScoreTime, Frequency>(name: "Violin", noteTable: notes)
+        let cello = Part<ScoreTime, Frequency>(name: "Cello")
+        let body: any Work.Body = Work.ScoreBody(parts: [violin, cello])
 
         #expect(body.partCount == 2)
         #expect(body.noteCount == 2)
         #expect(body.partIDs == [violin.partID, cello.partID])
         #expect(body.partName(at: 1) == "Cello")
         #expect(body.pitchNotation == .absolute)
-        #expect(body.timeBasis == .beat)
+        #expect(body.timeBasis == .score)
     }
 
     @Test
@@ -36,7 +36,7 @@ extension WorkBodyTests {
         #expect(Work.WallBody<Frequency>.pitchNotation == .absolute)
         #expect(Work.WallBody<NoteNumber>.pitchNotation == .keyboard)
         #expect(Work.WallBody<Pitch>.pitchNotation == .standard)
-        #expect(Work.BeatBody<Pitch>.timeBasis == .beat)
+        #expect(Work.ScoreBody<Pitch>.timeBasis == .score)
         #expect(Work.WallBody<Pitch>.timeBasis == .wall)
     }
 

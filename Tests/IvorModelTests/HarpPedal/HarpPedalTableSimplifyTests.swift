@@ -12,7 +12,7 @@ struct HarpPedalTableSimplifyTests {
 // MARK: -
 
 extension HarpPedalTableSimplifyTests {
-    private typealias TableSB = HarpPedalTable<BeatTime>
+    private typealias TableSB = HarpPedalTable<ScoreTime>
 
     @Test
     func simplify_empty() {

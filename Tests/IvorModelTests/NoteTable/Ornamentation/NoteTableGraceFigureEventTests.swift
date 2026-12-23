@@ -13,16 +13,16 @@ struct NoteTableGraceFigureEventTests {
 // MARK: -
 
 extension NoteTableGraceFigureEventTests {
-    typealias Event = BeatNotes.GraceFigure.Event
+    typealias Event = ScoreNotes.GraceFigure.Event
 
     @Test
     func codable_isPositional() throws {
         let plain = try graceEvent(["D5"])
         let full = try graceEvent(["C4", "E4"],
-                                  length: positiveBeats(1, 16),
-                                  execution: BeatNotes.GraceExecution(fromMain: .share(proportion(1, 2))))
+                                  length: positiveDur(1, 16),
+                                  execution: ScoreNotes.GraceExecution(fromMain: .share(proportion(1, 2))))
         let executionOnly = try graceEvent(["D5"],
-                                           execution: BeatNotes.GraceExecution(fromMain: .share(proportion(1, 2))))
+                                           execution: ScoreNotes.GraceExecution(fromMain: .share(proportion(1, 2))))
 
         #expect(try encodedJSON(plain) == "[" + encodedJSON([Pitch("D5")]) + "]")
         #expect(try encodedJSON(executionOnly).contains(",null,"))
@@ -58,22 +58,22 @@ extension NoteTableGraceFigureEventTests {
 
     @Test
     func mapPitches_sortsAndRemovesDuplicates() throws {
-        let event = try graceEvent(["C4", "E4", "G4"], length: positiveBeats(1, 8))
+        let event = try graceEvent(["C4", "E4", "G4"], length: positiveDur(1, 8))
 
-        #expect(try event.mapPitches(swapCAndG) == graceEvent(["C4", "E4", "G4"], length: positiveBeats(1, 8)))
+        #expect(try event.mapPitches(swapCAndG) == graceEvent(["C4", "E4", "G4"], length: positiveDur(1, 8)))
         #expect(event.mapPitches { _ in "D4" }.pitches == ["D4"])
-        #expect(event.mapPitches { _ in "D4" }.length == positiveBeats(1, 8))
+        #expect(event.mapPitches { _ in "D4" }.length == positiveDur(1, 8))
     }
 
     @Test
     func scaled() throws {
         let event = try graceEvent(["C4"],
-                                   length: positiveBeats(1, 16),
-                                   execution: BeatNotes.GraceExecution(fromMain: .duration(positiveBeats(1, 32))))
+                                   length: positiveDur(1, 16),
+                                   execution: ScoreNotes.GraceExecution(fromMain: .duration(positiveDur(1, 32))))
 
         #expect(try event.scaled(by: 2) == graceEvent(["C4"],
-                                                      length: positiveBeats(1, 8),
-                                                      execution: BeatNotes.GraceExecution(fromMain: .duration(positiveBeats(1, 16)))))
+                                                      length: positiveDur(1, 8),
+                                                      execution: ScoreNotes.GraceExecution(fromMain: .duration(positiveDur(1, 16)))))
         #expect(event.scaled(by: 0) == nil)
         #expect(try graceEvent(["C4"]).scaled(by: 0) == graceEvent(["C4"]))
     }

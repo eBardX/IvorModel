@@ -15,7 +15,7 @@ struct RenderedHarpMufflesTests {
 extension RenderedHarpMufflesTests {
     @Test
     func damps_afterTheStartThroughTheEnd() {
-        var table = HarpMuffleTable<BeatTime>()
+        var table = HarpMuffleTable<ScoreTime>()
 
         table.insert(time: 2, muffle: .bassWire)
 

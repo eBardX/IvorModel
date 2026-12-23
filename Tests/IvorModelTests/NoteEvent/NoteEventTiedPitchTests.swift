@@ -12,7 +12,7 @@ struct NoteEventTiedPitchTests {
 // MARK: -
 
 extension NoteEventTiedPitchTests {
-    typealias TiedPitchSB = NoteEvent<BeatTime, Pitch>.TiedPitch
+    typealias TiedPitchSB = NoteEvent<ScoreTime, Pitch>.TiedPitch
 
     @Test
     func codable() throws {

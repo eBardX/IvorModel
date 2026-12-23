@@ -16,12 +16,12 @@ extension RendererNoteTests {
     @Test
     func init_storesEveryField() {
         let sourceID = NoteID()
-        let note = Renderer<BeatTime, Pitch>.Note(end: frac(1, 2),
-                                                  endPitch: .e4,
-                                                  extras: sampleExtras("x"),
-                                                  sourceID: sourceID,
-                                                  start: -frac(1, 64),
-                                                  startPitch: .c4)
+        let note = Renderer<ScoreTime, Pitch>.Note(end: frac(1, 2),
+                                                   endPitch: .e4,
+                                                   extras: sampleExtras("x"),
+                                                   sourceID: sourceID,
+                                                   start: -frac(1, 64),
+                                                   startPitch: .c4)
 
         #expect(note.end == frac(1, 2))
         #expect(note.endPitch == .e4)

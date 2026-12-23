@@ -12,7 +12,7 @@ struct NoteTablePitchMappingTests {
 extension NoteTablePitchMappingTests {
     @Test
     func pitchMapping_canThrow() {
-        let mapping: BeatNotes.PitchMapping = { _ in throw ConversionFailure() }
+        let mapping: ScoreNotes.PitchMapping = { _ in throw ConversionFailure() }
 
         #expect(throws: ConversionFailure.self) {
             try mapping(.c4)
@@ -21,7 +21,7 @@ extension NoteTablePitchMappingTests {
 
     @Test
     func pitchMapping_mapsAPitchToTheSameType() throws {
-        let mapping: BeatNotes.PitchMapping = swapCAndG
+        let mapping: ScoreNotes.PitchMapping = swapCAndG
 
         #expect(try mapping(.c4) == .g4)
         #expect(try mapping(.e4) == .e4)

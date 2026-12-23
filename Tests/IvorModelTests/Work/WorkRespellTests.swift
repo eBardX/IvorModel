@@ -85,12 +85,12 @@ extension WorkRespellTests {
 
     @Test
     func respell_gracesAndPartnersAreRespelled() throws {
-        var notes = BeatNotes()
-        let ornamentation = try BeatNotes.Ornamentation(graceBefore: graceFigure([.dSharp5]),
-                                                        graceAfter: nil,
-                                                        ornament: ornament(.trill, .step(.above, written: .bSharp4)),
-                                                        arpeggio: nil,
-                                                        fermata: nil)
+        var notes = ScoreNotes()
+        let ornamentation = try ScoreNotes.Ornamentation(graceBefore: graceFigure([.dSharp5]),
+                                                         graceAfter: nil,
+                                                         ornament: ornament(.trill, .step(.above, written: .bSharp4)),
+                                                         arpeggio: nil,
+                                                         fermata: nil)
 
         try notes.insert(attack: 0, duration: 1, pitch: .aSharp4, ornamentation: ornamentation)
 
@@ -109,11 +109,11 @@ extension WorkRespellTests {
     @Test
     func respell_keepsKeysIDsTimesAndExtras() throws {
         let written: [Pitch] = [.dSharp4, .f4, .g4, .gSharp4, .aSharp4]
-        var noteTable = NoteTable<BeatTime, Pitch>()
+        var noteTable = NoteTable<ScoreTime, Pitch>()
 
         for (index, pitch) in written.enumerated() {
-            noteTable.insert(attack: beatTime(Number(index)),
-                             duration: beats(1),
+            noteTable.insert(attack: scoreTime(Number(index)),
+                             duration: scoreDuration(1),
                              pitch: pitch,
                              extras: Extras(elements: [.accent]))
         }
@@ -136,11 +136,11 @@ extension WorkRespellTests {
 
     @Test
     func respell_keyboardWork_throwsPitchNotationMismatch() throws {
-        var part = Part<BeatTime, NoteNumber>(name: "Piano")
+        var part = Part<ScoreTime, NoteNumber>(name: "Piano")
 
         part.strands[0].noteTable.insert(attack: 0, duration: 1, pitch: 60)
 
-        var work = Work(content: .keyboardBeat([part], TempoMap(), MeterTable(), KeyTable()))
+        var work = Work(content: .keyboardScore([part], TempoMap(), MeterTable(), KeyTable()))
 
         #expect(throws: Work.Error.pitchNotationMismatch(expected: .standard)) {
             try work.respell()

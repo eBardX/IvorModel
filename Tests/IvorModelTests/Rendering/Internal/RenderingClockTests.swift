@@ -14,18 +14,18 @@ struct RenderingClockTests {
 
 extension RenderingClockTests {
     @Test
-    func initBeat_defaultGracePerNoteIsASixtyFourth() {
-        #expect(beatRenderingClock().defaultGracePerNote == frac(1, 64))
+    func initScore_defaultGracePerNoteIsASixtyFourth() {
+        #expect(scoreRenderingClock().defaultGracePerNote == frac(1, 64))
     }
 
     @Test
-    func initBeat_eighth() {
-        #expect(beatRenderingClock().eighth == frac(1, 8))
+    func initScore_eighth() {
+        #expect(scoreRenderingClock().eighth == frac(1, 8))
     }
 
     @Test
-    func initBeat_isCompound() throws {
-        let clock = try beatRenderingClock(meterTable: makeMeterTable([(0, "6/8"), (1, "3/8"), (2, "3/4"), (3, "12/8")]))
+    func initScore_isCompound() throws {
+        let clock = try scoreRenderingClock(meterTable: makeMeterTable([(0, "6/8"), (1, "3/8"), (2, "3/4"), (3, "12/8")]))
 
         #expect(clock.isCompound(frac(1, 2)))
         #expect(!clock.isCompound(frac(3, 2)))
@@ -35,37 +35,37 @@ extension RenderingClockTests {
     }
 
     @Test
-    func initBeat_isCompoundWithNoMeter() {
-        #expect(!beatRenderingClock().isCompound(0))
+    func initScore_isCompoundWithNoMeter() {
+        #expect(!scoreRenderingClock().isCompound(0))
     }
 
     @Test
-    func initBeat_key() throws {
-        let clock = try beatRenderingClock(keyTable: makeKeyTable([(1, -1)]))
+    func initScore_key() throws {
+        let clock = try scoreRenderingClock(keyTable: makeKeyTable([(1, -1)]))
 
         #expect(clock.key(2) == key(-1))
         #expect(clock.key(-1) == clock.key(0))
     }
 
     @Test
-    func initBeat_length() {
+    func initScore_length() {
         //
         // At ♩ = 60 a second is a quarter note.
         //
-        #expect(isClose(beatRenderingClock().length(1, 0), frac(1, 4)))
-        #expect(isClose(beatRenderingClock().length(2, 3), frac(1, 2)))
+        #expect(isClose(scoreRenderingClock().length(1, 0), frac(1, 4)))
+        #expect(isClose(scoreRenderingClock().length(2, 3), frac(1, 2)))
     }
 
     @Test
-    func initBeat_seconds() {
-        #expect(isClose(beatRenderingClock().seconds(0, frac(1, 2)), 2))
-        #expect(isClose(beatRenderingClock().seconds(-frac(1, 4), 0), 0))
+    func initScore_seconds() {
+        #expect(isClose(scoreRenderingClock().seconds(0, frac(1, 2)), 2))
+        #expect(isClose(scoreRenderingClock().seconds(-frac(1, 4), 0), 0))
     }
 
     @Test
-    func initBeat_subdivision() throws {
-        #expect(try beatRenderingClock().subdivision(#require(TremoloStrokes(uintValue: 2))) == frac(1, 16))
-        #expect(try beatRenderingClock().subdivision(#require(TremoloStrokes(uintValue: 1))) == frac(1, 8))
+    func initScore_subdivision() throws {
+        #expect(try scoreRenderingClock().subdivision(#require(TremoloStrokes(uintValue: 2))) == frac(1, 16))
+        #expect(try scoreRenderingClock().subdivision(#require(TremoloStrokes(uintValue: 1))) == frac(1, 8))
     }
 
     @Test

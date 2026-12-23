@@ -6,23 +6,23 @@ import IvorTuning
 import Testing
 import XestiNumbers
 
-struct WorkBeatBodyTests {
+struct WorkScoreBodyTests {
 }
 
 // MARK: -
 
-extension WorkBeatBodyTests {
+extension WorkScoreBodyTests {
     @Test
-    func conformance_beatTimeBodyOnly() {
-        let content = Work.Content.keyboardBeat([], TempoMap(), MeterTable(), KeyTable())
+    func conformance_scoreTimeBodyOnly() {
+        let content = Work.Content.keyboardScore([], TempoMap(), MeterTable(), KeyTable())
 
-        #expect(content.body is any Work.BeatTimeBody)
+        #expect(content.body is any Work.ScoreTimeBody)
         #expect(!(content.body is any Work.WallTimeBody))
     }
 
     @Test
     func init_defaults() {
-        let body = Work.BeatBody<Pitch>()
+        let body = Work.ScoreBody<Pitch>()
 
         #expect(body.parts.isEmpty)
         #expect(body.tempoMap.isEmpty)
@@ -32,8 +32,8 @@ extension WorkBeatBodyTests {
 
     @Test
     func init_storesItsParts() {
-        let part = Part<BeatTime, Pitch>(name: "Flute")
-        let body = Work.BeatBody(parts: [part])
+        let part = Part<ScoreTime, Pitch>(name: "Flute")
+        let body = Work.ScoreBody(parts: [part])
 
         #expect(body.parts.map(\.partID) == [part.partID])
     }
@@ -42,15 +42,15 @@ extension WorkBeatBodyTests {
     func tables_readThroughTheExistential() throws {
         let meterTable = try makeMeterTable([(0, "3/4")])
         let keyTable = try makeKeyTable([(0, 2)])
-        let content = Work.Content.standardBeat([], TempoMap(), meterTable, keyTable)
-        let body = try #require(content.body as? any Work.BeatTimeBody)
+        let content = Work.Content.standardScore([], TempoMap(), meterTable, keyTable)
+        let body = try #require(content.body as? any Work.ScoreTimeBody)
 
         #expect(body.meterTable == meterTable)
         #expect(body.keyTable == keyTable)
     }
 
     @Test
-    func timeBasis_isBeat() {
-        #expect(Work.BeatBody<NoteNumber>.timeBasis == .beat)
+    func timeBasis_isScore() {
+        #expect(Work.ScoreBody<NoteNumber>.timeBasis == .score)
     }
 }

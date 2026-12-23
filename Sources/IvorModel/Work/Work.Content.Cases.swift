@@ -14,23 +14,23 @@ extension Work.Content {
     /// that it handles them all. Code that works the same way for every kind is written once,
     /// over ``Work/Content/body``, instead.
     public enum Cases {
-        /// Beat-time parts using absolute (frequency) pitch notation, with an associated tempo map,
+        /// Score-time parts using absolute (frequency) pitch notation, with an associated tempo map,
         /// meter table and key table.
-        case absoluteBeat([Part<BeatTime, Frequency>], TempoMap, MeterTable, KeyTable<BeatTime>)
+        case absoluteScore([Part<ScoreTime, Frequency>], TempoMap, MeterTable, KeyTable<ScoreTime>)
 
         /// Wall-time parts using absolute (frequency) pitch notation, with an associated key table.
         case absoluteWall([Part<WallTime, Frequency>], KeyTable<WallTime>)
 
-        /// Beat-time parts using keyboard (MIDI note number) pitch notation, with an associated tempo map,
+        /// Score-time parts using keyboard (MIDI note number) pitch notation, with an associated tempo map,
         /// meter table and key table.
-        case keyboardBeat([Part<BeatTime, NoteNumber>], TempoMap, MeterTable, KeyTable<BeatTime>)
+        case keyboardScore([Part<ScoreTime, NoteNumber>], TempoMap, MeterTable, KeyTable<ScoreTime>)
 
         /// Wall-time parts using keyboard (MIDI note number) pitch notation, with an associated key table.
         case keyboardWall([Part<WallTime, NoteNumber>], KeyTable<WallTime>)
 
-        /// Beat-time parts using standard (staff) pitch notation, with an associated tempo map,
+        /// Score-time parts using standard (staff) pitch notation, with an associated tempo map,
         /// meter table and key table.
-        case standardBeat([Part<BeatTime, Pitch>], TempoMap, MeterTable, KeyTable<BeatTime>)
+        case standardScore([Part<ScoreTime, Pitch>], TempoMap, MeterTable, KeyTable<ScoreTime>)
 
         /// Wall-time parts using standard (staff) pitch notation, with an associated key table.
         case standardWall([Part<WallTime, Pitch>], KeyTable<WallTime>)

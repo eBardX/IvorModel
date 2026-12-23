@@ -15,8 +15,8 @@ struct RendererArpeggioTests {
 extension RendererArpeggioTests {
     @Test
     func rollArpeggios_aTotalSpreadIsSharedAmongTheGaps() throws {
-        let roll = BeatNotes.Ornamentation(arpeggio: BeatNotes.Arpeggio(group: 1,
-                                                                        execution: BeatNotes.ArpeggioExecution(spread: .total(proportion(1, 2)))))
+        let roll = ScoreNotes.Ornamentation(arpeggio: ScoreNotes.Arpeggio(group: 1,
+                                                                          execution: ScoreNotes.ArpeggioExecution(spread: .total(proportion(1, 2)))))
         var renderer = try makeRenderer([renderingPart([.c4, .e4, .g4].map { WrittenNote(0, frac(1, 4), $0, roll) })])
 
         renderer.rollArpeggios()
@@ -75,7 +75,7 @@ extension RendererArpeggioTests {
 
     @Test
     func rollArpeggios_theRulesSpreadIsInSeconds() throws {
-        let roll = BeatNotes.Ornamentation(arpeggio: BeatNotes.Arpeggio(group: 1))
+        let roll = ScoreNotes.Ornamentation(arpeggio: ScoreNotes.Arpeggio(group: 1))
         let rules = InterpretationRules(arpeggio: ArpeggioRules(spread: .perTone(positiveSeconds(1, 8))))
         var renderer = try makeRenderer([renderingPart([.c4, .e4].map { WrittenNote(0, frac(1, 4), $0, roll) }, rules: rules)])
 

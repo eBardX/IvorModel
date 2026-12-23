@@ -13,12 +13,12 @@ struct WorkNoteArrivalsTests {
 // MARK: -
 
 extension WorkNoteArrivalsTests {
-    private typealias Arrivals = Work.NoteArrivals<BeatTime, Pitch>
+    private typealias Arrivals = Work.NoteArrivals<ScoreTime, Pitch>
 
     @Test
     func add_keepingNoteIDs_recordsNoCopies() throws {
         let source = try renderingPart([WrittenNote(0, 1, .c4)]).strands[0].noteTable
-        var body = try makeStandardBeatBody([Part(name: "Flute")])
+        var body = try makeStandardScoreBody([Part(name: "Flute")])
         var arrivals = Arrivals(body: body, destination: (part: 0, strand: 0))
 
         arrivals.add(source, renewingNoteIDs: false, regroupingPart: nil)
@@ -33,7 +33,7 @@ extension WorkNoteArrivalsTests {
         let destination = try renderingPart([WrittenNote(0, 1, .c4, rollOrnamentation(group: 1))])
         let first = try renderingPart([WrittenNote(1, 1, .e4, rollOrnamentation(group: 1))]).strands[0].noteTable
         let second = try renderingPart([WrittenNote(2, 1, .g4, rollOrnamentation(group: 1))]).strands[0].noteTable
-        var body = try makeStandardBeatBody([destination])
+        var body = try makeStandardScoreBody([destination])
         var arrivals = Arrivals(body: body, destination: (part: 0, strand: 0))
 
         arrivals.add(first, renewingNoteIDs: false, regroupingPart: 1)
@@ -49,7 +49,7 @@ extension WorkNoteArrivalsTests {
         let upper = try renderingPart([WrittenNote(1, 1, .e4, rollOrnamentation(group: 1))]).strands[0].noteTable
         let lower = try renderingPart([WrittenNote(1, 1, .g3, rollOrnamentation(group: 1)),
                                        WrittenNote(2, 1, .f3, rollOrnamentation(group: 2))]).strands[0].noteTable
-        var body = try makeStandardBeatBody([destination])
+        var body = try makeStandardScoreBody([destination])
         var arrivals = Arrivals(body: body, destination: (part: 0, strand: 0))
 
         arrivals.add(upper, renewingNoteIDs: false, regroupingPart: 1)
@@ -64,7 +64,7 @@ extension WorkNoteArrivalsTests {
     @Test
     func add_renewingNoteIDs_recordsTheCopies() throws {
         let source = try renderingPart([WrittenNote(0, 1, .c4), WrittenNote(1, 1, .d4)]).strands[0].noteTable
-        var body = try makeStandardBeatBody([Part(name: "Flute")])
+        var body = try makeStandardScoreBody([Part(name: "Flute")])
         var arrivals = Arrivals(body: body, destination: (part: 0, strand: 0))
 
         arrivals.add(source, renewingNoteIDs: true, regroupingPart: nil)
@@ -81,7 +81,7 @@ extension WorkNoteArrivalsTests {
     func add_slurIDsInUse_areRenamedApart() throws {
         let work = slurredViolinWork()
         let source = violinStrands(work)[0].noteTable
-        var body = try #require(work.content.body as? Work.BeatBody<Pitch>)
+        var body = try #require(work.content.body as? Work.ScoreBody<Pitch>)
         var arrivals = Arrivals(body: body, destination: (part: 0, strand: 0))
 
         arrivals.add(source, renewingNoteIDs: true, regroupingPart: nil)
@@ -95,7 +95,7 @@ extension WorkNoteArrivalsTests {
     func land_changesOnlyTheDestinationStrand() throws {
         let part = try renderingStrandedPart([[WrittenNote(0, 1, .c4)], [WrittenNote(0, 1, .c3)]])
         let source = try renderingPart([WrittenNote(1, 1, .g3)]).strands[0].noteTable
-        var body = try makeStandardBeatBody([part])
+        var body = try makeStandardScoreBody([part])
         var arrivals = Arrivals(body: body, destination: (part: 0, strand: 1))
 
         arrivals.add(source, renewingNoteIDs: false, regroupingPart: nil)

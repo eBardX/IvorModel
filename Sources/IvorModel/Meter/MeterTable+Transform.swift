@@ -20,12 +20,12 @@ extension MeterTable {
     /// `Meter.scaled(by:)`. With an anchor of 0, the pickup scales too.
     ///
     /// - Parameter factor: A rational number ≥ 1 by which to stretch the meter table.
-    /// - Parameter anchor: The beat time to stretch relative to. Defaults to 0.
+    /// - Parameter anchor: The score time to stretch relative to. Defaults to 0.
     ///
     /// - Throws:   ``MeterTable/Error/invalidAugmentationFactor(_:)`` if `factor` is not a
     ///             rational number ≥ 1.
     public mutating func augment(by factor: Number,
-                                 anchor: BeatTime = .zero) throws(Error) {
+                                 anchor: ScoreTime = .zero) throws(Error) {
         guard factor.isRational,
               factor >= 1
         else { throw Error.invalidAugmentationFactor(factor) }
@@ -41,12 +41,12 @@ extension MeterTable {
     /// ``augment(by:anchor:)``.
     ///
     /// - Parameter factor: A rational number ≥ 1 by which to compress the meter table.
-    /// - Parameter anchor: The beat time to compress relative to. Defaults to 0.
+    /// - Parameter anchor: The score time to compress relative to. Defaults to 0.
     ///
     /// - Throws:   ``MeterTable/Error/invalidDiminutionFactor(_:)`` if `factor` is not a rational
     ///             number ≥ 1.
     public mutating func diminish(by factor: Number,
-                                  anchor: BeatTime = .zero) throws(Error) {
+                                  anchor: ScoreTime = .zero) throws(Error) {
         guard factor.isRational,
               factor >= 1
         else { throw Error.invalidDiminutionFactor(factor) }
@@ -69,7 +69,7 @@ extension MeterTable {
     /// Unlike the part tables’ moves, this never fails.
     ///
     /// - Parameter directedDuration:   The directed duration by which to move the entries.
-    public mutating func move(by directedDuration: DirectedDuration<BeatDuration>) {
+    public mutating func move(by directedDuration: DirectedDuration<ScoreDuration>) {
         guard let first = entries.first
         else { return }
 
@@ -80,10 +80,10 @@ extension MeterTable {
             _moveEarlier(by: distance)
 
         case .forward:
-            let firstStays = first.beatTime == .zero
+            let firstStays = first.scoreTime == .zero
 
             entries = entries.enumerated().map { index, entry in
-                index == 0 && firstStays ? entry : entry.moved(to: entry.beatTime + distance)
+                index == 0 && firstStays ? entry : entry.moved(to: entry.scoreTime + distance)
             }
 
             if firstStays {
@@ -103,7 +103,7 @@ extension MeterTable {
         hasExtras = Self.hasExtras(in: entries)
     }
 
-    /// Reverses the grid of this meter table within a beat-time range, mirroring its bars as the
+    /// Reverses the grid of this meter table within a score-time range, mirroring its bars as the
     /// music in that range is mirrored.
     ///
     /// The grid within the range — clipped to start no earlier than the first entry — is cut into
@@ -123,43 +123,43 @@ extension MeterTable {
     /// For example, bars of 3/4 then 2/4, reversed within 0…1 (the range ending 1/4 into the 2/4
     /// bar), give 2/4 at 0 with a pickup of 1/4, then 3/4 from 1/4.
     ///
-    /// - Parameter beatTimeRange:  The beat-time range to mirror the grid within.
-    public mutating func reverse(within beatTimeRange: ClosedRange<BeatTime>) {
-        let upper = beatTimeRange.upperBound
+    /// - Parameter scoreTimeRange:     The score-time range to mirror the grid within.
+    public mutating func reverse(within scoreTimeRange: ClosedRange<ScoreTime>) {
+        let upper = scoreTimeRange.upperBound
 
         guard let first = entries.first,
-              upper > first.beatTime
+              upper > first.scoreTime
         else { return }
 
-        let lower = Swift.max(beatTimeRange.lowerBound, first.beatTime)
+        let lower = Swift.max(scoreTimeRange.lowerBound, first.scoreTime)
         let original = self
 
         //
         // Each piece of the grid, mirrored: an entry at its new start (with the meter and extras of
         // the entry that governed it), and its new end.
         //
-        let pieces: [(entry: StoredEntry, end: BeatTime)] = original
+        let pieces: [(entry: StoredEntry, end: ScoreTime)] = original
             .barsWithEntryIndex(overlapping: lower..<upper)
             .reversed()
             .map { bar, index in
                 let start = Swift.max(bar.range.lowerBound, lower)
                 let end = Swift.min(bar.range.upperBound, upper)
 
-                return (StoredEntry(beatTime: Self._mirrored(end, within: lower...upper),
+                return (StoredEntry(scoreTime: Self._mirrored(end, within: lower...upper),
                                     meter: bar.meter,
                                     extras: original.entries[index].extras),
                         Self._mirrored(start, within: lower...upper))
             }
 
-        var result = Self(entries: entries.filter { $0.beatTime < lower || $0.beatTime >= upper },
+        var result = Self(entries: entries.filter { $0.scoreTime < lower || $0.scoreTime >= upper },
                           pickup: lower == .zero ? .zero : pickup)
 
         for (offset, piece) in pieces.enumerated() {
             let entry = piece.entry
-            let length = piece.end - entry.beatTime
+            let length = piece.end - entry.scoreTime
 
             if offset == 0,
-               entry.beatTime == .zero,
+               entry.scoreTime == .zero,
                let barLength = entry.meter.barLength,
                length < barLength {
                 result.entries.insert(entry,
@@ -168,13 +168,13 @@ extension MeterTable {
                 continue
             }
 
-            guard !result._isRedundant(at: entry.beatTime,
+            guard !result._isRedundant(at: entry.scoreTime,
                                        meter: entry.meter,
                                        extras: entry.extras)
             else { continue }
 
             result.entries.insert(entry,
-                                  at: result.insertionIndex(for: entry.beatTime))
+                                  at: result.insertionIndex(for: entry.scoreTime))
         }
 
         let meterAfter = original.meter(at: upper)
@@ -208,66 +208,66 @@ extension MeterTable {
     // MARK: Private Type Methods
 
     //
-    // `beatTime` mirrored within `range`: as far after its lower bound as it was before its upper
+    // `scoreTime` mirrored within `range`: as far after its lower bound as it was before its upper
     // bound.
     //
-    private static func _mirrored(_ beatTime: BeatTime,
-                                  within range: ClosedRange<BeatTime>) -> BeatTime {
-        range.lowerBound + (range.upperBound - beatTime)
+    private static func _mirrored(_ scoreTime: ScoreTime,
+                                  within range: ClosedRange<ScoreTime>) -> ScoreTime {
+        range.lowerBound + (range.upperBound - scoreTime)
     }
 
     // MARK: Private Instance Methods
 
-    private mutating func _insertIfVacant(at beatTime: BeatTime,
+    private mutating func _insertIfVacant(at scoreTime: ScoreTime,
                                           meter: Meter?) {
         guard let meter,
-              entryIndex(at: beatTime) == nil
+              entryIndex(at: scoreTime) == nil
         else { return }
 
-        entries.insert(StoredEntry(beatTime: beatTime,
+        entries.insert(StoredEntry(scoreTime: scoreTime,
                                    meter: meter,
                                    extras: nil),
-                       at: insertionIndex(for: beatTime))
+                       at: insertionIndex(for: scoreTime))
     }
 
     //
-    // Whether an entry at `beatTime` would change nothing: the entry in effect there has the same
+    // Whether an entry at `scoreTime` would change nothing: the entry in effect there has the same
     // meter and extras, and its grid draws a barline there anyway.
     //
-    private func _isRedundant(at beatTime: BeatTime,
+    private func _isRedundant(at scoreTime: ScoreTime,
                               meter: Meter,
                               extras: Extras?) -> Bool {
-        guard let index = governingIndex(at: beatTime),
+        guard let index = governingIndex(at: scoreTime),
               entries[index].meter == meter,
               entries[index].extras == extras
         else { return false }
 
         let span = spans()[index]
 
-        return beatTime >= span.start && span.isOnBarline(beatTime)
+        return scoreTime >= span.start && span.isOnBarline(scoreTime)
     }
 
-    private mutating func _moveEarlier(by distance: BeatDuration) {
+    private mutating func _moveEarlier(by distance: ScoreDuration) {
         let shift = distance.numberValue
-        let landsBefore = entries.indices.filter { entries[$0].beatTime.numberValue < shift }
+        let landsBefore = entries.indices.filter { entries[$0].scoreTime.numberValue < shift }
 
         guard let kept = landsBefore.last
         else {
-            entries = entries.map { $0.moved(to: $0.beatTime - distance) }
+            entries = entries.map { $0.moved(to: $0.scoreTime - distance) }
             return
         }
 
         let spans = spans()
-        let rest = entries[(kept + 1)...].map { $0.moved(to: $0.beatTime - distance) }
+        let rest = entries[(kept + 1)...].map { $0.moved(to: $0.scoreTime - distance) }
 
-        if rest.first?.beatTime == .zero {
+        if rest.first?.scoreTime == .zero {
             entries = rest
             pickup = .zero
             return
         }
 
         let keptEntry = entries[kept]
-        var newPickup = BeatDuration.zero
+        var newPickup = ScoreDuration.zero
 
         if let barLength = keptEntry.meter.barLength {
             //
@@ -279,11 +279,11 @@ extension MeterTable {
             let length = barLength.numberValue
             let wrapped = gridStart - floor(gridStart / length) * length
 
-            newPickup = BeatDuration(wrapped)
+            newPickup = ScoreDuration(wrapped)
 
             if let next = rest.first,
-               next.beatTime < .zero + newPickup {
-                newPickup = next.beatTime - .zero
+               next.scoreTime < .zero + newPickup {
+                newPickup = next.scoreTime - .zero
             }
         }
 
@@ -295,26 +295,26 @@ extension MeterTable {
     // Augments (factor > 1) or diminishes (factor < 1) about `anchor`; see `augment(by:anchor:)`.
     //
     private mutating func _scale(by factor: Number,
-                                 anchor: BeatTime) {
+                                 anchor: ScoreTime) {
         guard let first = entries.first,
               factor != 1
         else { return }
 
-        if anchor >= first.beatTime,
+        if anchor >= first.scoreTime,
            entryIndex(at: anchor) == nil,
            let meter = meter(at: anchor) {
-            entries.insert(StoredEntry(beatTime: anchor,
+            entries.insert(StoredEntry(scoreTime: anchor,
                                        meter: meter,
                                        extras: nil),
                            at: insertionIndex(for: anchor))
         }
 
         entries = entries.map { entry in
-            guard entry.beatTime >= anchor
+            guard entry.scoreTime >= anchor
             else { return entry }
 
             return StoredEntry(entryID: entry.entryID,
-                               beatTime: anchor + (entry.beatTime - anchor) * factor,
+                               scoreTime: anchor + (entry.scoreTime - anchor) * factor,
                                meter: entry.meter.scaled(by: factor),
                                extras: entry.extras)
         }

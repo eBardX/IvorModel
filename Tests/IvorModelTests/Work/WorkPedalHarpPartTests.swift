@@ -27,9 +27,9 @@ extension WorkPedalHarpPartTests {
 
         try work.pedalHarpPart(partID, addingMuffles: true)
 
-        let part = try #require(work.part(partID, as: Part<BeatTime, Pitch>.self))
+        let part = try #require(work.part(partID, as: Part<ScoreTime, Pitch>.self))
 
-        #expect(part.harpMuffles.map(\.time) == [beatTime(frac(1, 2))])
+        #expect(part.harpMuffles.map(\.time) == [scoreTime(frac(1, 2))])
         #expect(part.harpMuffles.map(\.muffle) == [.strings([HarpString(.f2), HarpString(.f4)])])
         #expect(try harpIssueKinds(work).isEmpty)
     }
@@ -47,11 +47,11 @@ extension WorkPedalHarpPartTests {
         let partID = work.partIDs[0]
 
         try work.pedalHarpPart(partID)
-        try work.pedalHarpPart(partID, from: .beat(beatTime(2)), addingMuffles: true)
+        try work.pedalHarpPart(partID, from: .score(scoreTime(2)), addingMuffles: true)
 
-        let part = try #require(work.part(partID, as: Part<BeatTime, Pitch>.self))
+        let part = try #require(work.part(partID, as: Part<ScoreTime, Pitch>.self))
 
-        #expect(part.harpMuffles.map(\.time) == [beatTime(2)])
+        #expect(part.harpMuffles.map(\.time) == [scoreTime(2)])
         #expect(part.harpMuffles.map(\.muffle) == [.strings([HarpString(.f4)])])
         #expect(try harpIssueKinds(work) == [.gutStringRinging])
     }
@@ -64,7 +64,7 @@ extension WorkPedalHarpPartTests {
 
         try work.pedalHarpPart(partID, addingMuffles: true)
 
-        #expect(try #require(work.part(partID, as: Part<BeatTime, Pitch>.self)).harpMuffles.isEmpty)
+        #expect(try #require(work.part(partID, as: Part<ScoreTime, Pitch>.self)).harpMuffles.isEmpty)
     }
 
     @Test
@@ -78,7 +78,7 @@ extension WorkPedalHarpPartTests {
                                          WrittenNote(4, frac(1, 4), "C♯4"),
                                          WrittenNote(8, frac(1, 4), "B♭4")])
 
-        #expect(table.map(\.time) == [beatTime(0), beatTime(4), beatTime(8)])
+        #expect(table.map(\.time) == [scoreTime(0), scoreTime(4), scoreTime(8)])
         #expect(try harpIssueKinds(table.work).isEmpty)
     }
 
@@ -139,7 +139,7 @@ extension WorkPedalHarpPartTests {
                                         entries: [(0, ""), (1, "F♯")],
                                         from: 2)
 
-        #expect(table.map(\.time) == [beatTime(0), beatTime(1), beatTime(3)])
+        #expect(table.map(\.time) == [scoreTime(0), scoreTime(1), scoreTime(3)])
         #expect(table.harpPedals.last?.pedals[letter: .f] == .sharp)
         #expect(table.harpPedals.last?.pedals[letter: .g] == .sharp)
         #expect(try harpIssueKinds(table.work).isEmpty)
@@ -153,7 +153,7 @@ extension WorkPedalHarpPartTests {
                                         entries: [(0, ""), (1, "F♯"), (2, "B♭")],
                                         from: 2)
 
-        #expect(table.map(\.time) == [beatTime(0), beatTime(1), beatTime(3)])
+        #expect(table.map(\.time) == [scoreTime(0), scoreTime(1), scoreTime(3)])
         let cSharp = try HarpPedalFixture.fSharp.applying(HarpPedals.Changes(parsing: "C♯"))
 
         #expect(table.map(\.pedals) == [.allNatural, HarpPedalFixture.fSharp, cSharp])
@@ -165,7 +165,7 @@ extension WorkPedalHarpPartTests {
                                         entries: [(1, "B♭")],
                                         from: 1)
 
-        #expect(table.map(\.time) == [beatTime(0)])
+        #expect(table.map(\.time) == [scoreTime(0)])
         #expect(table.first?.pedals[letter: .c] == .sharp)
     }
 
@@ -179,14 +179,14 @@ extension WorkPedalHarpPartTests {
                                  WrittenNote(frac(1, 4), frac(1, 4), .f4),
                                  WrittenNote(frac(1, 2), frac(1, 2), .d4, slashedGrace("C♯4"))],
                                 entries: [(0, "")])
-        var work = Work(content: .standardBeat([part], TempoMap(defaultTempo: Tempo(60)), MeterTable(), KeyTable()),
+        var work = Work(content: .standardScore([part], TempoMap(defaultTempo: Tempo(60)), MeterTable(), KeyTable()),
                         interpretationRules: InterpretationRules(grace: GraceRules(slashedPlacement: .beforeBeat)))
 
         try work.pedalHarpPart(part.partID)
 
-        let table = try #require(work.part(part.partID, as: Part<BeatTime, Pitch>.self)).harpPedals
+        let table = try #require(work.part(part.partID, as: Part<ScoreTime, Pitch>.self)).harpPedals
 
-        #expect(table.map(\.time) == [beatTime(0), beatTime(frac(1, 4))])
+        #expect(table.map(\.time) == [scoreTime(0), scoreTime(frac(1, 4))])
         #expect(table.map { $0.pedals[letter: .c] } == [.natural, .sharp])
         //
         // Only the C4, a second before, still rings when C moves: a muffle's business.
@@ -196,7 +196,7 @@ extension WorkPedalHarpPartTests {
 
     @Test
     func keyboardWork_throws() {
-        var work = Work(content: .keyboardBeat([Part(name: "K")], TempoMap(), MeterTable(), KeyTable()))
+        var work = Work(content: .keyboardScore([Part(name: "K")], TempoMap(), MeterTable(), KeyTable()))
 
         #expect(throws: Work.Error.pitchNotationMismatch(expected: .standard)) {
             try work.pedalHarpPart(work.partIDs[0])
@@ -224,16 +224,16 @@ extension WorkPedalHarpPartTests {
                                  WrittenNote(frac(5, 4), frac(1, 8), .d4),
                                  WrittenNote(2, frac(1, 4), "C♯4")],
                                 entries: [(0, "")])
-        var work = try Work(content: .standardBeat([part],
-                                                   TempoMap(defaultTempo: Tempo(60)),
-                                                   makeMeterTable([(0, "4/4")]),
-                                                   KeyTable()))
+        var work = try Work(content: .standardScore([part],
+                                                    TempoMap(defaultTempo: Tempo(60)),
+                                                    makeMeterTable([(0, "4/4")]),
+                                                    KeyTable()))
 
         try work.pedalHarpPart(work.partIDs[0])
 
-        let table = try #require(work.part(work.partIDs[0], as: Part<BeatTime, Pitch>.self)).harpPedals
+        let table = try #require(work.part(work.partIDs[0], as: Part<ScoreTime, Pitch>.self)).harpPedals
 
-        #expect(table.map(\.time) == [beatTime(0), beatTime(2)])
+        #expect(table.map(\.time) == [scoreTime(0), scoreTime(2)])
         #expect(table.last?.pedals[letter: .c] == .sharp)
     }
 
@@ -243,7 +243,7 @@ extension WorkPedalHarpPartTests {
                                          WrittenNote(1, frac(1, 4), .d4),
                                          WrittenNote(2, frac(1, 4), "C♯4")])
 
-        #expect(table.map(\.time) == [beatTime(0), beatTime(2)])
+        #expect(table.map(\.time) == [scoreTime(0), scoreTime(2)])
         #expect(try table.map(\.pedals) == [.allNatural, HarpPedals.allNatural.applying(HarpPedals.Changes(parsing: "C♯"))])
     }
 
@@ -258,8 +258,8 @@ extension WorkPedalHarpPartTests {
         var muffled = plain
         let partID = plain.partIDs[0]
 
-        _ = try muffled.modifyPart(partID, as: Part<BeatTime, Pitch>.self) {
-            $0.harpMuffles.insert(time: beatTime(frac(1, 2)), muffle: .bassWire)
+        _ = try muffled.modifyPart(partID, as: Part<ScoreTime, Pitch>.self) {
+            $0.harpMuffles.insert(time: scoreTime(frac(1, 2)), muffle: .bassWire)
         }
 
         try plain.pedalHarpPart(partID)
@@ -267,7 +267,7 @@ extension WorkPedalHarpPartTests {
 
         #expect(try harpIssueKinds(plain) == [.wireStringRinging])
         #expect(try harpIssueKinds(muffled).isEmpty)
-        #expect(try #require(muffled.part(partID, as: Part<BeatTime, Pitch>.self)).harpMuffles.map(\.muffle) == [.bassWire])
+        #expect(try #require(muffled.part(partID, as: Part<ScoreTime, Pitch>.self)).harpMuffles.map(\.muffle) == [.bassWire])
     }
 
     @Test
@@ -275,7 +275,7 @@ extension WorkPedalHarpPartTests {
         let table = try pedaledHarpPart([WrittenNote(0, frac(1, 4), "B♭4")],
                                         entries: [])
 
-        #expect(table.map(\.time) == [beatTime(0)])
+        #expect(table.map(\.time) == [scoreTime(0)])
         #expect(table.first?.pedals[letter: .b] == .flat)
     }
 
@@ -367,7 +367,7 @@ extension WorkPedalHarpPartTests {
     }
 
     @Test
-    func wallTimeWork_withABeatTime_throws() throws {
+    func wallTimeWork_withAScoreTime_throws() throws {
         var notes = NoteTable<WallTime, Pitch>()
 
         notes.insert(attack: wallTime(0), duration: wallDuration(500), pitch: .c4)
@@ -375,7 +375,7 @@ extension WorkPedalHarpPartTests {
         var work = Work(content: .standardWall([Part(name: "Harp", noteTable: notes)], KeyTable()))
 
         #expect(throws: Work.Error.timeBasisMismatch(expected: .wall)) {
-            try work.pedalHarpPart(work.partIDs[0], from: .beat(beatTime(0)))
+            try work.pedalHarpPart(work.partIDs[0], from: .score(scoreTime(0)))
         }
     }
 
@@ -383,7 +383,7 @@ extension WorkPedalHarpPartTests {
     func wrongTimeBasis_throws() throws {
         var work = try harpWork([WrittenNote(0, frac(1, 4), .c4)])
 
-        #expect(throws: Work.Error.timeBasisMismatch(expected: .beat)) {
+        #expect(throws: Work.Error.timeBasisMismatch(expected: .score)) {
             try work.pedalHarpPart(work.partIDs[0], from: .wall(wallTime(0)))
         }
     }

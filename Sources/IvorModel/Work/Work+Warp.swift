@@ -8,9 +8,9 @@ extension Work {
 
     // MARK: Public Instance Methods
 
-    /// Returns a new work with wall-time content converted to beat time using the given tempo
-    /// map — re-deriving editable beat-time content from a wall-time recording, e.g. a tapped-in
-    /// or detected tempo map. `nil` for beat-time content, which is already beat time. The new
+    /// Returns a new work with wall-time content converted to score time using the given tempo
+    /// map — re-deriving editable score-time content from a wall-time recording, e.g. a tapped-in
+    /// or detected tempo map. `nil` for score-time content, which is already score time. The new
     /// work keeps this work’s ``Work/smpteStartTime``, ``Work/info``, ``Work/extras``,
     /// ``Work/interpretationRules``, ``Work/targetGrade``, ``Work/instruments``,
     /// ``Work/defaultInstrumentID`` and ``Work/realizations``, and its parts keep their IDs,
@@ -18,17 +18,17 @@ extension Work {
     /// each written length at the tempo where it starts.
     ///
     /// Unlike ``Work/convert(timeBasis:pitchNotation:context:dropsUnconvertibleNotes:appliesFermataHolds:)``’s own
-    /// wall-to-beat conversion, which always produces content backed by a fresh, empty tempo map,
-    /// the beat-time content this method returns carries `tempoMap` itself forward as its own tempo
-    /// map — the point of this method is to hand back editable beat-time content that stays
-    /// coherent with the very tempo curve used to derive its beat positions. Its key table converts
+    /// wall-to-score conversion, which always produces content backed by a fresh, empty tempo map,
+    /// the score-time content this method returns carries `tempoMap` itself forward as its own tempo
+    /// map — the point of this method is to hand back editable score-time content that stays
+    /// coherent with the very tempo curve used to derive its score positions. Its key table converts
     /// with the notes, and its meter table starts out empty.
     ///
     /// Always succeeds, even on a locked work — see ``warped(appliesFermataHolds:)``’s doc comment for why.
     ///
-    /// - Parameter tempoMap:   The tempo map to convert wall times to beat times with.
+    /// - Parameter tempoMap:   The tempo map to convert wall times to score times with.
     ///
-    /// - Returns:  The converted work, or `nil` for beat-time content.
+    /// - Returns:  The converted work, or `nil` for score-time content.
     public func unwarped(using tempoMap: TempoMap) -> Work? {
         guard let newContent = Self.unwarpedContent(content,
                                                     using: tempoMap)
@@ -46,9 +46,9 @@ extension Work {
                     realizations: realizations)
     }
 
-    /// Returns a new work with beat-time, absolute-pitch content converted to wall time, using
+    /// Returns a new work with score-time, absolute-pitch content converted to wall time, using
     /// this work’s own tempo map, with note pitches varispeed-shifted to reflect the tempo in
-    /// effect at each note’s attack and release. `nil` for any content other than `.absoluteBeat`
+    /// effect at each note’s attack and release. `nil` for any content other than `.absoluteScore`
     /// — no other pitch notation has an exact representation for a continuous pitch shift (see
     /// ``NoteTable/varispeeded(using:normalTempo:)``). The new work keeps this work’s
     /// ``Work/smpteStartTime``, ``Work/info``, ``Work/extras``, ``Work/interpretationRules``,
@@ -69,13 +69,13 @@ extension Work {
     /// - Parameter normalTempo:    The reference tempo used for pitch shifting. Defaults to
     ///                             `.default`.
     ///
-    /// - Returns:  The converted work, or `nil` for any content other than `.absoluteBeat`.
+    /// - Returns:  The converted work, or `nil` for any content other than `.absoluteScore`.
     ///
     /// - Throws:   ``Work/Error/transformFailure(kind:partID:detail:)`` with kind
     ///             ``Work/TransformKind/varispeed`` if shifting any note’s pitch by the tempo
     ///             ratio in effect produces a frequency outside the representable range.
     public func varispeeded(normalTempo: Tempo = .default) throws(Error) -> Work? {
-        guard case let .absoluteBeat(parts, tempoMap, _, keyTable) = content.cases
+        guard case let .absoluteScore(parts, tempoMap, _, keyTable) = content.cases
         else { return nil }
 
         let timeConverter = TimeConverter(tempoMap: tempoMap)
@@ -83,7 +83,7 @@ extension Work {
 
         for part in parts {
             let strands = try part.mappingStrands(noteTable: { noteTable throws(Error) in
-                do throws(NoteTable<BeatTime, Frequency>.Error) {
+                do throws(NoteTable<ScoreTime, Frequency>.Error) {
                     return try noteTable.varispeeded(using: tempoMap,
                                                      normalTempo: normalTempo)
                 } catch {
@@ -92,18 +92,18 @@ extension Work {
                                             detail: error.message)
                 }
             },
-                                                  instrumentTable: { Self.convertBeatTimes(in: $0, using: timeConverter) },
-                                                  dynamicMap: { Self.convertBeatTimes(in: $0, using: timeConverter) })
+                                                  instrumentTable: { Self.convertScoreTimes(in: $0, using: timeConverter) },
+                                                  dynamicMap: { Self.convertScoreTimes(in: $0, using: timeConverter) })
 
             newParts.append(Part(partID: part.partID,
                                  name: part.name,
                                  strands: strands,
-                                 dynamicMap: Self.convertBeatTimes(in: part.dynamicMap,
-                                                                   using: timeConverter),
-                                 instrumentTable: Self.convertBeatTimes(in: part.instrumentTable,
-                                                                        using: timeConverter),
-                                 panMap: Self.convertBeatTimes(in: part.panMap,
-                                                               using: timeConverter),
+                                 dynamicMap: Self.convertScoreTimes(in: part.dynamicMap,
+                                                                    using: timeConverter),
+                                 instrumentTable: Self.convertScoreTimes(in: part.instrumentTable,
+                                                                         using: timeConverter),
+                                 panMap: Self.convertScoreTimes(in: part.panMap,
+                                                                using: timeConverter),
                                  pedals: part.pedals.mapValues { $0.mapTimes(timeConverter.wallTime(at:)) },
                                  harpPedals: part.harpPedals.mapTimes(timeConverter.wallTime(at:)),
                                  harpMuffles: part.harpMuffles.mapTimes(timeConverter.wallTime(at:)),
@@ -126,7 +126,7 @@ extension Work {
                     realizations: realizations)
     }
 
-    /// Returns a new work with beat-time content converted to wall time, using this work’s own
+    /// Returns a new work with score-time content converted to wall time, using this work’s own
     /// tempo map — a fixed-media export at the tempo curve currently in effect. `nil` for
     /// wall-time content, which has no tempo map to convert with. The new work keeps this
     /// work’s ``Work/smpteStartTime``, ``Work/info``, ``Work/extras``,
@@ -170,7 +170,7 @@ extension Work {
     // MARK: Internal Type Methods
 
     //
-    // `content` converted to beat time with `tempoMap`, or `nil` if it's already in beat time.
+    // `content` converted to score time with `tempoMap`, or `nil` if it's already in score time.
     // `convert(timeBasis:pitchNotation:context:dropsUnconvertibleNotes:appliesFermataHolds:)` uses it too, with a
     // fresh, empty tempo map.
     //
@@ -188,7 +188,7 @@ extension Work {
     // time. `convert(timeBasis:pitchNotation:context:dropsUnconvertibleNotes:appliesFermataHolds:)` uses it too.
     //
     internal static func warpedContent(_ content: Content) -> Content? {
-        guard let body = content.body as? any BeatTimeBody
+        guard let body = content.body as? any ScoreTimeBody
         else { return nil }
 
         return Content(body: _warpedBody(body))
@@ -197,7 +197,7 @@ extension Work {
     // MARK: Private Type Methods
 
     //
-    // A beat-time body with `body`'s parts and key table converted to beat time with `tempoMap`,
+    // A score-time body with `body`'s parts and key table converted to score time with `tempoMap`,
     // which becomes its tempo map; its meter table starts out empty.
     //
     private static func _unwarpedBody(_ body: some WallTimeBody,
@@ -209,22 +209,22 @@ extension Work {
                              using: timeConverter)
         }
 
-        return Work.BeatBody(parts: parts,
-                             tempoMap: tempoMap,
-                             keyTable: body.keyTable.mapTimes(timeConverter.beatTime(at:)))
+        return Work.ScoreBody(parts: parts,
+                              tempoMap: tempoMap,
+                              keyTable: body.keyTable.mapTimes(timeConverter.scoreTime(at:)))
     }
 
     //
     // A wall-time body with `body`'s parts and key table, converted to wall time with its own
     // tempo map.
     //
-    private static func _warpedBody(_ body: some BeatTimeBody) -> any Work.Body {
+    private static func _warpedBody(_ body: some ScoreTimeBody) -> any Work.Body {
         let timeConverter = TimeConverter(tempoMap: body.tempoMap)
 
         let parts = body.parts.map { part in
-            convertBeatTimes(in: part,
-                             using: timeConverter,
-                             tempoMap: body.tempoMap)
+            convertScoreTimes(in: part,
+                              using: timeConverter,
+                              tempoMap: body.tempoMap)
         }
 
         return Work.WallBody(parts: parts,

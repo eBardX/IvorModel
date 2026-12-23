@@ -19,7 +19,7 @@ extension Work {
     ///
     /// The checks hear the work as it sounds: the part is rendered (see
     /// ``rendered(options:)``), so an ornament’s pitches are checked when they play, and the
-    /// timing checks measure seconds after fermata holds, through the tempo map in a beat work.
+    /// timing checks measure seconds after fermata holds, through the tempo map in a score-time work.
     /// Each issue is reported at what’s written: the written note, the entry, the written time.
     ///
     /// - Parameter partID: The ID of the harp part.
@@ -36,10 +36,10 @@ extension Work {
         let rules = rules ?? harpPedalRules(partID: partID)
 
         switch content.cases {
-        case let .standardBeat(parts, _, _, _):
+        case let .standardScore(parts, _, _, _):
             return try _harpPedalIssues(part: Self.harpPart(partID, in: parts),
                                         rules: rules,
-                                        workTime: WorkTime.beat) { rendered in
+                                        workTime: WorkTime.score) { rendered in
                 let converter = TimeConverter(tempoMap: rendered.tempoMap ?? TempoMap())
 
                 return { converter.wallTime(at: $0).numberValue }

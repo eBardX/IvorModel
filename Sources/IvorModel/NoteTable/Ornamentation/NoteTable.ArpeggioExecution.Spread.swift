@@ -10,7 +10,7 @@ extension NoteTable.ArpeggioExecution {
     /// How far apart an arpeggio’s tones start.
     public enum Spread {
 
-        /// The tones start this far apart: a written duration in a beat work, or a performed
+        /// The tones start this far apart: a written duration in a score-time work, or a performed
         /// length in a wall work.
         case perTone(PositiveDuration<NoteTable.DurationType>)
 

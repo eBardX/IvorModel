@@ -13,7 +13,7 @@ struct RendererRollKeyTests {
 // MARK: -
 
 extension RendererRollKeyTests {
-    private typealias RollKey = Renderer<BeatTime, Pitch>.RollKey
+    private typealias RollKey = Renderer<ScoreTime, Pitch>.RollKey
 
     @Test
     func equality() {

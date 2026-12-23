@@ -29,7 +29,7 @@ extension WorkPartJoiningTests {
         try work.setBalance(-4, ofStrand: leftHand)
 
         let newID = try work.extractStrand(leftHand)
-        let extracted = try #require(work.part(newID, as: Part<BeatTime, Pitch>.self))
+        let extracted = try #require(work.part(newID, as: Part<ScoreTime, Pitch>.self))
 
         #expect(work.partIDs == [pianoID, newID, fluteID])
         #expect(StrandFixture.piano(work).strandIDs == [rightHand])
@@ -93,7 +93,7 @@ extension WorkPartJoiningTests {
         let fluteID = StrandFixture.fluteID(work)
         let piano = StrandFixture.piano(work)
 
-        _ = try work.modifyPart(fluteID, as: Part<BeatTime, Pitch>.self) { flute in
+        _ = try work.modifyPart(fluteID, as: Part<ScoreTime, Pitch>.self) { flute in
             flute.dynamicMap = piano.dynamicMap
             flute.instrumentTable = piano.instrumentTable
             flute.pedals = piano.pedals
@@ -117,7 +117,7 @@ extension WorkPartJoiningTests {
         first.targetGrade = nil
         second.targetGrade = .amateur
 
-        var work = Work(content: .standardBeat([first, second], TempoMap(), MeterTable(), KeyTable()))
+        var work = Work(content: .standardScore([first, second], TempoMap(), MeterTable(), KeyTable()))
 
         try work.joinParts([first.partID, second.partID])
 

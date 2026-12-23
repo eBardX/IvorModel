@@ -111,12 +111,12 @@ extension Template {
         let source = try SourceScope(scope, in: work)
 
         switch work.content.cases {
-        case let .absoluteBeat(parts, _, _, _):
+        case let .absoluteScore(parts, _, _, _):
             return try _splitForms(of: parts,
                                    source: source,
                                    options: options,
-                                   aligning: _beatAligning(options.timing),
-                                   splitting: _beatSplitting(options.restSplit),
+                                   aligning: _scoreAligning(options.timing),
+                                   splitting: _scoreSplitting(options.restSplit),
                                    transposing: _ratioTransposing).forms.reduce(0) { $0 + $1.count }
 
         case let .absoluteWall(parts, _):
@@ -127,12 +127,12 @@ extension Template {
                                    splitting: _wallSplitting(options.restSplit),
                                    transposing: _ratioTransposing).forms.reduce(0) { $0 + $1.count }
 
-        case let .keyboardBeat(parts, _, _, _):
+        case let .keyboardScore(parts, _, _, _):
             return try _splitForms(of: parts,
                                    source: source,
                                    options: options,
-                                   aligning: _beatAligning(options.timing),
-                                   splitting: _beatSplitting(options.restSplit),
+                                   aligning: _scoreAligning(options.timing),
+                                   splitting: _scoreSplitting(options.restSplit),
                                    transposing: _noteDistanceTransposing).forms.reduce(0) { $0 + $1.count }
 
         case let .keyboardWall(parts, _):
@@ -143,12 +143,12 @@ extension Template {
                                    splitting: _wallSplitting(options.restSplit),
                                    transposing: _noteDistanceTransposing).forms.reduce(0) { $0 + $1.count }
 
-        case let .standardBeat(parts, _, _, _):
+        case let .standardScore(parts, _, _, _):
             return try _splitForms(of: parts,
                                    source: source,
                                    options: options,
-                                   aligning: _beatAligning(options.timing),
-                                   splitting: _beatSplitting(options.restSplit),
+                                   aligning: _scoreAligning(options.timing),
+                                   splitting: _scoreSplitting(options.restSplit),
                                    transposing: _intervalTransposing).forms.reduce(0) { $0 + $1.count }
 
         case let .standardWall(parts, _):
@@ -223,17 +223,17 @@ extension Template {
                                            source: SourceScope,
                                            options: AnalysisOptions) throws(Error) -> (Self.Content, AnalysisSummary) {
         switch content.cases {
-        case let .absoluteBeat(parts, _, _, _):
+        case let .absoluteScore(parts, _, _, _):
             let (model, summary) = try _analyzeNoteEvents(in: parts,
                                                           source: source,
                                                           options: options,
-                                                          aligning: _beatAligning(options.timing),
-                                                          splitting: _beatSplitting(options.restSplit),
-                                                          grouping: beatGrouping(options.durations),
+                                                          aligning: _scoreAligning(options.timing),
+                                                          splitting: _scoreSplitting(options.restSplit),
+                                                          grouping: scoreGrouping(options.durations),
                                                           rounding: frequencyRounding(options.pitches),
                                                           transposing: _ratioTransposing)
 
-            return (.absoluteBeat(model), summary)
+            return (.absoluteScore(model), summary)
 
         case let .absoluteWall(parts, _):
             let (model, summary) = try _analyzeNoteEvents(in: parts,
@@ -247,17 +247,17 @@ extension Template {
 
             return (.absoluteWall(model), summary)
 
-        case let .keyboardBeat(parts, _, _, _):
+        case let .keyboardScore(parts, _, _, _):
             let (model, summary) = try _analyzeNoteEvents(in: parts,
                                                           source: source,
                                                           options: options,
-                                                          aligning: _beatAligning(options.timing),
-                                                          splitting: _beatSplitting(options.restSplit),
-                                                          grouping: beatGrouping(options.durations),
+                                                          aligning: _scoreAligning(options.timing),
+                                                          splitting: _scoreSplitting(options.restSplit),
+                                                          grouping: scoreGrouping(options.durations),
                                                           rounding: exactRounding(options.pitches),
                                                           transposing: _noteDistanceTransposing)
 
-            return (.keyboardBeat(model), summary)
+            return (.keyboardScore(model), summary)
 
         case let .keyboardWall(parts, _):
             let (model, summary) = try _analyzeNoteEvents(in: parts,
@@ -271,17 +271,17 @@ extension Template {
 
             return (.keyboardWall(model), summary)
 
-        case let .standardBeat(parts, _, _, _):
+        case let .standardScore(parts, _, _, _):
             let (model, summary) = try _analyzeNoteEvents(in: parts,
                                                           source: source,
                                                           options: options,
-                                                          aligning: _beatAligning(options.timing),
-                                                          splitting: _beatSplitting(options.restSplit),
-                                                          grouping: beatGrouping(options.durations),
+                                                          aligning: _scoreAligning(options.timing),
+                                                          splitting: _scoreSplitting(options.restSplit),
+                                                          grouping: scoreGrouping(options.durations),
                                                           rounding: exactRounding(options.pitches),
                                                           transposing: _intervalTransposing)
 
-            return (.standardBeat(model), summary)
+            return (.standardScore(model), summary)
 
         case let .standardWall(parts, _):
             let (model, summary) = try _analyzeNoteEvents(in: parts,
@@ -400,41 +400,6 @@ extension Template {
                                        skippedVariants: skippedVariants))
     }
 
-    private static func _beatAligning<P>(_ timing: TimingTolerance?) throws(Error) -> (NoteTable<BeatTime, P>) -> NoteTable<BeatTime, P> {
-        switch timing {
-        case let .grid(factors):
-            guard let quantizer = try? BeatQuantizer(factors: factors)
-            else { throw .invalidTolerance }
-
-            return {
-                var noteTable = $0
-
-                noteTable.quantize(using: quantizer)
-
-                return noteTable
-            }
-
-        case .window:
-            throw .incompatibleOptions
-
-        case nil:
-            return { $0 }
-        }
-    }
-
-    private static func _beatSplitting(_ restSplit: AnalysisOptions.RestSplit?) throws(Error) -> (BeatDuration) -> Bool {
-        switch restSplit {
-        case let .beat(minimum):
-            return { $0 >= minimum }
-
-        case .wall:
-            throw .incompatibleOptions
-
-        case nil:
-            return { _ in false }
-        }
-    }
-
     //
     // One joint chain, or — when the recipe separates them — a duration chain over every event's
     // duration and rest flag, and a pitch chain over the sounding events' pitches alone.  Each
@@ -500,20 +465,20 @@ extension Template {
     private static func _merge(_ content: Content,
                                with other: Content) throws(Error) -> Content {
         switch (content, other) {
-        case let (.absoluteBeat(lhs), .absoluteBeat(rhs)):
-            try .absoluteBeat(_merge(lhs, with: rhs))
+        case let (.absoluteScore(lhs), .absoluteScore(rhs)):
+            try .absoluteScore(_merge(lhs, with: rhs))
 
         case let (.absoluteWall(lhs), .absoluteWall(rhs)):
             try .absoluteWall(_merge(lhs, with: rhs))
 
-        case let (.keyboardBeat(lhs), .keyboardBeat(rhs)):
-            try .keyboardBeat(_merge(lhs, with: rhs))
+        case let (.keyboardScore(lhs), .keyboardScore(rhs)):
+            try .keyboardScore(_merge(lhs, with: rhs))
 
         case let (.keyboardWall(lhs), .keyboardWall(rhs)):
             try .keyboardWall(_merge(lhs, with: rhs))
 
-        case let (.standardBeat(lhs), .standardBeat(rhs)):
-            try .standardBeat(_merge(lhs, with: rhs))
+        case let (.standardScore(lhs), .standardScore(rhs)):
+            try .standardScore(_merge(lhs, with: rhs))
 
         case let (.standardWall(lhs), .standardWall(rhs)):
             try .standardWall(_merge(lhs, with: rhs))
@@ -620,6 +585,41 @@ extension Template {
         return directedInterval
     }
 
+    private static func _scoreAligning<P>(_ timing: TimingTolerance?) throws(Error) -> (NoteTable<ScoreTime, P>) -> NoteTable<ScoreTime, P> {
+        switch timing {
+        case let .grid(factors):
+            guard let quantizer = try? ScoreQuantizer(factors: factors)
+            else { throw .invalidTolerance }
+
+            return {
+                var noteTable = $0
+
+                noteTable.quantize(using: quantizer)
+
+                return noteTable
+            }
+
+        case .window:
+            throw .incompatibleOptions
+
+        case nil:
+            return { $0 }
+        }
+    }
+
+    private static func _scoreSplitting(_ restSplit: AnalysisOptions.RestSplit?) throws(Error) -> (ScoreDuration) -> Bool {
+        switch restSplit {
+        case let .score(minimum):
+            return { $0 >= minimum }
+
+        case .wall:
+            throw .incompatibleOptions
+
+        case nil:
+            return { _ in false }
+        }
+    }
+
     //
     // `noteEvents` split into sequences at each rest that `isLong` says is long enough, the rest
     // dropped.  A sequence is never empty, so there are none for a part of nothing but long
@@ -665,7 +665,7 @@ extension Template {
 
     private static func _wallSplitting(_ restSplit: AnalysisOptions.RestSplit?) throws(Error) -> (WallDuration) -> Bool {
         switch restSplit {
-        case .beat:
+        case .score:
             throw .incompatibleOptions
 
         case let .wall(minimum):

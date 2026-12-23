@@ -7,22 +7,22 @@ extension Work {
 
     // MARK: Public Nested Types
 
-    /// The body of beat-time content in one pitch notation: its parts, tempo map, meter table
+    /// The body of score-time content in one pitch notation: its parts, tempo map, meter table
     /// and key table.
-    public struct BeatBody<PitchType: PitchProtocol> {
+    public struct ScoreBody<PitchType: PitchProtocol> {
 
         // MARK: Public Initializers
 
-        /// Creates a beat-time body.
+        /// Creates a score-time body.
         ///
         /// - Parameter parts:      The body’s parts, in score order. Defaults to none.
         /// - Parameter tempoMap:   The body’s tempo map. Defaults to an empty one.
         /// - Parameter meterTable: The body’s meter table. Defaults to an empty one.
         /// - Parameter keyTable:   The body’s key table. Defaults to an empty one.
-        public init(parts: [Part<BeatTime, PitchType>] = [],
+        public init(parts: [Part<ScoreTime, PitchType>] = [],
                     tempoMap: TempoMap = TempoMap(),
                     meterTable: MeterTable = MeterTable(),
-                    keyTable: KeyTable<BeatTime> = KeyTable()) {
+                    keyTable: KeyTable<ScoreTime> = KeyTable()) {
             self.keyTable = keyTable
             self.meterTable = meterTable
             self.parts = parts
@@ -32,32 +32,32 @@ extension Work {
         // MARK: Public Instance Properties
 
         /// The body’s key table.
-        public var keyTable: KeyTable<BeatTime>
+        public var keyTable: KeyTable<ScoreTime>
 
         /// The body’s meter table.
         public var meterTable: MeterTable
 
         /// The body’s parts, in score order.
-        public var parts: [Part<BeatTime, PitchType>]
+        public var parts: [Part<ScoreTime, PitchType>]
 
         /// The body’s tempo map.
         public var tempoMap: TempoMap
     }
 }
 
-// MARK: - BeatTimeBody
+// MARK: - ScoreTimeBody
 
-extension Work.BeatBody: Work.BeatTimeBody {
+extension Work.ScoreBody: Work.ScoreTimeBody {
 
     // MARK: Public Type Properties
 
-    /// The time basis of every beat-time body: `TimeBasis.beat`.
+    /// The time basis of every score-time body: `TimeBasis.score`.
     public static var timeBasis: TimeBasis {
-        .beat
+        .score
     }
 }
 
 // MARK: - Sendable
 
-extension Work.BeatBody: Sendable {
+extension Work.ScoreBody: Sendable {
 }

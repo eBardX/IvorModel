@@ -154,13 +154,13 @@ extension WorkInstrumentsTests {
 
     @Test
     func instrumentAtTime_readsStrandsOwnTable() {
-        var part = Part<BeatTime, Pitch>(name: "Piano")
-        var ownTable = InstrumentTable<BeatTime>()
+        var part = Part<ScoreTime, Pitch>(name: "Piano")
+        var ownTable = InstrumentTable<ScoreTime>()
 
         ownTable.insert(time: 0, instrumentID: instrumentID("Piano"))
         part.strands[0].instrumentTable = ownTable
 
-        let work = Work(content: .standardBeat([part], TempoMap(), MeterTable(), KeyTable()),
+        let work = Work(content: .standardScore([part], TempoMap(), MeterTable(), KeyTable()),
                         instruments: Fixtures.instruments,
                         defaultInstrumentID: Fixtures.vanilla)
         let strand = part.strands[0]
@@ -172,7 +172,7 @@ extension WorkInstrumentsTests {
     @Test
     func instrumentAtTime_resolvesGapsAndNilEntries() throws {
         let work = makeInstrumentGapWork()
-        let part = try firstBeatPart(of: work)
+        let part = try firstScorePart(of: work)
 
         #expect(work.instrumentID(in: part, at: 0) == Fixtures.vanilla)
         #expect(work.instrumentID(in: part, at: 1) == Fixtures.flute)
@@ -211,18 +211,18 @@ extension WorkInstrumentsTests {
     func instrumentIDsPlayedByPart() throws {
         let work = makeInstrumentGapWork()
 
-        #expect(try work.instrumentIDs(playedBy: firstBeatPart(of: work)) == [Fixtures.vanilla, Fixtures.flute, Fixtures.oboe])
+        #expect(try work.instrumentIDs(playedBy: firstScorePart(of: work)) == [Fixtures.vanilla, Fixtures.flute, Fixtures.oboe])
     }
 
     @Test
     func instrumentIDsPlayedByTable_noGap() {
         let work = makeInstrumentGapWork()
-        var table = InstrumentTable<BeatTime>()
+        var table = InstrumentTable<ScoreTime>()
 
         table.insert(time: 0, instrumentID: Fixtures.oboe)
 
         #expect(work.instrumentIDs(playedBy: table) == [Fixtures.oboe])
-        #expect(work.instrumentIDs(playedBy: InstrumentTable<BeatTime>()) == [Fixtures.vanilla])
+        #expect(work.instrumentIDs(playedBy: InstrumentTable<ScoreTime>()) == [Fixtures.vanilla])
     }
 
     @Test
@@ -259,28 +259,28 @@ extension WorkInstrumentsTests {
         let unknownID = InstrumentID()
 
         #expect(throws: Work.Error.unknownInstrumentID(unknownID)) {
-            try work.modifyPart(partID, as: Part<BeatTime, Pitch>.self) { part in
+            try work.modifyPart(partID, as: Part<ScoreTime, Pitch>.self) { part in
                 part.instrumentTable.insert(time: 5, instrumentID: unknownID)
             }
         }
-        #expect(try firstBeatPart(of: work).instrumentTable.count == 3)
+        #expect(try firstScorePart(of: work).instrumentTable.count == 3)
     }
 
     @Test
     func modifyStrand_unknownInstrument_restores() throws {
         var work = makeInstrumentGapWork()
-        let strandID = try firstBeatPart(of: work).strandIDs[0]
+        let strandID = try firstScorePart(of: work).strandIDs[0]
         let unknownID = InstrumentID()
 
         #expect(throws: Work.Error.unknownInstrumentID(unknownID)) {
-            try work.modifyStrand(strandID, as: Strand<BeatTime, Pitch>.self) { strand in
-                var table = InstrumentTable<BeatTime>()
+            try work.modifyStrand(strandID, as: Strand<ScoreTime, Pitch>.self) { strand in
+                var table = InstrumentTable<ScoreTime>()
 
                 table.insert(time: 0, instrumentID: unknownID)
                 strand.instrumentTable = table
             }
         }
-        #expect(try firstBeatPart(of: work).strands[0].instrumentTable == nil)
+        #expect(try firstScorePart(of: work).strands[0].instrumentTable == nil)
     }
 
     @Test
@@ -334,12 +334,12 @@ extension WorkInstrumentsTests {
     func replaceContent_unknownInstrument_throws() throws {
         var work = Work()
         let unknownID = InstrumentID()
-        var part = Part<BeatTime, Pitch>(name: "Flute")
+        var part = Part<ScoreTime, Pitch>(name: "Flute")
 
         part.instrumentTable.insert(time: 0, instrumentID: unknownID)
 
         #expect(throws: Work.Error.unknownInstrumentID(unknownID)) {
-            try work.replaceContent(with: .standardBeat([part], TempoMap(), MeterTable(), KeyTable()))
+            try work.replaceContent(with: .standardScore([part], TempoMap(), MeterTable(), KeyTable()))
         }
         #expect(work.partCount == 0)
     }
@@ -354,7 +354,7 @@ extension WorkInstrumentsTests {
 
         try work.replaceInstrument(Fixtures.flute, with: Fixtures.oboe)
 
-        let part = try firstBeatPart(of: work)
+        let part = try firstScorePart(of: work)
 
         #expect(work.instrument(Fixtures.flute) == nil)
         #expect(part.instrumentTable.map(\.instrumentID) == [Fixtures.oboe, nil, Fixtures.oboe])
@@ -386,19 +386,19 @@ extension WorkInstrumentsTests {
 
     @Test
     func replaceInstrument_reachesStrandTables() throws {
-        var part = Part<BeatTime, Pitch>(name: "Piano")
-        var ownTable = InstrumentTable<BeatTime>()
+        var part = Part<ScoreTime, Pitch>(name: "Piano")
+        var ownTable = InstrumentTable<ScoreTime>()
 
         ownTable.insert(time: 0, instrumentID: instrumentID("Piano"))
         part.strands[0].instrumentTable = ownTable
 
-        var work = Work(content: .standardBeat([part], TempoMap(), MeterTable(), KeyTable()),
+        var work = Work(content: .standardScore([part], TempoMap(), MeterTable(), KeyTable()),
                         instruments: Fixtures.instruments,
                         defaultInstrumentID: Fixtures.vanilla)
 
         try work.replaceInstrument(instrumentID("Piano"), with: instrumentID("Guitar"))
 
-        #expect(try firstBeatPart(of: work).strands[0].instrumentTable?.map(\.instrumentID) == [instrumentID("Guitar")])
+        #expect(try firstScorePart(of: work).strands[0].instrumentTable?.map(\.instrumentID) == [instrumentID("Guitar")])
     }
 
     @Test
@@ -408,7 +408,7 @@ extension WorkInstrumentsTests {
         try work.replaceInstrument(Fixtures.flute, with: Fixtures.flute)
 
         #expect(work.instrument(Fixtures.flute) != nil)
-        #expect(try firstBeatPart(of: work).instrumentTable.map(\.instrumentID) == [Fixtures.flute, nil, Fixtures.oboe])
+        #expect(try firstScorePart(of: work).instrumentTable.map(\.instrumentID) == [Fixtures.flute, nil, Fixtures.oboe])
     }
 
     @Test
@@ -438,7 +438,7 @@ extension WorkInstrumentsTests {
         try work.setDefaultInstrument(Fixtures.flute)
 
         #expect(work.defaultInstrumentID == Fixtures.flute)
-        #expect(try work.instrumentID(in: firstBeatPart(of: work), at: 0) == Fixtures.flute)
+        #expect(try work.instrumentID(in: firstScorePart(of: work), at: 0) == Fixtures.flute)
     }
 
     @Test
@@ -463,15 +463,15 @@ extension WorkInstrumentsTests {
         let clarinet = try #require(Instrument(name: "Clarinet",
                                                profile: Instrument.Profile(transposition: Instrument.Transposition(stringValue: "-M2"))))
         var instruments = Fixtures.instruments
-        var part = Part<BeatTime, Pitch>(name: "Winds")
-        var strandTable = InstrumentTable<BeatTime>()
+        var part = Part<ScoreTime, Pitch>(name: "Winds")
+        var strandTable = InstrumentTable<ScoreTime>()
 
         instruments[instrumentID("Clarinet")] = clarinet
         part.instrumentTable.insert(time: 1, instrumentID: instrumentID("Clarinet"))
         strandTable.insert(time: 0, instrumentID: instrumentID("Clarinet"))
         part.strands[0].instrumentTable = strandTable
 
-        let work = Work(content: .standardBeat([part], TempoMap(), MeterTable(), KeyTable()),
+        let work = Work(content: .standardScore([part], TempoMap(), MeterTable(), KeyTable()),
                         instruments: instruments,
                         defaultInstrumentID: Fixtures.vanilla)
 

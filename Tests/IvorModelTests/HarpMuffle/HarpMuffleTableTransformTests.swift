@@ -13,7 +13,7 @@ struct HarpMuffleTableTransformTests {
 // MARK: -
 
 extension HarpMuffleTableTransformTests {
-    private typealias Table = HarpMuffleTable<BeatTime>
+    private typealias Table = HarpMuffleTable<ScoreTime>
 
     @Test
     func augment_errors() {
@@ -55,7 +55,7 @@ extension HarpMuffleTableTransformTests {
 
         try table.augment(by: 2, anchor: 0, entryIDs: [allID])
 
-        #expect(table.map(\.time) == [beatTime(frac(1, 2)), 3])
+        #expect(table.map(\.time) == [scoreTime(frac(1, 2)), 3])
     }
 
     @Test
@@ -74,7 +74,7 @@ extension HarpMuffleTableTransformTests {
 
         try table.diminish(by: 2, anchor: 0)
 
-        #expect(table.map(\.time) == [beatTime(frac(1, 4)), beatTime(frac(3, 4))])
+        #expect(table.map(\.time) == [scoreTime(frac(1, 4)), scoreTime(frac(3, 4))])
 
         #expect(throws: Table.Error.invalidDiminutionFactor(frac(1, 2))) {
             try table.diminish(by: frac(1, 2))
@@ -87,7 +87,7 @@ extension HarpMuffleTableTransformTests {
 
         table.insert(time: 1, muffle: .bassWire, extras: sampleExtras("x"))
 
-        try table.move(by: DirectedDuration(duration: beats(1), direction: .forward))
+        try table.move(by: DirectedDuration(duration: scoreDuration(1), direction: .forward))
 
         #expect(table.map(\.time) == [2])
         #expect(table.first?.extras == sampleExtras("x"))
@@ -98,13 +98,13 @@ extension HarpMuffleTableTransformTests {
         var table = muffleTable()
         let entryIDs = table.map(\.entryID)
 
-        try table.move(by: DirectedDuration(duration: beats(1), direction: .forward))
+        try table.move(by: DirectedDuration(duration: scoreDuration(1), direction: .forward))
 
-        #expect(table.map(\.time) == [beatTime(frac(3, 2)), beatTime(frac(5, 2))])
+        #expect(table.map(\.time) == [scoreTime(frac(3, 2)), scoreTime(frac(5, 2))])
         #expect(table.map(\.entryID) == entryIDs)
 
-        #expect(throws: Table.Error.moveFailure(beatTime(frac(3, 2)))) {
-            try table.move(by: DirectedDuration(duration: beats(2), direction: .backward))
+        #expect(throws: Table.Error.moveFailure(scoreTime(frac(3, 2)))) {
+            try table.move(by: DirectedDuration(duration: scoreDuration(2), direction: .backward))
         }
     }
 
@@ -112,7 +112,7 @@ extension HarpMuffleTableTransformTests {
     func quantize_snapsTimes() throws {
         var table = muffleTable()
 
-        try table.quantize(using: BeatQuantizer(factors: [1]))
+        try table.quantize(using: ScoreQuantizer(factors: [1]))
 
         #expect(table.map(\.time).allSatisfy { $0.numberValue.isInteger })
         #expect(table.count == 2)
@@ -122,11 +122,11 @@ extension HarpMuffleTableTransformTests {
     func reverse_mirrorsTimesAndSwapsEntriesAtOneTime() throws {
         var table = muffleTable()
 
-        table.insert(time: beatTime(frac(3, 2)), muffle: .bassWire)
+        table.insert(time: scoreTime(frac(3, 2)), muffle: .bassWire)
 
         try table.reverse(within: 0...2)
 
-        #expect(table.map(\.time) == [beatTime(frac(1, 2)), beatTime(frac(1, 2)), beatTime(frac(3, 2))])
+        #expect(table.map(\.time) == [scoreTime(frac(1, 2)), scoreTime(frac(1, 2)), scoreTime(frac(3, 2))])
         #expect(table.map(\.muffle) == [.bassWire, .all, .bassWire])
 
         #expect(throws: Table.Error.invalidAnchor) {

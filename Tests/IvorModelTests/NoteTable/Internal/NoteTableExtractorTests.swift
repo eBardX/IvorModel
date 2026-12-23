@@ -12,8 +12,8 @@ struct NoteTableExtractorTests {
 // MARK: -
 
 extension NoteTableExtractorTests {
-    typealias NoteEventSB = NoteEvent<BeatTime, Pitch>  // SB: StandardBeat
-    typealias NoteTableSB = NoteTable<BeatTime, Pitch>
+    typealias NoteEventSB = NoteEvent<ScoreTime, Pitch> // SB: StandardScore
+    typealias NoteTableSB = NoteTable<ScoreTime, Pitch>
     typealias TiedPitchSB = NoteEventSB.TiedPitch
 
     @Test

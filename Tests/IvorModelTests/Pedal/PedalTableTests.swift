@@ -17,22 +17,22 @@ struct PedalTableTests {
 extension PedalTableTests {
     @Test
     func codable_decodeFoldsAdjacentDuplicates() throws {
-        var table = PedalTable<BeatTime>()
+        var table = PedalTable<ScoreTime>()
 
         // Nothing about `Codable` enforces the fold rule, so identical neighbors can land in
         // `entries` directly, bypassing `insert`'s own guard.
-        table.entries = [PedalTable<BeatTime>.StoredEntry(time: 1, level: .down, extras: nil),
-                         PedalTable<BeatTime>.StoredEntry(time: 1, level: .down, extras: nil)]
+        table.entries = [PedalTable<ScoreTime>.StoredEntry(time: 1, level: .down, extras: nil),
+                         PedalTable<ScoreTime>.StoredEntry(time: 1, level: .down, extras: nil)]
 
         let data = try JSONEncoder().encode(table)
-        let decoded = try JSONDecoder().decode(PedalTable<BeatTime>.self, from: data)
+        let decoded = try JSONDecoder().decode(PedalTable<ScoreTime>.self, from: data)
 
         #expect(decoded.count == 1)
     }
 
     @Test
     func codable_encodesEntriesOnly() throws {
-        var table = PedalTable<BeatTime>()
+        var table = PedalTable<ScoreTime>()
 
         table.insert(time: 1, level: .down)
 
@@ -44,7 +44,7 @@ extension PedalTableTests {
 
     @Test
     func codable_keepsRepedal() throws {
-        var table = PedalTable<BeatTime>()
+        var table = PedalTable<ScoreTime>()
 
         table.insert(time: 1, level: .down)
         table.insert(time: 3, level: .up)
@@ -52,7 +52,7 @@ extension PedalTableTests {
         table.insert(time: 5, level: .up)
 
         let data = try JSONEncoder().encode(table)
-        let decoded = try JSONDecoder().decode(PedalTable<BeatTime>.self, from: data)
+        let decoded = try JSONDecoder().decode(PedalTable<ScoreTime>.self, from: data)
 
         #expect(decoded.map(\.time) == [1, 3, 3, 5])
         #expect(decoded.map(\.level) == [.down, .up, .down, .up])
@@ -61,12 +61,12 @@ extension PedalTableTests {
     @Test
     func codable_roundTrip_withExtras() throws {
         let extras = Extras(elements: [Extra(name: "tag")])
-        var table = PedalTable<BeatTime>()
+        var table = PedalTable<ScoreTime>()
 
         table.insert(time: 1, level: half, extras: extras)
 
         let data = try JSONEncoder().encode(table)
-        let decoded = try JSONDecoder().decode(PedalTable<BeatTime>.self, from: data)
+        let decoded = try JSONDecoder().decode(PedalTable<ScoreTime>.self, from: data)
 
         #expect(decoded.first?.level == half)
         #expect(decoded.first?.extras == extras)
@@ -75,7 +75,7 @@ extension PedalTableTests {
 
     @Test
     func collection_empty() {
-        let table = PedalTable<BeatTime>()
+        let table = PedalTable<ScoreTime>()
 
         #expect(table.isEmpty)
         #expect(table.startIndex == table.endIndex)
@@ -85,7 +85,7 @@ extension PedalTableTests {
 
     @Test
     func collection_iteratesEntriesInTimeOrder() {
-        var table = PedalTable<BeatTime>()
+        var table = PedalTable<ScoreTime>()
 
         let later = table.insert(time: 2,
                                  level: .up)
@@ -104,13 +104,13 @@ extension PedalTableTests {
 
     @Test
     func defaultLevel() {
-        #expect(PedalTable<BeatTime>.defaultLevel == .up)
-        #expect(PedalTable<BeatTime>()[BeatTime(3)] == .up)
+        #expect(PedalTable<ScoreTime>.defaultLevel == .up)
+        #expect(PedalTable<ScoreTime>()[ScoreTime(3)] == .up)
     }
 
     @Test
     func hasExtras_clearedWhenLastExtrasRemoved() {
-        var table = PedalTable<BeatTime>()
+        var table = PedalTable<ScoreTime>()
 
         let entry = table.insert(time: 1, level: .down, extras: Extras(elements: [Extra(name: "tag")]))
 
@@ -123,12 +123,12 @@ extension PedalTableTests {
 
     @Test
     func hasExtras_initial() {
-        #expect(!PedalTable<BeatTime>().hasExtras)
+        #expect(!PedalTable<ScoreTime>().hasExtras)
     }
 
     @Test
     func insert_afterSameTimeEntries() {
-        var table = PedalTable<BeatTime>()
+        var table = PedalTable<ScoreTime>()
 
         table.insert(time: 1, level: .down)
         table.insert(time: 1, level: .up)
@@ -140,7 +140,7 @@ extension PedalTableTests {
 
     @Test
     func insert_duplicateOfEarlierSameTimeEntry_isKept() {
-        var table = PedalTable<BeatTime>()
+        var table = PedalTable<ScoreTime>()
 
         table.insert(time: 1, level: .down)
         table.insert(time: 1, level: .up)
@@ -154,7 +154,7 @@ extension PedalTableTests {
 
     @Test
     func insert_duplicateOfLastSameTimeEntry_folds() {
-        var table = PedalTable<BeatTime>()
+        var table = PedalTable<ScoreTime>()
 
         let first = table.insert(time: 1, level: .down)
         let second = table.insert(time: 1, level: .down)
@@ -167,7 +167,7 @@ extension PedalTableTests {
 
     @Test
     func insert_new() {
-        var table = PedalTable<BeatTime>()
+        var table = PedalTable<ScoreTime>()
 
         let first = table.insert(time: 1, level: .down)
         let second = table.insert(time: 2, level: .up)
@@ -179,7 +179,7 @@ extension PedalTableTests {
 
     @Test
     func insert_repedal_keepsBoth() {
-        var table = PedalTable<BeatTime>()
+        var table = PedalTable<ScoreTime>()
 
         table.insert(time: 1, level: .down)
         table.insert(time: 3, level: .up)
@@ -191,7 +191,7 @@ extension PedalTableTests {
 
     @Test
     func insertBefore_foldsIntoIdenticalAnchor() throws {
-        var table = PedalTable<BeatTime>()
+        var table = PedalTable<ScoreTime>()
 
         let down = table.insert(time: 2, level: .down)
         let result = try table.insert(time: 2, level: .down, before: down.entryID)
@@ -203,7 +203,7 @@ extension PedalTableTests {
 
     @Test
     func insertBefore_foldsIntoIdenticalPredecessor() throws {
-        var table = PedalTable<BeatTime>()
+        var table = PedalTable<ScoreTime>()
 
         let up = table.insert(time: 2, level: .up)
         let down = table.insert(time: 2, level: .down)
@@ -216,11 +216,11 @@ extension PedalTableTests {
 
     @Test
     func insertBefore_mismatchedTime_throws() {
-        var table = PedalTable<BeatTime>()
+        var table = PedalTable<ScoreTime>()
 
         let down = table.insert(time: 2, level: .down)
 
-        #expect(throws: PedalTable<BeatTime>.Error.invalidAnchor) {
+        #expect(throws: PedalTable<ScoreTime>.Error.invalidAnchor) {
             try table.insert(time: 3, level: .up, before: down.entryID)
         }
         #expect(table.count == 1)
@@ -228,7 +228,7 @@ extension PedalTableTests {
 
     @Test
     func insertBefore_placesEntryImmediatelyBeforeAnchor() throws {
-        var table = PedalTable<BeatTime>()
+        var table = PedalTable<ScoreTime>()
 
         table.insert(time: 1, level: .up)
 
@@ -245,7 +245,7 @@ extension PedalTableTests {
 
     @Test
     func insertBefore_repedal() throws {
-        var table = PedalTable<BeatTime>()
+        var table = PedalTable<ScoreTime>()
 
         table.insert(time: 1, level: .down)
 
@@ -260,11 +260,11 @@ extension PedalTableTests {
 
     @Test
     func insertBefore_unknownAnchor_throws() {
-        var table = PedalTable<BeatTime>()
+        var table = PedalTable<ScoreTime>()
 
         table.insert(time: 2, level: .down)
 
-        #expect(throws: PedalTable<BeatTime>.Error.invalidAnchor) {
+        #expect(throws: PedalTable<ScoreTime>.Error.invalidAnchor) {
             try table.insert(time: 2, level: .up, before: EntryID())
         }
         #expect(table.count == 1)
@@ -272,7 +272,7 @@ extension PedalTableTests {
 
     @Test
     func insertBefore_withExtras_setsHasExtras() throws {
-        var table = PedalTable<BeatTime>()
+        var table = PedalTable<ScoreTime>()
         let down = table.insert(time: 2, level: .down)
 
         try table.insert(time: 2, level: .up, extras: sampleExtras("x"), before: down.entryID)
@@ -284,7 +284,7 @@ extension PedalTableTests {
     @Test
     func last_returnsLastEntryInTimeOrder() throws {
         let extras = Extras(elements: [Extra(name: "tag")])
-        var table = PedalTable<BeatTime>()
+        var table = PedalTable<ScoreTime>()
 
         let later = table.insert(time: 2,
                                  level: .up,
@@ -303,26 +303,26 @@ extension PedalTableTests {
 
     @Test
     func move_found() {
-        var table = PedalTable<BeatTime>()
+        var table = PedalTable<ScoreTime>()
 
         let entry = table.insert(time: 1, level: .down)
         let newID = table.move(entryID: entry.entryID, to: 5)
 
         #expect(newID == entry.entryID)
-        #expect(table[BeatTime(1)] == .up)
-        #expect(table[BeatTime(5)] == .down)
+        #expect(table[ScoreTime(1)] == .up)
+        #expect(table[ScoreTime(5)] == .down)
     }
 
     @Test
     func move_notFound() {
-        var table = PedalTable<BeatTime>()
+        var table = PedalTable<ScoreTime>()
 
         #expect(table.move(entryID: EntryID(), to: 1) == nil)
     }
 
     @Test
     func move_ontoIdenticalLastEntry_folds() {
-        var table = PedalTable<BeatTime>()
+        var table = PedalTable<ScoreTime>()
 
         let target = table.insert(time: 5, level: .down)
         let moving = table.insert(time: 1, level: .down)
@@ -334,7 +334,7 @@ extension PedalTableTests {
 
     @Test
     func pressEnd_downAtBoundByRepedal_returnsNextEntry() {
-        var table = PedalTable<BeatTime>()
+        var table = PedalTable<ScoreTime>()
 
         table.insert(time: 4, level: .up)
         table.insert(time: 4, level: .down)
@@ -346,7 +346,7 @@ extension PedalTableTests {
 
     @Test
     func pressEnd_downWithLaterEntry_returnsIt() {
-        var table = PedalTable<BeatTime>()
+        var table = PedalTable<ScoreTime>()
 
         table.insert(time: 1, level: .down)
 
@@ -359,7 +359,7 @@ extension PedalTableTests {
 
     @Test
     func pressEnd_downWithNoLaterEntry_isNil() {
-        var table = PedalTable<BeatTime>()
+        var table = PedalTable<ScoreTime>()
 
         table.insert(time: 1, level: .down)
 
@@ -368,7 +368,7 @@ extension PedalTableTests {
 
     @Test
     func pressEnd_entryAtUpperBound_isNotTheEnd() {
-        var table = PedalTable<BeatTime>()
+        var table = PedalTable<ScoreTime>()
 
         table.insert(time: 1, level: .down)
         table.insert(time: 4, level: half)
@@ -380,7 +380,7 @@ extension PedalTableTests {
 
     @Test
     func pressEnd_up_isNil() {
-        var table = PedalTable<BeatTime>()
+        var table = PedalTable<ScoreTime>()
 
         table.insert(time: 1, level: .down)
         table.insert(time: 3, level: .up)
@@ -391,7 +391,7 @@ extension PedalTableTests {
 
     @Test
     func remove_entryID_found() {
-        var table = PedalTable<BeatTime>()
+        var table = PedalTable<ScoreTime>()
 
         let entry = table.insert(time: 1, level: .down)
 
@@ -403,7 +403,7 @@ extension PedalTableTests {
 
     @Test
     func remove_entryID_notFound() {
-        var table = PedalTable<BeatTime>()
+        var table = PedalTable<ScoreTime>()
 
         table.insert(time: 1, level: .down)
 
@@ -415,39 +415,39 @@ extension PedalTableTests {
 
     @Test
     func subscript_afterInsert() {
-        var table = PedalTable<BeatTime>()
+        var table = PedalTable<ScoreTime>()
 
         table.insert(time: 2,
                      level: .down)
         table.insert(time: 5,
                      level: half)
 
-        #expect(table[BeatTime(1)] == .up)
-        #expect(table[BeatTime(2)] == .down)
-        #expect(table[BeatTime(3)] == .down)
-        #expect(table[BeatTime(5)] == half)
-        #expect(table[BeatTime(7)] == half)
+        #expect(table[ScoreTime(1)] == .up)
+        #expect(table[ScoreTime(2)] == .down)
+        #expect(table[ScoreTime(3)] == .down)
+        #expect(table[ScoreTime(5)] == half)
+        #expect(table[ScoreTime(7)] == half)
     }
 
     @Test
     func subscript_beforeFirstEntry_isUp() {
-        var table = PedalTable<BeatTime>()
+        var table = PedalTable<ScoreTime>()
 
         table.insert(time: 2,
                      level: .down)
 
-        #expect(table[BeatTime(0)] == .up)
-        #expect(table[BeatTime(1)] == .up)
+        #expect(table[ScoreTime(0)] == .up)
+        #expect(table[ScoreTime(1)] == .up)
     }
 
     @Test
     func subscript_empty_isUp() {
-        #expect(PedalTable<BeatTime>()[BeatTime(1)] == .up)
+        #expect(PedalTable<ScoreTime>()[ScoreTime(1)] == .up)
     }
 
     @Test
     func subscript_integerLiteral_isTime() {
-        var table = PedalTable<BeatTime>()
+        var table = PedalTable<ScoreTime>()
 
         table.insert(time: 0,
                      level: .up)
@@ -465,7 +465,7 @@ extension PedalTableTests {
 
     @Test
     func update_collapsesIntoBothNeighbors() {
-        var table = PedalTable<BeatTime>()
+        var table = PedalTable<ScoreTime>()
 
         let first = table.insert(time: 1, level: .down)
         let middle = table.insert(time: 1, level: .up)
@@ -479,7 +479,7 @@ extension PedalTableTests {
 
     @Test
     func update_collapsesIntoNeighbor() {
-        var table = PedalTable<BeatTime>()
+        var table = PedalTable<ScoreTime>()
 
         let first = table.insert(time: 1, level: .down)
         let second = table.insert(time: 1, level: .up)
@@ -492,19 +492,19 @@ extension PedalTableTests {
 
     @Test
     func update_found() {
-        var table = PedalTable<BeatTime>()
+        var table = PedalTable<ScoreTime>()
 
         let entry = table.insert(time: 1, level: .down)
         let result = table.update(entryID: entry.entryID, level: half)
 
         #expect(result.updated)
         #expect(result.removedEntryIDs.isEmpty)
-        #expect(table[BeatTime(1)] == half)
+        #expect(table[ScoreTime(1)] == half)
     }
 
     @Test
     func update_keepsPlaceAmongSameTimeEntries() {
-        var table = PedalTable<BeatTime>()
+        var table = PedalTable<ScoreTime>()
 
         let first = table.insert(time: 1, level: .down)
 
@@ -517,7 +517,7 @@ extension PedalTableTests {
 
     @Test
     func update_notFound() {
-        var table = PedalTable<BeatTime>()
+        var table = PedalTable<ScoreTime>()
 
         let result = table.update(entryID: EntryID(), level: .down)
 

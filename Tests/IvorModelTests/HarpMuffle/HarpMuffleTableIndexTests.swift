@@ -13,36 +13,36 @@ struct HarpMuffleTableIndexTests {
 extension HarpMuffleTableIndexTests {
     @Test
     func comparable() {
-        #expect(HarpMuffleTable<BeatTime>.Index(0) < HarpMuffleTable<BeatTime>.Index(1))
-        #expect(!(HarpMuffleTable<BeatTime>.Index(1) < HarpMuffleTable<BeatTime>.Index(0)))
+        #expect(HarpMuffleTable<ScoreTime>.Index(0) < HarpMuffleTable<ScoreTime>.Index(1))
+        #expect(!(HarpMuffleTable<ScoreTime>.Index(1) < HarpMuffleTable<ScoreTime>.Index(0)))
     }
 
     @Test
     func comparable_notLessThanSelf() {
-        #expect(!(HarpMuffleTable<BeatTime>.Index(2) < HarpMuffleTable<BeatTime>.Index(2))) // swiftlint:disable:this identical_operands
+        #expect(!(HarpMuffleTable<ScoreTime>.Index(2) < HarpMuffleTable<ScoreTime>.Index(2))) // swiftlint:disable:this identical_operands
     }
 
     @Test
     func equality() {
-        #expect(HarpMuffleTable<BeatTime>.Index(3) == HarpMuffleTable<BeatTime>.Index(3)) // swiftlint:disable:this identical_operands
+        #expect(HarpMuffleTable<ScoreTime>.Index(3) == HarpMuffleTable<ScoreTime>.Index(3)) // swiftlint:disable:this identical_operands
     }
 
     @Test
     func hashable() {
-        let indices: Set = [HarpMuffleTable<BeatTime>.Index(0),
-                            HarpMuffleTable<BeatTime>.Index(0),
-                            HarpMuffleTable<BeatTime>.Index(1)]
+        let indices: Set = [HarpMuffleTable<ScoreTime>.Index(0),
+                            HarpMuffleTable<ScoreTime>.Index(0),
+                            HarpMuffleTable<ScoreTime>.Index(1)]
 
         #expect(indices.count == 2)
     }
 
     @Test
     func inequality() {
-        #expect(HarpMuffleTable<BeatTime>.Index(3) != HarpMuffleTable<BeatTime>.Index(4))
+        #expect(HarpMuffleTable<ScoreTime>.Index(3) != HarpMuffleTable<ScoreTime>.Index(4))
     }
 
     @Test
     func init_storesOffset() {
-        #expect(HarpMuffleTable<BeatTime>.Index(5).offset == 5)
+        #expect(HarpMuffleTable<ScoreTime>.Index(5).offset == 5)
     }
 }

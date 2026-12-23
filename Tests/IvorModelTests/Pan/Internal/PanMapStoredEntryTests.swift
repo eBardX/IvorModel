@@ -13,7 +13,7 @@ struct PanMapStoredEntryTests {
 // MARK: -
 
 extension PanMapStoredEntryTests {
-    private typealias StoredEntry = PanMap<BeatTime>.StoredEntry
+    private typealias StoredEntry = PanMap<ScoreTime>.StoredEntry
 
     @Test
     func codable_extended() throws {

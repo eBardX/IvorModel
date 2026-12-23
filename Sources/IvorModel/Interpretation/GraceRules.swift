@@ -7,7 +7,7 @@ public import IvorTiming
 ///
 /// Every field is optional. A figure’s own execution overrides these, and a field left out here
 /// comes from the work’s rules (for a part) or a built-in default. Every field is time-neutral,
-/// so the rules never need converting between beat and wall time.
+/// so the rules never need converting between score and wall time.
 public struct GraceRules {
 
     // MARK: Public Initializers

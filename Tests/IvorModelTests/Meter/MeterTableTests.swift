@@ -44,21 +44,21 @@ extension MeterTableTests {
     func codable_roundTrips() throws {
         var table = try makeMeterTable([(0, "3/4"), (2, "2+2+3/8")], pickup: frac(1, 4))
 
-        try table.insert(beatTime: 4, meter: meter("4/4"), extras: symbolExtras)
+        try table.insert(scoreTime: 4, meter: meter("4/4"), extras: symbolExtras)
 
         let data = try JSONEncoder().encode(table)
         let decoded = try JSONDecoder().decode(MeterTable.self, from: data)
 
         #expect(decoded == table)
         #expect(decoded.hasExtras)
-        #expect(decoded.pickup == beats(frac(1, 4)))
+        #expect(decoded.pickup == scoreDuration(frac(1, 4)))
     }
 
     @Test
     func collection_indexOffsetBy() throws {
         let table = try makeMeterTable([(0, "4/4"), (2, "3/4")])
 
-        #expect(table[table.index(table.startIndex, offsetBy: 1)].beatTime == 2)
+        #expect(table[table.index(table.startIndex, offsetBy: 1)].scoreTime == 2)
         #expect(table.index(table.startIndex, offsetBy: 2) == table.endIndex)
     }
 
@@ -78,11 +78,11 @@ extension MeterTableTests {
         var table = try makeMeterTable([(0, "3/4")], pickup: frac(1, 2))
 
         #expect(throws: MeterTable.Error.invalidPickup) {
-            try table.insert(beatTime: beatTime(frac(1, 4)), meter: meter("2/4"))
+            try table.insert(scoreTime: scoreTime(frac(1, 4)), meter: meter("2/4"))
         }
 
         // Ending exactly at the pickup is fine.
-        try table.insert(beatTime: beatTime(frac(1, 2)), meter: meter("2/4"))
+        try table.insert(scoreTime: scoreTime(frac(1, 2)), meter: meter("2/4"))
 
         #expect(table.count == 2)
     }
@@ -91,11 +91,11 @@ extension MeterTableTests {
     func insert_keepsEntriesSorted() throws {
         var table = MeterTable()
 
-        try table.insert(beatTime: 2, meter: meter("3/4"))
-        try table.insert(beatTime: 0, meter: meter("4/4"))
-        try table.insert(beatTime: 1, meter: meter("6/8"))
+        try table.insert(scoreTime: 2, meter: meter("3/4"))
+        try table.insert(scoreTime: 0, meter: meter("4/4"))
+        try table.insert(scoreTime: 1, meter: meter("6/8"))
 
-        #expect(table.map(\.beatTime) == [0, 1, 2])
+        #expect(table.map(\.scoreTime) == [0, 1, 2])
         #expect(table.map(\.meter.plain) == ["4/4", "6/8", "3/4"])
     }
 
@@ -104,7 +104,7 @@ extension MeterTableTests {
         var table = try makeMeterTable([(0, "4/4")])
 
         #expect(throws: MeterTable.Error.entryExists(0)) {
-            try table.insert(beatTime: 0, meter: meter("3/4"))
+            try table.insert(scoreTime: 0, meter: meter("3/4"))
         }
         #expect(table.count == 1)
     }
@@ -113,11 +113,11 @@ extension MeterTableTests {
     func insert_tracksExtras() throws {
         var table = MeterTable()
 
-        try table.insert(beatTime: 0, meter: meter("4/4"))
+        try table.insert(scoreTime: 0, meter: meter("4/4"))
 
         #expect(!table.hasExtras)
 
-        try table.insert(beatTime: 1, meter: meter("4/4"), extras: symbolExtras)
+        try table.insert(scoreTime: 1, meter: meter("4/4"), extras: symbolExtras)
 
         #expect(table.hasExtras)
         #expect(table.last?.extras == symbolExtras)
@@ -140,9 +140,9 @@ extension MeterTableTests {
         let entry = try #require(table.last)
 
         #expect(throws: MeterTable.Error.invalidPickup) {
-            try table.move(entryID: entry.entryID, to: beatTime(frac(1, 4)))
+            try table.move(entryID: entry.entryID, to: scoreTime(frac(1, 4)))
         }
-        #expect(table.last?.beatTime == 1)
+        #expect(table.last?.scoreTime == 1)
     }
 
     @Test
@@ -160,10 +160,10 @@ extension MeterTableTests {
         var table = try makeMeterTable([(0, "4/4"), (1, "3/4"), (2, "2/4")])
         let entry = try #require(table.last)
 
-        let result = try table.move(entryID: entry.entryID, to: beatTime(frac(1, 2)))
+        let result = try table.move(entryID: entry.entryID, to: scoreTime(frac(1, 2)))
 
         #expect(result)
-        #expect(table.map(\.beatTime) == [0, beatTime(frac(1, 2)), 1])
+        #expect(table.map(\.scoreTime) == [0, scoreTime(frac(1, 2)), 1])
         #expect(table.map(\.meter.plain) == ["4/4", "2/4", "3/4"])
         #expect(table[table.index(after: table.startIndex)].entryID == entry.entryID)
     }
@@ -171,7 +171,7 @@ extension MeterTableTests {
     @Test
     func move_toItsOwnTime_changesNothing() throws {
         var table = MeterTable()
-        let entryID = try table.insert(beatTime: 0, meter: #require(Meter(plain: "4/4")))
+        let entryID = try table.insert(scoreTime: 0, meter: #require(Meter(plain: "4/4")))
         let original = table
         let wasMoved = try table.move(entryID: entryID, to: 0)
 
@@ -197,7 +197,7 @@ extension MeterTableTests {
 
         #expect(result)
         #expect(table.pickup == .zero)
-        #expect(table.map(\.beatTime) == [1])
+        #expect(table.map(\.scoreTime) == [1])
     }
 
     @Test
@@ -214,10 +214,10 @@ extension MeterTableTests {
     func setPickup_pastSecondEntry_throws() throws {
         var table = try makeMeterTable([(0, "3/4"), (frac(1, 4), "2/4")])
 
-        try table.setPickup(beats(frac(1, 4)))
+        try table.setPickup(scoreDuration(frac(1, 4)))
 
         #expect(throws: MeterTable.Error.invalidPickup) {
-            try table.setPickup(beats(frac(1, 2)))
+            try table.setPickup(scoreDuration(frac(1, 2)))
         }
     }
 
@@ -225,13 +225,13 @@ extension MeterTableTests {
     func setPickup_validatesInvariants() throws {
         var table = try makeMeterTable([(0, "3/4"), (1, "2/4")])
 
-        try table.setPickup(beats(frac(1, 4)))
+        try table.setPickup(scoreDuration(frac(1, 4)))
 
-        #expect(table.pickup == beats(frac(1, 4)))
+        #expect(table.pickup == scoreDuration(frac(1, 4)))
 
         // Not shorter than the bar.
         #expect(throws: MeterTable.Error.invalidPickup) {
-            try table.setPickup(beats(frac(3, 4)))
+            try table.setPickup(scoreDuration(frac(3, 4)))
         }
 
         // Back to none.
@@ -246,9 +246,9 @@ extension MeterTableTests {
         var free = try makeMeterTable([(0, "free")])
         var empty = MeterTable()
 
-        #expect(throws: MeterTable.Error.invalidPickup) { try late.setPickup(beats(frac(1, 4))) }
-        #expect(throws: MeterTable.Error.invalidPickup) { try free.setPickup(beats(frac(1, 4))) }
-        #expect(throws: MeterTable.Error.invalidPickup) { try empty.setPickup(beats(frac(1, 4))) }
+        #expect(throws: MeterTable.Error.invalidPickup) { try late.setPickup(scoreDuration(frac(1, 4))) }
+        #expect(throws: MeterTable.Error.invalidPickup) { try free.setPickup(scoreDuration(frac(1, 4))) }
+        #expect(throws: MeterTable.Error.invalidPickup) { try empty.setPickup(scoreDuration(frac(1, 4))) }
     }
 
     @Test
@@ -281,7 +281,7 @@ extension MeterTableTests {
         let updated = try #require(table.last)
 
         #expect(updated.entryID == entry.entryID)
-        #expect(updated.beatTime == 1)
+        #expect(updated.scoreTime == 1)
         #expect(updated.meter == meter("5/8"))
         #expect(table.hasExtras)
     }

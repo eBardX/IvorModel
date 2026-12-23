@@ -8,7 +8,7 @@ internal import XestiTools
 //
 // What rendering needs to know about a work's time at a given position (in the work's own
 // numbers: whole notes or seconds): how long a number of seconds lasts there, the meter and
-// key in effect, and the built-in note values. A beat work answers from its tempo map, meter
+// key in effect, and the built-in note values. A score-time work answers from its tempo map, meter
 // table and key table; a wall work answers the key from its key table, but has no tempo map or
 // meter table, so seconds are its own units and it has no meter and no written note values.
 //
@@ -30,14 +30,14 @@ internal struct RenderingClock {
 
     internal init(tempoMap: TempoMap,
                   meterTable: MeterTable,
-                  keyTable: KeyTable<BeatTime>) {
+                  keyTable: KeyTable<ScoreTime>) {
         let converter = TimeConverter(tempoMap: tempoMap)
 
-        self.defaultGracePerNote = RenderingDefaults.gracePerNoteBeat.duration.numberValue
+        self.defaultGracePerNote = RenderingDefaults.gracePerNoteScore.duration.numberValue
         self.eighth = Number(numerator: 1,
                              denominator: 8)
         self.isCompound = { position in
-            guard let time = BeatTime(numberValue: max(position, 0)),
+            guard let time = ScoreTime(numberValue: max(position, 0)),
                   let meter = meterTable.meter(at: time),
                   meter.numerators.count == 1
             else { return false }
@@ -47,10 +47,10 @@ internal struct RenderingClock {
             return numerator > 3 && numerator.isMultiple(of: 3)
         }
         self.key = { position in
-            BeatTime(numberValue: max(position, 0)).flatMap(keyTable.key(at:))
+            ScoreTime(numberValue: max(position, 0)).flatMap(keyTable.key(at:))
         }
         self.length = { seconds, position in
-            guard let time = BeatTime(numberValue: max(position, 0))
+            guard let time = ScoreTime(numberValue: max(position, 0))
             else { return seconds }
 
             let start = converter.wallTime(at: time)
@@ -58,11 +58,11 @@ internal struct RenderingClock {
             guard let end = WallTime(numberValue: start.numberValue + seconds)
             else { return seconds }
 
-            return converter.beatTime(at: end).numberValue - time.numberValue
+            return converter.scoreTime(at: end).numberValue - time.numberValue
         }
         self.seconds = { from, to in
-            guard let start = BeatTime(numberValue: max(from, 0)),
-                  let end = BeatTime(numberValue: max(to, 0))
+            guard let start = ScoreTime(numberValue: max(from, 0)),
+                  let end = ScoreTime(numberValue: max(to, 0))
             else { return to - from }
 
             return converter.wallTime(at: end).numberValue - converter.wallTime(at: start).numberValue

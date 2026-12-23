@@ -14,7 +14,7 @@ struct ExtraIvorTests {
 // MARK: -
 
 extension ExtraIvorTests {
-    private typealias NoteTableSB = NoteTable<BeatTime, Pitch>
+    private typealias NoteTableSB = NoteTable<ScoreTime, Pitch>
 
     @Test
     func accent() {
@@ -65,7 +65,7 @@ extension ExtraIvorTests {
 
     @Test
     func attackVelocityAndExpressionValue_roundTripThroughDynamicMapEntry() {
-        var dynamicMap = DynamicMap<BeatTime>()
+        var dynamicMap = DynamicMap<ScoreTime>()
 
         dynamicMap.insert(time: 1,
                           dynamic: .mf,
@@ -113,7 +113,7 @@ extension ExtraIvorTests {
 
     @Test
     func dynamicMark_roundTripsThroughDynamicMapEntry() {
-        var dynamicMap = DynamicMap<BeatTime>()
+        var dynamicMap = DynamicMap<ScoreTime>()
 
         dynamicMap.insert(time: 1,
                           dynamic: .mf,
@@ -192,7 +192,7 @@ extension ExtraIvorTests {
     func meterSymbolAndMidiTimeSignature_roundTripThroughMeterTableEntry() throws {
         var meterTable = MeterTable()
 
-        try meterTable.insert(beatTime: 0,
+        try meterTable.insert(scoreTime: 0,
                               meter: meter("4/4"),
                               extras: Extras(elements: [Extra(name: Extra.meterSymbol.name,
                                                               values: [.string("common")]),
@@ -244,7 +244,7 @@ extension ExtraIvorTests {
 
     @Test
     func midiUnpitched_roundTripsThroughInstrumentTableEntry() {
-        var instrumentTable = InstrumentTable<BeatTime>()
+        var instrumentTable = InstrumentTable<ScoreTime>()
 
         instrumentTable.insert(time: 1,
                                instrumentID: nil,
@@ -329,7 +329,7 @@ extension ExtraIvorTests {
     func tempoText_roundTripsThroughTempoMapEntry() {
         var tempoMap = TempoMap()
 
-        tempoMap.insert(beatTime: 1,
+        tempoMap.insert(scoreTime: 1,
                         tempo: Tempo(120),
                         extras: Extras(elements: [Extra(name: Extra.tempoText.name,
                                                         values: [.string("Allegro")])]))

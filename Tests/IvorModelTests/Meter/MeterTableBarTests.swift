@@ -33,17 +33,17 @@ extension MeterTableBarTests {
     @Test
     func init_storesValues() {
         let bar = MeterTable.Bar(number: 3,
-                                 range: 1..<beatTime(frac(7, 4)),
+                                 range: 1..<scoreTime(frac(7, 4)),
                                  meter: meter("3/4"),
                                  isPickup: false,
                                  isShort: true,
-                                 beatStarts: [1, beatTime(frac(5, 4))])
+                                 beatStarts: [1, scoreTime(frac(5, 4))])
 
-        #expect(bar.beatStarts == [1, beatTime(frac(5, 4))])
+        #expect(bar.beatStarts == [1, scoreTime(frac(5, 4))])
         #expect(!bar.isPickup)
         #expect(bar.isShort)
         #expect(bar.meter == meter("3/4"))
         #expect(bar.number == 3)
-        #expect(bar.range == 1..<beatTime(frac(7, 4)))
+        #expect(bar.range == 1..<scoreTime(frac(7, 4)))
     }
 }

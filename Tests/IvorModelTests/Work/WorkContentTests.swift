@@ -14,11 +14,11 @@ struct WorkContentTests {
 
 extension WorkContentTests {
     @Test
-    func codable_beat() throws {
-        let original: Work.Content = .standardBeat([Part<BeatTime, Pitch>(name: "Piano")],
-                                                   TempoMap(),
-                                                   MeterTable(),
-                                                   KeyTable())
+    func codable_score() throws {
+        let original: Work.Content = .standardScore([Part<ScoreTime, Pitch>(name: "Piano")],
+                                                    TempoMap(),
+                                                    MeterTable(),
+                                                    KeyTable())
         let data = try JSONEncoder().encode(original)
         let decoded = try JSONDecoder().decode(Work.Content.self,
                                                from: data)
@@ -44,11 +44,11 @@ extension WorkContentTests {
 
         try table.insert(time: 4, key: key(-3), extras: sampleExtras("minor"))
 
-        let content = Work.Content.keyboardBeat([], TempoMap(), MeterTable(), table)
+        let content = Work.Content.keyboardScore([], TempoMap(), MeterTable(), table)
         let decoded = try JSONDecoder().decode(Work.Content.self, from: JSONEncoder().encode(content))
 
-        guard case let .keyboardBeat(_, _, _, decodedTable) = decoded.cases
-        else { Issue.record("not keyboard beat"); return }
+        guard case let .keyboardScore(_, _, _, decodedTable) = decoded.cases
+        else { Issue.record("not keyboard score"); return }
 
         #expect(decodedTable == table)
     }
@@ -57,15 +57,15 @@ extension WorkContentTests {
     func content_codable_roundTripsNonEmptyTable() throws {
         let meterTable = try makeMeterTable([(0, "3/4"), (frac(7, 4), "2+2+3/8")],
                                             pickup: frac(1, 4))
-        let content = Work.Content.standardBeat([], TempoMap(), meterTable, KeyTable())
+        let content = Work.Content.standardScore([], TempoMap(), meterTable, KeyTable())
         let data = try JSONEncoder().encode(content)
         let decoded = try JSONDecoder().decode(Work.Content.self, from: data)
 
-        guard case let .standardBeat(_, _, decodedTable, _) = decoded.cases
-        else { Issue.record("not standard beat"); return }
+        guard case let .standardScore(_, _, decodedTable, _) = decoded.cases
+        else { Issue.record("not standard score"); return }
 
         #expect(decodedTable == meterTable)
-        #expect(decodedTable.pickup == beats(frac(1, 4)))
+        #expect(decodedTable.pickup == scoreDuration(frac(1, 4)))
     }
 
     @Test
@@ -97,7 +97,7 @@ extension WorkContentTests {
 
     @Test
     func content_decode_withoutKeyTable_fails() throws {
-        let content = Work.Content.standardBeat([], TempoMap(), MeterTable(), KeyTable())
+        let content = Work.Content.standardScore([], TempoMap(), MeterTable(), KeyTable())
         let data = try JSONEncoder().encode(content)
         var object = try #require(JSONSerialization.jsonObject(with: data) as? [String: Any])
 
@@ -112,7 +112,7 @@ extension WorkContentTests {
 
     @Test
     func content_decode_withoutMeterTable_fails() throws {
-        let content = try Work.Content.keyboardBeat([], TempoMap(), makeMeterTable([(0, "6/8")]), KeyTable())
+        let content = try Work.Content.keyboardScore([], TempoMap(), makeMeterTable([(0, "6/8")]), KeyTable())
         let data = try JSONEncoder().encode(content)
         var object = try #require(JSONSerialization.jsonObject(with: data) as? [String: Any])
 
@@ -126,9 +126,9 @@ extension WorkContentTests {
     }
 
     @Test
-    func content_empty_beat_hasEmptyMeterTable() {
+    func content_empty_score_hasEmptyMeterTable() {
         for pitchNotation in [PitchNotation.absolute, .keyboard, .standard] {
-            let work = Work(content: .empty(timeBasis: .beat, pitchNotation: pitchNotation))
+            let work = Work(content: .empty(timeBasis: .score, pitchNotation: pitchNotation))
 
             #expect(work.meterTable == MeterTable())
         }
@@ -136,13 +136,13 @@ extension WorkContentTests {
 
     @Test
     func content_empty_hasEmptyKeyTable() {
-        guard case let .absoluteBeat(_, _, _, table) = Work.Content.empty(timeBasis: .beat, pitchNotation: .absolute).cases
-        else { Issue.record("not absolute beat"); return }
+        guard case let .absoluteScore(_, _, _, table) = Work.Content.empty(timeBasis: .score, pitchNotation: .absolute).cases
+        else { Issue.record("not absolute score"); return }
 
         #expect(table.isEmpty)
     }
 
-    @Test(arguments: [TimeBasis.beat, .wall],
+    @Test(arguments: [TimeBasis.score, .wall],
           [PitchNotation.absolute, .keyboard, .standard])
     func empty(timeBasis: TimeBasis,
                pitchNotation: PitchNotation) {
@@ -152,12 +152,12 @@ extension WorkContentTests {
         #expect(work.timeBasis == timeBasis)
         #expect(work.pitchNotation == pitchNotation)
         #expect(work.partCount == 0)
-        #expect((work.tempoMap != nil) == (timeBasis == .beat))
+        #expect((work.tempoMap != nil) == (timeBasis == .score))
     }
 
     @Test
     func empty_givesTheMatchingBody() {
-        for timeBasis in [TimeBasis.beat, .wall] {
+        for timeBasis in [TimeBasis.score, .wall] {
             for pitchNotation in [PitchNotation.absolute, .keyboard, .standard] {
                 let content = Work.Content.empty(timeBasis: timeBasis,
                                                  pitchNotation: pitchNotation)
@@ -191,10 +191,10 @@ extension WorkContentTests {
     }
 
     @Test
-    func timeBasis_beat() {
-        let content: Work.Content = .standardBeat([], TempoMap(), MeterTable(), KeyTable())
+    func timeBasis_score() {
+        let content: Work.Content = .standardScore([], TempoMap(), MeterTable(), KeyTable())
 
-        #expect(content.timeBasis == .beat)
+        #expect(content.timeBasis == .score)
     }
 
     @Test

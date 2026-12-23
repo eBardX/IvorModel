@@ -6,10 +6,10 @@ extension MeterTable {
 
     // MARK: Public Nested Types
 
-    /// A beat time expressed as a bar, a beat within it, and an offset from that beat — the
+    /// A score time expressed as a bar, a beat within it, and an offset from that beat — the
     /// `bar:beat` a composer reads.
     ///
-    /// For example, in one bar of 6/8 from time 0, the beat time 1/2 is bar 1, beat 2, offset 1/8
+    /// For example, in one bar of 6/8 from time 0, the score time 1/2 is bar 1, beat 2, offset 1/8
     /// of a beat 3/8 long: 1:2⅓.
     public struct Position {
 
@@ -24,18 +24,18 @@ extension MeterTable {
 
         /// The full length of the beat, or `nil` in a free bar. In a short bar, the last beat may
         /// be cut off before this length.
-        public let beatLength: BeatDuration?
+        public let beatLength: ScoreDuration?
 
         /// The distance from the start of the beat — or, in a free bar, from the start of the
         /// bar.
-        public let offset: BeatDuration
+        public let offset: ScoreDuration
 
         // MARK: Internal Initializers
 
         internal init(bar: Int,
                       beat: Int?,
-                      offset: BeatDuration,
-                      beatLength: BeatDuration?) {
+                      offset: ScoreDuration,
+                      beatLength: ScoreDuration?) {
             self.bar = bar
             self.beat = beat
             self.beatLength = beatLength

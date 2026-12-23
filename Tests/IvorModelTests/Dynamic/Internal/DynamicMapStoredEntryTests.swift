@@ -13,7 +13,7 @@ struct DynamicMapStoredEntryTests {
 // MARK: -
 
 extension DynamicMapStoredEntryTests {
-    private typealias StoredEntry = DynamicMap<BeatTime>.StoredEntry
+    private typealias StoredEntry = DynamicMap<ScoreTime>.StoredEntry
 
     @Test
     func codable_extended() throws {

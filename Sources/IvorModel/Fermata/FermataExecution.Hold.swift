@@ -16,7 +16,7 @@ extension FermataExecution {
         /// augmentation and diminution.
         case added(PositiveDuration<TimeType.DurationType>)
 
-        /// The span lasts its written length plus this many seconds, at the local tempo in a beat
+        /// The span lasts its written length plus this many seconds, at the local tempo in a score-time
         /// work. It doesn’t scale with augmentation or diminution.
         case seconds(PositiveDuration<WallDuration>)
 

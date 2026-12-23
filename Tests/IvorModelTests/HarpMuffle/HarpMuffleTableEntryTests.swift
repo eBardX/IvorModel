@@ -14,16 +14,16 @@ struct HarpMuffleTableEntryTests {
 extension HarpMuffleTableEntryTests {
     @Test
     func equality_includesTheEntryID() {
-        let stored1 = HarpMuffleTable<BeatTime>.StoredEntry(time: 1, muffle: .all, extras: nil)
-        let stored2 = HarpMuffleTable<BeatTime>.StoredEntry(time: 1, muffle: .all, extras: nil)
+        let stored1 = HarpMuffleTable<ScoreTime>.StoredEntry(time: 1, muffle: .all, extras: nil)
+        let stored2 = HarpMuffleTable<ScoreTime>.StoredEntry(time: 1, muffle: .all, extras: nil)
 
-        #expect(HarpMuffleTable<BeatTime>.Entry(stored1) == HarpMuffleTable<BeatTime>.Entry(stored1)) // swiftlint:disable:this identical_operands
-        #expect(HarpMuffleTable<BeatTime>.Entry(stored1) != HarpMuffleTable<BeatTime>.Entry(stored2))
+        #expect(HarpMuffleTable<ScoreTime>.Entry(stored1) == HarpMuffleTable<ScoreTime>.Entry(stored1)) // swiftlint:disable:this identical_operands
+        #expect(HarpMuffleTable<ScoreTime>.Entry(stored1) != HarpMuffleTable<ScoreTime>.Entry(stored2))
     }
 
     @Test
     func init_fromTable() throws {
-        var table = HarpMuffleTable<BeatTime>()
+        var table = HarpMuffleTable<ScoreTime>()
 
         let (entryID, _) = table.insert(time: 2, muffle: .bassWire)
 

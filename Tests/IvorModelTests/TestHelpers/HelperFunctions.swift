@@ -43,7 +43,7 @@ func allNoteIDs(_ work: Work) -> Set<NoteID> {
     Set(work.content.body.noteIDs)
 }
 
-func allNoteIDs(of part: Part<BeatTime, Pitch>) -> Set<NoteID> {
+func allNoteIDs(of part: Part<ScoreTime, Pitch>) -> Set<NoteID> {
     Set(part.strands.flatMap { $0.noteTable.map(\.noteID) })
 }
 
@@ -139,39 +139,39 @@ func ascending(_ semitones: UInt) -> Template.AnalysisOptions.Transposition {
                                    direction: .ascending))
 }
 
-func assembleNoteTable(_ noteEvents: [NoteEvent<BeatTime, Pitch>]) -> NoteTable<BeatTime, Pitch> {
-    var assembler = NoteTable<BeatTime, Pitch>.Assembler(noteEvents: noteEvents)
+func assembleNoteTable(_ noteEvents: [NoteEvent<ScoreTime, Pitch>]) -> NoteTable<ScoreTime, Pitch> {
+    var assembler = NoteTable<ScoreTime, Pitch>.Assembler(noteEvents: noteEvents)
 
     return assembler.assembleNoteTable()
 }
 
-func beatOffset(_ value: Number,
-                _ direction: TimeDirection) -> DirectedDuration<BeatDuration> {
-    DirectedDuration(duration: beats(value),
+func scoreOffset(_ value: Number,
+                 _ direction: TimeDirection) -> DirectedDuration<ScoreDuration> {
+    DirectedDuration(duration: scoreDuration(value),
                      direction: direction)
 }
 
-func beatPart(_ work: Work,
-              _ partID: PartID) throws -> Part<BeatTime, Pitch> {
-    try #require(work.part(partID, as: Part<BeatTime, Pitch>.self))
+func scorePart(_ work: Work,
+               _ partID: PartID) throws -> Part<ScoreTime, Pitch> {
+    try #require(work.part(partID, as: Part<ScoreTime, Pitch>.self))
 }
 
-// A rendering clock for a beat work at ♩ = 60.
-func beatRenderingClock(meterTable: MeterTable = MeterTable(),
-                        keyTable: KeyTable<BeatTime> = KeyTable()) -> RenderingClock {
+// A rendering clock for a score-time work at ♩ = 60.
+func scoreRenderingClock(meterTable: MeterTable = MeterTable(),
+                         keyTable: KeyTable<ScoreTime> = KeyTable()) -> RenderingClock {
     RenderingClock(tempoMap: TempoMap(defaultTempo: Tempo(60)),
                    meterTable: meterTable,
                    keyTable: keyTable)
 }
 
-func beats(_ value: Number) -> BeatDuration {
+func scoreDuration(_ value: Number) -> ScoreDuration {
     // swiftlint:disable:next force_unwrapping
-    BeatDuration(numberValue: value)!
+    ScoreDuration(numberValue: value)!
 }
 
-func beatTime(_ value: Number) -> BeatTime {
+func scoreTime(_ value: Number) -> ScoreTime {
     // swiftlint:disable:next force_unwrapping
-    BeatTime(numberValue: value)!
+    ScoreTime(numberValue: value)!
 }
 
 func beginCount(of template: Template,
@@ -182,21 +182,21 @@ func beginCount(of template: Template,
 func blendOptions(with other: Template,
                   weight: Double = 0.4,
                   stopsAtEnd: Bool = false) -> Template.AnyGenerationOptions {
-    .standardBeat(StandardBeatOptions(length: .noteCount(30),
-                                      stopsAtEnd: stopsAtEnd,
-                                      templateMix: .blend([.init(template: .init(other), weight: weight)])))
+    .standardScore(StandardScoreOptions(length: .noteCount(30),
+                                        stopsAtEnd: stopsAtEnd,
+                                        templateMix: .blend([.init(template: .init(other), weight: weight)])))
 }
 
 //
 // The start pitches of the notes in `table` that carry a breath mark, lowest first.
 //
-func breathMarkPitches(_ table: NoteTable<BeatTime, Pitch>) -> [Pitch] {
+func breathMarkPitches(_ table: NoteTable<ScoreTime, Pitch>) -> [Pitch] {
     table.filter { $0.extras?.contains(.breathMark) ?? false }.map(\.startPitch).sorted()
 }
 
 // A C4 at 0, lasting a beat, with `ornamentation`.
-func c4Table(_ ornamentation: BeatNotes.Ornamentation) throws -> BeatNotes {
-    var table = BeatNotes()
+func c4Table(_ ornamentation: ScoreNotes.Ornamentation) throws -> ScoreNotes {
+    var table = ScoreNotes()
 
     try table.insert(attack: 0, duration: 1, pitch: .c4, ornamentation: ornamentation)
 
@@ -205,20 +205,20 @@ func c4Table(_ ornamentation: BeatNotes.Ornamentation) throws -> BeatNotes {
 
 func caseName(_ cases: Work.Content.Cases) -> String {
     switch cases {
-    case .absoluteBeat:
-        "absoluteBeat"
+    case .absoluteScore:
+        "absoluteScore"
 
     case .absoluteWall:
         "absoluteWall"
 
-    case .keyboardBeat:
-        "keyboardBeat"
+    case .keyboardScore:
+        "keyboardScore"
 
     case .keyboardWall:
         "keyboardWall"
 
-    case .standardBeat:
-        "standardBeat"
+    case .standardScore:
+        "standardScore"
 
     case .standardWall:
         "standardWall"
@@ -251,22 +251,22 @@ func descending(_ semitones: UInt) -> Template.AnalysisOptions.Transposition {
                                    direction: .descending))
 }
 
-// A beat-to-beat fermata converter that doubles every length.
-func doublingFermataConverter() -> FermataConverter<BeatTime, BeatTime> {
-    FermataConverter { beats($0.numberValue * 2) }
+// A score-to-score fermata converter that doubles every length.
+func doublingFermataConverter() -> FermataConverter<ScoreTime, ScoreTime> {
+    FermataConverter { scoreDuration($0.numberValue * 2) }
 }
 
 func dynamicTime(of entryID: EntryID,
-                 in part: Part<BeatTime, Pitch>) -> BeatTime? {
+                 in part: Part<ScoreTime, Pitch>) -> ScoreTime? {
     part.dynamicMap.first { $0.entryID == entryID }?.time
 }
 
-func earlier(_ value: Number) -> DirectedDuration<BeatDuration> {
-    DirectedDuration(duration: beats(value), direction: .backward)
+func earlier(_ value: Number) -> DirectedDuration<ScoreDuration> {
+    DirectedDuration(duration: scoreDuration(value), direction: .backward)
 }
 
 func emptyWork() -> Work {
-    Work(content: .empty(timeBasis: .beat, pitchNotation: .standard))
+    Work(content: .empty(timeBasis: .score, pitchNotation: .standard))
 }
 
 // `value` encoded to JSON with sorted keys, as text.
@@ -282,7 +282,7 @@ func endCount(of template: Template,
               _ role: Template.ChainRole) throws -> UInt {
     var count: UInt = 0
 
-    try standardBeatChain(of: template, role).forEach { transition in
+    try standardScoreChain(of: template, role).forEach { transition in
         //
         // Order-1 contexts only, so that each sequence's end counts once.
         //
@@ -294,24 +294,24 @@ func endCount(of template: Template,
     return count
 }
 
-func endTime(of noteEvents: some Sequence<NoteEvent<BeatTime, Pitch>>) -> BeatTime {
-    noteEvents.reduce(BeatTime.zero) { time, noteEvent in
+func endTime(of noteEvents: some Sequence<NoteEvent<ScoreTime, Pitch>>) -> ScoreTime {
+    noteEvents.reduce(ScoreTime.zero) { time, noteEvent in
         time.moved(by: DirectedDuration(duration: noteEvent.duration,
                                         direction: .forward)) ?? time
     }
 }
 
 //
-// Every beat time at or after `shift` (which the original grid covers) keeps its beat and
+// Every score time at or after `shift` (which the original grid covers) keeps its beat and
 // offset when moved by `shift`. Bar numbers may change, as the pickup does.
 //
 func expectBeatsKept(from original: MeterTable,
                      to moved: MeterTable,
-                     by shift: BeatDuration,
+                     by shift: ScoreDuration,
                      earlier: Bool = false,
                      sourceLocation: SourceLocation = #_sourceLocation) {
     for tick in 0..<480 {
-        let time = beatTime(frac(tick, 96))
+        let time = scoreTime(frac(tick, 96))
 
         if earlier {
             guard time >= .zero + shift
@@ -359,16 +359,16 @@ func expectGoldenEncoding(_ kind: WorkGoldenFixture.Kind,
 }
 
 //
-// Every beat time at or after `anchor` keeps its bar and beat once stretched, and its offset
+// Every score time at or after `anchor` keeps its bar and beat once stretched, and its offset
 // scales with it.
 //
 func expectPositionsKept(from original: MeterTable,
                          to scaled: MeterTable,
                          factor: Number,
-                         anchor: BeatTime,
+                         anchor: ScoreTime,
                          sourceLocation: SourceLocation = #_sourceLocation) {
     for tick in 0..<480 {
-        let time = beatTime(frac(tick, 96))
+        let time = scoreTime(frac(tick, 96))
 
         guard time >= anchor,
               let before = original.position(at: time)
@@ -384,8 +384,8 @@ func expectPositionsKept(from original: MeterTable,
 
 func expectSameBarlines(_ table1: MeterTable,
                         _ table2: MeterTable,
-                        from start: BeatTime,
-                        to end: BeatTime,
+                        from start: ScoreTime,
+                        to end: ScoreTime,
                         sourceLocation: SourceLocation = #_sourceLocation) {
     let barlines1 = table1.bars(overlapping: start..<end).map(\.range.lowerBound).filter { $0 >= start }
     let barlines2 = table2.bars(overlapping: start..<end).map(\.range.lowerBound).filter { $0 >= start }
@@ -420,13 +420,13 @@ func extraValues(_ extra: Extra,
 //
 // A trill a twelfth apart, so a quarter note sounds main, partner, main.
 //
-func fastTrill() throws -> BeatNotes.Ornament {
+func fastTrill() throws -> ScoreNotes.Ornament {
     try ornament(.trill,
                  .step(.above, written: nil),
-                 BeatNotes.OrnamentExecution(rate: .noteValue(positiveBeats(1, 12))))
+                 ScoreNotes.OrnamentExecution(rate: .noteValue(positiveDur(1, 12))))
 }
 
-func fermataMark(_ span: BeatDuration) -> Mark<BeatTime> {
+func fermataMark(_ span: ScoreDuration) -> Mark<ScoreTime> {
     // swiftlint:disable:next force_unwrapping
     .fermata(Fermata(), span: PositiveDuration(span)!)
 }
@@ -451,8 +451,8 @@ func firstAbsolutePartID(of work: Work) throws -> PartID {
     return try #require(parts.first).partID
 }
 
-func firstBeatPart(of work: Work) throws -> Part<BeatTime, Pitch> {
-    try #require(work.part(work.partIDs[0], as: Part<BeatTime, Pitch>.self))
+func firstScorePart(of work: Work) throws -> Part<ScoreTime, Pitch> {
+    try #require(work.part(work.partIDs[0], as: Part<ScoreTime, Pitch>.self))
 }
 
 func firstID(of table: MeterTable) throws -> EntryID {
@@ -463,12 +463,12 @@ func firstID(of table: MeterTable) throws -> EntryID {
 // The ID of `part`'s first note of this pitch, in any strand, or `nil` if it has none.
 //
 func firstNoteID(of pitch: Pitch,
-                 in part: Part<BeatTime, Pitch>) -> NoteID? {
+                 in part: Part<ScoreTime, Pitch>) -> NoteID? {
     part.strands.lazy.compactMap { $0.noteTable.first { $0.startPitch == pitch }?.noteID }.first
 }
 
 func firstNoteSB(_ pitch: Pitch,
-                 in part: Part<BeatTime, Pitch>) -> NoteTable<BeatTime, Pitch>.Note? {
+                 in part: Part<ScoreTime, Pitch>) -> NoteTable<ScoreTime, Pitch>.Note? {
     part.strands[0].noteTable.first { $0.startPitch == pitch }
 }
 
@@ -476,7 +476,7 @@ func firstNoteSB(_ pitch: Pitch,
 func fourFourMeterTable() throws -> MeterTable {
     var meterTable = MeterTable()
 
-    try meterTable.insert(beatTime: beatTime(0), meter: #require(Meter(plain: "4/4")))
+    try meterTable.insert(scoreTime: scoreTime(0), meter: #require(Meter(plain: "4/4")))
 
     return meterTable
 }
@@ -506,37 +506,37 @@ func fullInterpretationRules() -> InterpretationRules {
 }
 
 // Every slot filled, with a written duration in each but the figure after.
-func fullOrnamentation() throws -> BeatNotes.Ornamentation {
-    try BeatNotes.Ornamentation(graceBefore: graceFigure(["D5"], length: positiveBeats(1, 16)),
-                                graceAfter: graceFigure(["B4", "C5"], execution: BeatNotes.GraceExecution(fromMain: .share(proportion(1, 4)))),
-                                ornament: ornament(.trill,
-                                                   .step(.above, written: nil),
-                                                   BeatNotes.OrnamentExecution(rate: .noteValue(positiveBeats(1, 32)))),
-                                arpeggio: BeatNotes.Arpeggio(group: 1,
-                                                             execution: BeatNotes.ArpeggioExecution(spread: .perTone(positiveBeats(1, 64)))),
-                                fermata: Fermata(shape: .long,
-                                                 execution: FermataExecution(hold: .added(positiveBeats(1, 4)))))
+func fullOrnamentation() throws -> ScoreNotes.Ornamentation {
+    try ScoreNotes.Ornamentation(graceBefore: graceFigure(["D5"], length: positiveDur(1, 16)),
+                                 graceAfter: graceFigure(["B4", "C5"], execution: ScoreNotes.GraceExecution(fromMain: .share(proportion(1, 4)))),
+                                 ornament: ornament(.trill,
+                                                    .step(.above, written: nil),
+                                                    ScoreNotes.OrnamentExecution(rate: .noteValue(positiveDur(1, 32)))),
+                                 arpeggio: ScoreNotes.Arpeggio(group: 1,
+                                                               execution: ScoreNotes.ArpeggioExecution(spread: .perTone(positiveDur(1, 64)))),
+                                 fermata: Fermata(shape: .long,
+                                                  execution: FermataExecution(hold: .added(positiveDur(1, 4)))))
 }
 
 // A grace event of these pitches, which must be valid.
 func graceEvent(_ pitches: [Pitch],
-                length: PositiveDuration<BeatDuration>? = nil,
-                execution: BeatNotes.GraceExecution? = nil) throws -> BeatNotes.GraceFigure.Event {
-    try #require(BeatNotes.GraceFigure.Event(pitches: pitches,
-                                             length: length,
-                                             execution: execution))
+                length: PositiveDuration<ScoreDuration>? = nil,
+                execution: ScoreNotes.GraceExecution? = nil) throws -> ScoreNotes.GraceFigure.Event {
+    try #require(ScoreNotes.GraceFigure.Event(pitches: pitches,
+                                              length: length,
+                                              execution: execution))
 }
 
 // A grace figure of one event per pitch, each with this length.
 func graceFigure(_ pitches: [Pitch],
-                 length: PositiveDuration<BeatDuration>? = nil,
+                 length: PositiveDuration<ScoreDuration>? = nil,
                  isSlashed: Bool = false,
                  isTiedToMainNote: Bool = false,
-                 execution: BeatNotes.GraceExecution? = nil) throws -> BeatNotes.GraceFigure {
-    try #require(BeatNotes.GraceFigure(events: pitches.map { try graceEvent([$0], length: length) },
-                                       isSlashed: isSlashed,
-                                       isTiedToMainNote: isTiedToMainNote,
-                                       execution: execution))
+                 execution: ScoreNotes.GraceExecution? = nil) throws -> ScoreNotes.GraceFigure {
+    try #require(ScoreNotes.GraceFigure(events: pitches.map { try graceEvent([$0], length: length) },
+                                        isSlashed: isSlashed,
+                                        isTiedToMainNote: isTiedToMainNote,
+                                        execution: execution))
 }
 
 //
@@ -551,8 +551,8 @@ func harpChangeIssues(_ changes: String) throws -> [Work.HarpPedalIssue] {
 // The ID of `part`'s harp pedal entry at this time.
 //
 func harpEntryID(at time: Number,
-                 in part: Part<BeatTime, Pitch>) throws -> EntryID {
-    try #require(part.harpPedals.first { $0.time == beatTime(time) }?.entryID)
+                 in part: Part<ScoreTime, Pitch>) throws -> EntryID {
+    try #require(part.harpPedals.first { $0.time == scoreTime(time) }?.entryID)
 }
 
 //
@@ -563,14 +563,14 @@ func harpIssueKinds(_ work: Work) throws -> Set<Work.HarpPedalIssue.Kind> {
 }
 
 //
-// The harp pedal issues of `part`, alone in a standard beat work at this tempo (♩ = 60 by
+// The harp pedal issues of `part`, alone in a standard score-time work at this tempo (♩ = 60 by
 // default, so a quarter note lasts a second).
 //
-func harpIssues(_ part: Part<BeatTime, Pitch>,
+func harpIssues(_ part: Part<ScoreTime, Pitch>,
                 tempo: UInt = 60,
                 rules: HarpPedalRules = HarpPedalRules(),
                 interpretationRules: InterpretationRules? = nil) throws -> [Work.HarpPedalIssue] {
-    let work = Work(content: .standardBeat([part], TempoMap(defaultTempo: Tempo(tempo)), MeterTable(), KeyTable()),
+    let work = Work(content: .standardScore([part], TempoMap(defaultTempo: Tempo(tempo)), MeterTable(), KeyTable()),
                     interpretationRules: interpretationRules)
 
     return try work.harpPedalIssues(partID: part.partID, rules: rules)
@@ -580,19 +580,19 @@ func harpIssues(_ part: Part<BeatTime, Pitch>,
 // The ID of `part`'s first note of this pitch, in any strand.
 //
 func harpNoteID(_ pitch: Pitch,
-                in part: Part<BeatTime, Pitch>) throws -> NoteID {
+                in part: Part<ScoreTime, Pitch>) throws -> NoteID {
     let noteIDs = part.strands.compactMap { $0.noteTable.first { $0.startPitch == pitch }?.noteID }
 
     return try #require(noteIDs.first)
 }
 
 //
-// A standard beat harp part of these notes with these harp pedal entries: each entry's
+// A standard score harp part of these notes with these harp pedal entries: each entry's
 // changes (in harp notation, such as "F♯ B♭"), applied to the setting before it, starting from
 // all natural. An empty string keeps the setting before (all natural for the first entry).
 //
 func harpPart(_ notes: [WrittenNote],
-              entries: [(time: Number, changes: String)]) throws -> Part<BeatTime, Pitch> {
+              entries: [(time: Number, changes: String)]) throws -> Part<ScoreTime, Pitch> {
     var part = try renderingPart(notes)
     var pedals = HarpPedals.allNatural
 
@@ -601,14 +601,14 @@ func harpPart(_ notes: [WrittenNote],
             pedals = try pedals.applying(HarpPedals.Changes(parsing: entry.changes))
         }
 
-        part.harpPedals.insert(time: beatTime(entry.time), pedals: pedals)
+        part.harpPedals.insert(time: scoreTime(entry.time), pedals: pedals)
     }
 
     return part
 }
 
 //
-// A standard beat work at ♩ = 60 of one harp part of these notes and harp pedal entries (see
+// A standard score-time work at ♩ = 60 of one harp part of these notes and harp pedal entries (see
 // `harpPart`), in the key of so many fifths if given.
 //
 func harpWork(_ notes: [WrittenNote],
@@ -617,14 +617,14 @@ func harpWork(_ notes: [WrittenNote],
     let part = try harpPart(notes, entries: entries)
     let keyTable = try fifths.map { try makeKeyTable([(0, $0)]) } ?? KeyTable()
 
-    return Work(content: .standardBeat([part], TempoMap(defaultTempo: Tempo(60)), MeterTable(), keyTable))
+    return Work(content: .standardScore([part], TempoMap(defaultTempo: Tempo(60)), MeterTable(), keyTable))
 }
 
 func hasJointState(in template: Template,
-                   where predicate: (StandardBeatState) -> Bool) throws -> Bool {
+                   where predicate: (StandardScoreState) -> Bool) throws -> Bool {
     var found = false
 
-    try standardBeatChain(of: template, .joint).forEach { transition in
+    try standardScoreChain(of: template, .joint).forEach { transition in
         if case let .state(state) = transition.target, predicate(state) {
             found = true
         }
@@ -639,7 +639,7 @@ func hasJointState(in template: Template,
 //
 func heardNotes(_ work: Work) throws -> [[String]] {
     try work.partIDs.map { partID in
-        let part = try beatPart(work, partID)
+        let part = try scorePart(work, partID)
 
         return part.strands.flatMap { strand in
             strand.noteTable.map { note in
@@ -675,8 +675,8 @@ func isClose(_ lhs: Number,
     abs((lhs - rhs).doubleValue) < 1e-6
 }
 
-func jointNoteEvents(of template: Template) throws -> [NoteEvent<BeatTime, Pitch>] {
-    guard case let .standardBeat(model) = template.content
+func jointNoteEvents(of template: Template) throws -> [NoteEvent<ScoreTime, Pitch>] {
+    guard case let .standardScore(model) = template.content
     else { throw Template.Error.incompatibleOptions }
 
     return try makeNoteEvents(#require(model.chains.chain(for: .joint)).states)
@@ -689,31 +689,31 @@ func key(_ fifths: Int,
 }
 
 // A beat-long key at each beat, for each pitch's 12-TET key.
-func keyboardBeatNotes(_ notes: [(Int, Pitch)]) -> NoteTable<BeatTime, NoteNumber> {
-    var table = NoteTable<BeatTime, NoteNumber>()
+func keyboardScoreNotes(_ notes: [(Int, Pitch)]) -> NoteTable<ScoreTime, NoteNumber> {
+    var table = NoteTable<ScoreTime, NoteNumber>()
 
     for (beat, pitch) in notes {
-        table.insert(attack: beatTime(Number(beat)), duration: beats(1), pitch: keyboardKey(of: pitch))
+        table.insert(attack: scoreTime(Number(beat)), duration: scoreDuration(1), pitch: keyboardKey(of: pitch))
     }
 
     return table
 }
 
 // One key per beat, from `start`, for each pitch's 12-TET key.
-func keyboardBeatPart(_ pitches: [Pitch],
-                      from start: Int = 0,
-                      name: String) -> Part<BeatTime, NoteNumber> {
+func keyboardScorePart(_ pitches: [Pitch],
+                       from start: Int = 0,
+                       name: String) -> Part<ScoreTime, NoteNumber> {
     Part(name: name,
-         noteTable: keyboardBeatNotes(pitches.enumerated().map { (start + $0.offset, $0.element) }))
+         noteTable: keyboardScoreNotes(pitches.enumerated().map { (start + $0.offset, $0.element) }))
 }
 
 // A middle C (60) at 0, lasting a beat, with a figure of one grace note before it.
-func keyboardGraceTable(grace: UInt) throws -> NoteTable<BeatTime, NoteNumber> {
+func keyboardGraceTable(grace: UInt) throws -> NoteTable<ScoreTime, NoteNumber> {
     let gracePitch = try #require(NoteNumber(uintValue: grace))
-    let event = try #require(NoteTable<BeatTime, NoteNumber>.GraceFigure.Event(pitches: [gracePitch]))
-    let figure = try #require(NoteTable<BeatTime, NoteNumber>.GraceFigure(events: [event]))
+    let event = try #require(NoteTable<ScoreTime, NoteNumber>.GraceFigure.Event(pitches: [gracePitch]))
+    let figure = try #require(NoteTable<ScoreTime, NoteNumber>.GraceFigure(events: [event]))
     let middleC = try #require(NoteNumber(uintValue: 60))
-    var table = NoteTable<BeatTime, NoteNumber>()
+    var table = NoteTable<ScoreTime, NoteNumber>()
 
     try table.insert(attack: 0,
                      duration: 1,
@@ -770,8 +770,8 @@ func lastID(of table: MeterTable) throws -> EntryID {
     try #require(table.last).entryID
 }
 
-func later(_ value: Number) -> DirectedDuration<BeatDuration> {
-    DirectedDuration(duration: beats(value), direction: .forward)
+func later(_ value: Number) -> DirectedDuration<ScoreDuration> {
+    DirectedDuration(duration: scoreDuration(value), direction: .forward)
 }
 
 func laterWall(_ milliseconds: UInt) -> DirectedDuration<WallDuration> {
@@ -783,26 +783,26 @@ func laterWall(_ milliseconds: UInt) -> DirectedDuration<WallDuration> {
 func leadInRendering(pickup: Number?) throws -> Work.Rendering {
     var meterTable = MeterTable()
 
-    try meterTable.insert(beatTime: 0, meter: #require(Meter(plain: "4/4")))
+    try meterTable.insert(scoreTime: 0, meter: #require(Meter(plain: "4/4")))
 
     if let pickup {
-        try meterTable.setPickup(beats(pickup))
+        try meterTable.setPickup(scoreDuration(pickup))
     }
 
-    let part = try renderingPart([WrittenNote(0, frac(1, 2), .c4, BeatNotes.Ornamentation(graceBefore: graceFigure([.d4], isSlashed: true)))])
+    let part = try renderingPart([WrittenNote(0, frac(1, 2), .c4, ScoreNotes.Ornamentation(graceBefore: graceFigure([.d4], isSlashed: true)))])
 
     return try renderingWork([part],
                              meterTable: meterTable,
                              rules: InterpretationRules(grace: GraceRules(slashedPlacement: .beforeBeat))).rendered()
 }
 
-func longFermataMark(_ span: BeatDuration) -> Mark<BeatTime> {
+func longFermataMark(_ span: ScoreDuration) -> Mark<ScoreTime> {
     // swiftlint:disable:next force_unwrapping
     .fermata(Fermata(shape: .long), span: PositiveDuration(span)!)
 }
 
-func lowerMordentOrnamentation(written: Pitch?) throws -> BeatNotes.Ornamentation {
-    try BeatNotes.Ornamentation(ornament: ornament(.mordent, .step(.below, written: written)))
+func lowerMordentOrnamentation(written: Pitch?) throws -> ScoreNotes.Ornamentation {
+    try ScoreNotes.Ornamentation(ornament: ornament(.mordent, .step(.below, written: written)))
 }
 
 // `count` bars of 4/4 of the major scale on `tonic` (semitones above C4), as (semitone,
@@ -822,11 +822,11 @@ func majorScaleBars(tonic: Int,
 }
 
 func makeAbsoluteKeyWork() throws -> Work {
-    var part = Part<BeatTime, Frequency>(name: "Sine")
+    var part = Part<ScoreTime, Frequency>(name: "Sine")
 
     part.strands[0].noteTable.insert(attack: 0, duration: 1, pitch: 440)
 
-    return try Work(content: .absoluteBeat([part], TempoMap(), MeterTable(), makeKeyTable([(0, 2)])))
+    return try Work(content: .absoluteScore([part], TempoMap(), MeterTable(), makeKeyTable([(0, 2)])))
 }
 
 func makeAbsoluteWallWork(_ notes: [(UInt, UInt, [Double])]) throws -> Work {
@@ -865,20 +865,20 @@ func makeBar(number: Int) -> MeterTable.Bar {
 //
 func makeBranchingTemplate(maximumOrder: Int = 1) throws -> Template {
     let pitches: [Pitch?] = [.c4, .d4, .e4, .c4, .e4, nil, .d4, .c4, .d4, .e4, .f4, .e4, .d4, .c4]
-    var rawNotes: [(attack: BeatTime, duration: BeatDuration, pitch: Pitch)] = []
+    var rawNotes: [(attack: ScoreTime, duration: ScoreDuration, pitch: Pitch)] = []
 
     for (index, pitch) in pitches.enumerated() {
         if let pitch {
-            rawNotes.append((BeatTime(integerLiteral: Int64(index)), 1, pitch))
+            rawNotes.append((ScoreTime(integerLiteral: Int64(index)), 1, pitch))
         }
     }
 
-    let markovChain = try #require(MarkovChain<Template.State<BeatTime, Pitch>>(maximumOrder: maximumOrder))
+    let markovChain = try #require(MarkovChain<Template.State<ScoreTime, Pitch>>(maximumOrder: maximumOrder))
 
     markovChain.analyzer().analyze(sequence: makeExactStates(makeNoteTableSB(rawNotes).extractNoteEvents()))
 
     return Template(name: "Melody",
-                    content: .standardBeat(Template.Model(chains: .joint(markovChain))))
+                    content: .standardScore(Template.Model(chains: .joint(markovChain))))
 }
 
 //
@@ -917,7 +917,7 @@ func makeExactStates<T, P>(_ noteEvents: [NoteEvent<T, P>]) -> [Template.State<T
 }
 
 //
-// A pedaler for `notes`, alone in a standard beat part at ♩ = 60 (so a whole note lasts 4 s),
+// A pedaler for `notes`, alone in a standard score part at ♩ = 60 (so a whole note lasts 4 s),
 // with every attack and release at or after `from` a candidate, and no beat stronger than
 // another unless `beatStrength` says so.
 //
@@ -925,12 +925,12 @@ func makeHarpPedaler(_ notes: [WrittenNote],
                      start: HarpPedals = .allNatural,
                      from: Number? = nil,
                      rules: HarpPedalRules = HarpPedalRules(),
-                     beatStrength: @escaping (BeatTime) -> Int = { _ in 0 }) throws -> HarpPedaler<BeatTime> {
+                     beatStrength: @escaping (ScoreTime) -> Int = { _ in 0 }) throws -> HarpPedaler<ScoreTime> {
     let part = try renderingPart(notes)
-    let fromTime = from.map { beatTime($0) }
+    let fromTime = from.map { scoreTime($0) }
     var attackTimes: Set<Number> = []
-    var times: Set<BeatTime> = []
-    var writtenAttacks: [NoteID: BeatTime] = [:]
+    var times: Set<ScoreTime> = []
+    var writtenAttacks: [NoteID: ScoreTime] = [:]
 
     for strand in part.strands {
         for note in strand.noteTable {
@@ -963,14 +963,14 @@ func makeHarpPedaler(_ notes: [WrittenNote],
 // and plays the oboe from 3. The work holds every fixture instrument, Vanilla the default.
 //
 func makeInstrumentGapWork() -> Work {
-    var part = Part<BeatTime, Pitch>(name: "Winds")
+    var part = Part<ScoreTime, Pitch>(name: "Winds")
 
     part.strands[0].noteTable.insert(attack: 0, duration: 4, pitch: .c4)
     part.instrumentTable.insert(time: 1, instrumentID: Fixtures.flute)
     part.instrumentTable.insert(time: 2, instrumentID: nil)
     part.instrumentTable.insert(time: 3, instrumentID: Fixtures.oboe)
 
-    return Work(content: .standardBeat([part], TempoMap(), MeterTable(), KeyTable()),
+    return Work(content: .standardScore([part], TempoMap(), MeterTable(), KeyTable()),
                 instruments: Fixtures.instruments,
                 defaultInstrumentID: Fixtures.vanilla)
 }
@@ -988,40 +988,40 @@ func makeInstruments(_ names: String...) -> [InstrumentID: Instrument] {
     return instruments
 }
 
-func makeKeyboardBeatNotes(_ notes: [(Int, UInt)]) -> NoteTable<BeatTime, NoteNumber> {
-    var table = NoteTable<BeatTime, NoteNumber>()
+func makeKeyboardScoreNotes(_ notes: [(Int, UInt)]) -> NoteTable<ScoreTime, NoteNumber> {
+    var table = NoteTable<ScoreTime, NoteNumber>()
 
     for (attack, noteNumber) in notes {
         // swiftlint:disable:next force_unwrapping
-        table.insert(attack: beatTime(Number(attack)), duration: 1, pitch: NoteNumber(uintValue: noteNumber)!)
+        table.insert(attack: scoreTime(Number(attack)), duration: 1, pitch: NoteNumber(uintValue: noteNumber)!)
     }
 
     return table
 }
 
-func makeKeyboardBeatWork(_ noteNumbers: [UInt]) -> Work {
-    var noteTable = NoteTable<BeatTime, NoteNumber>()
+func makeKeyboardScoreWork(_ noteNumbers: [UInt]) -> Work {
+    var noteTable = NoteTable<ScoreTime, NoteNumber>()
 
     for (index, noteNumber) in noteNumbers.enumerated() {
         // swiftlint:disable:next force_unwrapping
-        noteTable.insert(attack: BeatTime(numberValue: Number(index))!,
+        noteTable.insert(attack: ScoreTime(numberValue: Number(index))!,
                          duration: 1,
                          // swiftlint:disable:next force_unwrapping
                          pitch: NoteNumber(uintValue: noteNumber)!)
     }
 
-    return Work(content: .keyboardBeat([Part(name: "Piano", noteTable: noteTable)], TempoMap(), MeterTable(), KeyTable()))
+    return Work(content: .keyboardScore([Part(name: "Piano", noteTable: noteTable)], TempoMap(), MeterTable(), KeyTable()))
 }
 
 // Notes one after another from `start`, as (semitone above C4, whole notes).
 func makeKeyboardScaleNotes(_ music: [(Int, Number)],
-                            from start: Number = 0) -> NoteTable<BeatTime, NoteNumber> {
-    var notes = NoteTable<BeatTime, NoteNumber>()
+                            from start: Number = 0) -> NoteTable<ScoreTime, NoteNumber> {
+    var notes = NoteTable<ScoreTime, NoteNumber>()
     var time = start
 
     for (semitone, duration) in music {
-        notes.insert(attack: beatTime(time),
-                     duration: beats(duration),
+        notes.insert(attack: scoreTime(time),
+                     duration: scoreDuration(duration),
                      pitch: NoteNumber(uintValue: UInt(60 + semitone)).require())
 
         time += duration
@@ -1032,50 +1032,50 @@ func makeKeyboardScaleNotes(_ music: [(Int, Number)],
 
 func makeKeyboardScalePart(_ music: [(Int, Number)],
                            from start: Number = 0,
-                           name: String = "Flute") -> Part<BeatTime, NoteNumber> {
+                           name: String = "Flute") -> Part<ScoreTime, NoteNumber> {
     Part(name: name,
          noteTable: makeKeyboardScaleNotes(music, from: start))
 }
 
-func makeKeyDetectionWork(_ parts: [Part<BeatTime, NoteNumber>],
+func makeKeyDetectionWork(_ parts: [Part<ScoreTime, NoteNumber>],
                           meterTable: MeterTable = MeterTable(),
-                          keyTable: KeyTable<BeatTime> = KeyTable()) -> Work {
-    Work(content: .keyboardBeat(parts, TempoMap(), meterTable, keyTable))
+                          keyTable: KeyTable<ScoreTime> = KeyTable()) -> Work {
+    Work(content: .keyboardScore(parts, TempoMap(), meterTable, keyTable))
 }
 
 // The plain source part's first attack is at 2.
 func makeKeyedSourceWork(_ entries: [(Number, Int)]) throws -> Work {
     try Work(name: "Keyed",
-             content: .standardBeat([makePlainSourcePart()], TempoMap(), MeterTable(), makeKeyTable(entries)))
+             content: .standardScore([makePlainSourcePart()], TempoMap(), MeterTable(), makeKeyTable(entries)))
 }
 
-func makeKeyTable(_ entries: [(Number, Int)]) throws -> KeyTable<BeatTime> {
-    var table = KeyTable<BeatTime>()
+func makeKeyTable(_ entries: [(Number, Int)]) throws -> KeyTable<ScoreTime> {
+    var table = KeyTable<ScoreTime>()
 
     for (time, fifths) in entries {
-        try table.insert(time: beatTime(time), key: key(fifths))
+        try table.insert(time: scoreTime(time), key: key(fifths))
     }
 
     return table
 }
 
-func makeKeyWork(_ keyTable: KeyTable<BeatTime>,
+func makeKeyWork(_ keyTable: KeyTable<ScoreTime>,
                  pitches: [Pitch] = [.c4, .g4]) -> Work {
-    var part = Part<BeatTime, Pitch>(name: "Piano")
+    var part = Part<ScoreTime, Pitch>(name: "Piano")
 
     for (index, pitch) in pitches.enumerated() {
-        part.strands[0].noteTable.insert(attack: beatTime(Number(index)), duration: 1, pitch: pitch)
+        part.strands[0].noteTable.insert(attack: scoreTime(Number(index)), duration: 1, pitch: pitch)
     }
 
-    return Work(content: .standardBeat([part], TempoMap(), MeterTable(), keyTable))
+    return Work(content: .standardScore([part], TempoMap(), MeterTable(), keyTable))
 }
 
 func makeLockedWorkSB() -> (work: Work, partID: PartID) {
-    var part = Part<BeatTime, Pitch>(name: "Violin")
+    var part = Part<ScoreTime, Pitch>(name: "Violin")
 
     part.strands[0].noteTable.insert(attack: 0, duration: 1, pitch: .c4)
 
-    var work = Work(content: .standardBeat([part], TempoMap(), MeterTable(), KeyTable()))
+    var work = Work(content: .standardScore([part], TempoMap(), MeterTable(), KeyTable()))
 
     work.isLocked = true
 
@@ -1084,7 +1084,7 @@ func makeLockedWorkSB() -> (work: Work, partID: PartID) {
 
 func makeMeteredSourceWork(_ meterTable: MeterTable) -> Work {
     Work(name: "Metered",
-         content: .standardBeat([makePlainSourcePart()], TempoMap(), meterTable, KeyTable()))
+         content: .standardScore([makePlainSourcePart()], TempoMap(), meterTable, KeyTable()))
 }
 
 func makeMeterTable(_ entries: [(Number, String)],
@@ -1092,10 +1092,10 @@ func makeMeterTable(_ entries: [(Number, String)],
     var table = MeterTable()
 
     for (time, plain) in entries {
-        try table.insert(beatTime: beatTime(time), meter: meter(plain))
+        try table.insert(scoreTime: scoreTime(time), meter: meter(plain))
     }
 
-    try table.setPickup(beats(pickup))
+    try table.setPickup(scoreDuration(pickup))
 
     return table
 }
@@ -1103,29 +1103,29 @@ func makeMeterTable(_ entries: [(Number, String)],
 func makeMeterWork(meterTable: MeterTable,
                    tempoMap: TempoMap = TempoMap(),
                    notes attacks: [Number]) throws -> Work {
-    var part = Part<BeatTime, Pitch>(name: "Piano")
+    var part = Part<ScoreTime, Pitch>(name: "Piano")
 
     for attack in attacks {
-        part.strands[0].noteTable.insert(attack: beatTime(attack), duration: beats(frac(1, 8)), pitch: .c4)
+        part.strands[0].noteTable.insert(attack: scoreTime(attack), duration: scoreDuration(frac(1, 8)), pitch: .c4)
     }
 
-    return Work(content: .standardBeat([part], tempoMap, meterTable, KeyTable()))
+    return Work(content: .standardScore([part], tempoMap, meterTable, KeyTable()))
 }
 
-func makeNamedStandardBeatWork(_ name: String,
-                               _ notes: [(Number, Number, Pitch)]) -> Work {
-    var noteTable = NoteTable<BeatTime, Pitch>()
+func makeNamedStandardScoreWork(_ name: String,
+                                _ notes: [(Number, Number, Pitch)]) -> Work {
+    var noteTable = NoteTable<ScoreTime, Pitch>()
 
     for (attack, duration, pitch) in notes {
         // swiftlint:disable:next force_unwrapping
-        noteTable.insert(attack: BeatTime(numberValue: attack)!,
+        noteTable.insert(attack: ScoreTime(numberValue: attack)!,
                          // swiftlint:disable:next force_unwrapping
-                         duration: BeatDuration(numberValue: duration)!,
+                         duration: ScoreDuration(numberValue: duration)!,
                          pitch: pitch)
     }
 
     return Work(name: name,
-                content: .standardBeat([Part(name: "Piano", noteTable: noteTable)], TempoMap(), MeterTable(), KeyTable()))
+                content: .standardScore([Part(name: "Piano", noteTable: noteTable)], TempoMap(), MeterTable(), KeyTable()))
 }
 
 //
@@ -1150,8 +1150,8 @@ func makeNoteEvents<T, P>(_ states: [Template.State<T, P>]) -> [NoteEvent<T, P>]
     }
 }
 
-func makeNoteTableSB(_ rawNotes: [(attack: BeatTime, duration: BeatDuration, pitch: Pitch)]) -> NoteTable<BeatTime, Pitch> {
-    var ntab = NoteTable<BeatTime, Pitch>()
+func makeNoteTableSB(_ rawNotes: [(attack: ScoreTime, duration: ScoreDuration, pitch: Pitch)]) -> NoteTable<ScoreTime, Pitch> {
+    var ntab = NoteTable<ScoreTime, Pitch>()
 
     for rawNote in rawNotes {
         ntab.insert(attack: rawNote.attack,
@@ -1162,7 +1162,7 @@ func makeNoteTableSB(_ rawNotes: [(attack: BeatTime, duration: BeatDuration, pit
     return ntab
 }
 
-func makeNoteTriplesSB(_ noteTable: NoteTable<BeatTime, Pitch>) -> [NoteTripleSB] {
+func makeNoteTriplesSB(_ noteTable: NoteTable<ScoreTime, Pitch>) -> [NoteTripleSB] {
     noteTable.notes.map {
         NoteTripleSB(attack: $0.attack,
                      duration: $0.duration,
@@ -1174,11 +1174,11 @@ func makeNoteTriplesSB(_ noteTable: NoteTable<BeatTime, Pitch>) -> [NoteTripleSB
 // One beat each.  Named after its second pitch, so that templates read sensibly in failures.
 //
 func makeOneBeatWork(_ pitches: [Pitch]) -> Work {
-    var noteTable = NoteTable<BeatTime, Pitch>()
+    var noteTable = NoteTable<ScoreTime, Pitch>()
 
     for (index, pitch) in pitches.enumerated() {
         // swiftlint:disable:next force_unwrapping
-        noteTable.insert(attack: BeatTime(numberValue: Number(index))!,
+        noteTable.insert(attack: ScoreTime(numberValue: Number(index))!,
                          duration: 1,
                          pitch: pitch)
     }
@@ -1195,7 +1195,7 @@ func makeOneBeatWork(_ pitches: [Pitch]) -> Work {
     }
 
     return Work(name: name,
-                content: .standardBeat([Part(name: "Piano", noteTable: noteTable)], TempoMap(), MeterTable(), KeyTable()))
+                content: .standardScore([Part(name: "Piano", noteTable: noteTable)], TempoMap(), MeterTable(), KeyTable()))
 }
 
 func makeOrganPatch() throws -> Patch {
@@ -1210,27 +1210,27 @@ func makeOrganPatchTable() throws -> PatchTable {
 }
 
 //
-// A standard beat work: a C4 with a figure before (D5, a sixteenth), a figure after (E4), a
+// A standard score-time work: a C4 with a figure before (D5, a sixteenth), a figure after (E4), a
 // trill with a written partner (D4), and an arpeggio in group 1; a plain D5; and an E4 in
 // group 2.
 //
 func makeOrnamentedStandardWork() throws -> Work {
-    var table = BeatNotes()
+    var table = ScoreNotes()
 
     try table.insert(attack: 0,
                      duration: 1,
                      pitch: .c4,
-                     ornamentation: .init(graceBefore: graceFigure([.d5], length: positiveBeats(1, 16)),
+                     ornamentation: .init(graceBefore: graceFigure([.d5], length: positiveDur(1, 16)),
                                           graceAfter: graceFigure([.e4]),
                                           ornament: ornament(.trill, .step(.above, written: .d4)),
-                                          arpeggio: BeatNotes.Arpeggio(group: 1)))
+                                          arpeggio: ScoreNotes.Arpeggio(group: 1)))
     table.insert(attack: 1, duration: 1, pitch: .d5)
     try table.insert(attack: 2,
                      duration: 1,
                      pitch: .e4,
-                     ornamentation: .init(arpeggio: BeatNotes.Arpeggio(group: 2)))
+                     ornamentation: .init(arpeggio: ScoreNotes.Arpeggio(group: 2)))
 
-    return Work(content: .standardBeat([Part(name: "Piano", noteTable: table)], TempoMap(), MeterTable(), KeyTable()))
+    return Work(content: .standardScore([Part(name: "Piano", noteTable: table)], TempoMap(), MeterTable(), KeyTable()))
 }
 
 // An A4 (440 Hz) with a figure before and a trill with a written partner.
@@ -1252,8 +1252,8 @@ func makeOrnamentedWallWork(graceBefore: Frequency,
 //
 // Two parts holding the same notes, identities and all, which no work may contain.
 //
-func makePartsSharingNotes() -> (Part<BeatTime, Pitch>, Part<BeatTime, Pitch>) {
-    var noteTable = NoteTable<BeatTime, Pitch>()
+func makePartsSharingNotes() -> (Part<ScoreTime, Pitch>, Part<ScoreTime, Pitch>) {
+    var noteTable = NoteTable<ScoreTime, Pitch>()
 
     noteTable.insert(attack: 0, duration: 1, pitch: .c4)
     noteTable.insert(attack: 1, duration: 1, pitch: .e4)
@@ -1262,13 +1262,13 @@ func makePartsSharingNotes() -> (Part<BeatTime, Pitch>, Part<BeatTime, Pitch>) {
             Part(name: "Cello", noteTable: noteTable))
 }
 
-func makePlainSourcePart() -> Part<BeatTime, Pitch> {
-    var noteTable = NoteTable<BeatTime, Pitch>()
+func makePlainSourcePart() -> Part<ScoreTime, Pitch> {
+    var noteTable = NoteTable<ScoreTime, Pitch>()
 
     for (offset, pitch) in [Pitch.c4, .e4, .g4, .c4].enumerated() {
-        noteTable.insert(attack: beatTime(Number(2 + offset)),
+        noteTable.insert(attack: scoreTime(Number(2 + offset)),
                          // swiftlint:disable:next force_unwrapping
-                         duration: BeatDuration(numberValue: 1)!,
+                         duration: ScoreDuration(numberValue: 1)!,
                          pitch: pitch)
     }
 
@@ -1278,21 +1278,21 @@ func makePlainSourcePart() -> Part<BeatTime, Pitch> {
 
 func makePlainSourceWork() -> Work {
     Work(name: "Plain",
-         content: .standardBeat([makePlainSourcePart()], TempoMap(), MeterTable(), KeyTable()))
+         content: .standardScore([makePlainSourcePart()], TempoMap(), MeterTable(), KeyTable()))
 }
 
 func makePosition(beat: Int?) -> MeterTable.Position {
     MeterTable.Position(bar: 1,
                         beat: beat,
                         offset: .zero,
-                        beatLength: beat.map { _ in beats(frac(1, 4)) })
+                        beatLength: beat.map { _ in scoreDuration(frac(1, 4)) })
 }
 
-// A renderer of these standard beat parts at ♩ = 60.
-func makeRenderer(_ parts: [Part<BeatTime, Pitch>],
+// A renderer of these standard score parts at ♩ = 60.
+func makeRenderer(_ parts: [Part<ScoreTime, Pitch>],
                   rules: InterpretationRules? = nil,
                   meterTable: MeterTable = MeterTable(),
-                  keyTable: KeyTable<BeatTime> = KeyTable()) -> Renderer<BeatTime, Pitch> {
+                  keyTable: KeyTable<ScoreTime> = KeyTable()) -> Renderer<ScoreTime, Pitch> {
     Renderer(parts: parts,
              workRules: rules,
              clock: RenderingClock(tempoMap: TempoMap(defaultTempo: Tempo(60)),
@@ -1303,8 +1303,8 @@ func makeRenderer(_ parts: [Part<BeatTime, Pitch>],
 //
 // Down at 1, re-pedaled at 3, up at 5.
 //
-func makeRepedaledPedalTable() -> PedalTable<BeatTime> {
-    var table = PedalTable<BeatTime>()
+func makeRepedaledPedalTable() -> PedalTable<ScoreTime> {
+    var table = PedalTable<ScoreTime>()
 
     table.insert(time: 1, level: .down)
     table.insert(time: 3, level: .up)
@@ -1318,28 +1318,28 @@ func makeRepedaledPedalTable() -> PedalTable<BeatTime> {
 // C D, a four-beat rest, E F, a one-beat rest, then G held for four beats.
 //
 func makeRestSplitTune() -> Work {
-    var noteTable = NoteTable<BeatTime, Pitch>()
+    var noteTable = NoteTable<ScoreTime, Pitch>()
 
     for (attack, duration, pitch) in [(0, 1, Pitch.c4), (1, 1, .d4), (6, 1, .e4), (7, 1, .f4), (9, 4, .g4)] as [(Number, Number, Pitch)] {
         // swiftlint:disable:next force_unwrapping
-        noteTable.insert(attack: BeatTime(numberValue: attack)!,
-                         duration: beats(duration),
+        noteTable.insert(attack: ScoreTime(numberValue: attack)!,
+                         duration: scoreDuration(duration),
                          pitch: pitch)
     }
 
     return Work(name: "Tune",
-                content: .standardBeat([Part(name: "Flute", noteTable: noteTable)], TempoMap(), MeterTable(), KeyTable()))
+                content: .standardScore([Part(name: "Flute", noteTable: noteTable)], TempoMap(), MeterTable(), KeyTable()))
 }
 
 func makeRuledWork() -> Work {
-    var part = Part<BeatTime, Pitch>(name: "Violin",
-                                     interpretationRules: ruledPartRules())
+    var part = Part<ScoreTime, Pitch>(name: "Violin",
+                                      interpretationRules: ruledPartRules())
 
     part.strands[0].noteTable.insert(attack: 0, duration: 1, pitch: .c4)
     part.markTable.insert(time: 1, mark: .caesura(nil))
 
     return Work(name: "Ruled",
-                content: .standardBeat([part], TempoMap(), MeterTable(), KeyTable()),
+                content: .standardScore([part], TempoMap(), MeterTable(), KeyTable()),
                 interpretationRules: ruledWorkRules())
 }
 
@@ -1352,57 +1352,57 @@ func makeSourceContextWork(instrumentID: InstrumentID = Fixtures.oboe) -> Work {
 
     part.dynamicMap.insert(time: .zero, dynamic: .f)
     part.instrumentTable.insert(time: .zero, instrumentID: Fixtures.flute)
-    part.instrumentTable.insert(time: beatTime(1), instrumentID: instrumentID)
+    part.instrumentTable.insert(time: scoreTime(1), instrumentID: instrumentID)
     part.panMap.insert(time: .zero, pan: Pan(horizontal: 30))
-    part.panMap.insert(time: beatTime(1), pan: Fixtures.leftPan)
+    part.panMap.insert(time: scoreTime(1), pan: Fixtures.leftPan)
 
     var tempoMap = TempoMap()
 
-    tempoMap.insert(beatTime: .zero, tempo: Tempo(120))
-    tempoMap.insert(beatTime: beatTime(1), tempo: Fixtures.slowTempo)
+    tempoMap.insert(scoreTime: .zero, tempo: Tempo(120))
+    tempoMap.insert(scoreTime: scoreTime(1), tempo: Fixtures.slowTempo)
 
     return Work(name: "Tune",
-                content: .standardBeat([part], tempoMap, MeterTable(), KeyTable()),
+                content: .standardScore([part], tempoMap, MeterTable(), KeyTable()),
                 instruments: Fixtures.instruments,
                 defaultInstrumentID: Fixtures.vanilla)
 }
 
-func makeStandardBeatBody(_ parts: [Part<BeatTime, Pitch>]) throws -> Work.BeatBody<Pitch> {
-    let work = Work(content: .standardBeat(parts, TempoMap(), MeterTable(), KeyTable()))
+func makeStandardScoreBody(_ parts: [Part<ScoreTime, Pitch>]) throws -> Work.ScoreBody<Pitch> {
+    let work = Work(content: .standardScore(parts, TempoMap(), MeterTable(), KeyTable()))
 
-    return try #require(work.content.body as? Work.BeatBody<Pitch>)
+    return try #require(work.content.body as? Work.ScoreBody<Pitch>)
 }
 
 //
 // A note table snapshot of one note: `startPitch` gliding to `endPitch` (by default, a C4 that
 // doesn't glide).
 //
-func makeStandardBeatNote(attack: Number,
-                          duration: Number,
-                          startPitch: Pitch = .c4,
-                          endPitch: Pitch? = nil) throws -> NoteTable<BeatTime, Pitch>.Note {
-    var table = NoteTable<BeatTime, Pitch>()
+func makeStandardScoreNote(attack: Number,
+                           duration: Number,
+                           startPitch: Pitch = .c4,
+                           endPitch: Pitch? = nil) throws -> NoteTable<ScoreTime, Pitch>.Note {
+    var table = NoteTable<ScoreTime, Pitch>()
 
-    table.insert(attack: beatTime(attack),
-                 duration: beats(duration),
+    table.insert(attack: scoreTime(attack),
+                 duration: scoreDuration(duration),
                  startPitch: startPitch,
                  endPitch: endPitch ?? startPitch)
 
     return try #require(table.first)
 }
 
-func makeStandardBeatWork(_ notes: [(Number, Number, Pitch)]) -> Work {
-    var noteTable = NoteTable<BeatTime, Pitch>()
+func makeStandardScoreWork(_ notes: [(Number, Number, Pitch)]) -> Work {
+    var noteTable = NoteTable<ScoreTime, Pitch>()
 
     for (attack, duration, pitch) in notes {
         // swiftlint:disable:next force_unwrapping
-        noteTable.insert(attack: BeatTime(numberValue: attack)!,
+        noteTable.insert(attack: ScoreTime(numberValue: attack)!,
                          // swiftlint:disable:next force_unwrapping
-                         duration: BeatDuration(numberValue: duration)!,
+                         duration: ScoreDuration(numberValue: duration)!,
                          pitch: pitch)
     }
 
-    return Work(content: .standardBeat([Part(name: "Piano", noteTable: noteTable)], TempoMap(), MeterTable(), KeyTable()))
+    return Work(content: .standardScore([Part(name: "Piano", noteTable: noteTable)], TempoMap(), MeterTable(), KeyTable()))
 }
 
 //
@@ -1410,33 +1410,33 @@ func makeStandardBeatWork(_ notes: [(Number, Number, Pitch)]) -> Work {
 // ramps from 4 to 8.
 //
 func makeTableCopyingSource() throws -> Work {
-    var part = Part<BeatTime, Pitch>(name: "Piano")
+    var part = Part<ScoreTime, Pitch>(name: "Piano")
     var tempoMap = TempoMap()
 
     part.strands[0].noteTable.insert(attack: 2, duration: 2, pitch: .c4)
     part.strands[0].noteTable.insert(attack: 4, duration: 2, pitch: .d4)
 
-    tempoMap.insert(beatTime: 0, tempo: Tempo(96))
-    tempoMap.insert(beatTime: 3, tempo: Tempo(96))
-    tempoMap.insert(beatTime: 3, tempo: Tempo(72))
-    tempoMap.insert(beatTime: 4, tempo: Tempo(80))
-    tempoMap.insert(beatTime: 8, tempo: Tempo(160))
+    tempoMap.insert(scoreTime: 0, tempo: Tempo(96))
+    tempoMap.insert(scoreTime: 3, tempo: Tempo(96))
+    tempoMap.insert(scoreTime: 3, tempo: Tempo(72))
+    tempoMap.insert(scoreTime: 4, tempo: Tempo(80))
+    tempoMap.insert(scoreTime: 8, tempo: Tempo(160))
 
-    return try Work(content: .standardBeat([part],
-                                           tempoMap,
-                                           makeMeterTable([(0, "4/4"), (4, "3/4")]),
-                                           makeKeyTable([(0, 1), (3, 2)])))
+    return try Work(content: .standardScore([part],
+                                            tempoMap,
+                                            makeMeterTable([(0, "4/4"), (4, "3/4")]),
+                                            makeKeyTable([(0, 1), (3, 2)])))
 }
 
 //
-// A beat-time table rule, applying to every kind of table and opting none in by default, with no
+// A score-time table rule, applying to every kind of table and opting none in by default, with no
 // note time ranges unless given.
 //
 func makeTableRule(applyTo: TransformTargets = .all,
                    alsoCarry: TransformTargets = [],
-                   noteTimeRange: ClosedRange<BeatTime>? = nil,
-                   strandRanges: [ClosedRange<BeatTime>?]? = nil,
-                   strandSelections: [Work.StrandSelection?]) -> Part<BeatTime, Pitch>.TableRule {
+                   noteTimeRange: ClosedRange<ScoreTime>? = nil,
+                   strandRanges: [ClosedRange<ScoreTime>?]? = nil,
+                   strandSelections: [Work.StrandSelection?]) -> Part<ScoreTime, Pitch>.TableRule {
     Part.TableRule(alsoCarry: alsoCarry,
                    applyTo: applyTo,
                    noteTimeRange: noteTimeRange,
@@ -1446,13 +1446,13 @@ func makeTableRule(applyTo: TransformTargets = .all,
 
 func makeTempoWork(_ tempoMap: TempoMap,
                    notes: [(attack: Number, duration: Number)]) -> Work {
-    var part = Part<BeatTime, Pitch>(name: "Piano")
+    var part = Part<ScoreTime, Pitch>(name: "Piano")
 
     for note in notes {
-        part.strands[0].noteTable.insert(attack: beatTime(note.attack), duration: beats(note.duration), pitch: .c4)
+        part.strands[0].noteTable.insert(attack: scoreTime(note.attack), duration: scoreDuration(note.duration), pitch: .c4)
     }
 
-    return Work(content: .standardBeat([part], tempoMap, MeterTable(), KeyTable()))
+    return Work(content: .standardScore([part], tempoMap, MeterTable(), KeyTable()))
 }
 
 func makeTimeCodeExtras() -> Extras {
@@ -1481,8 +1481,8 @@ func makeTransposingInstruments() throws -> [InstrumentID: Instrument] {
 
 // A part whose gap plays the default clarinet in B♭, with a clarinet in A from beat 4 and a
 // flute from beat 8; concert keys C major, then D major from beat 6.
-func makeTransposingWork() throws -> (Work, Part<BeatTime, Pitch>) {
-    var part = Part<BeatTime, Pitch>(name: "Clarinet")
+func makeTransposingWork() throws -> (Work, Part<ScoreTime, Pitch>) {
+    var part = Part<ScoreTime, Pitch>(name: "Clarinet")
 
     part.instrumentTable.insert(time: 4, instrumentID: instrumentID("ClarinetA"))
     part.instrumentTable.insert(time: 8, instrumentID: Fixtures.flute)
@@ -1491,16 +1491,16 @@ func makeTransposingWork() throws -> (Work, Part<BeatTime, Pitch>) {
 
     instruments[Fixtures.vanilla] = instruments[instrumentID("ClarinetBb")]
 
-    let work = try Work(content: .standardBeat([part], TempoMap(), MeterTable(), makeKeyTable([(0, 0), (6, 2)])),
+    let work = try Work(content: .standardScore([part], TempoMap(), MeterTable(), makeKeyTable([(0, 0), (6, 2)])),
                         instruments: instruments,
                         defaultInstrumentID: Fixtures.vanilla)
 
     return (work, part)
 }
 
-func makeTransposingWork(_ part: Part<BeatTime, Pitch>,
+func makeTransposingWork(_ part: Part<ScoreTime, Pitch>,
                          keys: [(Number, Int)]) throws -> Work {
-    try Work(content: .standardBeat([part], TempoMap(), MeterTable(), makeKeyTable(keys)),
+    try Work(content: .standardScore([part], TempoMap(), MeterTable(), makeKeyTable(keys)),
              instruments: makeTransposingInstruments(),
              defaultInstrumentID: Fixtures.vanilla)
 }
@@ -1509,10 +1509,10 @@ func makeTransposition(_ stringValue: String) throws -> Instrument.Transposition
     try Instrument.Transposition(stringValue: stringValue)
 }
 
-func makeTwoHandPiano() -> Part<BeatTime, Pitch> {
-    var rightHand = NoteTable<BeatTime, Pitch>()
-    var leftHand = NoteTable<BeatTime, Pitch>()
-    var leftDynamics = DynamicMap<BeatTime>()
+func makeTwoHandPiano() -> Part<ScoreTime, Pitch> {
+    var rightHand = NoteTable<ScoreTime, Pitch>()
+    var leftHand = NoteTable<ScoreTime, Pitch>()
+    var leftDynamics = DynamicMap<ScoreTime>()
 
     rightHand.insert(attack: 0, duration: 1, pitch: .e4)
     rightHand.insert(attack: 1, duration: 1, pitch: .g4)
@@ -1594,13 +1594,13 @@ func makeWorkInfo() -> Work.Info {
 }
 
 // Notes at 0 and 1 (a half note) and at 4; a fermata at 1 over a half, and a caesura at 2.
-func markedPart() -> Part<BeatTime, Pitch> {
-    var part = Part<BeatTime, Pitch>(name: "Test")
+func markedPart() -> Part<ScoreTime, Pitch> {
+    var part = Part<ScoreTime, Pitch>(name: "Test")
 
     part.strands[0].noteTable.insert(attack: 0, duration: 1, pitch: .c4)
     part.strands[0].noteTable.insert(attack: 1, duration: 1, pitch: .d4)
     part.strands[0].noteTable.insert(attack: 4, duration: 1, pitch: .e4)
-    part.markTable.insert(time: 1, mark: longFermataMark(beats(frac(1, 2))))
+    part.markTable.insert(time: 1, mark: longFermataMark(scoreDuration(frac(1, 2))))
     part.markTable.insert(time: 2, mark: .caesura(nil))
 
     return part
@@ -1611,10 +1611,10 @@ func markedPartRules() -> InterpretationRules {
 }
 
 // A quarter-note fermata at 1 and a caesura at 2.
-func markedTable() -> MarkTable<BeatTime> {
-    var table = MarkTable<BeatTime>()
+func markedTable() -> MarkTable<ScoreTime> {
+    var table = MarkTable<ScoreTime>()
 
-    table.insert(time: 1, mark: fermataMark(beats(frac(1, 4))))
+    table.insert(time: 1, mark: fermataMark(scoreDuration(frac(1, 4))))
     table.insert(time: 2, mark: .caesura(nil))
 
     return table
@@ -1629,7 +1629,7 @@ func meter(_ plain: String) -> Meter {
 // `HarpPedalFixture.makePart()` (notes at 0, 2 and 4, C4 to B4), with a bass muffle at 1 and
 // a muffle of the D3 and A3 strings at 3.
 //
-func muffledHarpPart() throws -> Part<BeatTime, Pitch> {
+func muffledHarpPart() throws -> Part<ScoreTime, Pitch> {
     var part = HarpPedalFixture.makePart()
 
     part.harpMuffles.insert(time: 1, muffle: .bassWire)
@@ -1641,11 +1641,11 @@ func muffledHarpPart() throws -> Part<BeatTime, Pitch> {
 //
 // A harp muffle table with a bass muffle at 1/2 and an all-strings muffle at 3/2.
 //
-func muffleTable() -> HarpMuffleTable<BeatTime> {
-    var table = HarpMuffleTable<BeatTime>()
+func muffleTable() -> HarpMuffleTable<ScoreTime> {
+    var table = HarpMuffleTable<ScoreTime>()
 
-    table.insert(time: beatTime(frac(1, 2)), muffle: .bassWire)
-    table.insert(time: beatTime(frac(3, 2)), muffle: .all)
+    table.insert(time: scoreTime(frac(1, 2)), muffle: .bassWire)
+    table.insert(time: scoreTime(frac(3, 2)), muffle: .all)
 
     return table
 }
@@ -1666,12 +1666,12 @@ func octave4Pitch(_ letter: Pitch.Letter,
 }
 
 // An ornament from these parts, which must fit together.
-func ornament(_ sign: BeatNotes.Ornament.Sign?,
-              _ partner: BeatNotes.Ornament.Partner,
-              _ execution: BeatNotes.OrnamentExecution? = nil) throws -> BeatNotes.Ornament {
-    try #require(BeatNotes.Ornament(sign: sign,
-                                    partner: partner,
-                                    execution: execution))
+func ornament(_ sign: ScoreNotes.Ornament.Sign?,
+              _ partner: ScoreNotes.Ornament.Partner,
+              _ execution: ScoreNotes.OrnamentExecution? = nil) throws -> ScoreNotes.Ornament {
+    try #require(ScoreNotes.Ornament(sign: sign,
+                                     partner: partner,
+                                     execution: execution))
 }
 
 //
@@ -1684,9 +1684,9 @@ func pedaledHarpPart(_ notes: [WrittenNote],
                      from: Number? = nil) throws -> PedaledTable {
     var work = try harpWork(notes, entries: entries, fifths: fifths)
 
-    try work.pedalHarpPart(work.partIDs[0], from: from.map { .beat(beatTime($0)) })
+    try work.pedalHarpPart(work.partIDs[0], from: from.map { .score(scoreTime($0)) })
 
-    return try PedaledTable(harpPedals: #require(work.part(work.partIDs[0], as: Part<BeatTime, Pitch>.self)).harpPedals,
+    return try PedaledTable(harpPedals: #require(work.part(work.partIDs[0], as: Part<ScoreTime, Pitch>.self)).harpPedals,
                             work: work)
 }
 
@@ -1700,16 +1700,16 @@ func pianoFrequency(of noteNumber: NoteNumber) -> Frequency {
 }
 
 // A renderer's notes as plain numbers, ordered by start, then pitch.
-func plainNotes(_ notes: [Renderer<BeatTime, Pitch>.Note]) -> [RenderedNote] {
+func plainNotes(_ notes: [Renderer<ScoreTime, Pitch>.Note]) -> [RenderedNote] {
     notes.map { RenderedNote($0.start, $0.end - $0.start, $0.startPitch, $0.endPitch) }
         .sorted { ($0.start, $0.pitch) < ($1.start, $1.pitch) }
 }
 
-// A positive beat duration of `numerator / denominator` whole notes.
-func positiveBeats(_ numerator: Int,
-                   _ denominator: Int = 1) -> PositiveDuration<BeatDuration> {
+// A positive score duration of `numerator / denominator` whole notes.
+func positiveDur(_ numerator: Int,
+                 _ denominator: Int = 1) -> PositiveDuration<ScoreDuration> {
     // swiftlint:disable:next force_unwrapping
-    PositiveDuration(beats(frac(numerator, denominator)))!
+    PositiveDuration(scoreDuration(frac(numerator, denominator)))!
 }
 
 // A positive wall duration of `numerator / denominator` seconds.
@@ -1726,15 +1726,15 @@ func proportion(_ numerator: Int,
     Proportion(numberValue: frac(numerator, denominator))!
 }
 
-func quarterFermataMark(_ quarters: Int) -> Mark<BeatTime> {
-    .fermata(Fermata(), span: positiveBeats(quarters, 4))
+func quarterFermataMark(_ quarters: Int) -> Mark<ScoreTime> {
+    .fermata(Fermata(), span: positiveDur(quarters, 4))
 }
 
-// The rendered notes of a one-part standard beat work of these notes.
+// The rendered notes of a one-part standard score-time work of these notes.
 func render(_ notes: [WrittenNote],
             rules: InterpretationRules? = nil,
             meterTable: MeterTable = MeterTable(),
-            keyTable: KeyTable<BeatTime> = KeyTable()) throws -> [RenderedNote] {
+            keyTable: KeyTable<ScoreTime> = KeyTable()) throws -> [RenderedNote] {
     let work = try renderingWork([renderingPart(notes)],
                                  meterTable: meterTable,
                                  keyTable: keyTable,
@@ -1743,9 +1743,9 @@ func render(_ notes: [WrittenNote],
     return try #require(renderedNotes(work.rendered()).first)
 }
 
-// The rendered notes of each part of a standard beat rendering, ordered by start, then pitch.
+// The rendered notes of each part of a standard score rendering, ordered by start, then pitch.
 func renderedNotes(_ rendering: Work.Rendering) throws -> [[RenderedNote]] {
-    guard case let .standardBeat(parts, _, _, _) = rendering.work.content.cases
+    guard case let .standardScore(parts, _, _, _) = rendering.work.content.cases
     else { throw Work.Error.unsupportedStandardConversion }
 
     return parts.map { part in
@@ -1761,7 +1761,7 @@ func renderedNotes(_ rendering: Work.Rendering) throws -> [[RenderedNote]] {
 func renderedOrnamentFlags(_ notes: [WrittenNote]) throws -> [(pitch: Pitch, isOrnamentNote: Bool)] {
     let work = try renderingWork([renderingPart(notes)])
 
-    guard case let .standardBeat(parts, _, _, _) = try work.rendered().work.content.cases
+    guard case let .standardScore(parts, _, _, _) = try work.rendered().work.content.cases
     else { throw Work.Error.unsupportedStandardConversion }
 
     return try #require(parts.first).strands[0].noteTable
@@ -1771,7 +1771,7 @@ func renderedOrnamentFlags(_ notes: [WrittenNote]) throws -> [(pitch: Pitch, isO
 
 // A rendered work's notes, by part, then by strand, each strand in time order.
 func renderedStrandNotes(_ rendering: Work.Rendering) throws -> [[[RenderedNote]]] {
-    guard case let .standardBeat(parts, _, _, _) = rendering.work.content.cases
+    guard case let .standardScore(parts, _, _, _) = rendering.work.content.cases
     else { throw Work.Error.unsupportedStandardConversion }
 
     return parts.map { part in
@@ -1795,23 +1795,23 @@ func renderedWallPitches(_ noteTable: NoteTable<WallTime, Pitch>,
     return notes.sorted { $0.attack < $1.attack }.map(\.startPitch)
 }
 
-// When a beat time sounds in a rendered work, in seconds, rounded to the millisecond.
+// When a score time sounds in a rendered work, in seconds, rounded to the millisecond.
 func renderedWallSeconds(_ rendering: Work.Rendering,
                          at time: Number) throws -> Number {
     let tempoMap = try #require(rendering.work.tempoMap)
-    let seconds = TimeConverter(tempoMap: tempoMap).wallTime(at: beatTime(time)).numberValue
+    let seconds = TimeConverter(tempoMap: tempoMap).wallTime(at: scoreTime(time)).numberValue
 
     return round(seconds * 1_000) / 1_000
 }
 
-// A standard beat part of these notes, with these rules.
+// A standard score part of these notes, with these rules.
 func renderingPart(_ notes: [WrittenNote],
-                   rules: InterpretationRules? = nil) throws -> Part<BeatTime, Pitch> {
-    var table = BeatNotes()
+                   rules: InterpretationRules? = nil) throws -> Part<ScoreTime, Pitch> {
+    var table = ScoreNotes()
 
     for note in notes {
-        try table.insert(attack: beatTime(note.attack),
-                         duration: beats(note.duration),
+        try table.insert(attack: scoreTime(note.attack),
+                         duration: scoreDuration(note.duration),
                          startPitch: note.pitch,
                          endPitch: note.endPitch ?? note.pitch,
                          extras: note.extras,
@@ -1821,18 +1821,18 @@ func renderingPart(_ notes: [WrittenNote],
     return Part(name: "Part", noteTable: table, interpretationRules: rules)
 }
 
-// A standard beat work at ♩ = 60 of these parts.
+// A standard score-time work at ♩ = 60 of these parts.
 // A part with one strand of written notes per element of `strands`, in order.
-func renderingStrandedPart(_ strands: [[WrittenNote]]) throws -> Part<BeatTime, Pitch> {
+func renderingStrandedPart(_ strands: [[WrittenNote]]) throws -> Part<ScoreTime, Pitch> {
     try Part(name: "Stranded",
              strands: strands.map { try Strand(noteTable: renderingPart($0).strands[0].noteTable) })
 }
 
-func renderingWork(_ parts: [Part<BeatTime, Pitch>],
+func renderingWork(_ parts: [Part<ScoreTime, Pitch>],
                    meterTable: MeterTable = MeterTable(),
-                   keyTable: KeyTable<BeatTime> = KeyTable(),
+                   keyTable: KeyTable<ScoreTime> = KeyTable(),
                    rules: InterpretationRules? = nil) -> Work {
-    Work(content: .standardBeat(parts, TempoMap(defaultTempo: Tempo(60)), meterTable, keyTable),
+    Work(content: .standardScore(parts, TempoMap(defaultTempo: Tempo(60)), meterTable, keyTable),
          interpretationRules: rules)
 }
 
@@ -1865,12 +1865,12 @@ func ringingReleases(_ notes: [WrittenNote],
 }
 
 //
-// Each pitch's notes' releases, in attack order, of `part` alone in a standard beat work at this
+// Each pitch's notes' releases, in attack order, of `part` alone in a standard score-time work at this
 // tempo, rendered with harp strings ringing.
 //
-func ringingReleases(_ part: Part<BeatTime, Pitch>,
+func ringingReleases(_ part: Part<ScoreTime, Pitch>,
                      tempo: UInt = 60) throws -> [Pitch: [Number]] {
-    let work = Work(content: .standardBeat([part], TempoMap(defaultTempo: Tempo(tempo)), MeterTable(), KeyTable()))
+    let work = Work(content: .standardScore([part], TempoMap(defaultTempo: Tempo(tempo)), MeterTable(), KeyTable()))
 
     return try ringingReleases(of: work.rendered(options: RenderingOptions(letsHarpStringsRing: true)).work)
 }
@@ -1879,7 +1879,7 @@ func ringingReleases(_ part: Part<BeatTime, Pitch>,
 // Each pitch's notes' releases, in attack order, in the first part of `work`.
 //
 func ringingReleases(of work: Work) throws -> [Pitch: [Number]] {
-    let part = try #require(work.part(work.partIDs[0], as: Part<BeatTime, Pitch>.self))
+    let part = try #require(work.part(work.partIDs[0], as: Part<ScoreTime, Pitch>.self))
     var releases: [Pitch: [Number]] = [:]
 
     for note in part.strands.flatMap({ Array($0.noteTable) }).sorted(by: { $0.attack < $1.attack }) {
@@ -1895,27 +1895,27 @@ func ringingReleases(of work: Work) throws -> [Pitch: [Number]] {
 // besides the F2.
 //
 func ringingWirePart(muffles: [(time: Number, text: String)],
-                     notes: [WrittenNote] = []) throws -> Part<BeatTime, Pitch> {
+                     notes: [WrittenNote] = []) throws -> Part<ScoreTime, Pitch> {
     var part = try harpPart([WrittenNote(0, frac(1, 4), .f2)] + notes,
                             entries: [(0, ""), (1, "F♯")])
 
     for muffle in muffles {
-        try part.harpMuffles.insert(time: beatTime(muffle.time), muffle: HarpMuffle(parsing: muffle.text))
+        try part.harpMuffles.insert(time: scoreTime(muffle.time), muffle: HarpMuffle(parsing: muffle.text))
     }
 
     return part
 }
 
-func rollArpeggio(_ anchor: ArpeggioAnchor) -> BeatNotes.Arpeggio {
-    BeatNotes.Arpeggio(group: 1,
-                       execution: BeatNotes.ArpeggioExecution(spread: .perTone(positiveBeats(1, 32)),
-                                                              anchor: anchor))
+func rollArpeggio(_ anchor: ArpeggioAnchor) -> ScoreNotes.Arpeggio {
+    ScoreNotes.Arpeggio(group: 1,
+                        execution: ScoreNotes.ArpeggioExecution(spread: .perTone(positiveDur(1, 32)),
+                                                                anchor: anchor))
 }
 
 //
 // A part of two strands, each with one note of the same roll, group 1.
 //
-func rolledAcrossStrandsPart() throws -> Part<BeatTime, Pitch> {
+func rolledAcrossStrandsPart() throws -> Part<ScoreTime, Pitch> {
     let upper = try renderingPart([WrittenNote(0, 1, .c5, rollOrnamentation(group: 1))])
     let lower = try renderingPart([WrittenNote(0, 1, .c3, rollOrnamentation(group: 1))])
 
@@ -1923,18 +1923,18 @@ func rolledAcrossStrandsPart() throws -> Part<BeatTime, Pitch> {
 }
 
 func rolledAcrossStrandsPart(in work: Work,
-                             at index: Int = 0) throws -> Part<BeatTime, Pitch> {
-    try #require(work.part(work.partIDs[index], as: Part<BeatTime, Pitch>.self))
+                             at index: Int = 0) throws -> Part<ScoreTime, Pitch> {
+    try #require(work.part(work.partIDs[index], as: Part<ScoreTime, Pitch>.self))
 }
 
 // A rolled chord tone, a thirty-second apart.
 func rollOrnamentation(group: ArpeggioGroup = 1,
                        direction: ArpeggioDirection? = nil,
-                       anchor: ArpeggioAnchor? = nil) -> BeatNotes.Ornamentation {
-    BeatNotes.Ornamentation(arpeggio: BeatNotes.Arpeggio(group: group,
-                                                         direction: direction,
-                                                         execution: BeatNotes.ArpeggioExecution(spread: .perTone(positiveBeats(1, 32)),
-                                                                                                anchor: anchor)))
+                       anchor: ArpeggioAnchor? = nil) -> ScoreNotes.Ornamentation {
+    ScoreNotes.Ornamentation(arpeggio: ScoreNotes.Arpeggio(group: group,
+                                                           direction: direction,
+                                                           execution: ScoreNotes.ArpeggioExecution(spread: .perTone(positiveDur(1, 32)),
+                                                                                                   anchor: anchor)))
 }
 
 func ruledPartRules() -> InterpretationRules {
@@ -1950,8 +1950,8 @@ func sampleExtras(_ value: String) -> Extras {
 }
 
 // An ornamentation of one slashed grace note of this pitch.
-func slashedGrace(_ pitch: Pitch) throws -> BeatNotes.Ornamentation {
-    try BeatNotes.Ornamentation(graceBefore: graceFigure([pitch], isSlashed: true))
+func slashedGrace(_ pitch: Pitch) throws -> ScoreNotes.Ornamentation {
+    try ScoreNotes.Ornamentation(graceBefore: graceFigure([pitch], isSlashed: true))
 }
 
 func slurExtras(start: SlurHalf? = nil,
@@ -1972,12 +1972,12 @@ func slurExtras(start: SlurHalf? = nil,
 //
 // The slur IDs on the halves of `strand`'s slurs.
 //
-func slurIDs(in strand: Strand<BeatTime, Pitch>) -> Set<String> {
+func slurIDs(in strand: Strand<ScoreTime, Pitch>) -> Set<String> {
     strand.noteTable.slurIDs
 }
 
 // The slur markers on each note of `strand`, in time order.
-func slurMarkers(in strand: Strand<BeatTime, Pitch>) -> [[Extra.Name]] {
+func slurMarkers(in strand: Strand<ScoreTime, Pitch>) -> [[Extra.Name]] {
     let names = [Extra.slurStart.name, Extra.slurEnd.name]
 
     return strand.noteTable.map { note in
@@ -1986,7 +1986,7 @@ func slurMarkers(in strand: Strand<BeatTime, Pitch>) -> [[Extra.Name]] {
 }
 
 // The slur markers on each note of `table`, by note.
-func slurMarkersByNote(_ table: NoteTable<BeatTime, Pitch>) -> [NoteID: [String]] {
+func slurMarkersByNote(_ table: NoteTable<ScoreTime, Pitch>) -> [NoteID: [String]] {
     let names = [Extra.slurStart.name, Extra.slurEnd.name]
 
     return Dictionary(uniqueKeysWithValues: table.notes.map { note in
@@ -1997,7 +1997,7 @@ func slurMarkersByNote(_ table: NoteTable<BeatTime, Pitch>) -> [NoteID: [String]
 //
 // The slur IDs on `note`'s slur halves, in the order its extras hold them (by name).
 //
-func slurValues(_ note: NoteTable<BeatTime, Pitch>.StoredNote) -> [String] {
+func slurValues(_ note: NoteTable<ScoreTime, Pitch>.StoredNote) -> [String] {
     (note.extras?.elements ?? []).compactMap { element in
         guard element.name == Extra.slurStart.name || element.name == Extra.slurEnd.name,
               case let .string(slurID)? = element.values.first
@@ -2010,7 +2010,7 @@ func slurValues(_ note: NoteTable<BeatTime, Pitch>.StoredNote) -> [String] {
 // A violin whose "Melody" strand slurs C4 at 0, D4 at 1 and E4 at 2 (slur 1), and whose
 // "Copies" strand is empty.
 func slurredViolinWork() -> Work {
-    var melody = NoteTable<BeatTime, Pitch>()
+    var melody = NoteTable<ScoreTime, Pitch>()
 
     melody.insert(attack: 0,
                   duration: 1,
@@ -2028,33 +2028,33 @@ func slurredViolinWork() -> Work {
                       strands: [Strand(name: "Melody", noteTable: melody),
                                 Strand(name: "Copies", noteTable: NoteTable())])
 
-    return Work(content: .standardBeat([violin],
-                                       TempoMap(),
-                                       MeterTable(),
-                                       KeyTable()),
+    return Work(content: .standardScore([violin],
+                                        TempoMap(),
+                                        MeterTable(),
+                                        KeyTable()),
                 instruments: Fixtures.instruments,
                 defaultInstrumentID: Fixtures.vanilla)
 }
 
-func sortedJointStates(of template: Template) throws -> [Template.State<BeatTime, Pitch>] {
-    guard case let .standardBeat(model) = template.content
+func sortedJointStates(of template: Template) throws -> [Template.State<ScoreTime, Pitch>] {
+    guard case let .standardScore(model) = template.content
     else { throw Template.Error.incompatibleOptions }
 
     return try #require(model.chains.chain(for: .joint)).states.sorted()
 }
 
-func sortedStandardBeatStates(of template: Template,
-                              _ role: Template.ChainRole) throws -> [Template.State<BeatTime, Pitch>] {
-    guard case let .standardBeat(model) = template.content
+func sortedStandardScoreStates(of template: Template,
+                               _ role: Template.ChainRole) throws -> [Template.State<ScoreTime, Pitch>] {
+    guard case let .standardScore(model) = template.content
     else { throw Template.Error.incompatibleOptions }
 
     return try #require(model.chains.chain(for: role)).states.sorted()
 }
 
-func standardBeatChain(of template: Template,
-                       _ role: Template.ChainRole) throws -> MarkovChain<Template.State<BeatTime, Pitch>> {
+func standardScoreChain(of template: Template,
+                        _ role: Template.ChainRole) throws -> MarkovChain<Template.State<ScoreTime, Pitch>> {
     switch template.content {
-    case let .standardBeat(model):
+    case let .standardScore(model):
         return try #require(model.chains.chain(for: role))
 
     default:
@@ -2062,56 +2062,56 @@ func standardBeatChain(of template: Template,
     }
 }
 
-func standardBeatNoteEvents(of work: Work) throws -> [NoteEvent<BeatTime, Pitch>] {
-    try standardBeatNoteTable(of: work).extractNoteEvents()
+func standardScoreNoteEvents(of work: Work) throws -> [NoteEvent<ScoreTime, Pitch>] {
+    try standardScoreNoteTable(of: work).extractNoteEvents()
 }
 
-func standardBeatNoteEventsOrEmpty(of work: Work) -> [NoteEvent<BeatTime, Pitch>] {
-    guard case let .standardBeat(parts, _, _, _) = work.content.cases
+func standardScoreNoteEventsOrEmpty(of work: Work) -> [NoteEvent<ScoreTime, Pitch>] {
+    guard case let .standardScore(parts, _, _, _) = work.content.cases
     else { return [] }
 
     return parts.first?.strands[0].noteTable.extractNoteEvents() ?? []
 }
 
-func standardBeatNoteTable(of work: Work) throws -> NoteTable<BeatTime, Pitch> {
-    guard case let .standardBeat(parts, _, _, _) = work.content.cases
+func standardScoreNoteTable(of work: Work) throws -> NoteTable<ScoreTime, Pitch> {
+    guard case let .standardScore(parts, _, _, _) = work.content.cases
     else { throw Template.Error.incompatibleOptions }
 
     return try #require(parts.first).strands[0].noteTable
 }
 
-func standardBeatNoteTriples(of work: Work) throws -> [NoteTripleSB] {
-    guard case let .standardBeat(parts, _, _, _) = work.content.cases
+func standardScoreNoteTriples(of work: Work) throws -> [NoteTripleSB] {
+    guard case let .standardScore(parts, _, _, _) = work.content.cases
     else { throw Template.Error.incompatibleOptions }
 
     return try makeNoteTriplesSB(#require(parts.first).strands[0].noteTable)
 }
 
-func standardBeatParts(of work: Work) -> [Part<BeatTime, Pitch>] {
-    guard case let .standardBeat(parts, _, _, _) = work.content.cases
+func standardScoreParts(of work: Work) -> [Part<ScoreTime, Pitch>] {
+    guard case let .standardScore(parts, _, _, _) = work.content.cases
     else { return [] }
 
     return parts
 }
 
-func standardBeatPitches(of work: Work) throws -> [Pitch] {
-    guard case let .standardBeat(parts, _, _, _) = work.content.cases
+func standardScorePitches(of work: Work) throws -> [Pitch] {
+    guard case let .standardScore(parts, _, _, _) = work.content.cases
     else { throw Template.Error.incompatibleOptions }
 
     return try makeNoteTriplesSB(#require(parts.first).strands[0].noteTable).map(\.pitch)
 }
 
-func standardBeatStates(of template: Template,
-                        _ role: Template.ChainRole) throws -> [Template.State<BeatTime, Pitch>] {
-    try standardBeatChain(of: template, role).states
+func standardScoreStates(of template: Template,
+                         _ role: Template.ChainRole) throws -> [Template.State<ScoreTime, Pitch>] {
+    try standardScoreChain(of: template, role).states
 }
 
 //
 // Each transition of the chain with `role`, by its source and target, with its weight.
 //
-func standardBeatTransitions(of template: Template,
-                             _ role: Template.ChainRole) throws -> [String: UInt] {
-    guard case let .standardBeat(model) = template.content
+func standardScoreTransitions(of template: Template,
+                              _ role: Template.ChainRole) throws -> [String: UInt] {
+    guard case let .standardScore(model) = template.content
     else { throw Template.Error.incompatibleOptions }
 
     var result: [String: UInt] = [:]
@@ -2123,8 +2123,8 @@ func standardBeatTransitions(of template: Template,
     return result
 }
 
-func standardBeatVocabulary(of template: Template) throws -> Template.Vocabulary<BeatTime, Pitch> {
-    guard case let .standardBeat(model) = template.content
+func standardScoreVocabulary(of template: Template) throws -> Template.Vocabulary<ScoreTime, Pitch> {
+    guard case let .standardScore(model) = template.content
     else { throw Template.Error.incompatibleOptions }
 
     return model.vocabulary
@@ -2135,9 +2135,9 @@ func standardBeatVocabulary(of template: Template) throws -> Template.Vocabulary
 // strands.
 //
 func standardSpellings(of work: Work) throws -> Set<String> {
-    let converted = try #require(try work.convert(timeBasis: .beat, pitchNotation: .standard))
+    let converted = try #require(try work.convert(timeBasis: .score, pitchNotation: .standard))
 
-    guard case let .standardBeat(parts, _, _, _) = converted.content.cases
+    guard case let .standardScore(parts, _, _, _) = converted.content.cases
     else { throw Work.Error.unsupportedStandardConversion }
 
     return Set(parts.flatMap { part in
@@ -2167,7 +2167,7 @@ func standardWallPitches(of work: Work?) throws -> [Pitch] {
 }
 
 func summary(of table: MeterTable) -> [String] {
-    table.map { "\($0.meter.plain)@\($0.beatTime.numberValue.simplified)" }
+    table.map { "\($0.meter.plain)@\($0.scoreTime.numberValue.simplified)" }
 }
 
 // Swaps C4 and G4 and keeps every other pitch, so a mapping can reorder a
@@ -2185,34 +2185,34 @@ func swapCAndG(_ pitch: Pitch) -> Pitch {
     }
 }
 
-// A beat-to-beat note converter that swaps C4 and G4 and doubles every length.
-func swappingNoteConverter() -> BeatNotes.Converter<BeatTime, Pitch> {
-    BeatNotes.Converter(pitch: swapCAndG) { beats($0.numberValue * 2) }
+// A score-to-score note converter that swaps C4 and G4 and doubles every length.
+func swappingNoteConverter() -> ScoreNotes.Converter<ScoreTime, Pitch> {
+    ScoreNotes.Converter(pitch: swapCAndG) { scoreDuration($0.numberValue * 2) }
 }
 
 //
-// The traced notes of `part`, rendered alone in a standard beat work at ♩ = 60.
+// The traced notes of `part`, rendered alone in a standard score-time work at ♩ = 60.
 //
-func tracedNotes(_ part: Part<BeatTime, Pitch>) throws -> [Work.TracedNote<BeatTime, Pitch>] {
-    try #require(renderingWork([part]).tracedRendering().tracedNotes(partID: part.partID, as: Part<BeatTime, Pitch>.self))
+func tracedNotes(_ part: Part<ScoreTime, Pitch>) throws -> [Work.TracedNote<ScoreTime, Pitch>] {
+    try #require(renderingWork([part]).tracedRendering().tracedNotes(partID: part.partID, as: Part<ScoreTime, Pitch>.self))
 }
 
 // A figure before (D5, a sixteenth), a figure after (E4, taking a quarter of the note), a
 // trill with a written partner (D4), and a fermata adding a quarter.
-func transformableOrnamentation() throws -> BeatNotes.Ornamentation {
-    try BeatNotes.Ornamentation(graceBefore: graceFigure([.d5], length: positiveBeats(1, 16)),
-                                graceAfter: graceFigure([.e4], execution: BeatNotes.GraceExecution(fromMain: .share(proportion(1, 4)))),
-                                ornament: ornament(.trill, .step(.above, written: .d4)),
-                                fermata: Fermata(execution: FermataExecution(hold: .added(positiveBeats(1, 4)))))
+func transformableOrnamentation() throws -> ScoreNotes.Ornamentation {
+    try ScoreNotes.Ornamentation(graceBefore: graceFigure([.d5], length: positiveDur(1, 16)),
+                                 graceAfter: graceFigure([.e4], execution: ScoreNotes.GraceExecution(fromMain: .share(proportion(1, 4)))),
+                                 ornament: ornament(.trill, .step(.above, written: .d4)),
+                                 fermata: Fermata(execution: FermataExecution(hold: .added(positiveDur(1, 4)))))
 }
 
-func trillOrnamentation(written: Pitch?) throws -> BeatNotes.Ornamentation {
-    try BeatNotes.Ornamentation(ornament: ornament(.trill, .step(.above, written: written)))
+func trillOrnamentation(written: Pitch?) throws -> ScoreNotes.Ornamentation {
+    try ScoreNotes.Ornamentation(ornament: ornament(.trill, .step(.above, written: written)))
 }
 
 // A C4 half note at 0, with this fermata, and a D4 half note after it.
-func twoNotePart(_ fermata: Fermata<BeatTime>? = nil) throws -> Part<BeatTime, Pitch> {
-    try renderingPart([WrittenNote(0, frac(1, 2), .c4, fermata.map { BeatNotes.Ornamentation(fermata: $0) }),
+func twoNotePart(_ fermata: Fermata<ScoreTime>? = nil) throws -> Part<ScoreTime, Pitch> {
+    try renderingPart([WrittenNote(0, frac(1, 2), .c4, fermata.map { ScoreNotes.Ornamentation(fermata: $0) }),
                        WrittenNote(frac(1, 2), frac(1, 2), .d4)])
 }
 
@@ -2223,14 +2223,14 @@ func violinStrandIDs(_ work: Work) -> (StrandID, StrandID) {
     return (strands[0].strandID, strands[1].strandID)
 }
 
-func violinStrands(_ work: Work) -> [Strand<BeatTime, Pitch>] {
+func violinStrands(_ work: Work) -> [Strand<ScoreTime, Pitch>] {
     // swiftlint:disable:next force_unwrapping
-    work.part(work.partIDs[0], as: Part<BeatTime, Pitch>.self)!.strands
+    work.part(work.partIDs[0], as: Part<ScoreTime, Pitch>.self)!.strands
 }
 
 func wallAttacks(of work: Work) throws -> [Double] {
-    guard case let .standardBeat(parts, tempoMap, _, _) = work.content.cases
-    else { throw Work.Error.timeBasisMismatch(expected: .beat) }
+    guard case let .standardScore(parts, tempoMap, _, _) = work.content.cases
+    else { throw Work.Error.timeBasisMismatch(expected: .score) }
 
     let converter = TimeConverter(tempoMap: tempoMap)
 
@@ -2245,10 +2245,10 @@ func wallDuration(_ milliseconds: UInt) -> WallDuration {
 }
 
 //
-// A rendered beat work's clock: its times in seconds, from its tempo map, as the harp pedal
+// A rendered score-time work's clock: its times in seconds, from its tempo map, as the harp pedal
 // checks hear it.
 //
-func wallSeconds(_ rendered: Work) -> (BeatTime) -> Number {
+func wallSeconds(_ rendered: Work) -> (ScoreTime) -> Number {
     let converter = TimeConverter(tempoMap: rendered.tempoMap ?? TempoMap())
 
     return { converter.wallTime(at: $0).numberValue }

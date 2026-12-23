@@ -15,8 +15,8 @@ extension Work {
     /// opens the content’s body to call it. Members that don’t mention the body’s types, such as
     /// ``partCount``, can be used on `any Work.Body` directly.
     ///
-    /// Bodies come in two kinds, ``Work/BeatBody`` and ``Work/WallBody``, one for each
-    /// `TimeBasis`, each generic over its pitch type. ``Work/BeatTimeBody`` narrows to the
+    /// Bodies come in two kinds, ``Work/ScoreBody`` and ``Work/WallBody``, one for each
+    /// `TimeBasis`, each generic over its pitch type. ``Work/ScoreTimeBody`` narrows to the
     /// first, and ``Work/WallTimeBody`` to the second.
     public protocol Body<TimeType, PitchType>: Sendable {
 

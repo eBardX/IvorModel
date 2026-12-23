@@ -16,11 +16,11 @@ struct TemplateGenerateTests {
 extension TemplateGenerateTests {
     @Test
     func generateWork_everyContentKind_keepsTheTemplatesNotationAndBasis() throws {
-        let works = try [WorkGoldenFixture.absoluteBeatWork(),
+        let works = try [WorkGoldenFixture.absoluteScoreWork(),
                          WorkGoldenFixture.absoluteWallWork(),
-                         WorkGoldenFixture.keyboardBeatWork(),
+                         WorkGoldenFixture.keyboardScoreWork(),
                          WorkGoldenFixture.keyboardWallWork(),
-                         WorkGoldenFixture.standardBeatWork(),
+                         WorkGoldenFixture.standardScoreWork(),
                          WorkGoldenFixture.standardWallWork()]
 
         for work in works {
@@ -42,8 +42,8 @@ extension TemplateGenerateTests {
 
     @Test
     func generateWork_invalidLimit() throws {
-        let mc = try #require(MarkovChain<Template.State<BeatTime, Pitch>>())
-        let tmpl = Template(name: "Test", content: .standardBeat(Template.Model(chains: .joint(mc))))
+        let mc = try #require(MarkovChain<Template.State<ScoreTime, Pitch>>())
+        let tmpl = Template(name: "Test", content: .standardScore(Template.Model(chains: .joint(mc))))
 
         #expect(throws: Template.Error.self) {
             try tmpl.generateWork(name: "Generated",
@@ -55,8 +55,8 @@ extension TemplateGenerateTests {
 
     @Test
     func generateWork_invalidOrder() throws {
-        let mc = try #require(MarkovChain<Template.State<BeatTime, Pitch>>(maximumOrder: 1))
-        let tmpl = Template(name: "Test", content: .standardBeat(Template.Model(chains: .joint(mc))))
+        let mc = try #require(MarkovChain<Template.State<ScoreTime, Pitch>>(maximumOrder: 1))
+        let tmpl = Template(name: "Test", content: .standardScore(Template.Model(chains: .joint(mc))))
 
         #expect(throws: Template.Error.self) {
             try tmpl.generateWork(name: "Generated",
@@ -74,7 +74,7 @@ extension TemplateGenerateTests {
                                                       maximumOrder: 1,
                                                       name: "Piano")
         let generated = try template.generateWork(name: "New", partName: "Melody", order: 1, limit: 4)
-        let part = try #require(generated.part(generated.partIDs[0], as: Part<BeatTime, Pitch>.self))
+        let part = try #require(generated.part(generated.partIDs[0], as: Part<ScoreTime, Pitch>.self))
 
         #expect(generated.partCount == 1)
         #expect(part.strands.count == 1)
@@ -86,16 +86,16 @@ extension TemplateGenerateTests {
     func generateWork_morph_everyCurveEndsInOtherTemplate(curve: Template.MorphCurve) throws {
         let cs = try analyzeMixTemplate(makeOneBeatWork(Array(repeating: .c4, count: 6)))
         let ds = try analyzeMixTemplate(makeOneBeatWork(Array(repeating: .d4, count: 6)))
-        let options = StandardBeatOptions(length: .noteCount(30),
-                                          stopsAtEnd: false,
-                                          backsOff: true,
-                                          templateMix: .morph(to: .init(ds), over: 10, curve: curve))
+        let options = StandardScoreOptions(length: .noteCount(30),
+                                           stopsAtEnd: false,
+                                           backsOff: true,
+                                           templateMix: .morph(to: .init(ds), over: 10, curve: curve))
 
-        let pitches = try standardBeatPitches(of: cs.generateWork(name: "G",
-                                                                  partName: "Part",
-                                                                  options: .standardBeat(options),
-                                                                  seed: 5,
-                                                                  mixingWith: [ds]))
+        let pitches = try standardScorePitches(of: cs.generateWork(name: "G",
+                                                                   partName: "Part",
+                                                                   options: .standardScore(options),
+                                                                   seed: 5,
+                                                                   mixingWith: [ds]))
 
         #expect(pitches.count == 30)
         #expect(pitches.first == .c4)
@@ -111,17 +111,17 @@ extension TemplateGenerateTests {
                                       (3, 3, .e5),
                                       (3, 1, .g5),
                                       (3, 2, .b5)])
-        let mc = try #require(MarkovChain<Template.State<BeatTime, Pitch>>(maximumOrder: 1))
+        let mc = try #require(MarkovChain<Template.State<ScoreTime, Pitch>>(maximumOrder: 1))
 
         mc.analyzer().analyze(sequence: makeExactStates(source.extractNoteEvents()))
 
-        let tmpl = Template(name: "Test", content: .standardBeat(Template.Model(chains: .joint(mc))))
+        let tmpl = Template(name: "Test", content: .standardScore(Template.Model(chains: .joint(mc))))
         let work = try tmpl.generateWork(name: "Generated",
                                          partName: "Part",
                                          order: 1,
                                          limit: 100)
 
-        guard case let .standardBeat(parts, _, _, _) = work.content.cases
+        guard case let .standardScore(parts, _, _, _) = work.content.cases
         else { Issue.record("Unexpected content"); return }
 
         let generated = try #require(parts.first).strands[0].noteTable
@@ -131,13 +131,13 @@ extension TemplateGenerateTests {
 
     @Test
     func generateWork_success() throws {
-        let mc = try #require(MarkovChain<Template.State<BeatTime, Pitch>>(maximumOrder: 1))
-        let event = NoteEvent<BeatTime, Pitch>(tiedPitches: [NoteEvent<BeatTime, Pitch>.TiedPitch(pitch: .c4)],
-                                               duration: 1)
+        let mc = try #require(MarkovChain<Template.State<ScoreTime, Pitch>>(maximumOrder: 1))
+        let event = NoteEvent<ScoreTime, Pitch>(tiedPitches: [NoteEvent<ScoreTime, Pitch>.TiedPitch(pitch: .c4)],
+                                                duration: 1)
 
         mc.analyzer().analyze(sequence: makeExactStates([event, event]))
 
-        let tmpl = Template(name: "Test", content: .standardBeat(Template.Model(chains: .joint(mc))))
+        let tmpl = Template(name: "Test", content: .standardScore(Template.Model(chains: .joint(mc))))
 
         let work = try tmpl.generateWork(name: "Generated",
                                          partName: "Melody",
@@ -147,7 +147,7 @@ extension TemplateGenerateTests {
         #expect(work.name == "Generated")
         #expect(work.partName(at: 0) == "Melody")
         #expect(work.pitchNotation == .standard)
-        #expect(work.timeBasis == .beat)
+        #expect(work.timeBasis == .score)
         #expect(work.partCount == 1)
     }
 }

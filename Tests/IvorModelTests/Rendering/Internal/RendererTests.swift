@@ -13,7 +13,7 @@ struct RendererTests {
 // MARK: -
 
 extension RendererTests {
-    private typealias Moment = Renderer<BeatTime, Pitch>.Moment
+    private typealias Moment = Renderer<ScoreTime, Pitch>.Moment
 
     @Test
     func init_keysAttacksAndReleasesByPart() throws {
@@ -57,17 +57,17 @@ extension RendererTests {
 
     @Test
     func render_aFermataBecomesAMarkOverItsWrittenSpan() throws {
-        let fermata = Fermata<BeatTime>(shape: .long)
-        let output = try makeRenderer([renderingPart([WrittenNote(1, frac(1, 2), .c4, BeatNotes.Ornamentation(fermata: fermata))])]).render()
+        let fermata = Fermata<ScoreTime>(shape: .long)
+        let output = try makeRenderer([renderingPart([WrittenNote(1, frac(1, 2), .c4, ScoreNotes.Ornamentation(fermata: fermata))])]).render()
         let marks = try #require(output.fermataMarks.first)
 
         #expect(marks.map(\.time) == [1])
-        #expect(marks.map(\.mark) == [.fermata(fermata, span: positiveBeats(1, 2))])
+        #expect(marks.map(\.mark) == [.fermata(fermata, span: positiveDur(1, 2))])
     }
 
     @Test
     func render_anEarlyStartIsTheLeadIn() throws {
-        let part = try renderingPart([WrittenNote(0, frac(1, 2), .c4, BeatNotes.Ornamentation(graceBefore: graceFigure([.d4], isSlashed: true)))])
+        let part = try renderingPart([WrittenNote(0, frac(1, 2), .c4, ScoreNotes.Ornamentation(graceBefore: graceFigure([.d4], isSlashed: true)))])
         let output = makeRenderer([part],
                                   rules: InterpretationRules(grace: GraceRules(slashedPlacement: .beforeBeat))).render()
 

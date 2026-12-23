@@ -12,36 +12,36 @@ struct DynamicMapIndexTests {
 extension DynamicMapIndexTests {
     @Test
     func comparable() {
-        #expect(DynamicMap<BeatTime>.Index(0) < DynamicMap<BeatTime>.Index(1))
-        #expect(!(DynamicMap<BeatTime>.Index(1) < DynamicMap<BeatTime>.Index(0)))
+        #expect(DynamicMap<ScoreTime>.Index(0) < DynamicMap<ScoreTime>.Index(1))
+        #expect(!(DynamicMap<ScoreTime>.Index(1) < DynamicMap<ScoreTime>.Index(0)))
     }
 
     @Test
     func comparable_notLessThanSelf() {
-        #expect(!(DynamicMap<BeatTime>.Index(2) < DynamicMap<BeatTime>.Index(2))) // swiftlint:disable:this identical_operands
+        #expect(!(DynamicMap<ScoreTime>.Index(2) < DynamicMap<ScoreTime>.Index(2))) // swiftlint:disable:this identical_operands
     }
 
     @Test
     func equality() {
-        #expect(DynamicMap<BeatTime>.Index(3) == DynamicMap<BeatTime>.Index(3)) // swiftlint:disable:this identical_operands
+        #expect(DynamicMap<ScoreTime>.Index(3) == DynamicMap<ScoreTime>.Index(3)) // swiftlint:disable:this identical_operands
     }
 
     @Test
     func hashable() {
-        let indices: Set = [DynamicMap<BeatTime>.Index(0),
-                            DynamicMap<BeatTime>.Index(0),
-                            DynamicMap<BeatTime>.Index(1)]
+        let indices: Set = [DynamicMap<ScoreTime>.Index(0),
+                            DynamicMap<ScoreTime>.Index(0),
+                            DynamicMap<ScoreTime>.Index(1)]
 
         #expect(indices.count == 2)
     }
 
     @Test
     func inequality() {
-        #expect(DynamicMap<BeatTime>.Index(3) != DynamicMap<BeatTime>.Index(4))
+        #expect(DynamicMap<ScoreTime>.Index(3) != DynamicMap<ScoreTime>.Index(4))
     }
 
     @Test
     func init_storesOffset() {
-        #expect(DynamicMap<BeatTime>.Index(5).offset == 5)
+        #expect(DynamicMap<ScoreTime>.Index(5).offset == 5)
     }
 }

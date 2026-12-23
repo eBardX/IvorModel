@@ -16,13 +16,13 @@ extension MeterTable {
     // Invariants 2 and 3: a non-zero pickup needs a metered entry at 0, must be shorter than its
     // bar, and must end no later than the second entry.
     //
-    internal static func isValid(pickup: BeatDuration,
+    internal static func isValid(pickup: ScoreDuration,
                                  for entries: [StoredEntry]) -> Bool {
         guard !pickup.isZero
         else { return true }
 
         guard let first = entries.first,
-              first.beatTime == .zero,
+              first.scoreTime == .zero,
               let barLength = first.meter.barLength,
               pickup < barLength
         else { return false }
@@ -30,7 +30,7 @@ extension MeterTable {
         guard entries.count > 1
         else { return true }
 
-        return BeatTime.zero + pickup <= entries[1].beatTime
+        return ScoreTime.zero + pickup <= entries[1].scoreTime
     }
 
     // MARK: Internal Instance Properties
@@ -48,12 +48,12 @@ extension MeterTable {
     // MARK: Internal Instance Methods
 
     //
-    // The meter in effect at `beatTime` and the distance from the start of the bar that contains
+    // The meter in effect at `scoreTime` and the distance from the start of the bar that contains
     // it, or `nil` before the first entry. The pickup bar counts as the tail of a full bar, so a
     // time in it is as far from the bar's start as it would be in a full bar. A free bar gives 0.
     //
-    internal func barOffset(at beatTime: BeatTime) -> (meter: Meter, offset: BeatDuration)? {
-        guard let index = governingIndex(at: beatTime)
+    internal func barOffset(at scoreTime: ScoreTime) -> (meter: Meter, offset: ScoreDuration)? {
+        guard let index = governingIndex(at: scoreTime)
         else { return nil }
 
         let meter = entries[index].meter
@@ -63,19 +63,19 @@ extension MeterTable {
 
         if index == 0,
            pickupMeter != nil,
-           beatTime < .zero + pickup {
-            return (meter, barLength - pickup + (beatTime - .zero))
+           scoreTime < .zero + pickup {
+            return (meter, barLength - pickup + (scoreTime - .zero))
         }
 
         let span = spans()[index]
 
-        return (meter, beatTime - span.barStart(span.barNumber(containing: beatTime)))
+        return (meter, scoreTime - span.barStart(span.barNumber(containing: scoreTime)))
     }
 
     //
     // Every bar overlapping `range`, each with the index of the entry that governs it.
     //
-    internal func barsWithEntryIndex(overlapping range: Range<BeatTime>) -> [(bar: Bar, entryIndex: Int)] {
+    internal func barsWithEntryIndex(overlapping range: Range<ScoreTime>) -> [(bar: Bar, entryIndex: Int)] {
         guard !range.isEmpty
         else { return [] }
 
@@ -87,7 +87,7 @@ extension MeterTable {
             let shift = barLength - pickup
             let beatStarts = meter.beatOffsets
                 .filter { $0 >= shift }
-                .map { BeatTime.zero + ($0 - shift) }
+                .map { ScoreTime.zero + ($0 - shift) }
 
             result.append((Bar(number: 0,
                                range: .zero..<(.zero + pickup),
@@ -148,10 +148,10 @@ extension MeterTable {
         return result
     }
 
-    internal func entryIndex(at beatTime: BeatTime) -> Int? {
-        let index = entries.partitioningIndex { beatTime <= $0.beatTime }
+    internal func entryIndex(at scoreTime: ScoreTime) -> Int? {
+        let index = entries.partitioningIndex { scoreTime <= $0.scoreTime }
 
-        return index < entries.endIndex && entries[index].beatTime == beatTime ? index : nil
+        return index < entries.endIndex && entries[index].scoreTime == scoreTime ? index : nil
     }
 
     internal func firstIndex(entryID: EntryID) -> Int? {
@@ -159,56 +159,56 @@ extension MeterTable {
     }
 
     //
-    // The index of the entry in effect at `beatTime`: the last at or before it.
+    // The index of the entry in effect at `scoreTime`: the last at or before it.
     //
-    internal func governingIndex(at beatTime: BeatTime) -> Int? {
-        let index = entries.partitioningIndex { beatTime < $0.beatTime }
+    internal func governingIndex(at scoreTime: ScoreTime) -> Int? {
+        let index = entries.partitioningIndex { scoreTime < $0.scoreTime }
 
         return index > entries.startIndex ? index - 1 : nil
     }
 
-    internal func insertionIndex(for beatTime: BeatTime) -> Int {
-        entries.partitioningIndex { beatTime < $0.beatTime }
+    internal func insertionIndex(for scoreTime: ScoreTime) -> Int {
+        entries.partitioningIndex { scoreTime < $0.scoreTime }
     }
 
     //
-    // Whether the grid draws a barline at `beatTime`: an entry, the end of the pickup bar, or a
+    // Whether the grid draws a barline at `scoreTime`: an entry, the end of the pickup bar, or a
     // bar start within a span. Nothing before the first entry is a barline.
     //
-    internal func isBarline(_ beatTime: BeatTime) -> Bool {
-        guard let index = governingIndex(at: beatTime)
+    internal func isBarline(_ scoreTime: ScoreTime) -> Bool {
+        guard let index = governingIndex(at: scoreTime)
         else { return false }
 
-        if entries[index].beatTime == beatTime {
+        if entries[index].scoreTime == scoreTime {
             return true
         }
 
         let span = spans()[index]
 
-        guard beatTime >= span.start
+        guard scoreTime >= span.start
         else { return false }
 
        // inside the pickup bar
 
-        return span.isOnBarline(beatTime)
+        return span.isOnBarline(scoreTime)
     }
 
     //
-    // The first barline the grid draws after `beatTime`, or `nil` if there's none (inside the
+    // The first barline the grid draws after `scoreTime`, or `nil` if there's none (inside the
     // free bar that runs on for ever, or before the first entry).
     //
-    internal func nextBarline(after beatTime: BeatTime) -> BeatTime? {
-        guard let index = governingIndex(at: beatTime)
-        else { return entries.first?.beatTime }
+    internal func nextBarline(after scoreTime: ScoreTime) -> ScoreTime? {
+        guard let index = governingIndex(at: scoreTime)
+        else { return entries.first?.scoreTime }
 
         let span = spans()[index]
 
-        guard beatTime >= span.start
+        guard scoreTime >= span.start
         else { return span.start }
 
   // inside the pickup bar
 
-        return span.barEnd(span.barNumber(containing: beatTime))
+        return span.barEnd(span.barNumber(containing: scoreTime))
     }
 
     //
@@ -221,7 +221,7 @@ extension MeterTable {
         else { return }
 
         guard let first = entries.first,
-              first.beatTime == .zero,
+              first.scoreTime == .zero,
               let barLength = first.meter.barLength
         else { pickup = .zero; return }
 
@@ -230,8 +230,8 @@ extension MeterTable {
         }
 
         if entries.count > 1,
-           entries[1].beatTime < .zero + pickup {
-            pickup = entries[1].beatTime - .zero
+           entries[1].scoreTime < .zero + pickup {
+            pickup = entries[1].scoreTime - .zero
         }
     }
 
@@ -243,8 +243,8 @@ extension MeterTable {
         var number = 1
 
         for (index, entry) in entries.enumerated() {
-            let end = index + 1 < entries.count ? entries[index + 1].beatTime : nil
-            let start = index == 0 && entry.beatTime == .zero ? .zero + pickup : entry.beatTime
+            let end = index + 1 < entries.count ? entries[index + 1].scoreTime : nil
+            let start = index == 0 && entry.scoreTime == .zero ? .zero + pickup : entry.scoreTime
             let barCount: Int? = if let end {
                 if let barLength = entry.meter.barLength {
                     ceiling((end - start).numberValue / barLength.numberValue).exact.intValue

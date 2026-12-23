@@ -16,8 +16,8 @@ struct NoteTableStandardTests {
 // MARK: -
 
 extension NoteTableStandardTests {
-    private typealias NoteTableSB = NoteTable<BeatTime, Pitch>
-    private typealias Ornamentation = BeatNotes.Ornamentation
+    private typealias NoteTableSB = NoteTable<ScoreTime, Pitch>
+    private typealias Ornamentation = ScoreNotes.Ornamentation
 
     @Test
     func augment_factorOfOne_changesNothing() throws {
@@ -74,7 +74,7 @@ extension NoteTableStandardTests {
         //
         #expect(duration4 == 2)
 
-        var attack4: BeatTime?
+        var attack4: ScoreTime?
 
         for note in table where note.noteID == noteID2 {
             attack4 = note.attack
@@ -93,7 +93,7 @@ extension NoteTableStandardTests {
 
         try table.augment(by: Number(2), noteIDs: [noteID1])
 
-        var attacks: [BeatTime] = []
+        var attacks: [ScoreTime] = []
 
         for note in table {
             attacks.append(note.attack)
@@ -121,8 +121,8 @@ extension NoteTableStandardTests {
 
         let ornamentation = try #require(table.first?.ornamentation)
 
-        #expect(ornamentation.graceBefore?.events.first?.length == positiveBeats(1, 8))
-        #expect(ornamentation.fermata?.execution?.hold == .added(positiveBeats(1, 2)))
+        #expect(ornamentation.graceBefore?.events.first?.length == positiveDur(1, 8))
+        #expect(ornamentation.fermata?.execution?.hold == .added(positiveDur(1, 2)))
         //
         // Shares are unchanged:
         //
@@ -220,8 +220,8 @@ extension NoteTableStandardTests {
 
         let ornamentation = try #require(table.first?.ornamentation)
 
-        #expect(ornamentation.graceBefore?.events.first?.length == positiveBeats(1, 32))
-        #expect(ornamentation.fermata?.execution?.hold == .added(positiveBeats(1, 8)))
+        #expect(ornamentation.graceBefore?.events.first?.length == positiveDur(1, 32))
+        #expect(ornamentation.fermata?.execution?.hold == .added(positiveDur(1, 8)))
     }
 
     @Test
@@ -235,7 +235,7 @@ extension NoteTableStandardTests {
         //
         let middleC = try #require(NoteNumber(uintValue: 60))
 
-        #expect(throws: NoteTable<BeatTime, NoteNumber>.Error.invertFailure(0, 1, middleC, middleC)) {
+        #expect(throws: NoteTable<ScoreTime, NoteNumber>.Error.invertFailure(0, 1, middleC, middleC)) {
             try table.invert()
         }
     }
@@ -261,7 +261,7 @@ extension NoteTableStandardTests {
 
     @Test
     func invert_flipsAMordentsSide() throws {
-        var table = BeatNotes()
+        var table = ScoreNotes()
 
         try table.insert(attack: 0,
                          duration: 1,
@@ -301,7 +301,7 @@ extension NoteTableStandardTests {
         //
         let original = table
 
-        #expect(throws: NoteTable<BeatTime, NoteNumber>.Error.invertFailure(1, 1, 60, 60)) {
+        #expect(throws: NoteTable<ScoreTime, NoteNumber>.Error.invertFailure(1, 1, 60, 60)) {
             try table.invert()
         }
 
@@ -390,11 +390,11 @@ extension NoteTableStandardTests {
 
         table.insert(attack: 4, duration: 1, pitch: .d4)
 
-        let directedDuration = try #require(BeatTime(0).duration(to: 2))
+        let directedDuration = try #require(ScoreTime(0).duration(to: 2))
 
         try table.move(by: directedDuration, noteIDs: [noteID1])
 
-        var attacks: [BeatTime] = []
+        var attacks: [ScoreTime] = []
 
         for note in table {
             attacks.append(note.attack)
@@ -418,7 +418,7 @@ extension NoteTableStandardTests {
 
         table.insert(attack: 0, duration: 1, pitch: .c4)
 
-        let directedDuration = try #require(BeatTime(0).duration(to: 2))
+        let directedDuration = try #require(ScoreTime(0).duration(to: 2))
 
         try table.move(by: directedDuration)
 
@@ -526,7 +526,7 @@ extension NoteTableStandardTests {
         table.insert(attack: 2, duration: 1, pitch: .d4)
 
         #expect(throws: NoteTableSB.Error.invalidAnchor) {
-            try table.reverse(within: BeatTime(1)...3)
+            try table.reverse(within: ScoreTime(1)...3)
         }
     }
 
@@ -559,7 +559,7 @@ extension NoteTableStandardTests {
 
         try table.reverse()
 
-        var spans: [(pitch: Pitch, attack: BeatTime, release: BeatTime)] = []
+        var spans: [(pitch: Pitch, attack: ScoreTime, release: ScoreTime)] = []
 
         for note in table {
             spans.append((note.startPitch, note.attack, note.release))
@@ -587,7 +587,7 @@ extension NoteTableStandardTests {
 
         try table.reverse(noteIDs: [phraseID1, phraseID2])
 
-        var phraseAttacks: [BeatTime] = []
+        var phraseAttacks: [ScoreTime] = []
 
         for note in table where note.noteID == phraseID1 || note.noteID == phraseID2 {
             phraseAttacks.append(note.attack)
@@ -602,7 +602,7 @@ extension NoteTableStandardTests {
         //
         // The notes outside the selection are untouched:
         //
-        #expect(table.timeRange == BeatTime(0)...21)
+        #expect(table.timeRange == ScoreTime(0)...21)
     }
 
     @Test
@@ -699,9 +699,9 @@ extension NoteTableStandardTests {
 
         table.insert(attack: 0, duration: 1, pitch: .c4)
 
-        try table.reverse(within: BeatTime(0)...4)
+        try table.reverse(within: ScoreTime(0)...4)
 
-        #expect(table.timeRange == BeatTime(3)...4)
+        #expect(table.timeRange == ScoreTime(3)...4)
     }
 
     @Test
@@ -709,7 +709,7 @@ extension NoteTableStandardTests {
         var table = NoteTableSB()
 
         try table.invert(around: Pitch.c4...Pitch.g4)
-        try table.reverse(within: BeatTime(0)...4)
+        try table.reverse(within: ScoreTime(0)...4)
         try table.transpose(by: DirectedInterval(interval: .major2, direction: .ascending))
 
         #expect(table.isEmpty)
@@ -737,21 +737,21 @@ extension NoteTableStandardTests {
         let middleC = try #require(NoteNumber(uintValue: 60))
         let semitone = try #require(middleC.interval(to: NoteNumber(uintValue: 61).unsafelyUnwrapped))
 
-        #expect(throws: NoteTable<BeatTime, NoteNumber>.Error.transposeFailure(0, 1, middleC, middleC)) {
+        #expect(throws: NoteTable<ScoreTime, NoteNumber>.Error.transposeFailure(0, 1, middleC, middleC)) {
             try table.transpose(by: semitone)
         }
     }
 
     @Test
     func transpose_laterNoteFails_leavesTheTableUnchanged() {
-        var table = NoteTable<BeatTime, NoteNumber>()
+        var table = NoteTable<ScoreTime, NoteNumber>()
 
         table.insert(attack: 0, duration: 1, pitch: 60)
         table.insert(attack: 1, duration: 1, pitch: 127)
 
         let original = table
 
-        #expect(throws: NoteTable<BeatTime, NoteNumber>.Error.transposeFailure(1, 1, 127, 127)) {
+        #expect(throws: NoteTable<ScoreTime, NoteNumber>.Error.transposeFailure(1, 1, 127, 127)) {
             try table.transpose(by: DirectedInterval(interval: 1, direction: .ascending))
         }
 

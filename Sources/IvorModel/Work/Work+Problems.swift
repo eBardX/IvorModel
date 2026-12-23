@@ -19,12 +19,12 @@ extension Work {
     /// - Returns:  The problems, holds first, then fermata spans, grace figures and arpeggios,
     ///             each in time order.
     public func problems() -> [Problem] {
-        if let body = content.body as? any BeatTimeBody {
-            return _beatProblems(body)
+        if let body = content.body as? any ScoreTimeBody {
+            return _scoreProblems(body)
         }
 
         guard let body = content.body as? any WallTimeBody
-        else { preconditionFailure("A work's body is of beat or wall time") }
+        else { preconditionFailure("A work's body is of score or wall time") }
 
         return _wallProblems(body)
     }
@@ -66,10 +66,6 @@ extension Work {
         }
 
         return problems.sorted { ($0.attack, $0.problem.partIndex ?? 0) < ($1.attack, $1.problem.partIndex ?? 0) }.map(\.problem)
-    }
-
-    private static func _beatTime(_ number: Number) -> WorkTime? {
-        BeatTime(numberValue: number).map(WorkTime.beat)
     }
 
     //
@@ -157,12 +153,16 @@ extension Work {
 
     private static func _order(_ time: WorkTime) -> Number {
         switch time {
-        case let .beat(time):
+        case let .score(time):
             time.numberValue
 
         case let .wall(time):
             time.numberValue
         }
+    }
+
+    private static func _scoreTime(_ number: Number) -> WorkTime? {
+        ScoreTime(numberValue: number).map(WorkTime.score)
     }
 
     //
@@ -208,14 +208,6 @@ extension Work {
 
     // MARK: Private Instance Methods
 
-    private func _beatProblems(_ body: some BeatTimeBody) -> [Problem] {
-        _problems(body.parts,
-                  clock: RenderingClock(tempoMap: body.tempoMap,
-                                        meterTable: body.meterTable,
-                                        keyTable: body.keyTable),
-                  time: Self._beatTime)
-    }
-
     private func _problems(_ parts: [Part<some RenderableTime, some PitchProtocol>],
                            clock: RenderingClock,
                            time: (Number) -> WorkTime?) -> [Problem] {
@@ -227,6 +219,14 @@ extension Work {
             + Self._spanProblems(parts, time: time)
             + Self._graceProblems(parts, time: time).sorted { ($0.time.map(Self._order) ?? 0) < ($1.time.map(Self._order) ?? 0) }
             + Self._arpeggioProblems(parts, time: time)
+    }
+
+    private func _scoreProblems(_ body: some ScoreTimeBody) -> [Problem] {
+        _problems(body.parts,
+                  clock: RenderingClock(tempoMap: body.tempoMap,
+                                        meterTable: body.meterTable,
+                                        keyTable: body.keyTable),
+                  time: Self._scoreTime)
     }
 
     private func _wallProblems(_ body: some WallTimeBody) -> [Problem] {

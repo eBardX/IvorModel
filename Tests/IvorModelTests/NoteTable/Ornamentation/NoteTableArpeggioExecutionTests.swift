@@ -13,7 +13,7 @@ struct NoteTableArpeggioExecutionTests {
 // MARK: -
 
 extension NoteTableArpeggioExecutionTests {
-    typealias Execution = BeatNotes.ArpeggioExecution
+    typealias Execution = ScoreNotes.ArpeggioExecution
 
     @Test
     func codable_omitsNilFields() throws {
@@ -36,9 +36,9 @@ extension NoteTableArpeggioExecutionTests {
 
     @Test
     func scaled() {
-        let execution = Execution(spread: .perTone(positiveBeats(1, 64)), anchor: .lastOnBeat)
+        let execution = Execution(spread: .perTone(positiveDur(1, 64)), anchor: .lastOnBeat)
 
-        #expect(execution.scaled(by: 2) == Execution(spread: .perTone(positiveBeats(1, 32)), anchor: .lastOnBeat))
+        #expect(execution.scaled(by: 2) == Execution(spread: .perTone(positiveDur(1, 32)), anchor: .lastOnBeat))
         #expect(execution.scaled(by: 0) == nil)
         #expect(Execution(anchor: .lastOnBeat).scaled(by: 0) == Execution(anchor: .lastOnBeat))
     }

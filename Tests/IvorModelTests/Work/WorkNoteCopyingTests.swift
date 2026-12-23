@@ -9,7 +9,7 @@ import XestiNumbers
 import XestiTools
 
 struct WorkNoteCopyingTests {
-    private let inPlace = DirectedDuration(duration: BeatDuration.zero, direction: .same)
+    private let inPlace = DirectedDuration(duration: ScoreDuration.zero, direction: .same)
 }
 
 // MARK: -
@@ -29,7 +29,7 @@ extension WorkNoteCopyingTests {
         let copied = try work.copyNotes(Set(StrandFixture.piano(source).noteIDs),
                                         from: source,
                                         toNewStrandsOf: fluteID,
-                                        movedBy: beatOffset(1, .forward))
+                                        movedBy: scoreOffset(1, .forward))
         let flute = StrandFixture.flute(work)
 
         #expect(copied.partIDs.isEmpty)
@@ -63,9 +63,9 @@ extension WorkNoteCopyingTests {
                            from: source,
                            toNewStrandsOf: partID,
                            keepingInstrumentAndDynamics: true,
-                           movedBy: beatOffset(1, .forward))
+                           movedBy: scoreOffset(1, .forward))
 
-        let part = try beatPart(work, partID)
+        let part = try scorePart(work, partID)
         let names = part.strands.map { strand in
             strand.instrumentTable?.map { $0.instrumentID.flatMap { work.instrument($0)?.name } }
         }
@@ -112,8 +112,8 @@ extension WorkNoteCopyingTests {
         let oldPartIDs = work.partIDs
         let noteIDs = allNoteIDs(source)
         let copied = try work.copyNotesToNewParts(noteIDs, from: source, movedBy: inPlace)
-        let piano = try beatPart(work, copied.partIDs[0])
-        let flute = try beatPart(work, copied.partIDs[1])
+        let piano = try scorePart(work, copied.partIDs[0])
+        let flute = try scorePart(work, copied.partIDs[1])
 
         #expect(work.partIDs == oldPartIDs + copied.partIDs)
         #expect(copied.strandIDs == piano.strandIDs + flute.strandIDs)
@@ -138,7 +138,7 @@ extension WorkNoteCopyingTests {
         let source = StrandFixture.work()
 
         do {
-            try work.copyNotesToNewParts(allNoteIDs(source), from: source, movedBy: beatOffset(1, .backward))
+            try work.copyNotesToNewParts(allNoteIDs(source), from: source, movedBy: scoreOffset(1, .backward))
 
             Issue.record("The move should fail")
         } catch {
@@ -161,7 +161,7 @@ extension WorkNoteCopyingTests {
         let original = work
 
         #expect(throws: Work.Error.self) {
-            try work.copyNotesToNewParts(allNoteIDs(source), from: source, movedBy: beatOffset(1, .backward))
+            try work.copyNotesToNewParts(allNoteIDs(source), from: source, movedBy: scoreOffset(1, .backward))
         }
         #expect(work.partIDs == original.partIDs)
         #expect(work.content.body.noteIDs == original.content.body.noteIDs)
@@ -173,7 +173,7 @@ extension WorkNoteCopyingTests {
         let source = makeInstrumentGapWork()
         var work = emptyWork()
         let copied = try work.copyNotesToNewParts(allNoteIDs(source), from: source, movedBy: inPlace)
-        let part = try beatPart(work, copied.partIDs[0])
+        let part = try scorePart(work, copied.partIDs[0])
         let names = part.instrumentTable.map { $0.instrumentID.flatMap { work.instrument($0)?.name } }
         let defaultName = source.defaultInstrument.name
 
@@ -182,10 +182,10 @@ extension WorkNoteCopyingTests {
     }
 
     @Test
-    func copyNotesToNewParts_beatOffsetIntoAWallWork_throws() {
+    func copyNotesToNewParts_scoreOffsetIntoAWallWork_throws() {
         var wall = Work(content: .empty(timeBasis: .wall, pitchNotation: .standard))
 
-        #expect(throws: Work.Error.timeBasisMismatch(expected: .beat)) {
+        #expect(throws: Work.Error.timeBasisMismatch(expected: .score)) {
             try wall.copyNotesToNewParts([], from: StrandFixture.work(), movedBy: inPlace)
         }
     }
@@ -193,10 +193,10 @@ extension WorkNoteCopyingTests {
     @Test
     func copyNotesToNewParts_bringsHarpTables() throws {
         let source = try renderingWork([muffledHarpPart()])
-        let original = try beatPart(source, source.partIDs[0])
+        let original = try scorePart(source, source.partIDs[0])
         var work = emptyWork()
-        let copied = try work.copyNotesToNewParts(allNoteIDs(source), from: source, movedBy: beatOffset(2, .forward))
-        let part = try beatPart(work, copied.partIDs[0])
+        let copied = try work.copyNotesToNewParts(allNoteIDs(source), from: source, movedBy: scoreOffset(2, .forward))
+        let part = try scorePart(work, copied.partIDs[0])
         let span = try #require(original.timeRange)
         let trimmed = original.trimmingTables(to: span)
 
@@ -208,11 +208,11 @@ extension WorkNoteCopyingTests {
 
     @Test
     func copyNotesToNewParts_bringsWhatBelongsToThePart() throws {
-        let source = try WorkGoldenFixture.standardBeatWork()
-        let original = try beatPart(source, source.partIDs[0])
+        let source = try WorkGoldenFixture.standardScoreWork()
+        let original = try scorePart(source, source.partIDs[0])
         var work = emptyWork()
         let copied = try work.copyNotesToNewParts(allNoteIDs(source), from: source, movedBy: inPlace)
-        let part = try beatPart(work, copied.partIDs[0])
+        let part = try scorePart(work, copied.partIDs[0])
 
         #expect(part.partID != original.partID)
         #expect(part.name == original.name)
@@ -234,7 +234,7 @@ extension WorkNoteCopyingTests {
         let start = try #require(violinStrands(source)[0].noteTable.first?.noteID)
         var work = emptyWork()
         let copied = try work.copyNotesToNewParts([start], from: source, movedBy: inPlace)
-        let part = try beatPart(work, copied.partIDs[0])
+        let part = try scorePart(work, copied.partIDs[0])
 
         //
         // The strand with none of the notes isn't copied.
@@ -248,7 +248,7 @@ extension WorkNoteCopyingTests {
         let source = StrandFixture.work()
         var work = emptyWork()
         let copied = try work.copyNotesToNewParts(allNoteIDs(source), from: source, movedBy: inPlace)
-        let oboeID = try #require(beatPart(work, copied.partIDs[0]).instrumentTable.first?.instrumentID)
+        let oboeID = try #require(scorePart(work, copied.partIDs[0]).instrumentTable.first?.instrumentID)
 
         #expect(oboeID != Fixtures.oboe)
         #expect(work.instrument(oboeID) == source.instrument(Fixtures.oboe))
@@ -257,7 +257,7 @@ extension WorkNoteCopyingTests {
         let again = try work.copyNotesToNewParts(allNoteIDs(source), from: source, movedBy: inPlace)
 
         #expect(work.instruments.count == count)
-        #expect(try beatPart(work, again.partIDs[0]).instrumentTable.map(\.instrumentID) == [oboeID])
+        #expect(try scorePart(work, again.partIDs[0]).instrumentTable.map(\.instrumentID) == [oboeID])
     }
 
     @Test
@@ -281,7 +281,7 @@ extension WorkNoteCopyingTests {
         try work.removeInstrument(Fixtures.oboe)
 
         let copied = try work.copyNotesToNewParts(allNoteIDs(snapshot), from: snapshot, movedBy: inPlace)
-        let oboeID = try #require(beatPart(work, copied.partIDs[0]).instrumentTable.first?.instrumentID)
+        let oboeID = try #require(scorePart(work, copied.partIDs[0]).instrumentTable.first?.instrumentID)
 
         #expect(work.instrument(oboeID)?.name == "Oboe")
     }
@@ -298,18 +298,18 @@ extension WorkNoteCopyingTests {
         let count = work.instruments.count
         let copied = try work.copyNotesToNewParts(allNoteIDs(snapshot), from: snapshot, movedBy: inPlace)
 
-        #expect(try beatPart(work, copied.partIDs[0]).instrumentTable.map(\.instrumentID) == [Fixtures.oboe])
+        #expect(try scorePart(work, copied.partIDs[0]).instrumentTable.map(\.instrumentID) == [Fixtures.oboe])
         #expect(work.instruments.count == count)
     }
 
-    @Test(arguments: [(TimeDirection.backward, [1, 2, 3, 4] as [BeatTime]),
+    @Test(arguments: [(TimeDirection.backward, [1, 2, 3, 4] as [ScoreTime]),
                       (.forward, [3, 4, 5, 6])])
     func copyNotesToNewParts_movesTheNotesAndTables(direction: TimeDirection,
-                                                    attacks: [BeatTime]) throws {
+                                                    attacks: [ScoreTime]) throws {
         let source = makeSourceContextWork()
         var work = emptyWork()
-        let copied = try work.copyNotesToNewParts(allNoteIDs(source), from: source, movedBy: beatOffset(1, direction))
-        let part = try beatPart(work, copied.partIDs[0])
+        let copied = try work.copyNotesToNewParts(allNoteIDs(source), from: source, movedBy: scoreOffset(1, direction))
+        let part = try scorePart(work, copied.partIDs[0])
         let instrumentID = try #require(part.instrumentTable.first?.instrumentID)
 
         #expect(part.strands[0].noteTable.map(\.attack) == attacks)
@@ -359,11 +359,11 @@ extension WorkNoteCopyingTests {
     func copyNotesToNewParts_refusals() throws {
         var work = emptyWork()
         let wall = Work(content: .empty(timeBasis: .wall, pitchNotation: .standard))
-        let keyboard = Work(content: .empty(timeBasis: .beat, pitchNotation: .keyboard))
+        let keyboard = Work(content: .empty(timeBasis: .score, pitchNotation: .keyboard))
         let noteID = NoteID()
         let wallOffset = DirectedDuration(duration: wallDuration(1), direction: .forward)
 
-        #expect(throws: Work.Error.timeBasisMismatch(expected: .beat)) {
+        #expect(throws: Work.Error.timeBasisMismatch(expected: .score)) {
             try work.copyNotesToNewParts([], from: wall, movedBy: inPlace)
         }
         #expect(throws: Work.Error.timeBasisMismatch(expected: .wall)) {
@@ -385,11 +385,11 @@ extension WorkNoteCopyingTests {
 
     @Test
     func copyNotesToNewParts_rendersAsTheOriginal() throws {
-        for source in try [StrandFixture.work(), WorkGoldenFixture.standardBeatWork(), renderingWork([muffledHarpPart()])] {
-            guard case let .standardBeat(_, tempoMap, meterTable, keyTable) = source.content.cases
+        for source in try [StrandFixture.work(), WorkGoldenFixture.standardScoreWork(), renderingWork([muffledHarpPart()])] {
+            guard case let .standardScore(_, tempoMap, meterTable, keyTable) = source.content.cases
             else { continue }
 
-            var work = Work(content: .standardBeat([], tempoMap, meterTable, keyTable),
+            var work = Work(content: .standardScore([], tempoMap, meterTable, keyTable),
                             interpretationRules: source.interpretationRules)
 
             try work.copyNotesToNewParts(allNoteIDs(source), from: source, movedBy: inPlace)

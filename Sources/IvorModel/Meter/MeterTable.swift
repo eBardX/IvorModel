@@ -3,7 +3,7 @@
 public import IvorTiming
 public import XestiTools
 
-/// A beat-time table of meters: where each meter takes effect, and the pickup before the first
+/// A score-time table of meters: where each meter takes effect, and the pickup before the first
 /// full bar.
 ///
 /// Each entry starts a new bar with its `Meter`. Bars of that meter follow one another until the
@@ -19,10 +19,10 @@ public import XestiTools
 /// free — adds 1.
 ///
 /// Unlike the parameter maps, a meter table never interpolates, and unlike a part’s tables, it
-/// lives on the work, not on a part, and only in beat time. Its invariants hold after every
+/// lives on the work, not on a part, and only in score time. Its invariants hold after every
 /// mutating method, and decoding rejects a table that breaks them:
 ///
-/// 1. There’s at most one entry per beat time.
+/// 1. There’s at most one entry per score time.
 /// 2. The pickup is 0 unless there’s an entry at time 0 with a metered meter.
 /// 3. The pickup is shorter than that meter’s bar length, and ends no later than the second
 ///    entry, if there is one.
@@ -45,12 +45,12 @@ public struct MeterTable {
     /// if there’s none.
     ///
     /// Use ``setPickup(_:)`` to change it.
-    public internal(set) var pickup: BeatDuration
+    public internal(set) var pickup: ScoreDuration
 
     // MARK: Internal Initializers
 
     internal init(entries: [StoredEntry],
-                  pickup: BeatDuration) {
+                  pickup: ScoreDuration) {
         self.entries = entries
         self.hasExtras = Self.hasExtras(in: entries)
         self.pickup = pickup
@@ -67,30 +67,30 @@ extension MeterTable {
 
     // MARK: Public Instance Methods
 
-    /// Inserts a meter entry into this meter table, starting a new bar at the given beat time.
+    /// Inserts a meter entry into this meter table, starting a new bar at the given score time.
     ///
-    /// - Parameter beatTime:   The beat time at which the meter takes effect.
+    /// - Parameter scoreTime:  The score time at which the meter takes effect.
     /// - Parameter meter:      The meter to insert.
     /// - Parameter extras:     Optional extra data attached to the entry. Defaults to `nil`.
     ///
     /// - Returns:  The identity of the new entry.
     ///
-    /// - Throws:   ``MeterTable/Error/entryExists(_:)`` if an entry already sits at `beatTime`;
-    ///             ``MeterTable/Error/invalidPickup`` if `beatTime` falls inside the pickup bar.
+    /// - Throws:   ``MeterTable/Error/entryExists(_:)`` if an entry already sits at `scoreTime`;
+    ///             ``MeterTable/Error/invalidPickup`` if `scoreTime` falls inside the pickup bar.
     @discardableResult
-    public mutating func insert(beatTime: BeatTime,
+    public mutating func insert(scoreTime: ScoreTime,
                                 meter: Meter,
                                 extras: Extras? = nil) throws(Error) -> EntryID {
-        guard entryIndex(at: beatTime) == nil
-        else { throw Error.entryExists(beatTime) }
+        guard entryIndex(at: scoreTime) == nil
+        else { throw Error.entryExists(scoreTime) }
 
-        let entry = StoredEntry(beatTime: beatTime,
+        let entry = StoredEntry(scoreTime: scoreTime,
                                 meter: meter,
                                 extras: extras)
         var newEntries = entries
 
         newEntries.insert(entry,
-                          at: insertionIndex(for: beatTime))
+                          at: insertionIndex(for: scoreTime))
 
         guard Self.isValid(pickup: pickup,
                            for: newEntries)
@@ -105,42 +105,42 @@ extension MeterTable {
         return entry.entryID
     }
 
-    /// Moves the meter entry with the given identity to a new beat time, keeping its identity,
+    /// Moves the meter entry with the given identity to a new score time, keeping its identity,
     /// meter and extras.
     ///
     /// Moving the entry at time 0 elsewhere resets the pickup to zero, as removing it does.
     ///
     /// - Parameter entryID:    The identity of the entry to move.
-    /// - Parameter beatTime:   The new beat time for the entry.
+    /// - Parameter scoreTime:  The new score time for the entry.
     ///
     /// - Returns:  `true` if `entryID` identified an entry, `false` if it named no entry and
     ///             nothing happened.
     ///
     /// - Throws:   ``MeterTable/Error/entryExists(_:)`` if another entry already sits at
-    ///             `beatTime`; ``MeterTable/Error/invalidPickup`` if the move would put the entry
+    ///             `scoreTime`; ``MeterTable/Error/invalidPickup`` if the move would put the entry
     ///             inside the pickup bar.
     @discardableResult
     public mutating func move(entryID: EntryID,
-                              to beatTime: BeatTime) throws(Error) -> Bool {
+                              to scoreTime: ScoreTime) throws(Error) -> Bool {
         guard let position = firstIndex(entryID: entryID)
         else { return false }
 
         let entry = entries[position]
 
-        guard entry.beatTime != beatTime
+        guard entry.scoreTime != scoreTime
         else { return true }
 
-        guard entryIndex(at: beatTime) == nil
-        else { throw Error.entryExists(beatTime) }
+        guard entryIndex(at: scoreTime) == nil
+        else { throw Error.entryExists(scoreTime) }
 
         var newEntries = entries
 
         newEntries.remove(at: position)
 
-        let newPickup: BeatDuration = entry.beatTime == .zero ? .zero : pickup
-        let insertAt = newEntries.firstIndex { beatTime < $0.beatTime } ?? newEntries.endIndex
+        let newPickup: ScoreDuration = entry.scoreTime == .zero ? .zero : pickup
+        let insertAt = newEntries.firstIndex { scoreTime < $0.scoreTime } ?? newEntries.endIndex
 
-        newEntries.insert(entry.moved(to: beatTime),
+        newEntries.insert(entry.moved(to: scoreTime),
                           at: insertAt)
 
         guard Self.isValid(pickup: newPickup,
@@ -169,7 +169,7 @@ extension MeterTable {
 
         let entry = entries.remove(at: position)
 
-        if entry.beatTime == .zero {
+        if entry.scoreTime == .zero {
             pickup = .zero
         }
 
@@ -185,7 +185,7 @@ extension MeterTable {
     /// - Throws:   ``MeterTable/Error/invalidPickup`` if `pickup` is non-zero and there’s no
     ///             metered entry at time 0, if it isn’t shorter than that entry’s bar length, or if
     ///             it ends after the second entry.
-    public mutating func setPickup(_ pickup: BeatDuration) throws(Error) {
+    public mutating func setPickup(_ pickup: ScoreDuration) throws(Error) {
         guard Self.isValid(pickup: pickup,
                            for: entries)
         else { throw Error.invalidPickup }
@@ -194,7 +194,7 @@ extension MeterTable {
     }
 
     /// Replaces the meter and extras of the entry with the given identity, in place, keeping its
-    /// identity and beat time.
+    /// identity and score time.
     ///
     /// - Parameter entryID:    The identity of the entry to update.
     /// - Parameter meter:      The new meter for the entry.
@@ -216,7 +216,7 @@ extension MeterTable {
         var newEntries = entries
 
         newEntries[position] = StoredEntry(entryID: entryID,
-                                           beatTime: entries[position].beatTime,
+                                           scoreTime: entries[position].scoreTime,
                                            meter: meter,
                                            extras: extras)
 
@@ -243,19 +243,19 @@ extension MeterTable: Codable {
     ///
     /// - Throws:   `DecodingError` if the encoded data is invalid or corrupted, or if it describes
     ///             a meter table that breaks the table’s invariants: entries out of order or
-    ///             sharing a beat time, or an invalid pickup.
+    ///             sharing a score time, or an invalid pickup.
     public init(from decoder: any Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
 
         let decodedEntries = try container.decode([StoredEntry].self,
                                                   forKey: .entries)
 
-        guard zip(decodedEntries, decodedEntries.dropFirst()).allSatisfy({ $0.beatTime < $1.beatTime })
+        guard zip(decodedEntries, decodedEntries.dropFirst()).allSatisfy({ $0.scoreTime < $1.scoreTime })
         else { throw DecodingError.dataCorruptedError(forKey: .entries,
                                                       in: container,
-                                                      debugDescription: "Meter table entries out of order or sharing a beat time") }
+                                                      debugDescription: "Meter table entries out of order or sharing a score time") }
 
-        let decodedPickup = try container.decode(BeatDuration.self,
+        let decodedPickup = try container.decode(ScoreDuration.self,
                                                  forKey: .pickup)
 
         guard Self.isValid(pickup: decodedPickup,
@@ -303,7 +303,7 @@ extension MeterTable: Equatable {
     // MARK: Public Type Methods
 
     /// Returns a Boolean value indicating whether two meter tables have the same content: the
-    /// same pickup, and the same entries — beat times, meters and extras — in the same order.
+    /// same pickup, and the same entries — score times, meters and extras — in the same order.
     /// Entry identities aren’t compared.
     ///
     /// - Parameter lhs:    The left-hand meter table.
@@ -322,7 +322,7 @@ extension MeterTable: Hashable {
 
     // MARK: Public Instance Methods
 
-    /// Hashes the content of this meter table — its pickup, and its entries’ beat times and
+    /// Hashes the content of this meter table — its pickup, and its entries’ score times and
     /// meters — into the given hasher.
     ///
     /// - Parameter hasher: The hasher to use when combining the components of this meter table.
@@ -331,7 +331,7 @@ extension MeterTable: Hashable {
         hasher.combine(entries.count)
 
         for entry in entries {
-            hasher.combine(entry.beatTime)
+            hasher.combine(entry.scoreTime)
             hasher.combine(entry.meter)
         }
     }

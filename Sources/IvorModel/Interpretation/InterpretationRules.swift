@@ -11,7 +11,7 @@ public import IvorTiming
 /// (see ``resolved(work:part:)``).
 ///
 /// Every field is time-neutral — shares of a note, factors, counts, notes per second and
-/// seconds — so the rules never need converting between beat and wall time. Written note values
+/// seconds — so the rules never need converting between score and wall time. Written note values
 /// belong in an ornament’s own execution, where they convert with the note.
 public struct InterpretationRules {
 

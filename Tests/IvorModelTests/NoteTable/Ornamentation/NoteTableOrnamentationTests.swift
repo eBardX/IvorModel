@@ -14,7 +14,7 @@ struct NoteTableOrnamentationTests {
 // MARK: -
 
 extension NoteTableOrnamentationTests {
-    typealias Ornamentation = BeatNotes.Ornamentation
+    typealias Ornamentation = ScoreNotes.Ornamentation
 
     @Test
     func codable_omitsNilSlots() throws {
@@ -44,7 +44,7 @@ extension NoteTableOrnamentationTests {
     @Test
     func isEmpty() throws {
         #expect(Ornamentation().isEmpty)
-        #expect(!Ornamentation(arpeggio: BeatNotes.Arpeggio(group: 1)).isEmpty)
+        #expect(!Ornamentation(arpeggio: ScoreNotes.Arpeggio(group: 1)).isEmpty)
         #expect(try !fullOrnamentation().isEmpty)
     }
 
@@ -53,7 +53,7 @@ extension NoteTableOrnamentationTests {
         let ornamentation = try Ornamentation(graceBefore: graceFigure(["C4"]),
                                               graceAfter: graceFigure(["G4"]),
                                               ornament: ornament(.trill, .step(.above, written: "C4")),
-                                              arpeggio: BeatNotes.Arpeggio(group: 1))
+                                              arpeggio: ScoreNotes.Arpeggio(group: 1))
         let mapped = ornamentation.mapPitches(swapCAndG)
 
         #expect(mapped.graceBefore?.pitches == ["G4"])
@@ -64,23 +64,23 @@ extension NoteTableOrnamentationTests {
 
     @Test
     func merged_keepsTheFirstNotesSlotsAndTheLastNotesFigureAfter() throws {
-        let first = try BeatNotes.Ornamentation(graceBefore: graceFigure([.d4]),
-                                                graceAfter: graceFigure([.e4]),
-                                                ornament: ornament(.trill, .step(.above, written: nil)),
-                                                arpeggio: BeatNotes.Arpeggio(group: 1),
-                                                fermata: Fermata())
-        let last = try BeatNotes.Ornamentation(graceBefore: graceFigure([.f4]),
-                                               graceAfter: graceFigure([.g4]),
-                                               fermata: Fermata(shape: .long))
-        let merged = try #require(BeatNotes.Ornamentation.merged(first: first, last: last))
+        let first = try ScoreNotes.Ornamentation(graceBefore: graceFigure([.d4]),
+                                                 graceAfter: graceFigure([.e4]),
+                                                 ornament: ornament(.trill, .step(.above, written: nil)),
+                                                 arpeggio: ScoreNotes.Arpeggio(group: 1),
+                                                 fermata: Fermata())
+        let last = try ScoreNotes.Ornamentation(graceBefore: graceFigure([.f4]),
+                                                graceAfter: graceFigure([.g4]),
+                                                fermata: Fermata(shape: .long))
+        let merged = try #require(ScoreNotes.Ornamentation.merged(first: first, last: last))
 
         #expect(merged.graceBefore?.pitches == [.d4])
         #expect(merged.graceAfter?.pitches == [.g4])
         #expect(merged.ornament == first.ornament)
         #expect(merged.arpeggio == first.arpeggio)
         #expect(merged.fermata == Fermata())
-        #expect(BeatNotes.Ornamentation.merged(first: nil, last: nil) == nil)
-        #expect(try BeatNotes.Ornamentation.merged(first: BeatNotes.Ornamentation(graceAfter: graceFigure([.e4])), last: nil) == nil)
+        #expect(ScoreNotes.Ornamentation.merged(first: nil, last: nil) == nil)
+        #expect(try ScoreNotes.Ornamentation.merged(first: ScoreNotes.Ornamentation(graceAfter: graceFigure([.e4])), last: nil) == nil)
     }
 
     @Test
@@ -97,7 +97,7 @@ extension NoteTableOrnamentationTests {
     func reversed_swapsAndReversesTheFigures() throws {
         let ornamentation = try Ornamentation(graceBefore: graceFigure(["C4", "D4"]),
                                               ornament: ornament(.trill, .step(.above, written: nil)),
-                                              arpeggio: BeatNotes.Arpeggio(group: 1, direction: .up))
+                                              arpeggio: ScoreNotes.Arpeggio(group: 1, direction: .up))
         let reversed = ornamentation.reversed()
 
         #expect(reversed.graceBefore == nil)
@@ -112,10 +112,10 @@ extension NoteTableOrnamentationTests {
         let ornamentation = try fullOrnamentation()
         let scaled = try #require(ornamentation.scaled(by: 2))
 
-        #expect(try scaled.graceBefore == graceFigure(["D5"], length: positiveBeats(1, 8)))
-        #expect(scaled.ornament?.execution?.rate == .noteValue(positiveBeats(1, 16)))
-        #expect(scaled.arpeggio?.execution?.spread == .perTone(positiveBeats(1, 32)))
-        #expect(scaled.fermata?.execution?.hold == .added(positiveBeats(1, 2)))
+        #expect(try scaled.graceBefore == graceFigure(["D5"], length: positiveDur(1, 8)))
+        #expect(scaled.ornament?.execution?.rate == .noteValue(positiveDur(1, 16)))
+        #expect(scaled.arpeggio?.execution?.spread == .perTone(positiveDur(1, 32)))
+        #expect(scaled.fermata?.execution?.hold == .added(positiveDur(1, 2)))
         #expect(scaled.graceAfter == ornamentation.graceAfter)
         #expect(ornamentation.scaled(by: 0) == nil)
         #expect(Ornamentation().scaled(by: 0) == Ornamentation())

@@ -18,7 +18,7 @@ extension WorkTransformSupportTests {
     func carried_failure_throwsTempoMapTransformFailure() {
         var tempoMap = TempoMap()
 
-        tempoMap.insert(beatTime: 3, tempo: .default)
+        tempoMap.insert(scoreTime: 3, tempo: .default)
 
         do {
             _ = try Work.carried(tempoMap: tempoMap,
@@ -39,10 +39,10 @@ extension WorkTransformSupportTests {
         let keyTable = try makeKeyTable([(0, 2)])
 
         #expect(throws: Work.Error.keyTableTransformFailure(kind: .augment,
-                                                            detail: KeyTable<BeatTime>.Error.invalidAugmentationFactor(frac(1, 2)).message)) {
+                                                            detail: KeyTable<ScoreTime>.Error.invalidAugmentationFactor(frac(1, 2)).message)) {
             try Work.carried(keyTable: keyTable,
                              applyTo: .all,
-                             kind: .augment) { (table: inout KeyTable<BeatTime>) throws(KeyTable<BeatTime>.Error) in
+                             kind: .augment) { (table: inout KeyTable<ScoreTime>) throws(KeyTable<ScoreTime>.Error) in
                 try table.augment(by: frac(1, 2))
             }
         }
@@ -94,7 +94,7 @@ extension WorkTransformSupportTests {
     func carried_withoutTempo_leavesMapUnchanged() throws {
         var tempoMap = TempoMap()
 
-        tempoMap.insert(beatTime: 3, tempo: .default)
+        tempoMap.insert(scoreTime: 3, tempo: .default)
 
         let result = try Work.carried(tempoMap: tempoMap,
                                       applyTo: [.dynamic, .pan],
@@ -102,14 +102,14 @@ extension WorkTransformSupportTests {
             try map.augment(by: 2, anchor: 0)
         }
 
-        #expect(result.map(\.beatTime) == [3])
+        #expect(result.map(\.scoreTime) == [3])
     }
 
     @Test
     func carried_withTempo_appliesTransform() throws {
         var tempoMap = TempoMap()
 
-        tempoMap.insert(beatTime: 3, tempo: .default)
+        tempoMap.insert(scoreTime: 3, tempo: .default)
 
         let result = try Work.carried(tempoMap: tempoMap,
                                       applyTo: [.tempo],
@@ -117,16 +117,16 @@ extension WorkTransformSupportTests {
             try map.augment(by: 2, anchor: 0)
         }
 
-        #expect(result.map(\.beatTime) == [6])
+        #expect(result.map(\.scoreTime) == [6])
     }
 
     @Test
-    func mapKeys_beat_replacesEveryKey() throws {
+    func mapKeys_score_replacesEveryKey() throws {
         var work = try makeKeyWork(makeKeyTable([(0, 2), (1, -1)]))
 
         try work.mapKeys { _ in key(0) }
 
-        let keyTable = try #require(work.beatKeyTable)
+        let keyTable = try #require(work.scoreKeyTable)
 
         #expect(keyTable.map(\.key) == [key(0), key(0)])
     }
@@ -157,8 +157,8 @@ extension WorkTransformSupportTests {
     func scaleRampDurations_leavesEntriesWithoutRamp() {
         var tempoMap = TempoMap()
 
-        tempoMap.insert(beatTime: 0, tempo: .default)
-        tempoMap.insert(beatTime: 4, tempo: .default, extras: makeChannelExtras(1))
+        tempoMap.insert(scoreTime: 0, tempo: .default)
+        tempoMap.insert(scoreTime: 4, tempo: .default, extras: makeChannelExtras(1))
 
         Work.scaleRampDurations(in: &tempoMap, by: 2)
 
@@ -169,7 +169,7 @@ extension WorkTransformSupportTests {
     func scaleRampDurations_scalesRampDuration() {
         var tempoMap = TempoMap()
 
-        tempoMap.insert(beatTime: 0,
+        tempoMap.insert(scoreTime: 0,
                         tempo: .default,
                         extras: Extras(elements: [Extra(name: Extra.rampDuration.name, values: [.double(4)])]))
 
@@ -180,12 +180,12 @@ extension WorkTransformSupportTests {
 
     @Test
     func transform_all_transformsEveryPartWhole() throws {
-        var body = try makeStandardBeatBody([Part(name: "One"), Part(name: "Two")])
+        var body = try makeStandardScoreBody([Part(name: "One"), Part(name: "Two")])
         var selections: [Work.PartSelection] = []
 
         try Work.transform(&body,
                            resolution: Work.Scope.all.resolved(in: body),
-                           kind: .move) { (part: inout Part<BeatTime, Pitch>, selection) throws(Part<BeatTime, Pitch>.Error) in
+                           kind: .move) { (part: inout Part<ScoreTime, Pitch>, selection) throws(Part<ScoreTime, Pitch>.Error) in
             part.name = "Changed"
             selections.append(selection)
         }
@@ -196,13 +196,13 @@ extension WorkTransformSupportTests {
 
     @Test
     func transform_failure_wrapsErrorWithPartID() throws {
-        let part = Part<BeatTime, Pitch>(name: "One")
-        var body = try makeStandardBeatBody([part])
+        let part = Part<ScoreTime, Pitch>(name: "One")
+        var body = try makeStandardScoreBody([part])
 
         do {
             try Work.transform(&body,
                                resolution: Work.Scope.all.resolved(in: body),
-                               kind: .move) { (_: inout Part<BeatTime, Pitch>, _) throws(Part<BeatTime, Pitch>.Error) in
+                               kind: .move) { (_: inout Part<ScoreTime, Pitch>, _) throws(Part<ScoreTime, Pitch>.Error) in
                 throw .panMapFailure(.invalidAnchor)
             }
 
@@ -210,18 +210,18 @@ extension WorkTransformSupportTests {
         } catch {
             #expect(error == .panMapTransformFailure(kind: .move,
                                                      partID: part.partID,
-                                                     detail: PanMap<BeatTime>.Error.invalidAnchor.message))
+                                                     detail: PanMap<ScoreTime>.Error.invalidAnchor.message))
         }
     }
 
     @Test
     func transform_someParts_leavesOthersInPlace() throws {
-        let parts = [Part<BeatTime, Pitch>(name: "One"), Part<BeatTime, Pitch>(name: "Two")]
-        var body = try makeStandardBeatBody(parts)
+        let parts = [Part<ScoreTime, Pitch>(name: "One"), Part<ScoreTime, Pitch>(name: "Two")]
+        var body = try makeStandardScoreBody(parts)
 
         try Work.transform(&body,
                            resolution: Work.Scope(parts: [parts[1].partID]).resolved(in: body),
-                           kind: .move) { (part: inout Part<BeatTime, Pitch>, _) throws(Part<BeatTime, Pitch>.Error) in
+                           kind: .move) { (part: inout Part<ScoreTime, Pitch>, _) throws(Part<ScoreTime, Pitch>.Error) in
             part.name = "Changed"
         }
 
@@ -232,9 +232,9 @@ extension WorkTransformSupportTests {
     @Test
     func wrapped_dynamicMapFailure() {
         let partID = PartID()
-        let underlying = DynamicMap<BeatTime>.Error.invalidAnchor
+        let underlying = DynamicMap<ScoreTime>.Error.invalidAnchor
 
-        let error = Work.wrapped(error: Part<BeatTime, Pitch>.Error.dynamicMapFailure(underlying),
+        let error = Work.wrapped(error: Part<ScoreTime, Pitch>.Error.dynamicMapFailure(underlying),
                                  kind: .reverse,
                                  partID: partID)
 
@@ -244,9 +244,9 @@ extension WorkTransformSupportTests {
     @Test
     func wrapped_harpMuffleTableFailure() {
         let partID = PartID()
-        let underlying = HarpMuffleTable<BeatTime>.Error.invalidAnchor
+        let underlying = HarpMuffleTable<ScoreTime>.Error.invalidAnchor
 
-        let error = Work.wrapped(error: Part<BeatTime, Pitch>.Error.harpMuffleTableFailure(underlying),
+        let error = Work.wrapped(error: Part<ScoreTime, Pitch>.Error.harpMuffleTableFailure(underlying),
                                  kind: .augment,
                                  partID: partID)
 
@@ -256,9 +256,9 @@ extension WorkTransformSupportTests {
     @Test
     func wrapped_instrumentTableFailure() {
         let partID = PartID()
-        let underlying = InstrumentTable<BeatTime>.Error.invalidAnchor
+        let underlying = InstrumentTable<ScoreTime>.Error.invalidAnchor
 
-        let error = Work.wrapped(error: Part<BeatTime, Pitch>.Error.instrumentTableFailure(underlying),
+        let error = Work.wrapped(error: Part<ScoreTime, Pitch>.Error.instrumentTableFailure(underlying),
                                  kind: .reverse,
                                  partID: partID)
 
@@ -268,9 +268,9 @@ extension WorkTransformSupportTests {
     @Test
     func wrapped_markTableFailure() {
         let partID = PartID()
-        let underlying = MarkTable<BeatTime>.Error.invalidAnchor
+        let underlying = MarkTable<ScoreTime>.Error.invalidAnchor
 
-        let error = Work.wrapped(error: Part<BeatTime, Pitch>.Error.markTableFailure(underlying),
+        let error = Work.wrapped(error: Part<ScoreTime, Pitch>.Error.markTableFailure(underlying),
                                  kind: .diminish,
                                  partID: partID)
 
@@ -280,9 +280,9 @@ extension WorkTransformSupportTests {
     @Test
     func wrapped_noteTableFailure() {
         let partID = PartID()
-        let underlying = NoteTable<BeatTime, Pitch>.Error.invalidAnchor
+        let underlying = NoteTable<ScoreTime, Pitch>.Error.invalidAnchor
 
-        let error = Work.wrapped(error: Part<BeatTime, Pitch>.Error.noteTableFailure(underlying),
+        let error = Work.wrapped(error: Part<ScoreTime, Pitch>.Error.noteTableFailure(underlying),
                                  kind: .invert,
                                  partID: partID)
 
@@ -292,9 +292,9 @@ extension WorkTransformSupportTests {
     @Test
     func wrapped_panMapFailure() {
         let partID = PartID()
-        let underlying = PanMap<BeatTime>.Error.invalidAnchor
+        let underlying = PanMap<ScoreTime>.Error.invalidAnchor
 
-        let error = Work.wrapped(error: Part<BeatTime, Pitch>.Error.panMapFailure(underlying),
+        let error = Work.wrapped(error: Part<ScoreTime, Pitch>.Error.panMapFailure(underlying),
                                  kind: .move,
                                  partID: partID)
 
@@ -304,9 +304,9 @@ extension WorkTransformSupportTests {
     @Test
     func wrapped_pedalTableFailure() {
         let partID = PartID()
-        let underlying = PedalTable<BeatTime>.Error.invalidAnchor
+        let underlying = PedalTable<ScoreTime>.Error.invalidAnchor
 
-        let error = Work.wrapped(error: Part<BeatTime, Pitch>.Error.pedalTableFailure(.sustain, underlying),
+        let error = Work.wrapped(error: Part<ScoreTime, Pitch>.Error.pedalTableFailure(.sustain, underlying),
                                  kind: .move,
                                  partID: partID)
 

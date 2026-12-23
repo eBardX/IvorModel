@@ -20,7 +20,7 @@ extension WorkTransposeTests {
 
         try work.transpose(by: interval, movesKeys: false)
 
-        #expect(work.beatKeyTable?.map(\.key) == [key(2)])
+        #expect(work.scoreKeyTable?.map(\.key) == [key(2)])
     }
 
     @Test
@@ -30,7 +30,7 @@ extension WorkTransposeTests {
 
         try work.transpose(by: fifth)
 
-        #expect(work.beatKeyTable?.map(\.key) == [key(3)])
+        #expect(work.scoreKeyTable?.map(\.key) == [key(3)])
     }
 
     @Test
@@ -41,25 +41,25 @@ extension WorkTransposeTests {
 
             try work.transpose(by: interval)
 
-            #expect(work.beatKeyTable?.isEmpty == true)
+            #expect(work.scoreKeyTable?.isEmpty == true)
         }
     }
 
     @Test
     func transpose_keyboard_movesKeysByKeySteps() throws {
-        var work = try Work(content: .keyboardBeat([], TempoMap(), MeterTable(), makeKeyTable([(0, -1)])))
+        var work = try Work(content: .keyboardScore([], TempoMap(), MeterTable(), makeKeyTable([(0, -1)])))
         let up = try DirectedInterval(interval: #require(NoteDistance(uintValue: 1)), direction: .ascending)
 
         try work.transpose(by: up)
 
-        #expect(work.beatKeyTable?.map(\.key) == [key(-6)])
+        #expect(work.scoreKeyTable?.map(\.key) == [key(-6)])
     }
 
     @Test
     func transpose_lockedWork_throwsAndLeavesWorkUnchanged() throws {
         var (work, partID) = makeLockedWorkSB()
         let interval = try #require(Pitch.c4.interval(to: .e4))
-        let beatTimeRange = work.beatTimeRange
+        let scoreTimeRange = work.scoreTimeRange
 
         #expect(throws: Work.Error.workIsLocked) {
             try work.transpose(by: interval, scope: Work.Scope(parts: [partID]))
@@ -69,18 +69,18 @@ extension WorkTransposeTests {
             try work.transpose(by: interval)
         }
 
-        #expect(work.beatTimeRange == beatTimeRange)
+        #expect(work.scoreTimeRange == scoreTimeRange)
         #expect(work.pitchRange?.lowerBound as? Pitch == .c4)
     }
 
     @Test
     func transpose_movesHarpMuffleStrings() throws {
         let part = try muffledHarpPart()
-        var work = Work(content: .standardBeat([part], TempoMap(), MeterTable(), KeyTable()))
+        var work = Work(content: .standardScore([part], TempoMap(), MeterTable(), KeyTable()))
 
         try work.transpose(by: #require(Pitch.c4.interval(to: .d4)))
 
-        let transposed = try #require(work.part(part.partID, as: Part<BeatTime, Pitch>.self))
+        let transposed = try #require(work.part(part.partID, as: Part<ScoreTime, Pitch>.self))
 
         #expect(try transposed.harpMuffles.map(\.muffle) == [.bassWire, HarpMuffle(parsing: "E3 B3")])
     }
@@ -91,13 +91,13 @@ extension WorkTransposeTests {
 
         try work.transpose(by: #require(Pitch.c4.interval(to: .d4)), movesKeys: false)
 
-        #expect(try work.beatKeyTable == makeKeyTable([(0, 2)]))
+        #expect(try work.scoreKeyTable == makeKeyTable([(0, 2)]))
         #expect(work.pitchRange?.lowerBound as? Pitch == .d4)
     }
 
     @Test
     func transpose_standard_movesKeysKeepingMode() throws {
-        var table = KeyTable<BeatTime>()
+        var table = KeyTable<ScoreTime>()
 
         try table.insert(time: 0, key: key(-3), extras: sampleExtras("minor"))
 
@@ -105,8 +105,8 @@ extension WorkTransposeTests {
 
         try work.transpose(by: #require(Pitch.c4.interval(to: .d4)))
 
-        #expect(work.beatKeyTable?.first?.key == key(-1))
-        #expect(work.beatKeyTable?.first?.extras == sampleExtras("minor"))
+        #expect(work.scoreKeyTable?.first?.key == key(-1))
+        #expect(work.scoreKeyTable?.first?.extras == sampleExtras("minor"))
     }
 
     @Test
@@ -145,11 +145,11 @@ extension WorkTransposeTests {
 
     @Test
     func transpose_wholeWork_transposesEveryPart() throws {
-        var part = Part<BeatTime, Pitch>(name: "Violin")
+        var part = Part<ScoreTime, Pitch>(name: "Violin")
 
         part.strands[0].noteTable.insert(attack: 0, duration: 1, pitch: .c4)
 
-        var work = Work(content: .standardBeat([part], TempoMap(), MeterTable(), KeyTable()))
+        var work = Work(content: .standardScore([part], TempoMap(), MeterTable(), KeyTable()))
 
         let interval = try #require(Pitch.c4.interval(to: .e4))
 
@@ -160,7 +160,7 @@ extension WorkTransposeTests {
 
     @Test
     func transpose_wrongPitchNotationThrows() {
-        var work = Work(content: .keyboardBeat([], TempoMap(), MeterTable(), KeyTable()))
+        var work = Work(content: .keyboardScore([], TempoMap(), MeterTable(), KeyTable()))
 
         let interval = DirectedInterval(interval: Interval.unison, direction: .same)
 

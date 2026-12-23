@@ -13,7 +13,7 @@ struct MarkTableTests {
 // MARK: -
 
 extension MarkTableTests {
-    private typealias Table = MarkTable<BeatTime>
+    private typealias Table = MarkTable<ScoreTime>
 
     @Test
     func codable_roundTrip() throws {
@@ -44,10 +44,10 @@ extension MarkTableTests {
 
     @Test
     func codable_sortsStablyAndFoldsDuplicates() throws {
-        let caesura = try encodedJSON(Mark<BeatTime>.caesura(nil))
+        let caesura = try encodedJSON(Mark<ScoreTime>.caesura(nil))
         let fermata = try encodedJSON(quarterFermataMark(1))
-        let one = try encodedJSON(1 as BeatTime)
-        let two = try encodedJSON(2 as BeatTime)
+        let one = try encodedJSON(1 as ScoreTime)
+        let two = try encodedJSON(2 as ScoreTime)
         let entries = [[two, fermata], [one, caesura], [two, caesura], [two, caesura]].map { "[" + $0.joined(separator: ",") + "]" }
         let json = "{\"entries\":[" + entries.joined(separator: ",") + "]}"
         let table = try decodeJSON(Table.self, json)

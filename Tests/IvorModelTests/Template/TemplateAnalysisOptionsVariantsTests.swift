@@ -16,7 +16,7 @@ struct TemplateAnalysisOptionsVariantsTests {
 extension TemplateAnalysisOptionsVariantsTests {
     @Test
     func analysis_intervalRecipe_mergesTranspositions() throws {
-        let template = try analyzeVariantsTemplate(makeStandardBeatWork(Fixtures.threeNoteMelody),
+        let template = try analyzeVariantsTemplate(makeStandardScoreWork(Fixtures.threeNoteMelody),
                                                    states: .init(pitch: .interval),
                                                    variants: .init(transpositions: [ascending(.major2), descending(.perfect5)]))
 
@@ -26,17 +26,17 @@ extension TemplateAnalysisOptionsVariantsTests {
 
     @Test
     func analysis_inversion_staysInRange() throws {
-        let template = try analyzeVariantsTemplate(makeStandardBeatWork(Fixtures.threeNoteMelody),
+        let template = try analyzeVariantsTemplate(makeStandardScoreWork(Fixtures.threeNoteMelody),
                                                    variants: .init(inverts: true))
-        let pitches = try standardBeatVocabulary(of: template).pitches.keys
+        let pitches = try standardScoreVocabulary(of: template).pitches.keys
 
         #expect(Set(pitches) == [.c4, .eFlat4, .e4, .g4])
-        #expect(try standardBeatVocabulary(of: template).pitchRange == Pitch.c4...Pitch.g4)
+        #expect(try standardScoreVocabulary(of: template).pitchRange == Pitch.c4...Pitch.g4)
     }
 
     @Test
     func analysis_noVariants_trainsOneSequence() throws {
-        let template = try analyzeVariantsTemplate(makeStandardBeatWork(Fixtures.threeNoteMelody))
+        let template = try analyzeVariantsTemplate(makeStandardScoreWork(Fixtures.threeNoteMelody))
 
         #expect(template.analysisSummary == Template.AnalysisSummary())
         #expect(try beginCount(of: template, .joint) == 1)
@@ -44,7 +44,7 @@ extension TemplateAnalysisOptionsVariantsTests {
 
     @Test
     func analysis_outOfRangeTransposition_isSkipped() throws {
-        let template = try analyzeVariantsTemplate(makeKeyboardBeatWork([120, 124]),
+        let template = try analyzeVariantsTemplate(makeKeyboardScoreWork([120, 124]),
                                                    variants: .init(transpositions: [ascending(12), descending(12)]))
         let summary = template.analysisSummary
 
@@ -55,7 +55,7 @@ extension TemplateAnalysisOptionsVariantsTests {
 
     @Test
     func analysis_relativeDurations_mergeAugmentation() throws {
-        let template = try analyzeVariantsTemplate(makeStandardBeatWork(Fixtures.threeNoteMelody),
+        let template = try analyzeVariantsTemplate(makeStandardScoreWork(Fixtures.threeNoteMelody),
                                                    states: .init(duration: .relative),
                                                    variants: .init(timeFactors: [2, Number(numerator: 1, denominator: 2)]))
 
@@ -69,10 +69,10 @@ extension TemplateAnalysisOptionsVariantsTests {
         // C4 sounds across E4's attack, so it's sliced and tied: [C4⌒] [⌒C4 E4].  Reversed, E4
         // sounds first: [C4⌒ E4] [⌒C4].
         //
-        let work = makeStandardBeatWork([(0, 2, .c4), (1, 1, .e4)])
+        let work = makeStandardScoreWork([(0, 2, .c4), (1, 1, .e4)])
         let template = try analyzeVariantsTemplate(work,
                                                    variants: .init(retrogrades: true))
-        let noteEvents = try makeNoteEvents(standardBeatStates(of: template, .joint))
+        let noteEvents = try makeNoteEvents(standardScoreStates(of: template, .joint))
 
         #expect(noteEvents.contains { event in
             event.tiedPitches.count == 2
@@ -83,7 +83,7 @@ extension TemplateAnalysisOptionsVariantsTests {
 
     @Test
     func analysis_separatedChains_trainEachSequence() throws {
-        let template = try analyzeVariantsTemplate(makeStandardBeatWork(Fixtures.threeNoteMelody),
+        let template = try analyzeVariantsTemplate(makeStandardScoreWork(Fixtures.threeNoteMelody),
                                                    states: .init(separatesPitchAndDuration: true),
                                                    variants: .init(retrogrades: true))
 
@@ -96,7 +96,7 @@ extension TemplateAnalysisOptionsVariantsTests {
         //
         // A chromatic scale inverted within its own range is its own retrograde.
         //
-        let template = try analyzeVariantsTemplate(makeKeyboardBeatWork((0..<12).map { 60 + $0 }),
+        let template = try analyzeVariantsTemplate(makeKeyboardScoreWork((0..<12).map { 60 + $0 }),
                                                    variants: .init(inverts: true,
                                                                    retrogrades: true))
 
@@ -107,7 +107,7 @@ extension TemplateAnalysisOptionsVariantsTests {
     @Test
     func analysis_tonerowForms_trainFortyEightSequences() throws {
         let row: [UInt] = [0, 11, 7, 8, 3, 1, 2, 10, 6, 5, 4, 9]
-        let template = try analyzeVariantsTemplate(makeKeyboardBeatWork(row.map { 60 + $0 }),
+        let template = try analyzeVariantsTemplate(makeKeyboardScoreWork(row.map { 60 + $0 }),
                                                    variants: .init(transpositions: Fixtures.keyboardTranspositions,
                                                                    inverts: true,
                                                                    retrogrades: true))
@@ -119,9 +119,9 @@ extension TemplateAnalysisOptionsVariantsTests {
 
     @Test
     func analysis_vocabulary_includesTranspositionsAndStartsFromOriginal() throws {
-        let template = try analyzeVariantsTemplate(makeStandardBeatWork(Fixtures.threeNoteMelody),
+        let template = try analyzeVariantsTemplate(makeStandardScoreWork(Fixtures.threeNoteMelody),
                                                    variants: .init(transpositions: [ascending(.major2)]))
-        let vocabulary = try standardBeatVocabulary(of: template)
+        let vocabulary = try standardScoreVocabulary(of: template)
 
         #expect(Set(vocabulary.pitches.keys) == [.c4, .d4, .e4, .fSharp4, .g4, .a4])
         #expect(vocabulary.first?.tiedPitches.map(\.pitch) == [.c4])
@@ -129,7 +129,7 @@ extension TemplateAnalysisOptionsVariantsTests {
 
     @Test
     func coding_variantsAndSummary_roundTrip() throws {
-        let template = try analyzeVariantsTemplate(makeKeyboardBeatWork([120, 124]),
+        let template = try analyzeVariantsTemplate(makeKeyboardScoreWork([120, 124]),
                                                    variants: .init(transpositions: [ascending(12)],
                                                                    inverts: true,
                                                                    timeFactors: [Number(numerator: 3, denominator: 2)]))
@@ -173,7 +173,7 @@ extension TemplateAnalysisOptionsVariantsTests {
                                                                                           direction: .ascending))
 
         #expect(throws: Template.Error.incompatibleOptions) {
-            try analyzeVariantsTemplate(makeStandardBeatWork(Fixtures.threeNoteMelody),
+            try analyzeVariantsTemplate(makeStandardScoreWork(Fixtures.threeNoteMelody),
                                         variants: .init(transpositions: [transposition]))
         }
     }
@@ -186,7 +186,7 @@ extension TemplateAnalysisOptionsVariantsTests {
                       Template.AnalysisOptions.Variants(transpositions: [ascending(.major2), ascending(.major2)])])
     func validation_invalidVariants_throw(variants: Template.AnalysisOptions.Variants) {
         #expect(throws: Template.Error.invalidVariants) {
-            try analyzeVariantsTemplate(makeStandardBeatWork(Fixtures.threeNoteMelody),
+            try analyzeVariantsTemplate(makeStandardScoreWork(Fixtures.threeNoteMelody),
                                         variants: variants)
         }
     }

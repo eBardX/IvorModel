@@ -13,7 +13,7 @@ struct NoteTableGraceFigureTests {
 // MARK: -
 
 extension NoteTableGraceFigureTests {
-    typealias Figure = BeatNotes.GraceFigure
+    typealias Figure = ScoreNotes.GraceFigure
 
     @Test
     func codable_omitsFalseFlagsAndNilExecution() throws {
@@ -35,10 +35,10 @@ extension NoteTableGraceFigureTests {
     @Test
     func codable_roundTrip_withEverything() throws {
         let figure = try graceFigure(["D5", "E5"],
-                                     length: positiveBeats(1, 16),
+                                     length: positiveDur(1, 16),
                                      isSlashed: true,
                                      isTiedToMainNote: true,
-                                     execution: BeatNotes.GraceExecution(fromPrevious: .share(proportion(1, 2))))
+                                     execution: ScoreNotes.GraceExecution(fromPrevious: .share(proportion(1, 2))))
         let json = try encodedJSON(figure)
 
         #expect(json.contains(#""slashed":true"#))
@@ -74,7 +74,7 @@ extension NoteTableGraceFigureTests {
 
     @Test
     func reversed_reversesEventsAndKeepsExecutions() throws {
-        let execution = BeatNotes.GraceExecution(fromPrevious: .share(proportion(1, 4)))
+        let execution = ScoreNotes.GraceExecution(fromPrevious: .share(proportion(1, 4)))
         let figure = try #require(Figure(events: [graceEvent(["C4"], execution: execution), graceEvent(["D4"])],
                                          isSlashed: true,
                                          isTiedToMainNote: true,
@@ -91,9 +91,9 @@ extension NoteTableGraceFigureTests {
 
     @Test
     func scaled() throws {
-        let figure = try graceFigure(["C4", "D4"], length: positiveBeats(1, 16))
+        let figure = try graceFigure(["C4", "D4"], length: positiveDur(1, 16))
 
-        #expect(try figure.scaled(by: 2) == graceFigure(["C4", "D4"], length: positiveBeats(1, 8)))
+        #expect(try figure.scaled(by: 2) == graceFigure(["C4", "D4"], length: positiveDur(1, 8)))
         #expect(figure.scaled(by: 0) == nil)
     }
 }

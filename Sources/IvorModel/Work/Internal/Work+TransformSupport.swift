@@ -54,7 +54,7 @@ extension Work {
     }
 
     //
-    // Whether a beat-time transform carries the work's own `tempoMap` along: only when
+    // Whether a score-time transform carries the work's own `tempoMap` along: only when
     // `applyTo` contains `.tempo`. Callers pass the work targets their resolved scope carries
     // (`ResolvedScope.workTargets(applyTo:alsoCarry:)`), so the tempo map moves only with the
     // whole work, or when the caller opts it in.
@@ -174,19 +174,19 @@ extension Work {
     }
 
     //
-    // As above, for beat time, widened by the tempo map's, meter table's and key table's
+    // As above, for score time, widened by the tempo map's, meter table's and key table's
     // entries when the transform carries them.
     //
-    internal static func transformTimeRange(of body: some Work.BeatTimeBody,
+    internal static func transformTimeRange(of body: some Work.ScoreTimeBody,
                                             resolution: ResolvedScope,
                                             applyTo: TransformTargets,
-                                            alsoCarry: TransformTargets) -> ClosedRange<BeatTime>? {
+                                            alsoCarry: TransformTargets) -> ClosedRange<ScoreTime>? {
         _transformTimeRange(of: body,
                             resolution: resolution,
                             applyTo: applyTo,
                             alsoCarry: alsoCarry,
-                            tables: [(.tempo, body.tempoMap.map(\.beatTime)),
-                                     (.meter, body.meterTable.map(\.beatTime)),
+                            tables: [(.tempo, body.tempoMap.map(\.scoreTime)),
+                                     (.meter, body.meterTable.map(\.scoreTime)),
                                      (.key, body.keyTable.map(\.time))])
     }
 

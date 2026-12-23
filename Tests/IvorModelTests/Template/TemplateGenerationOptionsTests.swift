@@ -14,33 +14,33 @@ struct TemplateGenerationOptionsTests {
 // MARK: -
 
 extension TemplateGenerationOptionsTests {
-    typealias Options = Template.GenerationOptions<BeatTime, Pitch>
+    typealias Options = Template.GenerationOptions<ScoreTime, Pitch>
 
     @Test
     func anyOptions_codable_roundTrip() throws {
-        let options = Template.AnyGenerationOptions.standardBeat(Options(order: 2,
-                                                                         length: .duration(16),
-                                                                         stopsAtEnd: false,
-                                                                         contrast: 1.5,
-                                                                         constraints: .init(pitchRange: .c4 ... .g4,
-                                                                                            allowsRests: false),
-                                                                         mixing: .morph(to: 0,
-                                                                                        over: 8,
-                                                                                        curve: .logistic(steepness: 6)),
-                                                                         cadence: .init(pitches: [.c4],
-                                                                                        minimumLength: .noteCount(4))))
+        let options = Template.AnyGenerationOptions.standardScore(Options(order: 2,
+                                                                          length: .duration(16),
+                                                                          stopsAtEnd: false,
+                                                                          contrast: 1.5,
+                                                                          constraints: .init(pitchRange: .c4 ... .g4,
+                                                                                             allowsRests: false),
+                                                                          mixing: .morph(to: 0,
+                                                                                         over: 8,
+                                                                                         curve: .logistic(steepness: 6)),
+                                                                          cadence: .init(pitches: [.c4],
+                                                                                         minimumLength: .noteCount(4))))
         let data = try JSONEncoder().encode(options)
         let decoded = try JSONDecoder().decode(Template.AnyGenerationOptions.self,
                                                from: data)
 
         #expect(decoded == options)
         #expect(decoded.pitchNotation == .standard)
-        #expect(decoded.timeBasis == .beat)
+        #expect(decoded.timeBasis == .score)
     }
 
     @Test
     func anyOptions_init_fromTypedOptions() {
-        #expect(Template.AnyGenerationOptions(Options()) == .standardBeat(Options()))
+        #expect(Template.AnyGenerationOptions(Options()) == .standardScore(Options()))
         #expect(Template.AnyGenerationOptions(Template.GenerationOptions<WallTime, NoteNumber>()) == .keyboardWall(.init()))
     }
 
@@ -56,7 +56,7 @@ extension TemplateGenerationOptionsTests {
                                                               backsOff: true),
                                              seed: seed)
 
-            #expect(try standardBeatNoteEvents(of: work).count == 40)
+            #expect(try standardScoreNoteEvents(of: work).count == 40)
         }
     }
 
@@ -73,7 +73,7 @@ extension TemplateGenerationOptionsTests {
                                                               stopsAtEnd: false,
                                                               cadence: cadence),
                                              seed: seed)
-            let events = try standardBeatNoteEvents(of: work)
+            let events = try standardScoreNoteEvents(of: work)
 
             #expect(events.count >= 5)
             #expect(events.count < 200)
@@ -96,7 +96,7 @@ extension TemplateGenerationOptionsTests {
                                                               backsOff: true,
                                                               constraints: constraints),
                                              seed: seed)
-            let events = try standardBeatNoteEvents(of: work)
+            let events = try standardScoreNoteEvents(of: work)
 
             #expect(!events.isEmpty)
             #expect(events.allSatisfy { constraints.allows($0) })
@@ -117,7 +117,7 @@ extension TemplateGenerationOptionsTests {
 
         #expect(generation.templateID == tmpl.templateID)
         #expect(generation.templateName == tmpl.name)
-        #expect(generation.options == .standardBeat(options))
+        #expect(generation.options == .standardScore(options))
         #expect(generation.seed == 99)
         #expect(work.duplicated().generation == generation)
     }
@@ -135,7 +135,7 @@ extension TemplateGenerationOptionsTests {
                                           options: generation.options,
                                           seed: generation.seed)
 
-        #expect(try standardBeatNoteTriples(of: again) == standardBeatNoteTriples(of: work))
+        #expect(try standardScoreNoteTriples(of: again) == standardScoreNoteTriples(of: work))
     }
 
     @Test
@@ -152,7 +152,7 @@ extension TemplateGenerationOptionsTests {
         #expect(throws: Template.Error.incompatibleOptions) {
             try tmpl.generateWork(name: "G",
                                   partName: "Part",
-                                  options: .keyboardBeat(.init()),
+                                  options: .keyboardScore(.init()),
                                   seed: 0)
         }
     }
@@ -192,7 +192,7 @@ extension TemplateGenerationOptionsTests {
                                              options: Options(length: .duration(12),
                                                               stopsAtEnd: false),
                                              seed: seed)
-            let events = try standardBeatNoteEvents(of: work)
+            let events = try standardScoreNoteEvents(of: work)
 
             #expect(endTime(of: events) >= 12)
             #expect(endTime(of: events.dropLast()) < 12)
@@ -209,7 +209,7 @@ extension TemplateGenerationOptionsTests {
                                                           loops: true),
                                          seed: 5)
 
-        #expect(try standardBeatNoteEvents(of: work).count == 60)
+        #expect(try standardScoreNoteEvents(of: work).count == 60)
     }
 
     @Test
@@ -230,8 +230,8 @@ extension TemplateGenerationOptionsTests {
             // Back-off means 30 events are generated; a note table can't keep a final rest, so 29
             // come back if the last is one.
             //
-            #expect(try standardBeatNoteEvents(of: work1).count >= 29)
-            #expect(try standardBeatNoteTriples(of: work1) == standardBeatNoteTriples(of: work2))
+            #expect(try standardScoreNoteEvents(of: work1).count >= 29)
+            #expect(try standardScoreNoteTriples(of: work1) == standardScoreNoteTriples(of: work2))
         }
     }
 
@@ -244,15 +244,15 @@ extension TemplateGenerationOptionsTests {
         let work2 = try tmpl.generateWork(name: "G", partName: "Part", options: options, seed: 1)
         let work3 = try tmpl.generateWork(name: "G", partName: "Part", options: options, seed: 2)
 
-        #expect(try standardBeatNoteTriples(of: work1) == standardBeatNoteTriples(of: work2))
-        #expect(try standardBeatNoteTriples(of: work1) != standardBeatNoteTriples(of: work3))
+        #expect(try standardScoreNoteTriples(of: work1) == standardScoreNoteTriples(of: work2))
+        #expect(try standardScoreNoteTriples(of: work1) != standardScoreNoteTriples(of: work3))
     }
 
     @Test
     func startsAtBegin_false_variesOpening() throws {
         let tmpl = try makeBranchingTemplate(maximumOrder: 3)
-        var anchoredOpenings: Set<[NoteEvent<BeatTime, Pitch>]> = []
-        var freeOpenings: Set<[NoteEvent<BeatTime, Pitch>]> = []
+        var anchoredOpenings: Set<[NoteEvent<ScoreTime, Pitch>]> = []
+        var freeOpenings: Set<[NoteEvent<ScoreTime, Pitch>]> = []
 
         for seed in UInt64(0)..<30 {
             let anchored = try tmpl.generateWork(name: "G",
@@ -264,8 +264,8 @@ extension TemplateGenerationOptionsTests {
                                              options: Options(order: 3, length: .noteCount(3), startsAtBegin: false),
                                              seed: seed)
 
-            try anchoredOpenings.insert(standardBeatNoteEvents(of: anchored))
-            try freeOpenings.insert(standardBeatNoteEvents(of: free))
+            try anchoredOpenings.insert(standardScoreNoteEvents(of: anchored))
+            try freeOpenings.insert(standardScoreNoteEvents(of: free))
         }
 
         #expect(anchoredOpenings.count == 1)
@@ -284,8 +284,8 @@ extension TemplateGenerationOptionsTests {
                                             options: Options(order: 3, length: .noteCount(500), stopsAtEnd: false),
                                             seed: 0)
 
-        #expect(try standardBeatNoteEvents(of: stopping).count < 500)
-        #expect(try standardBeatNoteEvents(of: endless).count == 500)
+        #expect(try standardScoreNoteEvents(of: stopping).count < 500)
+        #expect(try standardScoreNoteEvents(of: endless).count == 500)
     }
 
     @Test

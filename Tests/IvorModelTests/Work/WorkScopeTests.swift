@@ -109,9 +109,9 @@ extension WorkScopeTests {
     @Test
     func scopeMatching_byAttackOrSounding() throws {
         let work = ScopeFixture.work()
-        let byAttack = Work.Scope.Criteria<BeatTime, Pitch>(timeRange: beatTime(frac(1, 2))...beatTime(1))
-        let bySounding = Work.Scope.Criteria<BeatTime, Pitch>(timeRange: beatTime(frac(1, 2))...beatTime(1),
-                                                              timeMatch: .sounding)
+        let byAttack = Work.Scope.Criteria<ScoreTime, Pitch>(timeRange: scoreTime(frac(1, 2))...scoreTime(1))
+        let bySounding = Work.Scope.Criteria<ScoreTime, Pitch>(timeRange: scoreTime(frac(1, 2))...scoreTime(1),
+                                                               timeMatch: .sounding)
 
         #expect(try ScopeFixture.pitches(work, work.scope(matching: byAttack)) == [.c3, .g4])
         #expect(try ScopeFixture.pitches(work, work.scope(matching: bySounding)) == [.c3, .e4, .g4, .c5])
@@ -122,14 +122,14 @@ extension WorkScopeTests {
         var work = ScopeFixture.work()
         let fluteID = ScopeFixture.fluteID(work)
 
-        _ = try work.modifyPart(fluteID, as: Part<BeatTime, Pitch>.self) { part in
+        _ = try work.modifyPart(fluteID, as: Part<ScoreTime, Pitch>.self) { part in
             part.strands[0].noteTable.insert(attack: 2, duration: 1, startPitch: .c4, endPitch: .c6)
         }
 
         let range = Pitch.c6...Pitch.c6
-        let start = try work.scope(matching: Work.Scope.Criteria<BeatTime, Pitch>(pitchRange: range, pitchMatch: .start))
-        let end = try work.scope(matching: Work.Scope.Criteria<BeatTime, Pitch>(pitchRange: range, pitchMatch: .end))
-        let either = try work.scope(matching: Work.Scope.Criteria<BeatTime, Pitch>(pitchRange: Pitch.c4...Pitch.c4))
+        let start = try work.scope(matching: Work.Scope.Criteria<ScoreTime, Pitch>(pitchRange: range, pitchMatch: .start))
+        let end = try work.scope(matching: Work.Scope.Criteria<ScoreTime, Pitch>(pitchRange: range, pitchMatch: .end))
+        let either = try work.scope(matching: Work.Scope.Criteria<ScoreTime, Pitch>(pitchRange: Pitch.c4...Pitch.c4))
 
         #expect(try ScopeFixture.pitches(work, start).isEmpty)
         #expect(try ScopeFixture.pitches(work, end) == [.c4])
@@ -140,14 +140,14 @@ extension WorkScopeTests {
     func scopeMatching_withinAScope_andMismatchedTypes() throws {
         let work = ScopeFixture.work()
         let (_, leftHand) = ScopeFixture.hands(work)
-        let everything = Work.Scope.Criteria<BeatTime, Pitch>()
+        let everything = Work.Scope.Criteria<ScoreTime, Pitch>()
 
         #expect(try ScopeFixture.pitches(work, work.scope(matching: everything, within: Work.Scope(strands: [leftHand]))) == [.c3])
-        #expect(throws: Work.Error.timeBasisMismatch(expected: .beat)) {
+        #expect(throws: Work.Error.timeBasisMismatch(expected: .score)) {
             try work.scope(matching: Work.Scope.Criteria<WallTime, Pitch>())
         }
         #expect(throws: Work.Error.pitchNotationMismatch(expected: .standard)) {
-            try work.scope(matching: Work.Scope.Criteria<BeatTime, NoteNumber>())
+            try work.scope(matching: Work.Scope.Criteria<ScoreTime, NoteNumber>())
         }
     }
 }

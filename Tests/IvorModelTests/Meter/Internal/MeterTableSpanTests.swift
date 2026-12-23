@@ -36,8 +36,8 @@ struct MeterTableSpanTests {
 extension MeterTableSpanTests {
     @Test
     func barEnd() {
-        #expect(closed.barEnd(1) == beatTime(frac(3, 4)))
-        #expect(closed.barEnd(2) == beatTime(frac(3, 2)))
+        #expect(closed.barEnd(1) == scoreTime(frac(3, 4)))
+        #expect(closed.barEnd(2) == scoreTime(frac(3, 2)))
         #expect(open.barEnd(6) == 5)
     }
 
@@ -61,19 +61,19 @@ extension MeterTableSpanTests {
     func barNumber_containing() {
         #expect(closed.barNumber(containing: 0) == 1)
         #expect(closed.barNumber(containing: 1) == 2)
-        #expect(closed.barNumber(containing: beatTime(frac(3, 2))) == 3)
+        #expect(closed.barNumber(containing: scoreTime(frac(3, 2))) == 3)
         #expect(open.barNumber(containing: 10) == 12)
     }
 
     @Test
     func barNumber_containing_freeSpan() {
-        #expect(free.barNumber(containing: beatTime(frac(5, 2))) == 4)
+        #expect(free.barNumber(containing: scoreTime(frac(5, 2))) == 4)
     }
 
     @Test
     func barStart() {
         #expect(closed.barStart(1) == 0)
-        #expect(closed.barStart(3) == beatTime(frac(3, 2)))
+        #expect(closed.barStart(3) == scoreTime(frac(3, 2)))
         #expect(open.barStart(7) == 5)
     }
 
@@ -99,13 +99,13 @@ extension MeterTableSpanTests {
     @Test
     func isOnBarline() {
         #expect(closed.isOnBarline(0))
-        #expect(closed.isOnBarline(beatTime(frac(3, 2))))
+        #expect(closed.isOnBarline(scoreTime(frac(3, 2))))
         #expect(!closed.isOnBarline(1))
     }
 
     @Test
     func isOnBarline_freeSpan_onlyAtStart() {
         #expect(free.isOnBarline(2))
-        #expect(!free.isOnBarline(beatTime(frac(5, 2))))
+        #expect(!free.isOnBarline(scoreTime(frac(5, 2))))
     }
 }

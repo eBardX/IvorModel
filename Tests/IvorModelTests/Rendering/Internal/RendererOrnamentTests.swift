@@ -15,8 +15,8 @@ struct RendererOrnamentTests {
 extension RendererOrnamentTests {
     @Test
     func pieces_aMordentSoundsItsPartnerOnce() throws {
-        let mordent = try ornament(.mordent, .step(.above, written: nil), BeatNotes.OrnamentExecution(rate: .noteValue(positiveBeats(1, 32))))
-        let renderer = try makeRenderer([renderingPart([WrittenNote(0, frac(1, 4), .c4, BeatNotes.Ornamentation(ornament: mordent))])])
+        let mordent = try ornament(.mordent, .step(.above, written: nil), ScoreNotes.OrnamentExecution(rate: .noteValue(positiveDur(1, 32))))
+        let renderer = try makeRenderer([renderingPart([WrittenNote(0, frac(1, 4), .c4, ScoreNotes.Ornamentation(ornament: mordent))])])
         let pieces = renderer.pieces(of: 0, from: 0, to: frac(1, 4))
 
         #expect(pieces.map(\.partner) == [nil, [.d4], nil])
@@ -26,8 +26,8 @@ extension RendererOrnamentTests {
 
     @Test
     func pieces_aRatePerSecondFollowsTheTempo() throws {
-        let trill = try ornament(.trill, .step(.above, written: nil), BeatNotes.OrnamentExecution(rate: .perSecond(notesPerSecond(4))))
-        let renderer = try makeRenderer([renderingPart([WrittenNote(0, frac(5, 16), .c4, BeatNotes.Ornamentation(ornament: trill))])])
+        let trill = try ornament(.trill, .step(.above, written: nil), ScoreNotes.OrnamentExecution(rate: .perSecond(notesPerSecond(4))))
+        let renderer = try makeRenderer([renderingPart([WrittenNote(0, frac(5, 16), .c4, ScoreNotes.Ornamentation(ornament: trill))])])
 
         //
         // At ♩ = 60, 1.25 seconds at 4 per second is 5 notes.
@@ -37,7 +37,7 @@ extension RendererOrnamentTests {
 
     @Test
     func pieces_aTrillFillsTheSpanWithAnOddCount() throws {
-        let ornamentation = try BeatNotes.Ornamentation(ornament: ornament(.trill, .step(.above, written: nil)))
+        let ornamentation = try ScoreNotes.Ornamentation(ornament: ornament(.trill, .step(.above, written: nil)))
         let renderer = try makeRenderer([renderingPart([WrittenNote(0, frac(5, 16), .c4, ornamentation)])])
         let pieces = renderer.pieces(of: 0, from: 0, to: frac(5, 16))
 
@@ -52,16 +52,16 @@ extension RendererOrnamentTests {
 
     @Test
     func pieces_aWrittenPartnerIsUsed() throws {
-        let trill = try ornament(.trill, .step(.above, written: "D♭4"), BeatNotes.OrnamentExecution(rate: .noteValue(positiveBeats(1, 12))))
-        let renderer = try makeRenderer([renderingPart([WrittenNote(0, frac(1, 4), .c4, BeatNotes.Ornamentation(ornament: trill))])])
+        let trill = try ornament(.trill, .step(.above, written: "D♭4"), ScoreNotes.OrnamentExecution(rate: .noteValue(positiveDur(1, 12))))
+        let renderer = try makeRenderer([renderingPart([WrittenNote(0, frac(1, 4), .c4, ScoreNotes.Ornamentation(ornament: trill))])])
 
         #expect(renderer.pieces(of: 0, from: 0, to: frac(1, 4)).map(\.partner) == [nil, ["D♭4"], nil])
     }
 
     @Test
     func pieces_theStepFollowsTheKey() throws {
-        let trill = try ornament(.trill, .step(.above, written: nil), BeatNotes.OrnamentExecution(rate: .noteValue(positiveBeats(1, 12))))
-        let renderer = try makeRenderer([renderingPart([WrittenNote(0, frac(1, 4), .e4, BeatNotes.Ornamentation(ornament: trill))])],
+        let trill = try ornament(.trill, .step(.above, written: nil), ScoreNotes.OrnamentExecution(rate: .noteValue(positiveDur(1, 12))))
+        let renderer = try makeRenderer([renderingPart([WrittenNote(0, frac(1, 4), .e4, ScoreNotes.Ornamentation(ornament: trill))])],
                                         keyTable: makeKeyTable([(0, -1)]))
 
         #expect(renderer.pieces(of: 0, from: 0, to: frac(1, 4)).map(\.partner) == [nil, [.f4], nil])
@@ -82,7 +82,7 @@ extension RendererOrnamentTests {
         let alternation = try ornament(nil, .pitches([.g4]))
         let rules = InterpretationRules(trill: OrnamentRules(rate: notesPerSecond(16)),
                                         tremolo: OrnamentRules(rate: notesPerSecond(4)))
-        let renderer = try makeRenderer([renderingPart([WrittenNote(0, frac(1, 4), .c4, BeatNotes.Ornamentation(ornament: alternation))],
+        let renderer = try makeRenderer([renderingPart([WrittenNote(0, frac(1, 4), .c4, ScoreNotes.Ornamentation(ornament: alternation))],
                                                        rules: rules)])
         let pieces = renderer.pieces(of: 0, from: 0, to: frac(1, 4))
 

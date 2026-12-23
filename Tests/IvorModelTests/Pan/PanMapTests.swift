@@ -15,16 +15,16 @@ struct PanMapTests {
 extension PanMapTests {
     @Test
     func codable_decodeDeduplicatesLegacyDuplicates() throws {
-        var map = PanMap<BeatTime>()
+        var map = PanMap<ScoreTime>()
 
         // Simulates a document saved before `insert`'s dedup rule existed: nothing
         // about `Codable` itself enforces uniqueness, so two exact-duplicate entries
         // can land in `entries` directly, bypassing `insert`'s own guard.
-        map.entries = [PanMap<BeatTime>.StoredEntry(time: 1, pan: .left, extras: nil),
-                       PanMap<BeatTime>.StoredEntry(time: 1, pan: .left, extras: nil)]
+        map.entries = [PanMap<ScoreTime>.StoredEntry(time: 1, pan: .left, extras: nil),
+                       PanMap<ScoreTime>.StoredEntry(time: 1, pan: .left, extras: nil)]
 
         let data = try JSONEncoder().encode(map)
-        let decoded = try JSONDecoder().decode(PanMap<BeatTime>.self, from: data)
+        let decoded = try JSONDecoder().decode(PanMap<ScoreTime>.self, from: data)
         var count = 0
 
         for _ in decoded {
@@ -36,7 +36,7 @@ extension PanMapTests {
 
     @Test
     func collection_empty() {
-        let map = PanMap<BeatTime>()
+        let map = PanMap<ScoreTime>()
 
         #expect(map.isEmpty)
         #expect(map.startIndex == map.endIndex)
@@ -46,7 +46,7 @@ extension PanMapTests {
 
     @Test
     func collection_iteratesEntriesInTimeOrder() {
-        var map = PanMap<BeatTime>()
+        var map = PanMap<ScoreTime>()
 
         let later = map.insert(time: 2,
                                pan: .right)
@@ -65,13 +65,13 @@ extension PanMapTests {
 
     @Test
     func defaultPan() {
-        #expect(PanMap<BeatTime>.defaultPan == .center)
-        #expect(PanMap<BeatTime>()[BeatTime(3)] == .center)
+        #expect(PanMap<ScoreTime>.defaultPan == .center)
+        #expect(PanMap<ScoreTime>()[ScoreTime(3)] == .center)
     }
 
     @Test
     func forEach_yieldsDistinctIdentities() {
-        var map = PanMap<BeatTime>()
+        var map = PanMap<ScoreTime>()
         var ids: [EntryID] = []
 
         map.insert(time: 1, pan: .left)
@@ -86,7 +86,7 @@ extension PanMapTests {
 
     @Test
     func insert_duplicate() {
-        var map = PanMap<BeatTime>()
+        var map = PanMap<ScoreTime>()
 
         let first = map.insert(time: 1, pan: .left)
         let second = map.insert(time: 1, pan: .left)
@@ -98,7 +98,7 @@ extension PanMapTests {
 
     @Test
     func insert_duplicateWithinRunOfSameTime() {
-        var map = PanMap<BeatTime>()
+        var map = PanMap<ScoreTime>()
 
         map.insert(time: 0, pan: .left)
 
@@ -122,7 +122,7 @@ extension PanMapTests {
 
     @Test
     func insert_new() {
-        var map = PanMap<BeatTime>()
+        var map = PanMap<ScoreTime>()
 
         let first = map.insert(time: 1, pan: .left)
         let second = map.insert(time: 2, pan: .right)
@@ -134,7 +134,7 @@ extension PanMapTests {
 
     @Test
     func isEmpty_afterInsert() {
-        var map = PanMap<BeatTime>()
+        var map = PanMap<ScoreTime>()
 
         map.insert(time: 1,
                    pan: .right)
@@ -144,20 +144,20 @@ extension PanMapTests {
 
     @Test
     func isEmpty_initial() {
-        let map = PanMap<BeatTime>()
+        let map = PanMap<ScoreTime>()
 
         #expect(map.isEmpty)
     }
 
     @Test
     func last_empty() {
-        #expect(PanMap<BeatTime>().last == nil)
+        #expect(PanMap<ScoreTime>().last == nil)
     }
 
     @Test
     func last_returnsLastEntryInTimeOrder() throws {
         let extras = Extras(elements: [Extra(name: "tag")])
-        var map = PanMap<BeatTime>()
+        var map = PanMap<ScoreTime>()
 
         let later = map.insert(time: 2,
                                pan: .right,
@@ -176,8 +176,8 @@ extension PanMapTests {
 
     @Test
     func merge() {
-        var map1 = PanMap<BeatTime>()
-        var map2 = PanMap<BeatTime>()
+        var map1 = PanMap<ScoreTime>()
+        var map2 = PanMap<ScoreTime>()
 
         map1.insert(time: 1,
                     pan: .left)
@@ -190,21 +190,21 @@ extension PanMapTests {
 
     @Test
     func merge_emptyOther_changesNothing() {
-        var map = PanMap<BeatTime>()
+        var map = PanMap<ScoreTime>()
 
         map.insert(time: 1, pan: .left)
 
         let original = map
 
-        map.merge(with: PanMap<BeatTime>())
+        map.merge(with: PanMap<ScoreTime>())
 
         #expect(Array(map) == Array(original))
     }
 
     @Test
     func merge_intoEmpty_takesTheOthersEntries() {
-        var map = PanMap<BeatTime>()
-        var other = PanMap<BeatTime>()
+        var map = PanMap<ScoreTime>()
+        var other = PanMap<ScoreTime>()
 
         other.insert(time: 3, pan: .right)
         map.merge(with: other)
@@ -214,7 +214,7 @@ extension PanMapTests {
 
     @Test
     func move_found() throws {
-        var map = PanMap<BeatTime>()
+        var map = PanMap<ScoreTime>()
         var movedID: EntryID?
 
         map.insert(time: 1, pan: .left)
@@ -228,19 +228,19 @@ extension PanMapTests {
         let newID = map.move(entryID: entryID, to: 5)
 
         #expect(newID == entryID)
-        #expect(map[BeatTime(5)] == .left)
+        #expect(map[ScoreTime(5)] == .left)
     }
 
     @Test
     func move_notFound() {
-        var map = PanMap<BeatTime>()
+        var map = PanMap<ScoreTime>()
 
         #expect(map.move(entryID: EntryID(), to: 1) == nil)
     }
 
     @Test
     func remove_entryID_found() throws {
-        var map = PanMap<BeatTime>()
+        var map = PanMap<ScoreTime>()
         var removedID: EntryID?
 
         map.insert(time: 1, pan: .left)
@@ -258,7 +258,7 @@ extension PanMapTests {
 
     @Test
     func remove_entryID_notFound() {
-        var map = PanMap<BeatTime>()
+        var map = PanMap<ScoreTime>()
 
         map.insert(time: 1, pan: .left)
 
@@ -270,34 +270,34 @@ extension PanMapTests {
 
     @Test
     func subscript_atEntryTime_isExact() {
-        var map = PanMap<BeatTime>()
+        var map = PanMap<ScoreTime>()
 
         map.insert(time: 1, pan: Pan(horizontal: 30, vertical: 10))
         map.insert(time: 3, pan: .right)
 
-        #expect(map[BeatTime(1)] == Pan(horizontal: 30, vertical: 10))
+        #expect(map[ScoreTime(1)] == Pan(horizontal: 30, vertical: 10))
     }
 
     @Test
     func subscript_empty() {
-        let map = PanMap<BeatTime>()
+        let map = PanMap<ScoreTime>()
 
-        #expect(map[BeatTime(1)] == .center)
+        #expect(map[ScoreTime(1)] == .center)
     }
 
     @Test
     func subscript_halfTurnRotatesClockwise() {
-        var map = PanMap<BeatTime>()
+        var map = PanMap<ScoreTime>()
 
         map.insert(time: 0, pan: .center)
         map.insert(time: 2, pan: .behind)
 
-        #expect(abs(map[BeatTime(1)].horizontal.doubleValue - 90) < 1e-9)
+        #expect(abs(map[ScoreTime(1)].horizontal.doubleValue - 90) < 1e-9)
     }
 
     @Test
     func subscript_integerLiteral_isTime() {
-        var map = PanMap<BeatTime>()
+        var map = PanMap<ScoreTime>()
 
         map.insert(time: 0,
                    pan: .left)
@@ -315,12 +315,12 @@ extension PanMapTests {
 
     @Test
     func subscript_interpolatesBothAngles() {
-        var map = PanMap<BeatTime>()
+        var map = PanMap<ScoreTime>()
 
         map.insert(time: 0, pan: Pan(horizontal: -90, vertical: 0))
         map.insert(time: 2, pan: Pan(horizontal: 90, vertical: 60))
 
-        let pan = map[BeatTime(1)]
+        let pan = map[ScoreTime(1)]
 
         #expect(abs(pan.horizontal.doubleValue) < 1e-9)
         #expect(abs(pan.vertical.doubleValue - 30) < 1e-9)
@@ -328,12 +328,12 @@ extension PanMapTests {
 
     @Test
     func subscript_interpolatesOverhead() {
-        var map = PanMap<BeatTime>()
+        var map = PanMap<ScoreTime>()
 
         map.insert(time: 0, pan: .center)
         map.insert(time: 2, pan: Pan(horizontal: 0, vertical: 180))
 
-        let pan = map[BeatTime(1)]
+        let pan = map[ScoreTime(1)]
 
         #expect(abs(pan.horizontal.doubleValue) < 1e-9)
         #expect(abs(pan.vertical.doubleValue - 90) < 1e-9)
@@ -341,18 +341,18 @@ extension PanMapTests {
 
     @Test
     func subscript_interpolatesShortestArc() {
-        var map = PanMap<BeatTime>()
+        var map = PanMap<ScoreTime>()
 
         map.insert(time: 0, pan: Pan(horizontal: 170))
         map.insert(time: 2, pan: Pan(horizontal: -170))
 
-        #expect(abs(map[BeatTime(1)].horizontal.doubleValue - 180) < 1e-9)
-        #expect(abs(map[BeatTime(Number(numerator: 3, denominator: 2))].horizontal.doubleValue - -175) < 1e-9)
+        #expect(abs(map[ScoreTime(1)].horizontal.doubleValue - 180) < 1e-9)
+        #expect(abs(map[ScoreTime(Number(numerator: 3, denominator: 2))].horizontal.doubleValue - -175) < 1e-9)
     }
 
     @Test
     func update_collapsesIntoDuplicate() throws {
-        var map = PanMap<BeatTime>()
+        var map = PanMap<ScoreTime>()
         var ids: [EntryID] = []
 
         map.insert(time: 1, pan: .left)
@@ -380,7 +380,7 @@ extension PanMapTests {
 
     @Test
     func update_found() throws {
-        var map = PanMap<BeatTime>()
+        var map = PanMap<ScoreTime>()
         var foundEntryID: EntryID?
 
         map.insert(time: 1, pan: .left)
@@ -393,12 +393,12 @@ extension PanMapTests {
 
         #expect(result.updated)
         #expect(result.removedEntryID == nil)
-        #expect(map[BeatTime(1)] == .right)
+        #expect(map[ScoreTime(1)] == .right)
     }
 
     @Test
     func update_notFound() {
-        var map = PanMap<BeatTime>()
+        var map = PanMap<ScoreTime>()
 
         let result = map.update(entryID: EntryID(), pan: .right)
 

@@ -15,7 +15,7 @@ struct PedalTableStoredEntryTests {
 // MARK: -
 
 extension PedalTableStoredEntryTests {
-    private typealias StoredEntry = PedalTable<BeatTime>.StoredEntry
+    private typealias StoredEntry = PedalTable<ScoreTime>.StoredEntry
 
     @Test
     func codable_extended() throws {

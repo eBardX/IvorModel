@@ -9,7 +9,7 @@ extension WorkGoldenFixture {
 
     // MARK: Internal Type Properties
 
-    static let absoluteBeatGolden = #"""
+    static let absoluteScoreGolden = #"""
         ((workID W$0AungXYpBgA6ZXGtteigwS)
          (version 1)
          (isLocked #f)
@@ -71,7 +71,7 @@ extension WorkGoldenFixture {
                   (channel 3))))))))))
          (content
           ((pitchNotation absolute)
-           (timeBasis beat)
+           (timeBasis score)
            (parts
             (((partID P$58mCjNacWO1SQChwQRuIa6)
               (name Golden)
@@ -254,7 +254,7 @@ extension WorkGoldenFixture {
                (2000000 ((fifths -1))))))))))
         """#
 
-    static let keyboardBeatGolden = #"""
+    static let keyboardScoreGolden = #"""
         ((workID W$0ZB6LDQ1czz6uXi7EMJYGg)
          (version 1)
          (isLocked #f)
@@ -316,7 +316,7 @@ extension WorkGoldenFixture {
                   (channel 3))))))))))
          (content
           ((pitchNotation keyboard)
-           (timeBasis beat)
+           (timeBasis score)
            (parts
             (((partID P$6phPzNHThto1ji0z3lvfbQ)
               (name Golden)
@@ -499,7 +499,7 @@ extension WorkGoldenFixture {
                (2000000 ((fifths -1))))))))))
         """#
 
-    static let standardBeatGolden = #"""
+    static let standardScoreGolden = #"""
         ((workID W$5bXPKopxIpxbz4AbJYegHZ)
          (version 1)
          (isLocked #f)
@@ -561,7 +561,7 @@ extension WorkGoldenFixture {
                   (channel 3))))))))))
          (content
           ((pitchNotation standard)
-           (timeBasis beat)
+           (timeBasis score)
            (parts
             (((partID P$0k19xGDIURa9uBWiEpbcUL)
               (name Golden)

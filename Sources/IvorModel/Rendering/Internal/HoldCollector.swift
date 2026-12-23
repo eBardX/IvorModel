@@ -10,7 +10,7 @@ internal import XestiNumbers
 //
 // A fermata's hold comes from its execution, else its part's rules for its shape, else the
 // built-in stretch for its shape; it lasts that much longer, converted at the local tempo in a
-// beat work. Its pause after comes from its execution, else the rules; there's none by default.
+// score-time work. Its pause after comes from its execution, else the rules; there's none by default.
 // A fermata that isn't played adds nothing. A caesura's pause comes from its execution, else the
 // rules, else 2 seconds.
 //

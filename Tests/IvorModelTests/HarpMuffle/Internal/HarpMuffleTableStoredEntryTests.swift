@@ -13,7 +13,7 @@ struct HarpMuffleTableStoredEntryTests {
 // MARK: -
 
 extension HarpMuffleTableStoredEntryTests {
-    private typealias StoredEntrySB = HarpMuffleTable<BeatTime>.StoredEntry
+    private typealias StoredEntrySB = HarpMuffleTable<ScoreTime>.StoredEntry
 
     @Test
     func codable_decodingGivesAFreshIdentity() throws {

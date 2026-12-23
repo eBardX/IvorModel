@@ -13,7 +13,7 @@ struct NoteTableGraceExecutionTests {
 // MARK: -
 
 extension NoteTableGraceExecutionTests {
-    typealias Execution = BeatNotes.GraceExecution
+    typealias Execution = ScoreNotes.GraceExecution
 
     @Test
     func codable_omitsNilFields() throws {
@@ -35,10 +35,10 @@ extension NoteTableGraceExecutionTests {
     @Test
     func scaled() {
         let execution = Execution(fromPrevious: .share(proportion(1, 4)),
-                                  fromMain: .duration(positiveBeats(1, 8)))
+                                  fromMain: .duration(positiveDur(1, 8)))
 
         #expect(execution.scaled(by: 2) == Execution(fromPrevious: .share(proportion(1, 4)),
-                                                     fromMain: .duration(positiveBeats(1, 4))))
+                                                     fromMain: .duration(positiveDur(1, 4))))
         #expect(execution.scaled(by: 0) == nil)
     }
 }

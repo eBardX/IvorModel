@@ -32,11 +32,11 @@ extension TemplateAnalyzeTests {
 
     @Test
     func adding_everyContentKind_recordsBothSources() throws {
-        let works = try [WorkGoldenFixture.absoluteBeatWork(),
+        let works = try [WorkGoldenFixture.absoluteScoreWork(),
                          WorkGoldenFixture.absoluteWallWork(),
-                         WorkGoldenFixture.keyboardBeatWork(),
+                         WorkGoldenFixture.keyboardScoreWork(),
                          WorkGoldenFixture.keyboardWallWork(),
-                         WorkGoldenFixture.standardBeatWork(),
+                         WorkGoldenFixture.standardScoreWork(),
                          WorkGoldenFixture.standardWallWork()]
 
         for work in works {
@@ -54,13 +54,13 @@ extension TemplateAnalyzeTests {
 
     @Test
     func adding_incompatibleWork_throws() throws {
-        let template = try analyzeAddingTemplate(makeNamedStandardBeatWork("Tune", Fixtures.threeNoteMelody))
-        var noteTable = NoteTable<BeatTime, NoteNumber>()
+        let template = try analyzeAddingTemplate(makeNamedStandardScoreWork("Tune", Fixtures.threeNoteMelody))
+        var noteTable = NoteTable<ScoreTime, NoteNumber>()
 
         // swiftlint:disable:next force_unwrapping
         noteTable.insert(attack: 0, duration: 1, pitch: NoteNumber(uintValue: 60)!)
 
-        let keyboard = Work(content: .keyboardBeat([Part(name: "Piano", noteTable: noteTable)], TempoMap(), MeterTable(), KeyTable()))
+        let keyboard = Work(content: .keyboardScore([Part(name: "Piano", noteTable: noteTable)], TempoMap(), MeterTable(), KeyTable()))
 
         #expect(throws: Template.Error.incompatibleOptions) {
             try template.adding(.all, of: keyboard, name: "Mixed")
@@ -69,18 +69,18 @@ extension TemplateAnalyzeTests {
 
     @Test
     func adding_itself_doublesEveryTransition() throws {
-        let work = makeNamedStandardBeatWork("Tune", Fixtures.threeNoteMelody)
+        let work = makeNamedStandardScoreWork("Tune", Fixtures.threeNoteMelody)
         let template = try analyzeAddingTemplate(work)
         let added = try template.adding(.all, of: work, name: "Twice")
 
-        #expect(try standardBeatTransitions(of: added, .joint) == standardBeatTransitions(of: template, .joint).mapValues { $0 * 2 })
+        #expect(try standardScoreTransitions(of: added, .joint) == standardScoreTransitions(of: template, .joint).mapValues { $0 * 2 })
         #expect(try beginCount(of: added, .joint) == 2)
     }
 
     @Test
     func adding_keepsOriginalAndRecordsSources() throws {
-        let tune = makeNamedStandardBeatWork("Tune", Fixtures.threeNoteMelody)
-        let other = makeNamedStandardBeatWork("Other", [(0, 2, .a4), (2, 1, .b4)])
+        let tune = makeNamedStandardScoreWork("Tune", Fixtures.threeNoteMelody)
+        let other = makeNamedStandardScoreWork("Other", [(0, 2, .a4), (2, 1, .b4)])
         let template = try analyzeAddingTemplate(tune)
         let added = try template.adding(.all, of: other, name: " Both\n Tunes ")
 
@@ -96,7 +96,7 @@ extension TemplateAnalyzeTests {
 
     @Test
     func adding_lockedTemplate_isAllowed() throws {
-        let work = makeNamedStandardBeatWork("Tune", Fixtures.threeNoteMelody)
+        let work = makeNamedStandardScoreWork("Tune", Fixtures.threeNoteMelody)
         var template = try analyzeAddingTemplate(work)
 
         template.isLocked = true
@@ -106,7 +106,7 @@ extension TemplateAnalyzeTests {
 
     @Test
     func adding_missingPart_throws() throws {
-        let work = makeNamedStandardBeatWork("Tune", Fixtures.threeNoteMelody)
+        let work = makeNamedStandardScoreWork("Tune", Fixtures.threeNoteMelody)
         let template = try analyzeAddingTemplate(work)
         let partID = PartID()
 
@@ -117,7 +117,7 @@ extension TemplateAnalyzeTests {
 
     @Test
     func adding_separatedTemplate_mergesBothChains() throws {
-        let work = makeNamedStandardBeatWork("Tune", Fixtures.threeNoteMelody)
+        let work = makeNamedStandardScoreWork("Tune", Fixtures.threeNoteMelody)
         let template = try analyzeAddingTemplate(work,
                                                  states: .init(separatesPitchAndDuration: true))
         let added = try template.adding(.all, of: work, name: "Twice")
@@ -129,10 +129,10 @@ extension TemplateAnalyzeTests {
 
     @Test
     func adding_vocabulary_isSummedAndStartsFromOriginal() throws {
-        let tune = makeNamedStandardBeatWork("Tune", Fixtures.threeNoteMelody)
-        let other = makeNamedStandardBeatWork("Other", [(0, 2, .a4), (2, 1, .c4)])
+        let tune = makeNamedStandardScoreWork("Tune", Fixtures.threeNoteMelody)
+        let other = makeNamedStandardScoreWork("Other", [(0, 2, .a4), (2, 1, .c4)])
         let added = try analyzeAddingTemplate(tune).adding(.all, of: other, name: "Both")
-        let vocabulary = try standardBeatVocabulary(of: added)
+        let vocabulary = try standardScoreVocabulary(of: added)
 
         #expect(vocabulary.pitches[.c4] == 2)
         #expect(vocabulary.pitches[.a4] == 1)
@@ -142,7 +142,7 @@ extension TemplateAnalyzeTests {
 
     @Test
     func adding_withVariants_addsSummaries() throws {
-        let work = makeNamedStandardBeatWork("Tune", Fixtures.threeNoteMelody)
+        let work = makeNamedStandardScoreWork("Tune", Fixtures.threeNoteMelody)
         let template = try analyzeAddingTemplate(work,
                                                  variants: .init(retrogrades: true))
         let added = try template.adding(.all, of: work, name: "Twice")
@@ -158,32 +158,32 @@ extension TemplateAnalyzeTests {
         let plain = makeOneBeatWork(pitches)
         var ornamented = makeOneBeatWork(pitches)
 
-        try ornamented.modifyPart(ornamented.partIDs[0], as: Part<BeatTime, Pitch>.self) { part in
+        try ornamented.modifyPart(ornamented.partIDs[0], as: Part<ScoreTime, Pitch>.self) { part in
             for note in part.strands[0].noteTable {
                 _ = try? part.strands[0].noteTable.updateOrnamentation(noteID: note.noteID,
                                                                        ornamentation: .init(graceBefore: try? graceFigure([.g4])))
             }
         }
 
-        let options = Template.GenerationOptions<BeatTime, Pitch>(order: 1,
-                                                                  length: .noteCount(12))
+        let options = Template.GenerationOptions<ScoreTime, Pitch>(order: 1,
+                                                                   length: .noteCount(12))
         let fromPlain = try analyzeMixTemplate(plain).generateWork(name: "G", partName: "Part", options: options, seed: 7)
         let fromOrnamented = try analyzeMixTemplate(ornamented).generateWork(name: "G", partName: "Part", options: options, seed: 7)
 
-        guard case let .standardBeat(parts, _, _, _) = fromOrnamented.content.cases
-        else { Issue.record("Expected standard beat content"); return }
+        guard case let .standardScore(parts, _, _, _) = fromOrnamented.content.cases
+        else { Issue.record("Expected standard score content"); return }
 
-        #expect(try standardBeatPitches(of: fromPlain) == standardBeatPitches(of: fromOrnamented))
+        #expect(try standardScorePitches(of: fromPlain) == standardScorePitches(of: fromOrnamented))
         #expect(parts.allSatisfy { !$0.strands[0].noteTable.hasOrnamentation })
     }
 
     @Test
     func analyzeNoteEvents_everyContentKind_keepsTheWorksNotationAndBasis() throws {
-        let works = try [WorkGoldenFixture.absoluteBeatWork(),
+        let works = try [WorkGoldenFixture.absoluteScoreWork(),
                          WorkGoldenFixture.absoluteWallWork(),
-                         WorkGoldenFixture.keyboardBeatWork(),
+                         WorkGoldenFixture.keyboardScoreWork(),
                          WorkGoldenFixture.keyboardWallWork(),
-                         WorkGoldenFixture.standardBeatWork(),
+                         WorkGoldenFixture.standardScoreWork(),
                          WorkGoldenFixture.standardWallWork()]
 
         for work in works {
@@ -209,12 +209,12 @@ extension TemplateAnalyzeTests {
 
     @Test
     func analyzeNoteEvents_invalidMaximumOrder() {
-        var noteTable = NoteTable<BeatTime, Pitch>()
+        var noteTable = NoteTable<ScoreTime, Pitch>()
 
         noteTable.insert(attack: 0, duration: 1, pitch: .c4)
 
-        let part = Part<BeatTime, Pitch>(name: "Piano", noteTable: noteTable)
-        let work = Work(content: .standardBeat([part], TempoMap(), MeterTable(), KeyTable()))
+        let part = Part<ScoreTime, Pitch>(name: "Piano", noteTable: noteTable)
+        let work = Work(content: .standardScore([part], TempoMap(), MeterTable(), KeyTable()))
 
         #expect(throws: Template.Error.self) {
             try Template.analyzeNoteEvents(in: work,
@@ -259,8 +259,8 @@ extension TemplateAnalyzeTests {
 
     @Test
     func analyzeNoteEvents_partNotFound() {
-        let part = Part<BeatTime, Pitch>(name: "Piano")
-        let work = Work(content: .standardBeat([part], TempoMap(), MeterTable(), KeyTable()))
+        let part = Part<ScoreTime, Pitch>(name: "Piano")
+        let work = Work(content: .standardScore([part], TempoMap(), MeterTable(), KeyTable()))
 
         let partID = PartID()
 
@@ -276,7 +276,7 @@ extension TemplateAnalyzeTests {
     func analyzeNoteEvents_refusedScopes() throws {
         let work = TemplateSourceFixture.work()
         let (rightHand, _) = TemplateSourceFixture.hands(work)
-        let fluteNote = try #require(work.part(work.partIDs[1], as: Part<BeatTime, Pitch>.self)?.strands[0].noteTable.first?.noteID)
+        let fluteNote = try #require(work.part(work.partIDs[1], as: Part<ScoreTime, Pitch>.self)?.strands[0].noteTable.first?.noteID)
         let noteID = NoteID()
         let strandID = StrandID()
 
@@ -293,13 +293,13 @@ extension TemplateAnalyzeTests {
 
     @Test
     func analyzeNoteEvents_success() throws {
-        var table = NoteTable<BeatTime, Pitch>()
+        var table = NoteTable<ScoreTime, Pitch>()
 
         table.insert(attack: 0, duration: 1, pitch: .c4)
         table.insert(attack: 1, duration: 1, pitch: .e4)
 
-        let part = Part<BeatTime, Pitch>(name: "Piano", noteTable: table)
-        let work = Work(name: "My Work", content: .standardBeat([part], TempoMap(), MeterTable(), KeyTable()))
+        let part = Part<ScoreTime, Pitch>(name: "Piano", noteTable: table)
+        let work = Work(name: "My Work", content: .standardScore([part], TempoMap(), MeterTable(), KeyTable()))
 
         let tmpl = try Template.analyzeNoteEvents(in: work,
                                                   scope: .all,
@@ -308,7 +308,7 @@ extension TemplateAnalyzeTests {
 
         #expect(tmpl.name == "Left Hand")
         #expect(tmpl.pitchNotation == .standard)
-        #expect(tmpl.timeBasis == .beat)
+        #expect(tmpl.timeBasis == .score)
         #expect(tmpl.maximumOrder == 1)
     }
 
@@ -319,7 +319,7 @@ extension TemplateAnalyzeTests {
                                                       scope: Work.Scope(parts: [TemplateSourceFixture.pianoID(work)]),
                                                       maximumOrder: 1,
                                                       name: "Piano")
-        let merged = try Template.analyzeNoteEvents(in: makeStandardBeatWork([(0, 1, .e4), (1, 2, .c3), (3, 1, .g4)]),
+        let merged = try Template.analyzeNoteEvents(in: makeStandardScoreWork([(0, 1, .e4), (1, 2, .c3), (3, 1, .g4)]),
                                                     scope: .all,
                                                     maximumOrder: 1,
                                                     name: "Piano")
@@ -345,9 +345,9 @@ extension TemplateAnalyzeTests {
     }
 
     @Test
-    func sequenceCount_beatRestSplitOnWallWork_throws() {
+    func sequenceCount_scoreRestSplitOnWallWork_throws() {
         let work = makeC4WallWork([(0, 500), (2_000, 500)])
-        let options = Template.AnalysisOptions(maximumOrder: 1, restSplit: .beat(beats(1)))
+        let options = Template.AnalysisOptions(maximumOrder: 1, restSplit: .score(scoreDuration(1)))
 
         #expect(throws: Template.Error.incompatibleOptions) {
             try Template.sequenceCount(in: work, scope: .all, options: options)
@@ -356,11 +356,11 @@ extension TemplateAnalyzeTests {
 
     @Test
     func sequenceCount_everyContentKind_countsOneSequencePerVariant() throws {
-        let works = try [WorkGoldenFixture.absoluteBeatWork(),
+        let works = try [WorkGoldenFixture.absoluteScoreWork(),
                          WorkGoldenFixture.absoluteWallWork(),
-                         WorkGoldenFixture.keyboardBeatWork(),
+                         WorkGoldenFixture.keyboardScoreWork(),
                          WorkGoldenFixture.keyboardWallWork(),
-                         WorkGoldenFixture.standardBeatWork(),
+                         WorkGoldenFixture.standardScoreWork(),
                          WorkGoldenFixture.standardWallWork()]
         let options = Template.AnalysisOptions(maximumOrder: 1)
 
@@ -377,11 +377,11 @@ extension TemplateAnalyzeTests {
                                                                                                 direction: .ascending))
         let ratio = Template.AnalysisOptions.Transposition.ratio(DirectedInterval(interval: Ratio(cents: 100),
                                                                                   direction: .ascending))
-        let cases = try [(WorkGoldenFixture.absoluteBeatWork(), ratio),
+        let cases = try [(WorkGoldenFixture.absoluteScoreWork(), ratio),
                          (WorkGoldenFixture.absoluteWallWork(), ratio),
-                         (WorkGoldenFixture.keyboardBeatWork(), noteDistance),
+                         (WorkGoldenFixture.keyboardScoreWork(), noteDistance),
                          (WorkGoldenFixture.keyboardWallWork(), noteDistance),
-                         (WorkGoldenFixture.standardBeatWork(), interval),
+                         (WorkGoldenFixture.standardScoreWork(), interval),
                          (WorkGoldenFixture.standardWallWork(), interval)]
 
         for (work, transposition) in cases {
@@ -404,7 +404,7 @@ extension TemplateAnalyzeTests {
 
     @Test
     func sequenceCount_ratioTransposition_addsAVariantOfAnAbsoluteWork() throws {
-        let work = try WorkGoldenFixture.absoluteBeatWork()
+        let work = try WorkGoldenFixture.absoluteScoreWork()
         let transposition = Template.AnalysisOptions.Transposition.ratio(DirectedInterval(interval: Ratio(cents: 100),
                                                                                           direction: .ascending))
         let options = Template.AnalysisOptions(maximumOrder: 1,
@@ -417,7 +417,7 @@ extension TemplateAnalyzeTests {
     func sequenceCount_restsAreWhereNoChosenStrandSounds() throws {
         let work = TemplateSourceFixture.work()
         let (rightHand, _) = TemplateSourceFixture.hands(work)
-        let options = Template.AnalysisOptions(maximumOrder: 1, restSplit: .beat(beats(1)))
+        let options = Template.AnalysisOptions(maximumOrder: 1, restSplit: .score(scoreDuration(1)))
 
         //
         // The right hand rests from 1 to 3, while the left hand plays.
@@ -496,7 +496,7 @@ extension TemplateAnalyzeTests {
 
     @Test
     func sources_roundTripThroughProject() throws {
-        let tune = makeNamedStandardBeatWork("Tune", Fixtures.threeNoteMelody)
+        let tune = makeNamedStandardScoreWork("Tune", Fixtures.threeNoteMelody)
         let template = try analyzeAddingTemplate(tune).adding(.all, of: tune, name: "Twice")
         var project = Project()
 

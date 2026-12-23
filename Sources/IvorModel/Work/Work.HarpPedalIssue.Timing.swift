@@ -11,7 +11,7 @@ extension Work.HarpPedalIssue {
     /// sounded (``Work/HarpPedalIssue/Kind/wireStringRinging``,
     /// ``Work/HarpPedalIssue/Kind/gutStringRinging``).
     ///
-    /// Both are in seconds as the work sounds: through the tempo map in a beat work, after fermata
+    /// Both are in seconds as the work sounds: through the tempo map in a score-time work, after fermata
     /// holds. Together they say how seriously to take the warning: a change a little short of the
     /// recommended time is a small ask; one far short of it may not be playable.
     public struct Timing {

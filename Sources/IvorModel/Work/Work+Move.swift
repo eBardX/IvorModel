@@ -8,7 +8,7 @@ extension Work {
 
     // MARK: Public Instance Methods
 
-    /// Moves note attack times by a directed duration across the notes of this beat-time work
+    /// Moves note attack times by a directed duration across the notes of this score-time work
     /// that `scope` takes, along with the tables it carries.
     ///
     /// A table is carried only when `scope` covers everything that shares it (see
@@ -27,18 +27,18 @@ extension Work {
     /// - Parameter scope:              The notes to move. Defaults to ``Work/Scope/all``.
     ///
     /// - Throws:   ``Work/Error/workIsLocked`` if this work is locked;
-    ///             ``Work/Error/timeBasisMismatch(expected:)`` if this work does not use beat
+    ///             ``Work/Error/timeBasisMismatch(expected:)`` if this work does not use score
     ///             time; an unknown-ID case if `scope` names something not in this work;
     ///             otherwise, a transform-failure case naming the part (or the tempo map) and
     ///             sub-structure that failed.
-    public mutating func move(by directedDuration: DirectedDuration<BeatDuration>,
+    public mutating func move(by directedDuration: DirectedDuration<ScoreDuration>,
                               applyTo: TransformTargets = .all,
                               alsoCarry: TransformTargets = [],
                               scope: Scope = .all) throws(Error) {
         try ensureUnlocked()
 
-        guard var body = content.body as? any BeatTimeBody
-        else { throw Error.timeBasisMismatch(expected: .beat) }
+        guard var body = content.body as? any ScoreTimeBody
+        else { throw Error.timeBasisMismatch(expected: .score) }
 
         try Self._move(&body,
                        by: directedDuration,
@@ -89,8 +89,8 @@ extension Work {
 
     // MARK: Private Type Methods
 
-    private static func _move(_ body: inout some BeatTimeBody,
-                              by directedDuration: DirectedDuration<BeatDuration>,
+    private static func _move(_ body: inout some ScoreTimeBody,
+                              by directedDuration: DirectedDuration<ScoreDuration>,
                               applyTo: TransformTargets,
                               alsoCarry: TransformTargets,
                               scope: Scope) throws(Error) {
@@ -116,7 +116,7 @@ extension Work {
         }
         body.keyTable = try carried(keyTable: body.keyTable,
                                     applyTo: workTargets,
-                                    kind: .move) { (key: inout KeyTable<BeatTime>) throws(KeyTable<BeatTime>.Error) in
+                                    kind: .move) { (key: inout KeyTable<ScoreTime>) throws(KeyTable<ScoreTime>.Error) in
             key.move(by: directedDuration)
         }
     }

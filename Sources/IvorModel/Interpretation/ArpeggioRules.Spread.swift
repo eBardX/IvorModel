@@ -9,7 +9,7 @@ extension ArpeggioRules {
     /// How far apart an arpeggio’s tones start, in time-neutral units.
     public enum Spread {
 
-        /// The tones start this many seconds apart (at the local tempo in a beat work).
+        /// The tones start this many seconds apart (at the local tempo in a score-time work).
         case perTone(PositiveDuration<WallDuration>)
 
         /// The whole roll takes this share of the chord’s shortest tone, so every tone still

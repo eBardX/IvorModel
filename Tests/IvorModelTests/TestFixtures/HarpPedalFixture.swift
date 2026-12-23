@@ -64,7 +64,7 @@ enum HarpPedalFixture {
     static func graceBeforeTheBeatPart(_ first: Pitch,
                                        _ main: Pitch,
                                        grace: Pitch,
-                                       entries: [(time: Number, changes: String)]) throws -> Part<BeatTime, Pitch> {
+                                       entries: [(time: Number, changes: String)]) throws -> Part<ScoreTime, Pitch> {
         try harpPart([WrittenNote(0, frac(1, 4), first),
                       WrittenNote(frac(1, 4), frac(1, 4), .f4),
                       WrittenNote(frac(1, 2), frac(1, 2), main, slashedGrace(grace))],
@@ -75,8 +75,8 @@ enum HarpPedalFixture {
     // Notes at 0, 2 and 4 (the last a half note, so the notes span 0…6), with `makeTable()`:
     // all natural at 0, F♯ at 2, B♭ at 4.
     //
-    static func makePart() -> Part<BeatTime, Pitch> {
-        var part = Part<BeatTime, Pitch>(name: "Harp", harpPedals: makeTable())
+    static func makePart() -> Part<ScoreTime, Pitch> {
+        var part = Part<ScoreTime, Pitch>(name: "Harp", harpPedals: makeTable())
 
         part.strands[0].noteTable.insert(attack: 0, duration: 1, pitch: .c4)
         part.strands[0].noteTable.insert(attack: 2, duration: 1, pitch: .f4)
@@ -88,8 +88,8 @@ enum HarpPedalFixture {
     //
     // All natural at 0, F♯ at 2, B♭ (F back to natural) at 4.
     //
-    static func makeTable() -> HarpPedalTable<BeatTime> {
-        var table = HarpPedalTable<BeatTime>()
+    static func makeTable() -> HarpPedalTable<ScoreTime> {
+        var table = HarpPedalTable<ScoreTime>()
 
         table.insert(time: 0, pedals: .allNatural)
         table.insert(time: 2, pedals: fSharp)
@@ -99,9 +99,9 @@ enum HarpPedalFixture {
     }
 
     //
-    // A standard beat work at ♩ = 60 of `part`, playing a harp with these rules.
+    // A standard score-time work at ♩ = 60 of `part`, playing a harp with these rules.
     //
-    static func pedalHarpWork(_ part: Part<BeatTime, Pitch>,
+    static func pedalHarpWork(_ part: Part<ScoreTime, Pitch>,
                               rules: HarpPedalRules?,
                               isPedalHarp: Bool = true) -> Work {
         var part = part
@@ -111,7 +111,7 @@ enum HarpPedalFixture {
         harp.profile.harpPedalRules = rules
         part.instrumentTable.insert(time: 0, instrumentID: harpInstrumentID)
 
-        return Work(content: .standardBeat([part], TempoMap(defaultTempo: Tempo(60)), MeterTable(), KeyTable()),
+        return Work(content: .standardScore([part], TempoMap(defaultTempo: Tempo(60)), MeterTable(), KeyTable()),
                     instruments: [harpInstrumentID: harp],
                     defaultInstrumentID: harpInstrumentID)
     }
@@ -120,14 +120,14 @@ enum HarpPedalFixture {
     // F♯ then G♯ (both right foot) three quarter notes apart: three seconds at ♩ = 60, a second
     // and a half at ♩ = 120.
     //
-    static func threeQuartersApartPart() throws -> Part<BeatTime, Pitch> {
+    static func threeQuartersApartPart() throws -> Part<ScoreTime, Pitch> {
         try harpPart([], entries: [(0, ""), (frac(1, 4), "F♯"), (1, "G♯")])
     }
 
     //
     // A harp part with D♯ at 1/4 and C♯ at 1/2: two left-foot changes a second apart.
     //
-    static func tightChangesPart() throws -> Part<BeatTime, Pitch> {
+    static func tightChangesPart() throws -> Part<ScoreTime, Pitch> {
         try harpPart([], entries: [(0, ""), (frac(1, 4), "D♯"), (frac(1, 2), "C♯")])
     }
 }

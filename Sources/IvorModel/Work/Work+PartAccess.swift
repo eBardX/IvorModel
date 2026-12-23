@@ -7,42 +7,6 @@ extension Work {
 
     // MARK: Public Instance Methods
 
-    /// Returns the beat-time key table a strand’s notes follow, or `nil` for wall-time content.
-    ///
-    /// Every strand follows the work’s key table today. The strand is asked for so that callers
-    /// need no change if strands come to have keys of their own (polytonality).
-    ///
-    /// - Parameter strandID:   The ID of a strand of this work.
-    ///
-    /// - Returns:  The key table the strand’s notes follow, or `nil` if this work has wall-time
-    ///             content.
-    public func beatKeyTable(for strandID: StrandID) -> KeyTable<BeatTime>? {
-        beatKeyTable
-    }
-
-    /// Edits the key table of this beat-time work in place.
-    ///
-    /// - Parameter body:   A closure that edits the key table in place, and whose result
-    ///                     is returned.
-    ///
-    /// - Returns:  The result of `body`, or `nil` (without calling `body`) if this work has
-    ///             wall-time content.
-    ///
-    /// - Throws:   ``Work/Error/workIsLocked`` if this work is locked, whatever its time basis.
-    @discardableResult
-    public mutating func modifyBeatKeyTable<R>(_ body: (inout KeyTable<BeatTime>) -> R) throws(Error) -> R? {
-        try ensureUnlocked()
-
-        guard var beatBody = content.body as? any BeatTimeBody
-        else { return nil }
-
-        let result = body(&beatBody.keyTable)
-
-        content.body = beatBody
-
-        return result
-    }
-
     /// Edits the meter table of this work in place.
     ///
     /// - Parameter body:   A closure that edits the meter table in place, and whose result is
@@ -56,12 +20,12 @@ extension Work {
     public mutating func modifyMeterTable<R>(_ body: (inout MeterTable) -> R) throws(Error) -> R? {
         try ensureUnlocked()
 
-        guard var beatBody = content.body as? any BeatTimeBody
+        guard var scoreBody = content.body as? any ScoreTimeBody
         else { return nil }
 
-        let result = body(&beatBody.meterTable)
+        let result = body(&scoreBody.meterTable)
 
-        content.body = beatBody
+        content.body = scoreBody
 
         return result
     }
@@ -69,7 +33,7 @@ extension Work {
     /// Edits one part of this work in place.
     ///
     /// The caller names the part’s concrete type, which must match this work’s time basis and
-    /// pitch notation — for example, `Part<BeatTime, Pitch>.self` for standard-beat content.
+    /// pitch notation — for example, `Part<ScoreTime, Pitch>.self` for standard-score content.
     ///
     /// - Parameter partID: The ID of the part to edit.
     /// - Parameter type:   The concrete type of the part.
@@ -114,10 +78,33 @@ extension Work {
         return result
     }
 
+    /// Edits the key table of this score-time work in place.
+    ///
+    /// - Parameter body:   A closure that edits the key table in place, and whose result
+    ///                     is returned.
+    ///
+    /// - Returns:  The result of `body`, or `nil` (without calling `body`) if this work has
+    ///             wall-time content.
+    ///
+    /// - Throws:   ``Work/Error/workIsLocked`` if this work is locked, whatever its time basis.
+    @discardableResult
+    public mutating func modifyScoreKeyTable<R>(_ body: (inout KeyTable<ScoreTime>) -> R) throws(Error) -> R? {
+        try ensureUnlocked()
+
+        guard var scoreBody = content.body as? any ScoreTimeBody
+        else { return nil }
+
+        let result = body(&scoreBody.keyTable)
+
+        content.body = scoreBody
+
+        return result
+    }
+
     /// Edits one strand of this work in place, whichever part it belongs to.
     ///
     /// The caller names the strand’s concrete type, which must match this work’s time basis and
-    /// pitch notation — for example, `Strand<BeatTime, Pitch>.self` for standard-beat content.
+    /// pitch notation — for example, `Strand<ScoreTime, Pitch>.self` for standard-score content.
     /// The strand keeps its ``StrandID``, whatever `body` does.
     ///
     /// - Parameter strandID:   The ID of the strand to edit.
@@ -177,12 +164,12 @@ extension Work {
     public mutating func modifyTempoMap<R>(_ body: (inout TempoMap) -> R) throws(Error) -> R? {
         try ensureUnlocked()
 
-        guard var beatBody = content.body as? any BeatTimeBody
+        guard var scoreBody = content.body as? any ScoreTimeBody
         else { return nil }
 
-        let result = body(&beatBody.tempoMap)
+        let result = body(&scoreBody.tempoMap)
 
-        content.body = beatBody
+        content.body = scoreBody
 
         return result
     }
@@ -193,7 +180,7 @@ extension Work {
     ///                     is returned.
     ///
     /// - Returns:  The result of `body`, or `nil` (without calling `body`) if this work has
-    ///             beat-time content.
+    ///             score-time content.
     ///
     /// - Throws:   ``Work/Error/workIsLocked`` if this work is locked, whatever its time basis.
     @discardableResult
@@ -213,7 +200,7 @@ extension Work {
     /// Returns one part of this work.
     ///
     /// The caller names the part’s concrete type, which must match this work’s time basis and
-    /// pitch notation — for example, `Part<BeatTime, Pitch>.self` for standard-beat content.
+    /// pitch notation — for example, `Part<ScoreTime, Pitch>.self` for standard-score content.
     ///
     /// - Parameter partID: The ID of the part to return.
     /// - Parameter type:   The concrete type of the part.
@@ -227,10 +214,23 @@ extension Work {
                    as: type)
     }
 
+    /// Returns the score-time key table a strand’s notes follow, or `nil` for wall-time content.
+    ///
+    /// Every strand follows the work’s key table today. The strand is asked for so that callers
+    /// need no change if strands come to have keys of their own (polytonality).
+    ///
+    /// - Parameter strandID:   The ID of a strand of this work.
+    ///
+    /// - Returns:  The key table the strand’s notes follow, or `nil` if this work has wall-time
+    ///             content.
+    public func scoreKeyTable(for strandID: StrandID) -> KeyTable<ScoreTime>? {
+        scoreKeyTable
+    }
+
     /// Returns one strand of this work, whichever part it belongs to.
     ///
     /// The caller names the strand’s concrete type, which must match this work’s time basis and
-    /// pitch notation — for example, `Strand<BeatTime, Pitch>.self` for standard-beat content.
+    /// pitch notation — for example, `Strand<ScoreTime, Pitch>.self` for standard-score content.
     ///
     /// - Parameter strandID:   The ID of the strand to return.
     /// - Parameter type:       The concrete type of the strand.
@@ -244,13 +244,13 @@ extension Work {
                      as: type)
     }
 
-    /// Returns the wall-time key table a strand’s notes follow, or `nil` for beat-time content.
+    /// Returns the wall-time key table a strand’s notes follow, or `nil` for score-time content.
     ///
-    /// Every strand follows the work’s key table today; see ``beatKeyTable(for:)``.
+    /// Every strand follows the work’s key table today; see ``scoreKeyTable(for:)``.
     ///
     /// - Parameter strandID:   The ID of a strand of this work.
     ///
-    /// - Returns:  The key table the strand’s notes follow, or `nil` if this work has beat-time
+    /// - Returns:  The key table the strand’s notes follow, or `nil` if this work has score-time
     ///             content.
     public func wallKeyTable(for strandID: StrandID) -> KeyTable<WallTime>? {
         wallKeyTable

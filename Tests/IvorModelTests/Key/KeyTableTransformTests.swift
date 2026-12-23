@@ -27,7 +27,7 @@ extension KeyTableTransformTests {
     func augment_invalidFactorThrows() throws {
         var table = try makeKeyTable([(1, 2)])
 
-        #expect(throws: KeyTable<BeatTime>.Error.invalidAugmentationFactor(frac(1, 2))) {
+        #expect(throws: KeyTable<ScoreTime>.Error.invalidAugmentationFactor(frac(1, 2))) {
             try table.augment(by: frac(1, 2))
         }
     }
@@ -82,7 +82,7 @@ extension KeyTableTransformTests {
     func diminish_invalidFactorThrows() throws {
         var table = try makeKeyTable([(1, 2)])
 
-        #expect(throws: KeyTable<BeatTime>.Error.invalidDiminutionFactor(0)) {
+        #expect(throws: KeyTable<ScoreTime>.Error.invalidDiminutionFactor(0)) {
             try table.diminish(by: 0)
         }
     }
@@ -107,7 +107,7 @@ extension KeyTableTransformTests {
 
     @Test
     func invert_keepsAtonal() throws {
-        var table = KeyTable<BeatTime>()
+        var table = KeyTable<ScoreTime>()
 
         try table.insert(time: 0,
                          key: .atonal)
@@ -121,7 +121,7 @@ extension KeyTableTransformTests {
     @Test
     func invert_mapsModeKeepsExtras() throws {
         let extras = sampleExtras("kept").inserting(Extra(name: "other", values: [.int(1)]))
-        var table = KeyTable<BeatTime>()
+        var table = KeyTable<ScoreTime>()
 
         // G major inverted around C4…G4 (G ↦ C) is C phrygian.
         try table.insert(time: 0,
@@ -149,7 +149,7 @@ extension KeyTableTransformTests {
 
     @Test
     func invert_noteRange_mapsMode() throws {
-        var table = KeyTable<BeatTime>()
+        var table = KeyTable<ScoreTime>()
 
         // A minor inverted around C4 is E♭ mixolydian.
         try table.insert(time: 0,
@@ -202,7 +202,7 @@ extension KeyTableTransformTests {
     func move_earlier_entryLandingOnZeroWins() throws {
         var table = try makeKeyTable([(0, 2), (2, -1), (3, 0)])
 
-        table.move(by: DirectedDuration(duration: beats(2), direction: .backward))
+        table.move(by: DirectedDuration(duration: scoreDuration(2), direction: .backward))
 
         #expect(table.map(\.time) == [0, 1])
         #expect(table.map(\.key) == [key(-1), key(0)])
@@ -212,7 +212,7 @@ extension KeyTableTransformTests {
     func move_earlier_keepsLastEntryBeforeZeroAtZero() throws {
         var table = try makeKeyTable([(0, 2), (1, -1), (3, 0)])
 
-        table.move(by: DirectedDuration(duration: beats(2), direction: .backward))
+        table.move(by: DirectedDuration(duration: scoreDuration(2), direction: .backward))
 
         #expect(table.map(\.time) == [0, 1])
         #expect(table.map(\.key) == [key(-1), key(0)])
@@ -223,9 +223,9 @@ extension KeyTableTransformTests {
         var table = try makeKeyTable([(0, 2), (4, -1)])
         let ids = table.map(\.entryID)
 
-        table.move(by: DirectedDuration(duration: beats(frac(1, 2)), direction: .forward))
+        table.move(by: DirectedDuration(duration: scoreDuration(frac(1, 2)), direction: .forward))
 
-        #expect(table.map(\.time) == [beatTime(frac(1, 2)), beatTime(frac(9, 2))])
+        #expect(table.map(\.time) == [scoreTime(frac(1, 2)), scoreTime(frac(9, 2))])
         #expect(table.map(\.entryID) == ids)
     }
 
@@ -251,7 +251,7 @@ extension KeyTableTransformTests {
 
     @Test
     func reverse_keepsExtrasOnLeadingAndAfter() throws {
-        var table = KeyTable<BeatTime>()
+        var table = KeyTable<ScoreTime>()
 
         try table.insert(time: 0, key: key(-3), extras: sampleExtras("minor"))
         try table.insert(time: 2, key: key(0))
@@ -313,7 +313,7 @@ extension KeyTableTransformTests {
 
         try table.insert(time: 4, key: key(2), extras: extras)
 
-        table.reverse(within: BeatTime(0)...8)
+        table.reverse(within: ScoreTime(0)...8)
 
         #expect(table.last?.time == 8)
         #expect(table.last?.key == key(2))
@@ -332,7 +332,7 @@ extension KeyTableTransformTests {
 
     @Test
     func transpose_interval_keepsMode() throws {
-        var table = KeyTable<BeatTime>()
+        var table = KeyTable<ScoreTime>()
 
         // D minor up a major second is E minor.
         try table.insert(time: 0, key: key(-1, .minor), extras: sampleExtras("kept"))

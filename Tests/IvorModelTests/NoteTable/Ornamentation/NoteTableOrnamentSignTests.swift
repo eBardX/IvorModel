@@ -13,7 +13,7 @@ struct NoteTableOrnamentSignTests {
 // MARK: -
 
 extension NoteTableOrnamentSignTests {
-    typealias Sign = BeatNotes.Ornament.Sign
+    typealias Sign = ScoreNotes.Ornament.Sign
 
     @Test
     func allows_matchesEachSignToItsPartners() {

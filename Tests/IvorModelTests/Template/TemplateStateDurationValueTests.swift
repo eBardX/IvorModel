@@ -17,11 +17,11 @@ struct TemplateStateDurationValueTests {
 extension TemplateStateDurationValueTests {
     @Test
     func codable() throws {
-        let values: [StandardBeatState.DurationValue] = [.absolute(beats(2)), .relative(Number(numerator: 3, denominator: 2))]
+        let values: [StandardScoreState.DurationValue] = [.absolute(scoreDuration(2)), .relative(Number(numerator: 3, denominator: 2))]
 
         for value in values {
             let data = try JSONEncoder().encode(value)
-            let decoded = try JSONDecoder().decode(StandardBeatState.DurationValue.self,
+            let decoded = try JSONDecoder().decode(StandardScoreState.DurationValue.self,
                                                    from: data)
 
             #expect(decoded == value)
@@ -30,25 +30,25 @@ extension TemplateStateDurationValueTests {
 
     @Test
     func comparable_absoluteBeforeRelative() {
-        #expect(StandardBeatState.DurationValue.absolute(beats(8)) < .relative(Number(numerator: 1, denominator: 2)))
-        #expect(!(StandardBeatState.DurationValue.relative(Number(numerator: 1, denominator: 2)) < .absolute(beats(8))))
+        #expect(StandardScoreState.DurationValue.absolute(scoreDuration(8)) < .relative(Number(numerator: 1, denominator: 2)))
+        #expect(!(StandardScoreState.DurationValue.relative(Number(numerator: 1, denominator: 2)) < .absolute(scoreDuration(8))))
     }
 
     @Test
     func comparable_absoluteByDuration() {
-        #expect(StandardBeatState.DurationValue.absolute(beats(1)) < .absolute(beats(2)))
-        #expect(!(StandardBeatState.DurationValue.absolute(beats(2)) < .absolute(beats(2))))
+        #expect(StandardScoreState.DurationValue.absolute(scoreDuration(1)) < .absolute(scoreDuration(2)))
+        #expect(!(StandardScoreState.DurationValue.absolute(scoreDuration(2)) < .absolute(scoreDuration(2))))
     }
 
     @Test
     func comparable_relativeByRatio() {
-        #expect(StandardBeatState.DurationValue.relative(1) < .relative(2))
-        #expect(!(StandardBeatState.DurationValue.relative(2) < .relative(1)))
+        #expect(StandardScoreState.DurationValue.relative(1) < .relative(2))
+        #expect(!(StandardScoreState.DurationValue.relative(2) < .relative(1)))
     }
 
     @Test
     func hashable() {
-        let values: Set<StandardBeatState.DurationValue> = [.absolute(beats(1)), .absolute(beats(1)), .relative(1)]
+        let values: Set<StandardScoreState.DurationValue> = [.absolute(scoreDuration(1)), .absolute(scoreDuration(1)), .relative(1)]
 
         #expect(values.count == 2)
     }

@@ -91,6 +91,6 @@ extension TemplateSourceScopeTests {
     func notes_partNotThere_isNil() {
         let scope = Template.SourceScope(partID: PartID(), selection: .whole)
 
-        #expect(scope.notes(in: [Part<BeatTime, Pitch>(name: "Flute")]) == nil)
+        #expect(scope.notes(in: [Part<ScoreTime, Pitch>(name: "Flute")]) == nil)
     }
 }

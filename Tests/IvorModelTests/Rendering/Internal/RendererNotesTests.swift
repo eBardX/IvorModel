@@ -15,7 +15,7 @@ struct RendererNotesTests {
 extension RendererNotesTests {
     @Test
     func renderedNotes_aFigureTiedIntoTheMainNoteLendsItsSpan() throws {
-        let ornamentation = try BeatNotes.Ornamentation(graceBefore: graceFigure([.d4, .c4], isTiedToMainNote: true))
+        let ornamentation = try ScoreNotes.Ornamentation(graceBefore: graceFigure([.d4, .c4], isTiedToMainNote: true))
         var renderer = try makeRenderer([renderingPart([WrittenNote(0, frac(1, 2), .c4, ornamentation)])])
 
         renderer.planGraceFiguresBefore()
@@ -27,7 +27,7 @@ extension RendererNotesTests {
 
     @Test
     func renderedNotes_aMainNoteWithNoSpanSoundsOnlyItsGraceNotes() throws {
-        var renderer = try makeRenderer([renderingPart([WrittenNote(0, frac(1, 2), .c4, BeatNotes.Ornamentation(graceBefore: graceFigure([.d4])))])])
+        var renderer = try makeRenderer([renderingPart([WrittenNote(0, frac(1, 2), .c4, ScoreNotes.Ornamentation(graceBefore: graceFigure([.d4])))])])
 
         renderer.planGraceFiguresBefore()
         renderer.starts[0] = renderer.ends[0]
@@ -37,7 +37,7 @@ extension RendererNotesTests {
 
     @Test
     func renderedNotes_graceNotesFollowTheirPlan() throws {
-        var renderer = try makeRenderer([renderingPart([WrittenNote(0, frac(1, 2), .c4, BeatNotes.Ornamentation(graceBefore: graceFigure([.d4])))])])
+        var renderer = try makeRenderer([renderingPart([WrittenNote(0, frac(1, 2), .c4, ScoreNotes.Ornamentation(graceBefore: graceFigure([.d4])))])])
 
         renderer.planGraceFiguresBefore()
         renderer.applyChordDelays()
@@ -57,7 +57,7 @@ extension RendererNotesTests {
     @Test
     func renderedNotes_piecesShareTheExtras() throws {
         let extras = Extras(elements: [Extra.slurStart, Extra.slurEnd, Extra.staccato, Extra(name: Extra.attackVelocity.name, values: [.int(90)])])
-        let mordent = try ornament(.mordent, .step(.above, written: nil), BeatNotes.OrnamentExecution(rate: .noteValue(positiveBeats(1, 32))))
+        let mordent = try ornament(.mordent, .step(.above, written: nil), ScoreNotes.OrnamentExecution(rate: .noteValue(positiveDur(1, 32))))
         let renderer = try makeRenderer([renderingPart([WrittenNote(0, frac(1, 4), .c4, extras: extras, .init(ornament: mordent))])])
         let names = renderer.renderedNotes(of: 0).map { Set($0.extras?.elements.map(\.name.stringValue) ?? []) }
 
@@ -68,8 +68,8 @@ extension RendererNotesTests {
 
     @Test
     func renderedNotes_theLastMainPieceGlides() throws {
-        let trill = try ornament(.trill, .step(.above, written: nil), BeatNotes.OrnamentExecution(rate: .noteValue(positiveBeats(1, 12))))
-        let renderer = try makeRenderer([renderingPart([WrittenNote(0, frac(1, 4), .c4, endPitch: .e4, BeatNotes.Ornamentation(ornament: trill))])])
+        let trill = try ornament(.trill, .step(.above, written: nil), ScoreNotes.OrnamentExecution(rate: .noteValue(positiveDur(1, 12))))
+        let renderer = try makeRenderer([renderingPart([WrittenNote(0, frac(1, 4), .c4, endPitch: .e4, ScoreNotes.Ornamentation(ornament: trill))])])
 
         #expect(plainNotes(renderer.renderedNotes(of: 0)) == [RenderedNote(0, frac(1, 12), .c4),
                                                               RenderedNote(frac(1, 12), frac(1, 12), .d4),

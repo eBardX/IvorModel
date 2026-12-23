@@ -13,12 +13,12 @@ struct NoteTableStoredNotePayloadTests {
 // MARK: -
 
 extension NoteTableStoredNotePayloadTests {
-    private typealias Payload = BeatNotes.StoredNote.Payload
+    private typealias Payload = ScoreNotes.StoredNote.Payload
 
     @Test
     func init_dropsAnEmptyField() {
         let payload = Payload(extras: Extras(elements: [Extra(name: "accent")]),
-                              ornamentation: BeatNotes.Ornamentation())
+                              ornamentation: ScoreNotes.Ornamentation())
 
         #expect(payload?.extras == Extras(elements: [Extra(name: "accent")]))
         #expect(payload?.ornamentation == nil)
@@ -26,7 +26,7 @@ extension NoteTableStoredNotePayloadTests {
 
     @Test
     func init_keepsBothFields() {
-        let ornamentation = BeatNotes.Ornamentation(arpeggio: BeatNotes.Arpeggio(group: 1))
+        let ornamentation = ScoreNotes.Ornamentation(arpeggio: ScoreNotes.Arpeggio(group: 1))
         let payload = Payload(extras: Extras(elements: [Extra(name: "accent")]),
                               ornamentation: ornamentation)
 
@@ -37,6 +37,6 @@ extension NoteTableStoredNotePayloadTests {
     @Test
     func init_rejectsAnEmptyPayload() {
         #expect(Payload(extras: nil, ornamentation: nil) == nil)
-        #expect(Payload(extras: Extras(), ornamentation: BeatNotes.Ornamentation()) == nil)
+        #expect(Payload(extras: Extras(), ornamentation: ScoreNotes.Ornamentation()) == nil)
     }
 }

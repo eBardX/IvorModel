@@ -13,12 +13,12 @@ struct HarpPedalTableInternalTests {
 // MARK: -
 
 extension HarpPedalTableInternalTests {
-    private typealias TableSB = HarpPedalTable<BeatTime>
+    private typealias TableSB = HarpPedalTable<ScoreTime>
 
     @Test
     func mapTimes_collidingKeepsLater() {
         let table = HarpPedalFixture.makeTable()
-        let mapped = table.mapTimes { _ in BeatTime(1) }
+        let mapped = table.mapTimes { _ in ScoreTime(1) }
 
         #expect(mapped.map(\.time) == [1])
         #expect(mapped.first?.pedals == HarpPedalFixture.bFlat)
@@ -27,9 +27,9 @@ extension HarpPedalTableInternalTests {
     @Test
     func mapTimes_convertsTimes() {
         let table = HarpPedalFixture.makeTable()
-        let wallTimes: [BeatTime: WallTime] = [0: WallTime(0),
-                                               2: WallTime(1_000_000),
-                                               4: WallTime(2_500_000)]
+        let wallTimes: [ScoreTime: WallTime] = [0: WallTime(0),
+                                                2: WallTime(1_000_000),
+                                                4: WallTime(2_500_000)]
         let mapped = table.mapTimes { wallTimes[$0] ?? WallTime(0) }
 
         #expect(mapped.map(\.time) == [WallTime(0), WallTime(1_000_000), WallTime(2_500_000)])

@@ -68,7 +68,7 @@ extension InterpretationRulesTests {
     @Test
     func resolved_combinesTheWorkAndAPart() throws {
         let work = makeRuledWork()
-        let part = try #require(standardBeatParts(of: work).first)
+        let part = try #require(standardScoreParts(of: work).first)
         let resolved = InterpretationRules.resolved(work: work.interpretationRules,
                                                     part: part.interpretationRules)
 

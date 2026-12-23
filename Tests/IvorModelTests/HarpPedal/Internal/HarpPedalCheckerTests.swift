@@ -51,7 +51,7 @@ extension HarpPedalCheckerTests {
         //
         let plain = try harpPart([WrittenNote(frac(1, 4), frac(1, 2), .c4)],
                                  entries: [(0, ""), (frac(1, 4), "F♯"), (frac(3, 4), "G♯")])
-        let held = try harpPart([WrittenNote(frac(1, 4), frac(1, 2), .c4, BeatNotes.Ornamentation(fermata: Fermata()))],
+        let held = try harpPart([WrittenNote(frac(1, 4), frac(1, 2), .c4, ScoreNotes.Ornamentation(fermata: Fermata()))],
                                 entries: [(0, ""), (frac(1, 4), "F♯"), (frac(3, 4), "G♯")])
 
         #expect(try harpIssues(plain).map(\.kind) == [.changeTooSoon])
@@ -80,7 +80,7 @@ extension HarpPedalCheckerTests {
         #expect(issues.map(\.kind) == [.changeTooSoon])
         #expect(issues.map(\.severity) == [.warning])
         #expect(try issues.map(\.entryID) == [harpEntryID(at: frac(3, 4), in: part)])
-        #expect(issues.map(\.time) == [.beat(beatTime(frac(3, 4)))])
+        #expect(issues.map(\.time) == [.score(scoreTime(frac(3, 4)))])
         #expect(issues.map(\.timing) == [Work.HarpPedalIssue.Timing(elapsed: wallDuration(2_000),
                                                                     recommended: wallDuration(3_000))])
     }
@@ -147,7 +147,7 @@ extension HarpPedalCheckerTests {
         let issue = try #require(try harpIssues(part).first)
 
         #expect(try issue.entryID == harpEntryID(at: 1, in: part))
-        #expect(issue.time == .beat(1))
+        #expect(issue.time == .score(1))
         #expect(issue.noteID == nil)
         #expect(issue.strandID == nil)
     }
@@ -210,7 +210,7 @@ extension HarpPedalCheckerTests {
         //
         // The grace note needs C♯ and the main note C♮: no one setting plays both.
         //
-        let part = try harpPart([WrittenNote(0, frac(1, 2), "C♯4", BeatNotes.Ornamentation(graceBefore: graceFigure([.c4])))],
+        let part = try harpPart([WrittenNote(0, frac(1, 2), "C♯4", ScoreNotes.Ornamentation(graceBefore: graceFigure([.c4])))],
                                 entries: [(0, "")])
         let issues = try harpIssues(part)
 
@@ -244,7 +244,7 @@ extension HarpPedalCheckerTests {
                                     interpretationRules: HarpPedalFixture.beforeTheBeatRules)
 
         #expect(issues.map(\.fix) == [HarpPedals.Changes([.c: .sharp])])
-        #expect(issues.map(\.fixTime) == [.beat(beatTime(frac(1, 2)))])
+        #expect(issues.map(\.fixTime) == [.score(scoreTime(frac(1, 2)))])
     }
 
     @Test
@@ -258,7 +258,7 @@ extension HarpPedalCheckerTests {
 
         #expect(issues.map(\.kind) == [.uncoveredNote])
         #expect(issues.map(\.fix) == [HarpPedals.Changes([.c: .sharp])])
-        #expect(issues.map(\.fixTime) == [.beat(beatTime(frac(1, 4)))])
+        #expect(issues.map(\.fixTime) == [.score(scoreTime(frac(1, 4)))])
     }
 
     @Test
@@ -272,7 +272,7 @@ extension HarpPedalCheckerTests {
         let issues = try harpIssues(part, interpretationRules: HarpPedalFixture.beforeTheBeatRules)
 
         #expect(issues.map(\.fix) == [HarpPedals.Changes([.c: .sharp])])
-        #expect(issues.map(\.fixTime) == [.beat(.zero)])
+        #expect(issues.map(\.fixTime) == [.score(.zero)])
     }
 
     @Test
@@ -292,7 +292,7 @@ extension HarpPedalCheckerTests {
 
     @Test
     func fix_graceNote_fixCoversTheGraceAndTheMainNote() throws {
-        let part = try harpPart([WrittenNote(0, frac(1, 2), "C♯4", BeatNotes.Ornamentation(graceBefore: graceFigure(["D♯4"])))],
+        let part = try harpPart([WrittenNote(0, frac(1, 2), "C♯4", ScoreNotes.Ornamentation(graceBefore: graceFigure(["D♯4"])))],
                                 entries: [(0, "")])
 
         #expect(try harpIssues(part).map(\.fix) == [HarpPedals.Changes([.c: .sharp, .d: .sharp])])
@@ -305,7 +305,10 @@ extension HarpPedalCheckerTests {
         // the written attack already covers it, so an entry there would change nothing.
         //
         let rules = InterpretationRules(grace: GraceRules(slashedPlacement: .beforeBeat))
-        let part = try harpPart([WrittenNote(frac(1, 4), frac(1, 2), .c4, BeatNotes.Ornamentation(graceBefore: graceFigure([.d4], isSlashed: true)))],
+        let part = try harpPart([WrittenNote(frac(1, 4),
+                                             frac(1, 2),
+                                             .c4,
+                                             ScoreNotes.Ornamentation(graceBefore: graceFigure([.d4], isSlashed: true)))],
                                 entries: [(frac(1, 4), "")])
         let issues = try harpIssues(part, interpretationRules: rules)
 
@@ -336,12 +339,12 @@ extension HarpPedalCheckerTests {
     func fix_trill_fixCoversThePartnerNote() throws {
         let trill = try ornament(.trill,
                                  .step(.above, written: nil),
-                                 BeatNotes.OrnamentExecution(rate: .noteValue(positiveBeats(1, 12))))
+                                 ScoreNotes.OrnamentExecution(rate: .noteValue(positiveDur(1, 12))))
 
         //
         // With no key, E4's trill goes up a whole step, to F♯4; E is already natural.
         //
-        let part = try harpPart([WrittenNote(0, frac(1, 4), .e4, BeatNotes.Ornamentation(ornament: trill))],
+        let part = try harpPart([WrittenNote(0, frac(1, 4), .e4, ScoreNotes.Ornamentation(ornament: trill))],
                                 entries: [(0, "")])
 
         #expect(try harpIssues(part).map(\.fix) == [HarpPedals.Changes([.f: .sharp])])
@@ -354,9 +357,9 @@ extension HarpPedalCheckerTests {
                                 entries: [(0, "F♯ B♭")])
         let issues = try harpIssues(part)
 
-        #expect(issues.map(\.time) == [.beat(beatTime(frac(1, 2)))])
+        #expect(issues.map(\.time) == [.score(scoreTime(frac(1, 2)))])
         #expect(issues.map(\.fix) == [HarpPedals.Changes([.f: .natural])])
-        #expect(issues.map(\.fixTime) == [.beat(beatTime(frac(1, 2)))])
+        #expect(issues.map(\.fixTime) == [.score(scoreTime(frac(1, 2)))])
     }
 
     @Test
@@ -379,7 +382,7 @@ extension HarpPedalCheckerTests {
         var part = try harpPart([WrittenNote(0, frac(1, 4), .c4)],
                                 entries: [(0, ""), (frac(1, 2), "C♯")])
 
-        part.harpMuffles.insert(time: beatTime(frac(1, 4)), muffle: .strings([HarpString(.c4)]))
+        part.harpMuffles.insert(time: scoreTime(frac(1, 4)), muffle: .strings([HarpString(.c4)]))
 
         #expect(try harpIssues(part).isEmpty)
     }
@@ -412,7 +415,7 @@ extension HarpPedalCheckerTests {
         #expect(issues.map(\.severity) == [.warning])
         #expect(issues.map(\.ringingString) == [HarpString(.c4)])
         #expect(try issues.map(\.entryID) == [harpEntryID(at: frac(1, 2), in: part)])
-        #expect(issues.map(\.time) == [.beat(beatTime(frac(1, 2)))])
+        #expect(issues.map(\.time) == [.score(scoreTime(frac(1, 2)))])
         #expect(issues.map(\.timing) == [Work.HarpPedalIssue.Timing(elapsed: wallDuration(2_000),
                                                                     recommended: wallDuration(4_000))])
     }
@@ -461,7 +464,7 @@ extension HarpPedalCheckerTests {
         let entryID = try harpEntryID(at: 0, in: part)
 
         #expect(try issues.map(\.noteID) == [harpNoteID(.f4, in: part), harpNoteID(.b4, in: part), harpNoteID("C♯4", in: part)])
-        #expect(issues.map(\.time) == [.beat(beatTime(frac(3, 4))), .beat(1), .beat(beatTime(frac(5, 4)))])
+        #expect(issues.map(\.time) == [.score(scoreTime(frac(3, 4))), .score(1), .score(scoreTime(frac(5, 4)))])
         #expect(issues.allSatisfy { $0.entryID == entryID && $0.strandID == part.strands[0].strandID })
     }
 
@@ -475,12 +478,12 @@ extension HarpPedalCheckerTests {
 
     @Test
     func uncoveredNotes_graceNote_isCheckedAndReportedAtItsMainNote() throws {
-        let part = try harpPart([WrittenNote(0, frac(1, 2), .c4, BeatNotes.Ornamentation(graceBefore: graceFigure(["D♯4"])))],
+        let part = try harpPart([WrittenNote(0, frac(1, 2), .c4, ScoreNotes.Ornamentation(graceBefore: graceFigure(["D♯4"])))],
                                 entries: [(0, "")])
         let issues = try harpIssues(part)
 
         #expect(try issues.map(\.noteID) == [harpNoteID(.c4, in: part)])
-        #expect(issues.map(\.time) == [.beat(0)])
+        #expect(issues.map(\.time) == [.score(0)])
     }
 
     @Test
@@ -490,7 +493,10 @@ extension HarpPedalCheckerTests {
         // the beat at 1/4 sounds before the entry there.
         //
         let rules = InterpretationRules(grace: GraceRules(slashedPlacement: .beforeBeat))
-        let part = try harpPart([WrittenNote(frac(1, 4), frac(1, 2), .c4, BeatNotes.Ornamentation(graceBefore: graceFigure([.d4], isSlashed: true)))],
+        let part = try harpPart([WrittenNote(frac(1, 4),
+                                             frac(1, 2),
+                                             .c4,
+                                             ScoreNotes.Ornamentation(graceBefore: graceFigure([.d4], isSlashed: true)))],
                                 entries: [(frac(1, 4), "")])
         let issues = try harpIssues(part, interpretationRules: rules)
 
@@ -501,7 +507,7 @@ extension HarpPedalCheckerTests {
     @Test
     func uncoveredNotes_leadInGraceNote_coveredByTheEntryAtTimeZero() throws {
         let rules = InterpretationRules(grace: GraceRules(slashedPlacement: .beforeBeat))
-        let part = try harpPart([WrittenNote(0, frac(1, 2), .c4, BeatNotes.Ornamentation(graceBefore: graceFigure([.d4], isSlashed: true)))],
+        let part = try harpPart([WrittenNote(0, frac(1, 2), .c4, ScoreNotes.Ornamentation(graceBefore: graceFigure([.d4], isSlashed: true)))],
                                 entries: [(0, "")])
 
         #expect(try harpIssues(part, interpretationRules: rules).isEmpty)
@@ -531,14 +537,14 @@ extension HarpPedalCheckerTests {
     func uncoveredNotes_trill_partnerNoteIsChecked() throws {
         let trill = try ornament(.trill,
                                  .step(.above, written: nil),
-                                 BeatNotes.OrnamentExecution(rate: .noteValue(positiveBeats(1, 12))))
+                                 ScoreNotes.OrnamentExecution(rate: .noteValue(positiveDur(1, 12))))
 
         //
         // With no key, E4's trill goes up a whole step, to F♯4.
         //
-        let uncovered = try harpPart([WrittenNote(0, frac(1, 4), .e4, BeatNotes.Ornamentation(ornament: trill))],
+        let uncovered = try harpPart([WrittenNote(0, frac(1, 4), .e4, ScoreNotes.Ornamentation(ornament: trill))],
                                      entries: [(0, "")])
-        let covered = try harpPart([WrittenNote(0, frac(1, 4), .e4, BeatNotes.Ornamentation(ornament: trill))],
+        let covered = try harpPart([WrittenNote(0, frac(1, 4), .e4, ScoreNotes.Ornamentation(ornament: trill))],
                                    entries: [(0, "F♯")])
 
         #expect(try harpIssues(uncovered).map(\.noteID) == [harpNoteID(.e4, in: uncovered)])
@@ -567,7 +573,7 @@ extension HarpPedalCheckerTests {
 
         #expect(try harpIssues(part, rules: rules).map(\.ringingString) == [HarpString(.f3)])
 
-        part.harpMuffles.insert(time: beatTime(frac(1, 2)), muffle: .bassWire)
+        part.harpMuffles.insert(time: scoreTime(frac(1, 2)), muffle: .bassWire)
 
         #expect(try harpIssues(part, rules: rules).isEmpty)
     }
@@ -671,7 +677,7 @@ extension HarpPedalCheckerTests {
         #expect(issues.map(\.severity) == [.warning])
         #expect(try issues.map(\.noteID) == [harpNoteID(.f2, in: part)])
         #expect(try issues.map(\.entryID) == [harpEntryID(at: 1, in: part)])
-        #expect(issues.map(\.time) == [.beat(1)])
+        #expect(issues.map(\.time) == [.score(1)])
         #expect(issues.map(\.timing) == [Work.HarpPedalIssue.Timing(elapsed: wallDuration(4_000),
                                                                     recommended: wallDuration(11_000))])
     }

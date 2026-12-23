@@ -13,13 +13,13 @@ struct NoteTableArpeggioExecutionSpreadTests {
 // MARK: -
 
 extension NoteTableArpeggioExecutionSpreadTests {
-    typealias Spread = BeatNotes.ArpeggioExecution.Spread
+    typealias Spread = ScoreNotes.ArpeggioExecution.Spread
 
     @Test
     func codable_encodesOneCase() throws {
         #expect(try encodedJSON(Spread.total(proportion(1, 4))).hasPrefix(#"{"total":"#))
         #expect(try codingRoundTrip(Spread.total(proportion(1, 4))) == .total(proportion(1, 4)))
-        #expect(try codingRoundTrip(Spread.perTone(positiveBeats(1, 64))) == .perTone(positiveBeats(1, 64)))
+        #expect(try codingRoundTrip(Spread.perTone(positiveDur(1, 64))) == .perTone(positiveDur(1, 64)))
     }
 
     @Test(arguments: [#"{}"#, #"{"total":2}"#, #"{"each":1}"#])
@@ -31,13 +31,13 @@ extension NoteTableArpeggioExecutionSpreadTests {
 
     @Test
     func hashable() {
-        #expect(Set([Spread.total(proportion(1, 4)), .total(proportion(1, 4)), .perTone(positiveBeats(1, 64))]).count == 2)
+        #expect(Set([Spread.total(proportion(1, 4)), .total(proportion(1, 4)), .perTone(positiveDur(1, 64))]).count == 2)
     }
 
     @Test
     func scaled_scalesOnlyPerToneDurations() {
-        #expect(Spread.perTone(positiveBeats(1, 64)).scaled(by: 2) == .perTone(positiveBeats(1, 32)))
+        #expect(Spread.perTone(positiveDur(1, 64)).scaled(by: 2) == .perTone(positiveDur(1, 32)))
         #expect(Spread.total(proportion(1, 4)).scaled(by: 2) == .total(proportion(1, 4)))
-        #expect(Spread.perTone(positiveBeats(1, 64)).scaled(by: 0) == nil)
+        #expect(Spread.perTone(positiveDur(1, 64)).scaled(by: 0) == nil)
     }
 }

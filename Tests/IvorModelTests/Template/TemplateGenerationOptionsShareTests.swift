@@ -17,10 +17,10 @@ struct TemplateGenerationOptionsShareTests {
 extension TemplateGenerationOptionsShareTests {
     @Test
     func codable() throws {
-        let original = StandardBeatOptions.Share(template: .init(templateID: TemplateID(), templateName: "Other"),
-                                                 weight: 0.25)
+        let original = StandardScoreOptions.Share(template: .init(templateID: TemplateID(), templateName: "Other"),
+                                                  weight: 0.25)
         let data = try JSONEncoder().encode(original)
-        let decoded = try JSONDecoder().decode(StandardBeatOptions.Share.self,
+        let decoded = try JSONDecoder().decode(StandardScoreOptions.Share.self,
                                                from: data)
 
         #expect(decoded == original)
@@ -29,9 +29,9 @@ extension TemplateGenerationOptionsShareTests {
     @Test
     func hashable() {
         let other = Template.OtherTemplate(templateID: TemplateID(), templateName: "Other")
-        let shares: Set = [StandardBeatOptions.Share(template: other, weight: 0.5),
-                           StandardBeatOptions.Share(template: other, weight: 0.5),
-                           StandardBeatOptions.Share(template: other, weight: 0.25)]
+        let shares: Set = [StandardScoreOptions.Share(template: other, weight: 0.5),
+                           StandardScoreOptions.Share(template: other, weight: 0.5),
+                           StandardScoreOptions.Share(template: other, weight: 0.25)]
 
         #expect(shares.count == 2)
     }
@@ -39,7 +39,7 @@ extension TemplateGenerationOptionsShareTests {
     @Test
     func init_storesValues() {
         let other = Template.OtherTemplate(templateID: TemplateID(), templateName: "Other")
-        let share = StandardBeatOptions.Share(template: other, weight: 0.75)
+        let share = StandardScoreOptions.Share(template: other, weight: 0.75)
 
         #expect(share.template == other)
         #expect(share.weight == 0.75)

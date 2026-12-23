@@ -9,16 +9,16 @@ extension Work {
     // MARK: Internal Nested Types
 
     //
-    // A beat work's content once its fermatas and caesuras are turned into time, and where each
+    // A score-time work's content once its fermatas and caesuras are turned into time, and where each
     // fermata's span now starts.
     //
-    internal struct BeatTimeline<PitchType: PitchProtocol> {
+    internal struct ScoreTimeline<PitchType: PitchProtocol> {
 
         // MARK: Internal Instance Properties
 
-        internal let keyTable: KeyTable<BeatTime>
+        internal let keyTable: KeyTable<ScoreTime>
         internal let meterTable: MeterTable
-        internal let parts: [Part<BeatTime, PitchType>]
+        internal let parts: [Part<ScoreTime, PitchType>]
         internal let tempoMap: TempoMap
         internal let times: [Number]
     }

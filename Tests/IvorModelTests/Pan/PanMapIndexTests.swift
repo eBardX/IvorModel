@@ -12,36 +12,36 @@ struct PanMapIndexTests {
 extension PanMapIndexTests {
     @Test
     func comparable() {
-        #expect(PanMap<BeatTime>.Index(0) < PanMap<BeatTime>.Index(1))
-        #expect(!(PanMap<BeatTime>.Index(1) < PanMap<BeatTime>.Index(0)))
+        #expect(PanMap<ScoreTime>.Index(0) < PanMap<ScoreTime>.Index(1))
+        #expect(!(PanMap<ScoreTime>.Index(1) < PanMap<ScoreTime>.Index(0)))
     }
 
     @Test
     func comparable_notLessThanSelf() {
-        #expect(!(PanMap<BeatTime>.Index(2) < PanMap<BeatTime>.Index(2))) // swiftlint:disable:this identical_operands
+        #expect(!(PanMap<ScoreTime>.Index(2) < PanMap<ScoreTime>.Index(2))) // swiftlint:disable:this identical_operands
     }
 
     @Test
     func equality() {
-        #expect(PanMap<BeatTime>.Index(3) == PanMap<BeatTime>.Index(3)) // swiftlint:disable:this identical_operands
+        #expect(PanMap<ScoreTime>.Index(3) == PanMap<ScoreTime>.Index(3)) // swiftlint:disable:this identical_operands
     }
 
     @Test
     func hashable() {
-        let indices: Set = [PanMap<BeatTime>.Index(0),
-                            PanMap<BeatTime>.Index(0),
-                            PanMap<BeatTime>.Index(1)]
+        let indices: Set = [PanMap<ScoreTime>.Index(0),
+                            PanMap<ScoreTime>.Index(0),
+                            PanMap<ScoreTime>.Index(1)]
 
         #expect(indices.count == 2)
     }
 
     @Test
     func inequality() {
-        #expect(PanMap<BeatTime>.Index(3) != PanMap<BeatTime>.Index(4))
+        #expect(PanMap<ScoreTime>.Index(3) != PanMap<ScoreTime>.Index(4))
     }
 
     @Test
     func init_storesOffset() {
-        #expect(PanMap<BeatTime>.Index(5).offset == 5)
+        #expect(PanMap<ScoreTime>.Index(5).offset == 5)
     }
 }

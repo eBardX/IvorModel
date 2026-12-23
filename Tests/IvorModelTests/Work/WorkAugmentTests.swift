@@ -19,27 +19,27 @@ struct WorkAugmentTests {
 extension WorkAugmentTests {
     @Test
     func augment_allPartIDs_matchesWholeWork() throws {
-        var violin = Part<BeatTime, Pitch>(name: "Violin")
-        var cello = Part<BeatTime, Pitch>(name: "Cello")
+        var violin = Part<ScoreTime, Pitch>(name: "Violin")
+        var cello = Part<ScoreTime, Pitch>(name: "Cello")
 
         violin.strands[0].noteTable.insert(attack: 1, duration: 1, pitch: .c4)
         cello.strands[0].noteTable.insert(attack: 2, duration: 1, pitch: .e4)
 
         var tempoMap = TempoMap()
 
-        tempoMap.insert(beatTime: 3, tempo: .default)
+        tempoMap.insert(scoreTime: 3, tempo: .default)
 
-        var selected = Work(content: .standardBeat([violin, cello], tempoMap, MeterTable(), KeyTable()))
+        var selected = Work(content: .standardScore([violin, cello], tempoMap, MeterTable(), KeyTable()))
         var whole = selected
 
         try selected.augment(by: Number(2),
-                             anchor: nil as BeatTime?,
+                             anchor: nil as ScoreTime?,
                              scope: Work.Scope(parts: [violin.partID, cello.partID]))
         try whole.augment(by: Number(2),
-                          anchor: nil as BeatTime?)
+                          anchor: nil as ScoreTime?)
 
-        #expect(selected.beatTimeRange == whole.beatTimeRange)
-        #expect(selected.tempoMap?.map(\.beatTime) == whole.tempoMap?.map(\.beatTime))
+        #expect(selected.scoreTimeRange == whole.scoreTimeRange)
+        #expect(selected.tempoMap?.map(\.scoreTime) == whole.tempoMap?.map(\.scoreTime))
     }
 
     @Test
@@ -48,11 +48,11 @@ extension WorkAugmentTests {
         var carried = work
         var left = work
 
-        try carried.augment(by: 2, anchor: BeatTime.zero)
-        try left.augment(by: 2, anchor: BeatTime.zero, applyTo: [.dynamic])
+        try carried.augment(by: 2, anchor: ScoreTime.zero)
+        try left.augment(by: 2, anchor: ScoreTime.zero, applyTo: [.dynamic])
 
-        #expect(carried.beatKeyTable?.map(\.time) == [0, 2])
-        #expect(left.beatKeyTable?.map(\.time) == [0, 1])
+        #expect(carried.scoreKeyTable?.map(\.time) == [0, 2])
+        #expect(left.scoreKeyTable?.map(\.time) == [0, 1])
     }
 
     @Test
@@ -66,65 +66,65 @@ extension WorkAugmentTests {
         var carried = work
         var notCarried = work
 
-        try carried.augment(by: 2, anchor: nil as BeatTime?)
-        try notCarried.augment(by: 2, anchor: nil as BeatTime?, applyTo: [])
+        try carried.augment(by: 2, anchor: nil as ScoreTime?)
+        try notCarried.augment(by: 2, anchor: nil as ScoreTime?, applyTo: [])
 
-        #expect(carried.beatTimeRange?.lowerBound == 2)
-        #expect(notCarried.beatTimeRange?.lowerBound == 1)
+        #expect(carried.scoreTimeRange?.lowerBound == 2)
+        #expect(notCarried.scoreTimeRange?.lowerBound == 1)
     }
 
     @Test
     func augment_defaultAnchorIncludesKeyEntries() throws {
-        var part = Part<BeatTime, Pitch>(name: "Piano")
+        var part = Part<ScoreTime, Pitch>(name: "Piano")
 
         part.strands[0].noteTable.insert(attack: 2, duration: 1, pitch: .c4)
 
-        var work = try Work(content: .standardBeat([part], TempoMap(), MeterTable(), makeKeyTable([(1, 2)])))
+        var work = try Work(content: .standardScore([part], TempoMap(), MeterTable(), makeKeyTable([(1, 2)])))
 
-        try work.augment(by: 2, anchor: nil as BeatTime?)
+        try work.augment(by: 2, anchor: nil as ScoreTime?)
 
         // The anchor resolves to the key entry at 1, before the first note.
-        #expect(work.beatKeyTable?.map(\.time) == [1])
-        #expect(work.beatTimeRange?.lowerBound == 3)
+        #expect(work.scoreKeyTable?.map(\.time) == [1])
+        #expect(work.scoreTimeRange?.lowerBound == 3)
     }
 
     @Test
     func augment_emptyWork_onlyKeys_changesNothing() throws {
-        var work = Work(content: .standardBeat([], TempoMap(), MeterTable(), KeyTable()))
+        var work = Work(content: .standardScore([], TempoMap(), MeterTable(), KeyTable()))
 
-        try work.augment(by: 2, anchor: nil as BeatTime?, applyTo: [.key])
+        try work.augment(by: 2, anchor: nil as ScoreTime?, applyTo: [.key])
 
         #expect(work.partIDs.isEmpty)
         #expect(work.tempoMap?.isEmpty == true)
         #expect(work.meterTable?.isEmpty == true)
-        #expect(work.beatKeyTable?.isEmpty == true)
+        #expect(work.scoreKeyTable?.isEmpty == true)
     }
 
     @Test
     func augment_failureWrapsAsHarpPedalTableTransformFailure() {
-        var part = Part<BeatTime, Pitch>(name: "Harp")
+        var part = Part<ScoreTime, Pitch>(name: "Harp")
 
         part.strands[0].noteTable.insert(attack: 5, duration: 1, pitch: .c4)
         part.harpPedals.insert(time: 0, pedals: .allNatural)
 
         let partID = part.partID
-        let detail = HarpPedalTable<BeatTime>.Error.invalidAnchor.message
-        var work = Work(content: .standardBeat([part], TempoMap(), MeterTable(), KeyTable()))
+        let detail = HarpPedalTable<ScoreTime>.Error.invalidAnchor.message
+        var work = Work(content: .standardScore([part], TempoMap(), MeterTable(), KeyTable()))
 
         #expect(throws: Work.Error.harpPedalTableTransformFailure(kind: .augment,
                                                                   partID: partID,
                                                                   detail: detail)) {
-            try work.augment(by: Number(2), anchor: BeatTime(5))
+            try work.augment(by: Number(2), anchor: ScoreTime(5))
         }
     }
 
     @Test
     func augment_keepingSound_emptyTempoMap_writesTheDefaultTempoOut() throws {
-        var work = Work(content: .standardBeat([], TempoMap(), MeterTable(), KeyTable()))
+        var work = Work(content: .standardScore([], TempoMap(), MeterTable(), KeyTable()))
 
-        try work.augment(by: 2, anchor: nil as BeatTime?, keepingSound: true)
+        try work.augment(by: 2, anchor: nil as ScoreTime?, keepingSound: true)
 
-        #expect(work.tempoMap?.map(\.beatTime) == [0])
+        #expect(work.tempoMap?.map(\.scoreTime) == [0])
         #expect(work.tempoMap?.map(\.tempo) == [Tempo(60, unit: .half)])
     }
 
@@ -135,15 +135,15 @@ extension WorkAugmentTests {
         //
         var tempoMap = TempoMap()
 
-        tempoMap.insert(beatTime: .zero, tempo: Tempo(240, unit: .eighth))
-        tempoMap.insert(beatTime: beatTime(frac(3, 2)), tempo: Tempo(180, unit: .eighth))
+        tempoMap.insert(scoreTime: .zero, tempo: Tempo(240, unit: .eighth))
+        tempoMap.insert(scoreTime: scoreTime(frac(3, 2)), tempo: Tempo(180, unit: .eighth))
 
         let work = try makeMeterWork(meterTable: makeMeterTable([(0, "3/8")]),
                                      tempoMap: tempoMap,
                                      notes: [0, frac(1, 8), frac(3, 8), frac(3, 4), frac(9, 8), 2])
         var augmented = work
 
-        try augmented.augment(by: 2, anchor: nil as BeatTime?, keepingSound: true)
+        try augmented.augment(by: 2, anchor: nil as ScoreTime?, keepingSound: true)
 
         try expectSameWallTimes(augmented, work)
         #expect(augmented.meterTable?.map(\.meter) == [meter("3/4")])
@@ -154,7 +154,7 @@ extension WorkAugmentTests {
     func augment_keepingSound_withoutTempo_doesNothing() throws {
         var tempoMap = TempoMap()
 
-        tempoMap.insert(beatTime: .zero, tempo: Tempo(240, unit: .eighth))
+        tempoMap.insert(scoreTime: .zero, tempo: Tempo(240, unit: .eighth))
 
         let work = try makeMeterWork(meterTable: makeMeterTable([(0, "3/8")]),
                                      tempoMap: tempoMap,
@@ -163,13 +163,13 @@ extension WorkAugmentTests {
         var keeping = work
         var plain = work
 
-        try keeping.augment(by: 2, anchor: nil as BeatTime?, applyTo: applyTo, keepingSound: true)
-        try plain.augment(by: 2, anchor: nil as BeatTime?, applyTo: applyTo)
+        try keeping.augment(by: 2, anchor: nil as ScoreTime?, applyTo: applyTo, keepingSound: true)
+        try plain.augment(by: 2, anchor: nil as ScoreTime?, applyTo: applyTo)
 
         #expect(keeping.tempoMap == work.tempoMap)
         #expect(keeping.tempoMap == plain.tempoMap)
         #expect(keeping.meterTable == plain.meterTable)
-        #expect(keeping.beatTimeRange == plain.beatTimeRange)
+        #expect(keeping.scoreTimeRange == plain.scoreTimeRange)
     }
 
     @Test
@@ -178,40 +178,40 @@ extension WorkAugmentTests {
         // The tempo and dynamic are set at 0 and the first note attacks at 1. The default anchor
         // covers every layer that moves, so it's 0, and the beat of rest scales with the notes.
         //
-        var part = Part<BeatTime, Pitch>(name: "Violin")
+        var part = Part<ScoreTime, Pitch>(name: "Violin")
 
         part.strands[0].noteTable.insert(attack: 1, duration: 1, pitch: .c4)
         part.dynamicMap.insert(time: 0, dynamic: .mf)
 
         var tempoMap = TempoMap()
 
-        tempoMap.insert(beatTime: 0, tempo: .default)
+        tempoMap.insert(scoreTime: 0, tempo: .default)
 
-        var work = Work(content: .standardBeat([part], tempoMap, MeterTable(), KeyTable()))
+        var work = Work(content: .standardScore([part], tempoMap, MeterTable(), KeyTable()))
 
-        try work.augment(by: Number(2), anchor: nil as BeatTime?)
+        try work.augment(by: Number(2), anchor: nil as ScoreTime?)
 
-        let augmented = try #require(work.part(part.partID, as: Part<BeatTime, Pitch>.self))
+        let augmented = try #require(work.part(part.partID, as: Part<ScoreTime, Pitch>.self))
 
         #expect(augmented.strands[0].noteTable.map(\.attack) == [2])
         #expect(augmented.dynamicMap.map(\.time) == [0])
-        #expect(work.tempoMap?.map(\.beatTime) == [0])
+        #expect(work.tempoMap?.map(\.scoreTime) == [0])
     }
 
     @Test
     func augment_lockedWork_throwsAndLeavesWorkUnchanged() {
         var (work, partID) = makeLockedWorkSB()
-        let beatTimeRange = work.beatTimeRange
+        let scoreTimeRange = work.scoreTimeRange
 
         #expect(throws: Work.Error.workIsLocked) {
-            try work.augment(by: Number(2), anchor: nil as BeatTime?, scope: Work.Scope(parts: [partID]))
+            try work.augment(by: Number(2), anchor: nil as ScoreTime?, scope: Work.Scope(parts: [partID]))
         }
 
         #expect(throws: Work.Error.workIsLocked) {
-            try work.augment(by: Number(2), anchor: nil as BeatTime?)
+            try work.augment(by: Number(2), anchor: nil as ScoreTime?)
         }
 
-        #expect(work.beatTimeRange == beatTimeRange)
+        #expect(work.scoreTimeRange == scoreTimeRange)
         #expect(work.pitchRange?.lowerBound as? Pitch == .c4)
     }
 
@@ -222,7 +222,7 @@ extension WorkAugmentTests {
         // the first note attacks at 1. With no explicit anchor, the work resolves one from the
         // notes alone (1), which every map then rejects as later than its own first entry (0).
         //
-        var part = Part<BeatTime, Pitch>(name: "Violin")
+        var part = Part<ScoreTime, Pitch>(name: "Violin")
 
         part.strands[0].noteTable.insert(attack: 1, duration: 1, pitch: .c4)
         part.strands[0].noteTable.insert(attack: 2, duration: 1, pitch: .e4)
@@ -230,11 +230,11 @@ extension WorkAugmentTests {
 
         var tempoMap = TempoMap()
 
-        tempoMap.insert(beatTime: 0, tempo: .default)
+        tempoMap.insert(scoreTime: 0, tempo: .default)
 
-        var work = Work(content: .standardBeat([part], tempoMap, MeterTable(), KeyTable()))
+        var work = Work(content: .standardScore([part], tempoMap, MeterTable(), KeyTable()))
 
-        try work.augment(by: Number(2), anchor: nil as BeatTime?)
+        try work.augment(by: Number(2), anchor: nil as ScoreTime?)
     }
 
     @Test
@@ -243,55 +243,55 @@ extension WorkAugmentTests {
         let piano = ScopeFixture.piano(work)
         let secondNote = try #require(piano.strands[0].noteTable.last?.noteID)
 
-        try work.augment(by: 2, anchor: nil as BeatTime?, scope: Work.Scope(notes: [secondNote]))
+        try work.augment(by: 2, anchor: nil as ScoreTime?, scope: Work.Scope(notes: [secondNote]))
 
         let note = try #require(ScopeFixture.piano(work).strands[0].noteTable.last)
 
-        #expect(note.attack == beatTime(1))
-        #expect(note.duration == beats(2))
+        #expect(note.attack == scoreTime(1))
+        #expect(note.duration == scoreDuration(2))
     }
 
     @Test
     func augment_onePartOfTwo_withoutMeter_keepsTable() throws {
-        var violin = Part<BeatTime, Pitch>(name: "Violin")
-        var cello = Part<BeatTime, Pitch>(name: "Cello")
+        var violin = Part<ScoreTime, Pitch>(name: "Violin")
+        var cello = Part<ScoreTime, Pitch>(name: "Cello")
 
         violin.strands[0].noteTable.insert(attack: 0, duration: .quarter, pitch: .c4)
         cello.strands[0].noteTable.insert(attack: 0, duration: .quarter, pitch: .c3)
 
         let meterTable = try makeMeterTable([(0, "3/4"), (frac(3, 2), "2/4")])
-        var work = Work(content: .standardBeat([violin, cello], TempoMap(), meterTable, KeyTable()))
+        var work = Work(content: .standardScore([violin, cello], TempoMap(), meterTable, KeyTable()))
 
         try work.augment(by: 2,
-                         anchor: nil as BeatTime?,
+                         anchor: nil as ScoreTime?,
                          applyTo: TransformTargets.all.subtracting([.tempo, .meter]),
                          scope: Work.Scope(parts: [violin.partID]))
 
         #expect(work.meterTable == meterTable)
-        #expect(work.part(violin.partID, as: Part<BeatTime, Pitch>.self)?.strands[0].noteTable.first?.duration == .half)
+        #expect(work.part(violin.partID, as: Part<ScoreTime, Pitch>.self)?.strands[0].noteTable.first?.duration == .half)
     }
 
     @Test
     func augment_partIDs_allOrNothingLeavesWorkUnchangedOnFailure() {
-        var goodPart = Part<BeatTime, Pitch>(name: "Violin")
-        var badPart = Part<BeatTime, Pitch>(name: "Cello")
+        var goodPart = Part<ScoreTime, Pitch>(name: "Violin")
+        var badPart = Part<ScoreTime, Pitch>(name: "Cello")
 
         goodPart.strands[0].noteTable.insert(attack: 0, duration: 1, pitch: .c4)
         badPart.strands[0].noteTable.insert(attack: 5, duration: 1, pitch: .e4)
 
         let partIDs: Set<PartID> = [goodPart.partID, badPart.partID]
-        var work = Work(content: .standardBeat([goodPart, badPart], TempoMap(), MeterTable(), KeyTable()))
+        var work = Work(content: .standardScore([goodPart, badPart], TempoMap(), MeterTable(), KeyTable()))
 
         //
         // An explicit anchor of 3 is later than `goodPart`'s own range (0...1), so its
         // containment check fails, even though it's a valid anchor for `badPart` (5...6):
         //
         #expect(throws: Work.Error.self) {
-            try work.augment(by: Number(2), anchor: BeatTime(3), scope: Work.Scope(parts: partIDs))
+            try work.augment(by: Number(2), anchor: ScoreTime(3), scope: Work.Scope(parts: partIDs))
         }
 
         #expect(work.partName(at: 0) == "Violin")
-        #expect(work.beatTimeRange == BeatTime(0)...BeatTime(6))
+        #expect(work.scoreTimeRange == ScoreTime(0)...ScoreTime(6))
     }
 
     @Test
@@ -301,42 +301,42 @@ extension WorkAugmentTests {
         //
         let t60 = Tempo(60)
         let t120 = Tempo(120)
-        var part = Part<BeatTime, Pitch>(name: "Violin")
+        var part = Part<ScoreTime, Pitch>(name: "Violin")
 
         part.strands[0].noteTable.insert(attack: 0, duration: 4, pitch: .c4)
 
         var tempoMap = TempoMap()
 
-        tempoMap.insert(beatTime: 0,
+        tempoMap.insert(scoreTime: 0,
                         tempo: t60,
                         extras: Extras(elements: [Extra(name: Extra.rampStartTempo.name, values: [.double(60)]),
                                                   Extra(name: Extra.rampEndTempo.name, values: [.double(120)]),
                                                   Extra(name: Extra.rampDuration.name, values: [.double(4)])]))
-        tempoMap.insert(beatTime: 4, tempo: t120)
+        tempoMap.insert(scoreTime: 4, tempo: t120)
 
-        var work = Work(content: .standardBeat([part], tempoMap, MeterTable(), KeyTable()))
+        var work = Work(content: .standardScore([part], tempoMap, MeterTable(), KeyTable()))
 
-        try work.augment(by: Number(2), anchor: nil as BeatTime?)
+        try work.augment(by: Number(2), anchor: nil as ScoreTime?)
 
         let entries = Array(work.tempoMap ?? TempoMap())
 
-        #expect(entries.map(\.beatTime) == [0, 8])
+        #expect(entries.map(\.scoreTime) == [0, 8])
 
         #expect(extraValues(.rampDuration, in: entries.first?.extras) == [.double(8)])
     }
 
     @Test
     func augment_singlePart_scalesOnlyThatPart() throws {
-        var part1 = Part<BeatTime, Pitch>(name: "Violin")
-        var part2 = Part<BeatTime, Pitch>(name: "Cello")
+        var part1 = Part<ScoreTime, Pitch>(name: "Violin")
+        var part2 = Part<ScoreTime, Pitch>(name: "Cello")
 
         part1.strands[0].noteTable.insert(attack: 0, duration: 1, pitch: .c4)
         part2.strands[0].noteTable.insert(attack: 0, duration: 1, pitch: .e4)
 
         let targetID = part1.partID
-        var work = Work(content: .standardBeat([part1, part2], TempoMap(), MeterTable(), KeyTable()))
+        var work = Work(content: .standardScore([part1, part2], TempoMap(), MeterTable(), KeyTable()))
 
-        try work.augment(by: Number(2), anchor: nil as BeatTime?, scope: Work.Scope(parts: [targetID]))
+        try work.augment(by: Number(2), anchor: nil as ScoreTime?, scope: Work.Scope(parts: [targetID]))
 
         #expect(work.partName(at: 0) == "Violin")
         #expect(work.partName(at: 1) == "Cello")
@@ -344,12 +344,12 @@ extension WorkAugmentTests {
 
     @Test
     func augment_unknownPartID_throws() throws {
-        let part = Part<BeatTime, Pitch>(name: "Violin")
-        var work = Work(content: .standardBeat([part], TempoMap(), MeterTable(), KeyTable()))
+        let part = Part<ScoreTime, Pitch>(name: "Violin")
+        var work = Work(content: .standardScore([part], TempoMap(), MeterTable(), KeyTable()))
         let unknownID = PartID()
 
         #expect(throws: Work.Error.unknownPartID(unknownID)) {
-            try work.augment(by: Number(2), anchor: nil as BeatTime?, scope: Work.Scope(parts: [unknownID]))
+            try work.augment(by: Number(2), anchor: nil as ScoreTime?, scope: Work.Scope(parts: [unknownID]))
         }
         #expect(work.partCount == 1)
     }
@@ -406,7 +406,7 @@ extension WorkAugmentTests {
 
     @Test
     func augment_wall_wrongTimeBasisThrows() {
-        var work = Work(content: .standardBeat([], TempoMap(), MeterTable(), KeyTable()))
+        var work = Work(content: .standardScore([], TempoMap(), MeterTable(), KeyTable()))
 
         #expect(throws: Work.Error.timeBasisMismatch(expected: .wall)) {
             try work.augment(by: Number(2), anchor: nil as WallTime?)
@@ -444,9 +444,9 @@ extension WorkAugmentTests {
     }
 
     @Test
-    func augment_wholeWorkBeat_applyToAll_scalesEveryLayerConsistently() throws {
-        var part1 = Part<BeatTime, Pitch>(name: "Violin")
-        var part2 = Part<BeatTime, Pitch>(name: "Cello")
+    func augment_wholeWorkScore_applyToAll_scalesEveryLayerConsistently() throws {
+        var part1 = Part<ScoreTime, Pitch>(name: "Violin")
+        var part2 = Part<ScoreTime, Pitch>(name: "Cello")
 
         part1.strands[0].noteTable.insert(attack: 0, duration: 1, pitch: .c4)
         part1.dynamicMap.insert(time: 0, dynamic: .mp)
@@ -460,27 +460,27 @@ extension WorkAugmentTests {
 
         var tempoMap = TempoMap()
 
-        tempoMap.insert(beatTime: 0, tempo: .default)
-        tempoMap.insert(beatTime: 2, tempo: .default)
+        tempoMap.insert(scoreTime: 0, tempo: .default)
+        tempoMap.insert(scoreTime: 2, tempo: .default)
 
-        var work = Work(content: .standardBeat([part1, part2], tempoMap, MeterTable(), KeyTable()))
+        var work = Work(content: .standardScore([part1, part2], tempoMap, MeterTable(), KeyTable()))
 
-        try work.augment(by: Number(2), anchor: nil as BeatTime?, applyTo: .all)
+        try work.augment(by: Number(2), anchor: nil as ScoreTime?, applyTo: .all)
 
         //
         // Every part's note table, dynamic map, instrument table, and pan map, and the work's
         // tempo map, all scaled consistently relative to the same anchor (the aggregate
-        // beat-time range's lower bound, 0).
+        // score-time range's lower bound, 0).
         //
-        guard case let .standardBeat(parts, newTempoMap, _, _) = work.content.cases
-        else { Issue.record("Expected .standardBeat content."); return }
+        guard case let .standardScore(parts, newTempoMap, _, _) = work.content.cases
+        else { Issue.record("Expected .standardScore content."); return }
 
         #expect(parts.count == 2)
 
-        var attacksAndDurations: [(BeatTime, BeatTime.DurationType)] = []
-        var dynamicTimes: [BeatTime] = []
-        var instrumentTimes: [BeatTime] = []
-        var panTimes: [BeatTime] = []
+        var attacksAndDurations: [(ScoreTime, ScoreTime.DurationType)] = []
+        var dynamicTimes: [ScoreTime] = []
+        var instrumentTimes: [ScoreTime] = []
+        var panTimes: [ScoreTime] = []
 
         for part in parts {
             for note in part.strands[0].noteTable {
@@ -500,10 +500,10 @@ extension WorkAugmentTests {
             }
         }
 
-        var tempoTimes: [BeatTime] = []
+        var tempoTimes: [ScoreTime] = []
 
         for entry in newTempoMap {
-            tempoTimes.append(entry.beatTime)
+            tempoTimes.append(entry.scoreTime)
         }
 
         #expect(attacksAndDurations.map(\.0).sorted() == [0, 4])
@@ -515,80 +515,80 @@ extension WorkAugmentTests {
     }
 
     @Test
-    func augment_wholeWorkBeat_applyToEmpty_leavesTempoMapUntouched() throws {
+    func augment_wholeWorkScore_applyToEmpty_leavesTempoMapUntouched() throws {
         var tempoMap = TempoMap()
 
-        tempoMap.insert(beatTime: 0, tempo: .default)
-        tempoMap.insert(beatTime: 2, tempo: .default)
+        tempoMap.insert(scoreTime: 0, tempo: .default)
+        tempoMap.insert(scoreTime: 2, tempo: .default)
 
-        var work = Work(content: .standardBeat([], tempoMap, MeterTable(), KeyTable()))
+        var work = Work(content: .standardScore([], tempoMap, MeterTable(), KeyTable()))
 
-        try work.augment(by: Number(2), anchor: nil as BeatTime?, applyTo: [])
+        try work.augment(by: Number(2), anchor: nil as ScoreTime?, applyTo: [])
 
-        let tempoTimes = work.tempoMap?.map(\.beatTime) ?? []
+        let tempoTimes = work.tempoMap?.map(\.scoreTime) ?? []
 
         #expect(tempoTimes.sorted() == [0, 2])
     }
 
     @Test
-    func augment_wholeWorkBeat_applyToWithoutTempo_leavesTempoMapUntouched() throws {
+    func augment_wholeWorkScore_applyToWithoutTempo_leavesTempoMapUntouched() throws {
         //
         // Only `.tempo` carries the tempo map, however many other maps `applyTo` names. Its
         // entries then don't widen the default anchor either: the notes start at 1, so they
         // scale from there.
         //
-        var part = Part<BeatTime, Pitch>(name: "Violin")
+        var part = Part<ScoreTime, Pitch>(name: "Violin")
 
         part.strands[0].noteTable.insert(attack: 1, duration: 1, pitch: .c4)
 
         var tempoMap = TempoMap()
 
-        tempoMap.insert(beatTime: 0, tempo: .default)
-        tempoMap.insert(beatTime: 2, tempo: .default)
+        tempoMap.insert(scoreTime: 0, tempo: .default)
+        tempoMap.insert(scoreTime: 2, tempo: .default)
 
-        var work = Work(content: .standardBeat([part], tempoMap, MeterTable(), KeyTable()))
+        var work = Work(content: .standardScore([part], tempoMap, MeterTable(), KeyTable()))
 
         try work.augment(by: Number(2),
-                         anchor: nil as BeatTime?,
+                         anchor: nil as ScoreTime?,
                          applyTo: [.dynamic, .instrument, .pan])
 
-        let augmented = try #require(work.part(part.partID, as: Part<BeatTime, Pitch>.self))
+        let augmented = try #require(work.part(part.partID, as: Part<ScoreTime, Pitch>.self))
 
-        #expect(work.tempoMap?.map(\.beatTime) == [0, 2])
+        #expect(work.tempoMap?.map(\.scoreTime) == [0, 2])
         #expect(augmented.strands[0].noteTable.map(\.attack) == [1])
         #expect(augmented.timeRange == 1...3)
     }
 
     @Test
-    func augment_wholeWorkBeat_scalesEveryPartAndTempoMap() throws {
-        var part1 = Part<BeatTime, Pitch>(name: "Violin")
-        var part2 = Part<BeatTime, Pitch>(name: "Cello")
+    func augment_wholeWorkScore_scalesEveryPartAndTempoMap() throws {
+        var part1 = Part<ScoreTime, Pitch>(name: "Violin")
+        var part2 = Part<ScoreTime, Pitch>(name: "Cello")
 
         part1.strands[0].noteTable.insert(attack: 0, duration: 1, pitch: .c4)
         part2.strands[0].noteTable.insert(attack: 2, duration: 1, pitch: .e4)
 
         var tempoMap = TempoMap()
 
-        tempoMap.insert(beatTime: 0, tempo: .default)
-        tempoMap.insert(beatTime: 2, tempo: .default)
+        tempoMap.insert(scoreTime: 0, tempo: .default)
+        tempoMap.insert(scoreTime: 2, tempo: .default)
 
-        var work = Work(content: .standardBeat([part1, part2], tempoMap, MeterTable(), KeyTable()))
+        var work = Work(content: .standardScore([part1, part2], tempoMap, MeterTable(), KeyTable()))
 
-        try work.augment(by: Number(2), anchor: nil as BeatTime?)
+        try work.augment(by: Number(2), anchor: nil as ScoreTime?)
 
-        #expect(work.beatTimeRange?.upperBound == 6)
+        #expect(work.scoreTimeRange?.upperBound == 6)
 
-        let tempoTimes = work.tempoMap?.map(\.beatTime) ?? []
+        let tempoTimes = work.tempoMap?.map(\.scoreTime) ?? []
 
         #expect(tempoTimes.sorted() == [0, 4])
     }
 
     @Test
-    func augment_wholeWorkBeat_wrongTimeBasisThrows() {
+    func augment_wholeWorkScore_wrongTimeBasisThrows() {
         var work = Work(content: .standardWall([], KeyTable()))
 
-        #expect(throws: Work.Error.timeBasisMismatch(expected: .beat)) {
-            try work.augment(by: Number(2), anchor: nil as BeatTime?)
+        #expect(throws: Work.Error.timeBasisMismatch(expected: .score)) {
+            try work.augment(by: Number(2), anchor: nil as ScoreTime?)
         }
     }
 
@@ -599,7 +599,7 @@ extension WorkAugmentTests {
 
         #expect(throws: Work.Error.meterTableTransformFailure(kind: .augment,
                                                               detail: MeterTable.Error.invalidAugmentationFactor(frac(1, 2)).message)) {
-            try work.augment(by: frac(1, 2), anchor: nil as BeatTime?, applyTo: [.meter], alsoCarry: [.meter], scope: Work.Scope(parts: []))
+            try work.augment(by: frac(1, 2), anchor: nil as ScoreTime?, applyTo: [.meter], alsoCarry: [.meter], scope: Work.Scope(parts: []))
         }
     }
 
@@ -612,11 +612,11 @@ extension WorkAugmentTests {
         var expected = meterTable
 
         try expected.augment(by: frac(3, 2))
-        try work.augment(by: frac(3, 2), anchor: nil as BeatTime?)
+        try work.augment(by: frac(3, 2), anchor: nil as ScoreTime?)
 
         #expect(work.meterTable == expected)
         #expect(work.meterTable?.map(\.meter) == [meter("9/8"), meter("6+6+9/16")])
-        #expect(work.meterTable?.pickup == beats(frac(3, 8)))
+        #expect(work.meterTable?.pickup == scoreDuration(frac(3, 8)))
     }
 
     @Test
@@ -625,71 +625,71 @@ extension WorkAugmentTests {
         var work = try makeMeterWork(meterTable: meterTable,
                                      notes: [0, frac(3, 4)])
 
-        try work.augment(by: 2, anchor: nil as BeatTime?, applyTo: TransformTargets.all.subtracting(.meter))
+        try work.augment(by: 2, anchor: nil as ScoreTime?, applyTo: TransformTargets.all.subtracting(.meter))
 
         #expect(work.meterTable == meterTable)
-        #expect(work.beatTimeRange?.lowerBound == .zero)
-        #expect(work.beatTimeRange?.upperBound == beatTime(frac(7, 4)))
+        #expect(work.scoreTimeRange?.lowerBound == .zero)
+        #expect(work.scoreTimeRange?.upperBound == scoreTime(frac(7, 4)))
     }
 
     @Test
     func mapTransformFailure_wrapsUnderlyingDynamicMapError() {
-        var part = Part<BeatTime, Pitch>(name: "Violin")
+        var part = Part<ScoreTime, Pitch>(name: "Violin")
 
         part.strands[0].noteTable.insert(attack: 5, duration: 1, pitch: .c4)
         part.dynamicMap.insert(time: 0, dynamic: .mp)
 
         let partID = part.partID
         let detail = "Invalid anchor: does not contain the range of entries it is being applied to"
-        var work = Work(content: .standardBeat([part], TempoMap(), MeterTable(), KeyTable()))
+        var work = Work(content: .standardScore([part], TempoMap(), MeterTable(), KeyTable()))
 
         #expect(throws: Work.Error.dynamicMapTransformFailure(kind: .augment,
                                                               partID: partID,
                                                               detail: detail)) {
-            try work.augment(by: Number(2), anchor: BeatTime(5))
+            try work.augment(by: Number(2), anchor: ScoreTime(5))
         }
 
-        #expect(work.beatTimeRange == BeatTime(5)...BeatTime(6))
+        #expect(work.scoreTimeRange == ScoreTime(5)...ScoreTime(6))
     }
 
     @Test
     func mapTransformFailure_wrapsUnderlyingInstrumentTableError() {
-        var part = Part<BeatTime, Pitch>(name: "Violin")
+        var part = Part<ScoreTime, Pitch>(name: "Violin")
 
         part.strands[0].noteTable.insert(attack: 5, duration: 1, pitch: .c4)
         part.instrumentTable.insert(time: 0, instrumentID: nil)
 
         let partID = part.partID
         let detail = "Invalid anchor: does not contain the range of entries it is being applied to"
-        var work = Work(content: .standardBeat([part], TempoMap(), MeterTable(), KeyTable()))
+        var work = Work(content: .standardScore([part], TempoMap(), MeterTable(), KeyTable()))
 
         #expect(throws: Work.Error.instrumentTableTransformFailure(kind: .augment,
                                                                    partID: partID,
                                                                    detail: detail)) {
-            try work.augment(by: Number(2), anchor: BeatTime(5))
+            try work.augment(by: Number(2), anchor: ScoreTime(5))
         }
 
-        #expect(work.beatTimeRange == BeatTime(5)...BeatTime(6))
+        #expect(work.scoreTimeRange == ScoreTime(5)...ScoreTime(6))
     }
 
     @Test
     func mapTransformFailure_wrapsUnderlyingPanMapError() {
-        var part = Part<BeatTime, Pitch>(name: "Violin")
+        var part = Part<ScoreTime, Pitch>(name: "Violin")
 
         part.strands[0].noteTable.insert(attack: 5, duration: 1, pitch: .c4)
         part.panMap.insert(time: 0, pan: .center)
 
         let partID = part.partID
         let detail = "Invalid anchor: does not contain the range of entries it is being applied to"
-        var work = Work(content: .standardBeat([part], TempoMap(), MeterTable(), KeyTable()))
+        var work = Work(content: .standardScore([part], TempoMap(), MeterTable(), KeyTable()))
 
         #expect(throws: Work.Error.panMapTransformFailure(kind: .augment,
                                                           partID: partID,
                                                           detail: detail)) {
-            try work.augment(by: Number(2), anchor: BeatTime(5))
+            try work.augment(by: Number(2), anchor: ScoreTime(5))
         }
 
-        #expect(work.beatTimeRange == BeatTime(5)...BeatTime(6))
+        #expect(work.scoreTimeRange == ScoreTime(5)...ScoreTime(6))
     }
 }
 

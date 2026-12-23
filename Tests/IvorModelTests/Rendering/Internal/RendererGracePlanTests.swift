@@ -15,9 +15,9 @@ struct RendererGracePlanTests {
 extension RendererGracePlanTests {
     @Test
     func init_storesEveryField() {
-        let plan = Renderer<BeatTime, Pitch>.GracePlan(inside: frac(1, 64),
-                                                       lengths: [frac(1, 64), frac(1, 64)],
-                                                       outside: frac(1, 64))
+        let plan = Renderer<ScoreTime, Pitch>.GracePlan(inside: frac(1, 64),
+                                                        lengths: [frac(1, 64), frac(1, 64)],
+                                                        outside: frac(1, 64))
 
         #expect(plan.inside == frac(1, 64))
         #expect(plan.lengths == [frac(1, 64), frac(1, 64)])

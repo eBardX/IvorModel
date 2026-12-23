@@ -4,7 +4,7 @@ public import IvorTiming
 public import IvorTuning
 public import XestiTools
 
-/// A table of keys: where each key takes effect, in beat time or wall time.
+/// A table of keys: where each key takes effect, in score time or wall time.
 ///
 /// Each entry’s `Key` is in effect from its time until the next entry. Before the first entry
 /// nothing is said about the key, which is distinct from an atonal key and from a key with no
@@ -13,7 +13,7 @@ public import XestiTools
 /// A key is descriptive: it never decides how a note is spelled, shown or played, and nothing
 /// checks that notes fit it. It’s work-wide and at concert pitch, so it lives on the work, not on
 /// a part, in the work’s own time basis. Nothing about a key needs beats, so a wall-time work has
-/// one as a beat-time work does. Entries may fall at any time, with nothing tying them to a meter
+/// one as a score-time work does. Entries may fall at any time, with nothing tying them to a meter
 /// table’s barlines, and an entry may repeat the key before it.
 ///
 /// Its one invariant holds after every mutating method, and decoding rejects a table that breaks

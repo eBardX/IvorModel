@@ -15,9 +15,9 @@ struct RendererPieceTests {
 extension RendererPieceTests {
     @Test
     func bounds_areMutable() {
-        var piece = Renderer<BeatTime, Pitch>.Piece(end: frac(1, 2),
-                                                    partner: nil,
-                                                    start: frac(1, 4))
+        var piece = Renderer<ScoreTime, Pitch>.Piece(end: frac(1, 2),
+                                                     partner: nil,
+                                                     start: frac(1, 4))
 
         piece.start = 0
         piece.end = 1
@@ -28,9 +28,9 @@ extension RendererPieceTests {
 
     @Test
     func init_mainNotePiece() {
-        let piece = Renderer<BeatTime, Pitch>.Piece(end: frac(1, 2),
-                                                    partner: nil,
-                                                    start: 0)
+        let piece = Renderer<ScoreTime, Pitch>.Piece(end: frac(1, 2),
+                                                     partner: nil,
+                                                     start: 0)
 
         #expect(piece.end == frac(1, 2))
         #expect(piece.partner == nil)
@@ -39,9 +39,9 @@ extension RendererPieceTests {
 
     @Test
     func init_partnerPiece() {
-        let piece = Renderer<BeatTime, Pitch>.Piece(end: frac(1, 16),
-                                                    partner: [.d4],
-                                                    start: frac(1, 32))
+        let piece = Renderer<ScoreTime, Pitch>.Piece(end: frac(1, 16),
+                                                     partner: [.d4],
+                                                     start: frac(1, 32))
 
         #expect(piece.partner == [.d4])
     }

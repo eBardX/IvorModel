@@ -14,7 +14,7 @@ struct HarpPedalTableStoredEntryTests {
 // MARK: -
 
 extension HarpPedalTableStoredEntryTests {
-    private typealias StoredEntrySB = HarpPedalTable<BeatTime>.StoredEntry
+    private typealias StoredEntrySB = HarpPedalTable<ScoreTime>.StoredEntry
 
     @Test
     func codable_decodingGivesAFreshIdentity() throws {

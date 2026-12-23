@@ -15,33 +15,33 @@ struct HarpPedalTableEntryTests {
 extension HarpPedalTableEntryTests {
     @Test
     func equality() {
-        let stored = HarpPedalTable<BeatTime>.StoredEntry(time: 2,
-                                                          pedals: HarpPedalFixture.fSharp,
-                                                          extras: nil)
+        let stored = HarpPedalTable<ScoreTime>.StoredEntry(time: 2,
+                                                           pedals: HarpPedalFixture.fSharp,
+                                                           extras: nil)
 
-        let entry = HarpPedalTable<BeatTime>.Entry(stored)
+        let entry = HarpPedalTable<ScoreTime>.Entry(stored)
 
-        #expect(entry == HarpPedalTable<BeatTime>.Entry(stored))
+        #expect(entry == HarpPedalTable<ScoreTime>.Entry(stored))
     }
 
     @Test
     func inequality_differentIdentities() {
-        let first = HarpPedalTable<BeatTime>.StoredEntry(time: 2,
-                                                         pedals: HarpPedalFixture.fSharp,
-                                                         extras: nil)
-        let second = HarpPedalTable<BeatTime>.StoredEntry(time: 2,
+        let first = HarpPedalTable<ScoreTime>.StoredEntry(time: 2,
                                                           pedals: HarpPedalFixture.fSharp,
                                                           extras: nil)
+        let second = HarpPedalTable<ScoreTime>.StoredEntry(time: 2,
+                                                           pedals: HarpPedalFixture.fSharp,
+                                                           extras: nil)
 
-        #expect(HarpPedalTable<BeatTime>.Entry(first) != HarpPedalTable<BeatTime>.Entry(second))
+        #expect(HarpPedalTable<ScoreTime>.Entry(first) != HarpPedalTable<ScoreTime>.Entry(second))
     }
 
     @Test
     func init_copiesStoredEntry() {
-        let stored = HarpPedalTable<BeatTime>.StoredEntry(time: 2,
-                                                          pedals: HarpPedalFixture.fSharp,
-                                                          extras: HarpPedalFixture.extras)
-        let entry = HarpPedalTable<BeatTime>.Entry(stored)
+        let stored = HarpPedalTable<ScoreTime>.StoredEntry(time: 2,
+                                                           pedals: HarpPedalFixture.fSharp,
+                                                           extras: HarpPedalFixture.extras)
+        let entry = HarpPedalTable<ScoreTime>.Entry(stored)
 
         #expect(entry.entryID == stored.entryID)
         #expect(entry.extras == HarpPedalFixture.extras)
@@ -51,11 +51,11 @@ extension HarpPedalTableEntryTests {
 
     @Test
     func init_noExtras() {
-        let stored = HarpPedalTable<BeatTime>.StoredEntry(time: 0,
-                                                          pedals: .allNatural,
-                                                          extras: nil)
+        let stored = HarpPedalTable<ScoreTime>.StoredEntry(time: 0,
+                                                           pedals: .allNatural,
+                                                           extras: nil)
 
-        #expect(HarpPedalTable<BeatTime>.Entry(stored).extras == nil)
+        #expect(HarpPedalTable<ScoreTime>.Entry(stored).extras == nil)
     }
 
     @Test

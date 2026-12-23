@@ -10,8 +10,8 @@ extension MeterTable {
 
     /// An error thrown by ``MeterTable`` operations.
     public enum Error {
-        /// An entry that would land on a beat time another entry already occupies.
-        case entryExists(BeatTime)
+        /// An entry that would land on a score time another entry already occupies.
+        case entryExists(ScoreTime)
 
         /// An augmentation factor that is not a positive rational number ≥ 1.
         case invalidAugmentationFactor(Number)
@@ -40,8 +40,8 @@ extension MeterTable.Error: EnhancedError {
     /// The human-readable message for this error.
     public var message: String {
         switch self {
-        case let .entryExists(beatTime):
-            "Meter table entry already exists, beat time: \(beatTime)"
+        case let .entryExists(scoreTime):
+            "Meter table entry already exists, score time: \(scoreTime)"
 
         case let .invalidAugmentationFactor(factor):
             "Invalid augmentation factor: \(factor)"

@@ -12,9 +12,9 @@ extension Work {
     /// part array order).
     ///
     /// - Returns:  The tagged note events, or `nil` if this work’s content is not
-    ///             beat-time, absolute-pitch content.
-    public func extractNoteEvents() -> [TaggedNoteEvent<BeatTime, Frequency>]? {
-        guard case let .absoluteBeat(parts, _, _, _) = content.cases
+    ///             score-time, absolute-pitch content.
+    public func extractNoteEvents() -> [TaggedNoteEvent<ScoreTime, Frequency>]? {
+        guard case let .absoluteScore(parts, _, _, _) = content.cases
         else { return nil }
 
         return Self._extractNoteEvents(from: parts)
@@ -38,9 +38,9 @@ extension Work {
     /// part array order).
     ///
     /// - Returns:  The tagged note events, or `nil` if this work’s content is not
-    ///             beat-time, keyboard-pitch content.
-    public func extractNoteEvents() -> [TaggedNoteEvent<BeatTime, NoteNumber>]? {
-        guard case let .keyboardBeat(parts, _, _, _) = content.cases
+    ///             score-time, keyboard-pitch content.
+    public func extractNoteEvents() -> [TaggedNoteEvent<ScoreTime, NoteNumber>]? {
+        guard case let .keyboardScore(parts, _, _, _) = content.cases
         else { return nil }
 
         return Self._extractNoteEvents(from: parts)
@@ -64,9 +64,9 @@ extension Work {
     /// part array order).
     ///
     /// - Returns:  The tagged note events, or `nil` if this work’s content is not
-    ///             beat-time, standard-pitch content.
-    public func extractNoteEvents() -> [TaggedNoteEvent<BeatTime, Pitch>]? {
-        guard case let .standardBeat(parts, _, _, _) = content.cases
+    ///             score-time, standard-pitch content.
+    public func extractNoteEvents() -> [TaggedNoteEvent<ScoreTime, Pitch>]? {
+        guard case let .standardScore(parts, _, _, _) = content.cases
         else { return nil }
 
         return Self._extractNoteEvents(from: parts)

@@ -19,7 +19,7 @@ struct InstrumentTableStoredEntryTests {
 // MARK: -
 
 extension InstrumentTableStoredEntryTests {
-    private typealias StoredEntry = InstrumentTable<BeatTime>.StoredEntry
+    private typealias StoredEntry = InstrumentTable<ScoreTime>.StoredEntry
 
     @Test
     func codable_extended() throws {

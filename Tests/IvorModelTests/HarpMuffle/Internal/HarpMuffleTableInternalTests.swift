@@ -13,7 +13,7 @@ struct HarpMuffleTableInternalTests {
 // MARK: -
 
 extension HarpMuffleTableInternalTests {
-    private typealias Table = HarpMuffleTable<BeatTime>
+    private typealias Table = HarpMuffleTable<ScoreTime>
 
     @Test
     func mappingStrings_keepsAMuffleItCantMap() throws {
@@ -36,8 +36,8 @@ extension HarpMuffleTableInternalTests {
         table.insert(time: 1, muffle: .all)
         table.insert(time: 2, muffle: .bassWire)
 
-        let wallTimes: [BeatTime: WallTime] = try [1: #require(WallTime(numberValue: 2)),
-                                                   2: #require(WallTime(numberValue: 4))]
+        let wallTimes: [ScoreTime: WallTime] = try [1: #require(WallTime(numberValue: 2)),
+                                                    2: #require(WallTime(numberValue: 4))]
         let mapped = table.mapTimes { wallTimes[$0] ?? .zero }
 
         #expect(mapped.map(\.entryID) == table.map(\.entryID))
@@ -62,7 +62,7 @@ extension HarpMuffleTableInternalTests {
     func trimmed_keepsOnlyWhatLiesWithin() {
         var table = Table()
 
-        for time: BeatTime in [0, 1, 2, 3, 4] {
+        for time: ScoreTime in [0, 1, 2, 3, 4] {
             table.insert(time: time, muffle: .all)
         }
 

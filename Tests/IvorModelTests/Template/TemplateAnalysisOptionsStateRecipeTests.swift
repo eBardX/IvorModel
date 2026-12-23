@@ -16,25 +16,25 @@ struct TemplateAnalysisOptionsStateRecipeTests {
 extension TemplateAnalysisOptionsStateRecipeTests {
     @Test
     func generationOptions_withoutSamplesMembers_failsToDecode() throws {
-        let data = try JSONEncoder().encode(Template.GenerationOptions<BeatTime, Pitch>(order: 2))
+        let data = try JSONEncoder().encode(Template.GenerationOptions<ScoreTime, Pitch>(order: 2))
         var object = try #require(JSONSerialization.jsonObject(with: data) as? [String: Any])
 
         object["samplesMembers"] = nil
 
         #expect(throws: DecodingError.self) {
-            try JSONDecoder().decode(Template.GenerationOptions<BeatTime, Pitch>.self,
+            try JSONDecoder().decode(Template.GenerationOptions<ScoreTime, Pitch>.self,
                                      from: JSONSerialization.data(withJSONObject: object))
         }
     }
 
     @Test
     func interval_chordShapeOverMovingBass_isOneShape() throws {
-        let work = makeStandardBeatWork([(0, 1, .c4),
-                                         (0, 1, .e4),
-                                         (0, 1, .g4),
-                                         (1, 1, .d4),
-                                         (1, 1, .fSharp4),
-                                         (1, 1, .a4)])
+        let work = makeStandardScoreWork([(0, 1, .c4),
+                                          (0, 1, .e4),
+                                          (0, 1, .g4),
+                                          (1, 1, .d4),
+                                          (1, 1, .fSharp4),
+                                          (1, 1, .a4)])
         let states = try sortedJointStates(of: analyzeRecipeTemplate(work, pitch: .interval))
 
         let shapes = Set(states.compactMap { state -> [Template.Tone<DirectedInterval<Interval>>]? in
@@ -53,18 +53,18 @@ extension TemplateAnalysisOptionsStateRecipeTests {
         let melody: [(Number, Number, Pitch)] = [(0, 1, .c4), (1, 1, .e4), (2, 2, .g4), (4, 1, .d4)]
         let transposed: [(Number, Number, Pitch)] = [(0, 1, .f4), (1, 1, .a4), (2, 2, .c5), (4, 1, .g4)]
 
-        let original = try sortedJointStates(of: analyzeRecipeTemplate(makeStandardBeatWork(melody), pitch: .interval))
-        let moved = try sortedJointStates(of: analyzeRecipeTemplate(makeStandardBeatWork(transposed), pitch: .interval))
+        let original = try sortedJointStates(of: analyzeRecipeTemplate(makeStandardScoreWork(melody), pitch: .interval))
+        let moved = try sortedJointStates(of: analyzeRecipeTemplate(makeStandardScoreWork(transposed), pitch: .interval))
 
         #expect(original == moved)
-        #expect(try sortedJointStates(of: analyzeRecipeTemplate(makeStandardBeatWork(melody), pitch: .absolute))
-                != sortedJointStates(of: analyzeRecipeTemplate(makeStandardBeatWork(transposed), pitch: .absolute)))
+        #expect(try sortedJointStates(of: analyzeRecipeTemplate(makeStandardScoreWork(melody), pitch: .absolute))
+                != sortedJointStates(of: analyzeRecipeTemplate(makeStandardScoreWork(transposed), pitch: .absolute)))
     }
 
     @Test
     func invalidStateRecipe_throws() {
         #expect(throws: Template.Error.invalidStateRecipe) {
-            try Template.analyzeNoteEvents(in: makeStandardBeatWork([(0, 1, .c4)]),
+            try Template.analyzeNoteEvents(in: makeStandardScoreWork([(0, 1, .c4)]),
                                            scope: .all,
                                            options: .init(maximumOrder: 1,
                                                           states: .init(pitch: .omitted,
@@ -78,26 +78,26 @@ extension TemplateAnalysisOptionsStateRecipeTests {
         let melody: [(Number, Number, Pitch)] = [(0, 1, .c4), (1, 1, .e4), (2, 1, .g4)]
         let displaced: [(Number, Number, Pitch)] = [(0, 1, .c5), (1, 1, .e3), (2, 1, .g4)]
 
-        #expect(try sortedJointStates(of: analyzeRecipeTemplate(makeStandardBeatWork(melody), pitch: .pitchClass))
-                == sortedJointStates(of: analyzeRecipeTemplate(makeStandardBeatWork(displaced), pitch: .pitchClass)))
+        #expect(try sortedJointStates(of: analyzeRecipeTemplate(makeStandardScoreWork(melody), pitch: .pitchClass))
+                == sortedJointStates(of: analyzeRecipeTemplate(makeStandardScoreWork(displaced), pitch: .pitchClass)))
     }
 
     @Test
     func range_constraintNarrowsIt() throws {
         let melody: [(Number, Number, Pitch)] = [(0, 1, .c4), (1, 1, .e4), (2, 1, .g4), (3, 1, .c5)]
-        let template = try analyzeRecipeTemplate(makeStandardBeatWork(melody), pitch: .interval)
+        let template = try analyzeRecipeTemplate(makeStandardScoreWork(melody), pitch: .interval)
         let range = Pitch.d4...Pitch.a4
 
         let work = try template.generateWork(name: "G",
                                              partName: "Part",
-                                             options: Template.GenerationOptions<BeatTime, Pitch>(order: 0,
-                                                                                                  length: .noteCount(30),
-                                                                                                  stopsAtEnd: false,
-                                                                                                  constraints: .init(pitchRange: range),
-                                                                                                  startPitch: .e4),
+                                             options: Template.GenerationOptions<ScoreTime, Pitch>(order: 0,
+                                                                                                   length: .noteCount(30),
+                                                                                                   stopsAtEnd: false,
+                                                                                                   constraints: .init(pitchRange: range),
+                                                                                                   startPitch: .e4),
                                              seed: 4)
 
-        #expect(try standardBeatNoteTriples(of: work).allSatisfy { range.contains($0.pitch) })
+        #expect(try standardScoreNoteTriples(of: work).allSatisfy { range.contains($0.pitch) })
     }
 
     @Test
@@ -106,15 +106,15 @@ extension TemplateAnalysisOptionsStateRecipeTests {
         // Always rising: unchecked, a looped interval template would climb out of sight.
         //
         let melody: [(Number, Number, Pitch)] = [(0, 1, .c4), (1, 1, .e4), (2, 1, .g4), (3, 1, .c5)]
-        let template = try analyzeRecipeTemplate(makeStandardBeatWork(melody), pitch: .interval)
+        let template = try analyzeRecipeTemplate(makeStandardScoreWork(melody), pitch: .interval)
 
         let work = try template.generateWork(name: "G",
                                              partName: "Part",
-                                             options: Template.GenerationOptions<BeatTime, Pitch>(order: 0,
-                                                                                                  length: .noteCount(40),
-                                                                                                  stopsAtEnd: false),
+                                             options: Template.GenerationOptions<ScoreTime, Pitch>(order: 0,
+                                                                                                   length: .noteCount(40),
+                                                                                                   stopsAtEnd: false),
                                              seed: 9)
-        let pitches = try standardBeatNoteTriples(of: work).map(\.pitch)
+        let pitches = try standardScoreNoteTriples(of: work).map(\.pitch)
 
         #expect(pitches.count == 40)
         #expect(pitches.allSatisfy { (Pitch.c4...Pitch.c5).contains($0) })
@@ -129,33 +129,34 @@ extension TemplateAnalysisOptionsStateRecipeTests {
                                                  (1, 2, .d4),
                                                  (3, Number(numerator: 1, denominator: 2), .f4),
                                                  (Number(numerator: 7, denominator: 2), 3, .b4)]
-        let template = try analyzeRecipeTemplate(makeStandardBeatWork(melody),
+        let template = try analyzeRecipeTemplate(makeStandardScoreWork(melody),
                                                  pitch: .interval,
                                                  duration: .relative)
 
         let work = try template.generateWork(name: "G",
                                              partName: "Part",
-                                             options: Template.GenerationOptions<BeatTime, Pitch>(length: .noteCount(10)),
+                                             options: Template.GenerationOptions<ScoreTime, Pitch>(length: .noteCount(10)),
                                              seed: 1)
 
-        #expect(try standardBeatNoteTriples(of: work) == standardBeatNoteTriples(of: makeStandardBeatWork(melody)))
+        #expect(try standardScoreNoteTriples(of: work) == standardScoreNoteTriples(of: makeStandardScoreWork(melody)))
     }
 
     @Test
     func realization_startAnchors_transposeAndScale() throws {
         let melody: [(Number, Number, Pitch)] = [(0, 1, .c4), (1, 2, .d4), (3, 1, .f4)]
-        let template = try analyzeRecipeTemplate(makeStandardBeatWork(melody),
+        let template = try analyzeRecipeTemplate(makeStandardScoreWork(melody),
                                                  pitch: .interval,
                                                  duration: .relative)
 
         let work = try template.generateWork(name: "G",
                                              partName: "Part",
-                                             options: Template.GenerationOptions<BeatTime, Pitch>(length: .noteCount(10),
-                                                                                                  startPitch: .g4,
-                                                                                                  startDuration: 2),
+                                             options: Template.GenerationOptions<ScoreTime, Pitch>(length: .noteCount(10),
+                                                                                                   startPitch: .g4,
+                                                                                                   startDuration: 2),
                                              seed: 1)
 
-        #expect(try standardBeatNoteTriples(of: work) == standardBeatNoteTriples(of: makeStandardBeatWork([(0, 2, .g4), (2, 4, .a4), (6, 2, .c5)])))
+        #expect(try standardScoreNoteTriples(of: work)
+                == standardScoreNoteTriples(of: makeStandardScoreWork([(0, 2, .g4), (2, 4, .a4), (6, 2, .c5)])))
     }
 
     @Test
@@ -163,8 +164,8 @@ extension TemplateAnalysisOptionsStateRecipeTests {
         let melody: [(Number, Number, Pitch)] = [(0, 1, .c4), (1, 2, .d4), (3, 1, .e4)]
         let augmented: [(Number, Number, Pitch)] = [(0, 2, .c4), (2, 4, .d4), (6, 2, .e4)]
 
-        #expect(try sortedJointStates(of: analyzeRecipeTemplate(makeStandardBeatWork(melody), duration: .relative))
-                == sortedJointStates(of: analyzeRecipeTemplate(makeStandardBeatWork(augmented), duration: .relative)))
+        #expect(try sortedJointStates(of: analyzeRecipeTemplate(makeStandardScoreWork(melody), duration: .relative))
+                == sortedJointStates(of: analyzeRecipeTemplate(makeStandardScoreWork(augmented), duration: .relative)))
     }
 
     @Test
@@ -197,7 +198,7 @@ extension TemplateAnalysisOptionsStateRecipeTests {
 
     @Test
     func template_roundTripsThroughProject() throws {
-        let template = try analyzeRecipeTemplate(makeStandardBeatWork([(0, 1, .c4), (1, 2, .e4), (0, 1, .g4)]),
+        let template = try analyzeRecipeTemplate(makeStandardScoreWork([(0, 1, .c4), (1, 2, .e4), (0, 1, .g4)]),
                                                  pitch: .interval,
                                                  duration: .relative)
         var project = Project()

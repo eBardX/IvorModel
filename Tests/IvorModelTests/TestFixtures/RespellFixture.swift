@@ -21,17 +21,17 @@ enum RespellFixture {
 
     // MARK: Internal Type Methods
 
-    static func eFlatContext() -> Part<BeatTime, Pitch> {
+    static func eFlatContext() -> Part<ScoreTime, Pitch> {
         Part(name: "Strings",
              noteTable: noteTable(eFlatContextPitches, from: 1))
     }
 
-    static func makeWork(_ parts: [Part<BeatTime, Pitch>]) -> Work {
-        Work(content: .standardBeat(parts, TempoMap(), MeterTable(), KeyTable()))
+    static func makeWork(_ parts: [Part<ScoreTime, Pitch>]) -> Work {
+        Work(content: .standardScore(parts, TempoMap(), MeterTable(), KeyTable()))
     }
 
     static func melody(_ pitches: [Pitch],
-                       name: String = "Melody") -> Part<BeatTime, Pitch> {
+                       name: String = "Melody") -> Part<ScoreTime, Pitch> {
         Part(name: name,
              noteTable: noteTable(pitches))
     }
@@ -41,12 +41,12 @@ enum RespellFixture {
     //
     static func noteTable(_ pitches: [Pitch],
                           from start: Int = 0,
-                          step: Int = 1) -> NoteTable<BeatTime, Pitch> {
-        var noteTable = NoteTable<BeatTime, Pitch>()
+                          step: Int = 1) -> NoteTable<ScoreTime, Pitch> {
+        var noteTable = NoteTable<ScoreTime, Pitch>()
 
         for (index, pitch) in pitches.enumerated() {
-            noteTable.insert(attack: beatTime(Number(start + index * step)),
-                             duration: beats(1),
+            noteTable.insert(attack: scoreTime(Number(start + index * step)),
+                             duration: scoreDuration(1),
                              pitch: pitch)
         }
 
@@ -54,8 +54,8 @@ enum RespellFixture {
     }
 
     static func part(_ work: Work,
-                     _ index: Int) throws -> Part<BeatTime, Pitch> {
-        try #require(work.part(work.partIDs[index], as: Part<BeatTime, Pitch>.self))
+                     _ index: Int) throws -> Part<ScoreTime, Pitch> {
+        try #require(work.part(work.partIDs[index], as: Part<ScoreTime, Pitch>.self))
     }
 
     static func pitches(_ work: Work,

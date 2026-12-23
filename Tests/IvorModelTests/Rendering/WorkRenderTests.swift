@@ -19,13 +19,13 @@ struct WorkRenderTests {
 // MARK: -
 
 extension WorkRenderTests {
-    private typealias Execution = BeatNotes.GraceExecution
-    private typealias Ornamentation = BeatNotes.Ornamentation
-    private typealias OrnamentExecution = BeatNotes.OrnamentExecution
+    private typealias Execution = ScoreNotes.GraceExecution
+    private typealias Ornamentation = ScoreNotes.Ornamentation
+    private typealias OrnamentExecution = ScoreNotes.OrnamentExecution
 
     @Test
     func arpeggio_defaultSpreadIsCappedAtSixtyMilliseconds() throws {
-        let notes = try render([.c4, .e4, .g4].map { WrittenNote(0, frac(1, 4), $0, Ornamentation(arpeggio: BeatNotes.Arpeggio(group: 1))) })
+        let notes = try render([.c4, .e4, .g4].map { WrittenNote(0, frac(1, 4), $0, Ornamentation(arpeggio: ScoreNotes.Arpeggio(group: 1))) })
 
         //
         // A quarter over three tones would be a twelfth each; 60 ms at ♩ = 60 is 3/200 of a
@@ -113,7 +113,7 @@ extension WorkRenderTests {
     @Test
     func arpeggio_rulesSetATotalSpread() throws {
         let rules = InterpretationRules(arpeggio: ArpeggioRules(spread: .total(proportion(1, 2))))
-        let notes = try render([.c4, .e4, .g4].map { WrittenNote(0, frac(1, 4), $0, Ornamentation(arpeggio: BeatNotes.Arpeggio(group: 1))) },
+        let notes = try render([.c4, .e4, .g4].map { WrittenNote(0, frac(1, 4), $0, Ornamentation(arpeggio: ScoreNotes.Arpeggio(group: 1))) },
                                rules: rules)
 
         //
@@ -139,7 +139,7 @@ extension WorkRenderTests {
     func caesura_stretchedNotesInsertsTwoSeconds() throws {
         var part = try twoNotePart()
 
-        part.markTable.insert(time: beatTime(frac(1, 2)), mark: .caesura(nil))
+        part.markTable.insert(time: scoreTime(frac(1, 2)), mark: .caesura(nil))
 
         let notes = try #require(renderedNotes(renderingWork([part]).rendered(options: RenderingOptions(fermataMode: .stretchedNotes))).first)
 
@@ -154,7 +154,7 @@ extension WorkRenderTests {
     func caesura_tempoChangesDipsFromTheLatestAttack() throws {
         var part = try twoNotePart()
 
-        part.markTable.insert(time: beatTime(frac(1, 2)), mark: .caesura(nil))
+        part.markTable.insert(time: scoreTime(frac(1, 2)), mark: .caesura(nil))
 
         let rendering = try renderingWork([part]).rendered()
 
@@ -169,11 +169,11 @@ extension WorkRenderTests {
     @Test
     func extras_areSharedAmongThePieces() throws {
         let extras = Extras(elements: [Extra.slurStart, Extra.slurEnd, Extra.staccato, Extra(name: Extra.attackVelocity.name, values: [.int(90)])])
-        let mordent = try ornament(.mordent, .step(.above, written: nil), OrnamentExecution(rate: .noteValue(positiveBeats(1, 32))))
+        let mordent = try ornament(.mordent, .step(.above, written: nil), OrnamentExecution(rate: .noteValue(positiveDur(1, 32))))
         let work = try renderingWork([renderingPart([WrittenNote(0, frac(1, 4), .c4, extras: extras, Ornamentation(ornament: mordent))])])
 
-        guard case let .standardBeat(parts, _, _, _) = try work.rendered().work.content.cases
-        else { Issue.record("Expected standard beat content"); return }
+        guard case let .standardScore(parts, _, _, _) = try work.rendered().work.content.cases
+        else { Issue.record("Expected standard score content"); return }
 
         let names = try #require(parts.first).strands[0].noteTable.map { Set($0.extras?.elements.map(\.name.stringValue) ?? []) }
 
@@ -184,7 +184,7 @@ extension WorkRenderTests {
 
     @Test
     func fermata_explicitHoldAndPauseAfter() throws {
-        let execution = FermataExecution<BeatTime>(hold: .seconds(positiveSeconds(1)), pauseAfter: .seconds(positiveSeconds(1)))
+        let execution = FermataExecution<ScoreTime>(hold: .seconds(positiveSeconds(1)), pauseAfter: .seconds(positiveSeconds(1)))
         let options = RenderingOptions(fermataMode: .stretchedNotes)
 
         let notes = try #require(renderedNotes(renderingWork([twoNotePart(Fermata(execution: execution))]).rendered(options: options)).first)
@@ -207,8 +207,8 @@ extension WorkRenderTests {
         //
         // The hold starts on the C4, a sixty-fourth in, and doubles its half note.
         //
-        #expect(rendering.leadIn == .beat(beats(frac(1, 64))))
-        #expect(rendering.fermataTimes == [.beat(beatTime(frac(1, 64)))])
+        #expect(rendering.leadIn == .score(scoreDuration(frac(1, 64))))
+        #expect(rendering.fermataTimes == [.score(scoreTime(frac(1, 64)))])
         #expect(try renderedNotes(rendering).first == [RenderedNote(0, frac(1, 64), .e4),
                                                        RenderedNote(frac(1, 64), 1, .c4),
                                                        RenderedNote(frac(65, 64), frac(1, 2), .d4)])
@@ -221,7 +221,7 @@ extension WorkRenderTests {
         let rendering = try renderingWork([twoNotePart(Fermata(execution: FermataExecution(isPlayed: false)))]).rendered(options: options)
 
         #expect(try renderedNotes(rendering).first == [RenderedNote(0, frac(1, 2), .c4), RenderedNote(frac(1, 2), frac(1, 2), .d4)])
-        #expect(rendering.fermataTimes == [.beat(0)])
+        #expect(rendering.fermataTimes == [.score(0)])
     }
 
     @Test
@@ -234,21 +234,21 @@ extension WorkRenderTests {
 
     @Test
     func fermata_notRealizedIsConsumedButReported() throws {
-        let fermata = Fermata<BeatTime>(shape: .long)
+        let fermata = Fermata<ScoreTime>(shape: .long)
         let work = try renderingWork([renderingPart([WrittenNote(0,
                                                                  frac(1, 2),
                                                                  .c4,
                                                                  Ornamentation(graceBefore: graceFigure([.d4]), fermata: fermata))])])
         let rendering = try work.rendered(options: RenderingOptions(fermataMode: .notRealized))
 
-        guard case let .standardBeat(parts, _, _, _) = rendering.work.content.cases
-        else { Issue.record("Expected standard beat content"); return }
+        guard case let .standardScore(parts, _, _, _) = rendering.work.content.cases
+        else { Issue.record("Expected standard score content"); return }
 
         let part = try #require(parts.first)
 
         #expect(part.markTable.isEmpty)
         #expect(!part.strands[0].noteTable.hasOrnamentation)
-        #expect(rendering.fermataTimes == [.beat(0)])
+        #expect(rendering.fermataTimes == [.score(0)])
         #expect(try renderedNotes(rendering).first == [RenderedNote(0, frac(1, 4), .d4),
                                                        RenderedNote(frac(1, 4), frac(1, 4), .c4)])
     }
@@ -268,24 +268,24 @@ extension WorkRenderTests {
     func fermata_stretchedNotesMovesEverythingLater() throws {
         var part = try twoNotePart(Fermata())
 
-        part.dynamicMap.insert(time: beatTime(frac(1, 2)), dynamic: .ff)
+        part.dynamicMap.insert(time: scoreTime(frac(1, 2)), dynamic: .ff)
 
         var meterTable = MeterTable()
 
-        try meterTable.insert(beatTime: 0, meter: #require(Meter(plain: "2/4")))
-        try meterTable.insert(beatTime: beatTime(frac(1, 2)), meter: #require(Meter(plain: "3/4")))
+        try meterTable.insert(scoreTime: 0, meter: #require(Meter(plain: "2/4")))
+        try meterTable.insert(scoreTime: scoreTime(frac(1, 2)), meter: #require(Meter(plain: "3/4")))
 
         let rendering = try renderingWork([part], meterTable: meterTable).rendered(options: RenderingOptions(fermataMode: .stretchedNotes))
 
-        guard case let .standardBeat(parts, tempoMap, newMeterTable, _) = rendering.work.content.cases
-        else { Issue.record("Expected standard beat content"); return }
+        guard case let .standardScore(parts, tempoMap, newMeterTable, _) = rendering.work.content.cases
+        else { Issue.record("Expected standard score content"); return }
 
         //
         // The normal fermata doubles the C4's half note; everything after moves a half later.
         //
         #expect(try renderedNotes(rendering).first == [RenderedNote(0, 1, .c4), RenderedNote(1, frac(1, 2), .d4)])
         #expect(parts.first?.dynamicMap.map(\.time) == [1])
-        #expect(newMeterTable.map(\.beatTime) == [0, 1])
+        #expect(newMeterTable.map(\.scoreTime) == [0, 1])
         #expect(tempoMap.isEmpty)
         #expect(parts.first?.markTable.isEmpty ?? false)
     }
@@ -294,8 +294,8 @@ extension WorkRenderTests {
     func fermata_tempoChangesSlowsTheSpan() throws {
         let rendering = try renderingWork([twoNotePart(Fermata())]).rendered()
 
-        guard case let .standardBeat(_, tempoMap, _, _) = rendering.work.content.cases
-        else { Issue.record("Expected standard beat content"); return }
+        guard case let .standardScore(_, tempoMap, _, _) = rendering.work.content.cases
+        else { Issue.record("Expected standard score content"); return }
 
         //
         // The notes keep their beats; the half note under the fermata takes 4 seconds.
@@ -308,7 +308,7 @@ extension WorkRenderTests {
 
     @Test
     func glide_theLastMainPieceGlides() throws {
-        let trill = try ornament(.trill, .step(.above, written: nil), OrnamentExecution(rate: .noteValue(positiveBeats(1, 12))))
+        let trill = try ornament(.trill, .step(.above, written: nil), OrnamentExecution(rate: .noteValue(positiveDur(1, 12))))
         let notes = try render([WrittenNote(0, frac(1, 4), .c4, endPitch: .e4, Ornamentation(ornament: trill))])
 
         #expect(notes == [RenderedNote(0, frac(1, 12), .c4),
@@ -327,7 +327,7 @@ extension WorkRenderTests {
 
     @Test
     func graceAfter_fromPreviousDelaysTheNoteAfter() throws {
-        let figure = try graceFigure([.d4], execution: Execution(fromPrevious: .duration(positiveBeats(1, 16))))
+        let figure = try graceFigure([.d4], execution: Execution(fromPrevious: .duration(positiveDur(1, 16))))
         let notes = try render([WrittenNote(0, frac(1, 2), .c4, Ornamentation(graceAfter: figure)),
                                 WrittenNote(frac(1, 2), frac(1, 2), .f4)])
 
@@ -368,7 +368,7 @@ extension WorkRenderTests {
     func graceBefore_appoggiaturaTakesTwoThirdsInCompoundMeter() throws {
         var meterTable = MeterTable()
 
-        try meterTable.insert(beatTime: 0, meter: #require(Meter(plain: "6/8")))
+        try meterTable.insert(scoreTime: 0, meter: #require(Meter(plain: "6/8")))
 
         let long = try render([WrittenNote(0, frac(3, 8), .c4, Ornamentation(graceBefore: graceFigure([.d4])))],
                               meterTable: meterTable)
@@ -405,9 +405,9 @@ extension WorkRenderTests {
 
     @Test
     func graceBefore_eventsWithTheirOwnExecutions() throws {
-        let figure = try #require(BeatNotes.GraceFigure(events: [graceEvent([.d4], execution: Execution(fromMain: .duration(positiveBeats(1, 16)))),
-                                                                 graceEvent([.e4])],
-                                                        execution: Execution(fromMain: .duration(positiveBeats(1, 32)))))
+        let figure = try #require(ScoreNotes.GraceFigure(events: [graceEvent([.d4], execution: Execution(fromMain: .duration(positiveDur(1, 16)))),
+                                                                  graceEvent([.e4])],
+                                                         execution: Execution(fromMain: .duration(positiveDur(1, 32)))))
         let notes = try render([WrittenNote(0, frac(1, 2), .c4, Ornamentation(graceBefore: figure))])
 
         #expect(notes == [RenderedNote(0, frac(1, 16), .d4),
@@ -426,7 +426,7 @@ extension WorkRenderTests {
 
     @Test
     func graceBefore_fromPreviousShortensTheNoteBefore() throws {
-        let figure = try graceFigure([.e4], execution: Execution(fromPrevious: .duration(positiveBeats(1, 16))))
+        let figure = try graceFigure([.e4], execution: Execution(fromPrevious: .duration(positiveDur(1, 16))))
         let notes = try render([WrittenNote(0, frac(1, 2), .c4),
                                 WrittenNote(frac(1, 2), frac(1, 2), .d4, Ornamentation(graceBefore: figure))])
 
@@ -437,7 +437,7 @@ extension WorkRenderTests {
 
     @Test
     func graceBefore_graceChordSoundsTogether() throws {
-        let figure = try #require(BeatNotes.GraceFigure(events: [graceEvent([.e4, .g4])]))
+        let figure = try #require(ScoreNotes.GraceFigure(events: [graceEvent([.e4, .g4])]))
         let notes = try render([WrittenNote(0, frac(1, 2), .c4, Ornamentation(graceBefore: figure))])
 
         #expect(notes == [RenderedNote(0, frac(1, 4), .e4),
@@ -506,9 +506,9 @@ extension WorkRenderTests {
 
     @Test
     func graceBefore_writtenLengthsShareTheTime() throws {
-        let figure = try #require(BeatNotes.GraceFigure(events: [graceEvent([.d4], length: positiveBeats(1, 8)),
-                                                                 graceEvent([.e4], length: positiveBeats(1, 16))],
-                                                        execution: Execution(fromMain: .duration(positiveBeats(3, 32)))))
+        let figure = try #require(ScoreNotes.GraceFigure(events: [graceEvent([.d4], length: positiveDur(1, 8)),
+                                                                  graceEvent([.e4], length: positiveDur(1, 16))],
+                                                         execution: Execution(fromMain: .duration(positiveDur(3, 32)))))
         let notes = try render([WrittenNote(0, frac(1, 2), .c4, Ornamentation(graceBefore: figure))])
 
         #expect(notes == [RenderedNote(0, frac(1, 16), .d4),
@@ -534,7 +534,7 @@ extension WorkRenderTests {
     func holds_markOverARestHoldsTheOtherParts() throws {
         var rest = try renderingPart([])
 
-        rest.markTable.insert(time: 0, mark: .fermata(Fermata(), span: positiveBeats(1, 2)))
+        rest.markTable.insert(time: 0, mark: .fermata(Fermata(), span: positiveDur(1, 2)))
 
         let parts = try renderedNotes(renderingWork([rest, twoNotePart()]).rendered(options: RenderingOptions(fermataMode: .stretchedNotes)))
 
@@ -545,7 +545,7 @@ extension WorkRenderTests {
     func leadIn_addsABarWhenThePickupWouldFillOne() throws {
         let rendering = try leadInRendering(pickup: frac(63, 64))
 
-        #expect(rendering.leadIn == .beat(beats(frac(1, 64))))
+        #expect(rendering.leadIn == .score(scoreDuration(frac(1, 64))))
         #expect(rendering.work.meterTable?.pickup == .zero)
     }
 
@@ -560,7 +560,7 @@ extension WorkRenderTests {
         //
         // The roll reaches a thirty-second before the beat; the grace note only a sixty-fourth.
         //
-        #expect(rendering.leadIn == .beat(beats(frac(1, 32))))
+        #expect(rendering.leadIn == .score(scoreDuration(frac(1, 32))))
         #expect(try renderedNotes(rendering).first == [RenderedNote(0, frac(9, 32), .c4),
                                                        RenderedNote(frac(1, 64), frac(1, 64), .d5),
                                                        RenderedNote(frac(1, 32), frac(1, 4), .e4)])
@@ -570,8 +570,8 @@ extension WorkRenderTests {
     func leadIn_createsAPickup() throws {
         let rendering = try leadInRendering(pickup: nil)
 
-        #expect(rendering.leadIn == .beat(beats(frac(1, 64))))
-        #expect(rendering.work.meterTable?.pickup == beats(frac(1, 64)))
+        #expect(rendering.leadIn == .score(scoreDuration(frac(1, 64))))
+        #expect(rendering.work.meterTable?.pickup == scoreDuration(frac(1, 64)))
         #expect(try renderedNotes(rendering).first == [RenderedNote(0, frac(1, 64), .d4),
                                                        RenderedNote(frac(1, 64), frac(1, 2), .c4)])
     }
@@ -580,7 +580,7 @@ extension WorkRenderTests {
     func leadIn_growsAPickup() throws {
         let rendering = try leadInRendering(pickup: frac(1, 4))
 
-        #expect(rendering.work.meterTable?.pickup == beats(frac(17, 64)))
+        #expect(rendering.work.meterTable?.pickup == scoreDuration(frac(17, 64)))
     }
 
     @Test
@@ -592,14 +592,14 @@ extension WorkRenderTests {
 
         let rendering = try renderingWork([part]).rendered()
 
-        guard case let .standardBeat(parts, _, _, _) = rendering.work.content.cases
-        else { Issue.record("Expected standard beat content"); return }
+        guard case let .standardScore(parts, _, _, _) = rendering.work.content.cases
+        else { Issue.record("Expected standard score content"); return }
 
         //
         // The roll's first tone falls a thirty-second before the beat.
         //
-        #expect(rendering.leadIn == .beat(beats(frac(1, 32))))
-        #expect(parts.first?.dynamicMap.map(\.time) == [beatTime(frac(1, 32))])
+        #expect(rendering.leadIn == .score(scoreDuration(frac(1, 32))))
+        #expect(parts.first?.dynamicMap.map(\.time) == [scoreTime(frac(1, 32))])
         #expect(try renderedNotes(rendering).first == [RenderedNote(0, frac(9, 32), .c4),
                                                        RenderedNote(frac(1, 32), frac(1, 4), .e4)])
     }
@@ -614,7 +614,7 @@ extension WorkRenderTests {
 
     @Test
     func mordent_countIsCappedAtHalfTheNote() throws {
-        let mordent = try ornament(.mordent, .step(.above, written: nil), OrnamentExecution(rate: .noteValue(positiveBeats(1, 8))))
+        let mordent = try ornament(.mordent, .step(.above, written: nil), OrnamentExecution(rate: .noteValue(positiveDur(1, 8))))
         let notes = try render([WrittenNote(0, frac(1, 4), .c4, Ornamentation(ornament: mordent))])
 
         #expect(notes == [RenderedNote(0, frac(1, 16), .c4),
@@ -637,7 +637,7 @@ extension WorkRenderTests {
 
     @Test
     func mordent_lowerWithAWrittenPartner() throws {
-        let mordent = try ornament(.mordent, .step(.below, written: "B♭3"), OrnamentExecution(rate: .noteValue(positiveBeats(1, 32))))
+        let mordent = try ornament(.mordent, .step(.below, written: "B♭3"), OrnamentExecution(rate: .noteValue(positiveDur(1, 32))))
         let notes = try render([WrittenNote(0, frac(1, 4), .c4, Ornamentation(ornament: mordent))])
 
         #expect(notes == [RenderedNote(0, frac(1, 32), .c4),
@@ -647,7 +647,7 @@ extension WorkRenderTests {
 
     @Test
     func ornament_graceFigureAndTrillOnOneNote() throws {
-        let trill = try ornament(.trill, .step(.above, written: nil), OrnamentExecution(rate: .noteValue(positiveBeats(1, 12))))
+        let trill = try ornament(.trill, .step(.above, written: nil), OrnamentExecution(rate: .noteValue(positiveDur(1, 12))))
         let notes = try render([WrittenNote(0, frac(1, 2), .c4, Ornamentation(graceBefore: graceFigure([.e4]), ornament: trill))])
 
         //
@@ -661,27 +661,30 @@ extension WorkRenderTests {
 
     @Test
     func ornament_keyboardAndFrequencyPartnersAreAWholeTone() throws {
-        var keys = NoteTable<BeatTime, NoteNumber>()
-        var frequencies = NoteTable<BeatTime, Frequency>()
-        let keyTrill = try #require(NoteTable<BeatTime, NoteNumber>.Ornament(sign: .trill,
-                                                                             partner: .step(.above, written: nil),
-                                                                             execution: .init(rate: .noteValue(positiveBeats(1, 12)))))
-        let frequencyTrill = try #require(NoteTable<BeatTime, Frequency>.Ornament(sign: .trill,
-                                                                                  partner: .step(.above, written: nil),
-                                                                                  execution: .init(rate: .noteValue(positiveBeats(1, 12)))))
+        var keys = NoteTable<ScoreTime, NoteNumber>()
+        var frequencies = NoteTable<ScoreTime, Frequency>()
+        let keyTrill = try #require(NoteTable<ScoreTime, NoteNumber>.Ornament(sign: .trill,
+                                                                              partner: .step(.above, written: nil),
+                                                                              execution: .init(rate: .noteValue(positiveDur(1, 12)))))
+        let frequencyTrill = try #require(NoteTable<ScoreTime, Frequency>.Ornament(sign: .trill,
+                                                                                   partner: .step(.above, written: nil),
+                                                                                   execution: .init(rate: .noteValue(positiveDur(1, 12)))))
 
-        try keys.insert(attack: 0, duration: beats(frac(1, 4)), pitch: #require(NoteNumber(uintValue: 60)), ornamentation: .init(ornament: keyTrill))
-        try frequencies.insert(attack: 0, duration: beats(frac(1, 4)), pitch: Frequency(440), ornamentation: .init(ornament: frequencyTrill))
+        try keys.insert(attack: 0,
+                        duration: scoreDuration(frac(1, 4)),
+                        pitch: #require(NoteNumber(uintValue: 60)),
+                        ornamentation: .init(ornament: keyTrill))
+        try frequencies.insert(attack: 0, duration: scoreDuration(frac(1, 4)), pitch: Frequency(440), ornamentation: .init(ornament: frequencyTrill))
 
-        let keyWork = Work(content: .keyboardBeat([Part(name: "K", noteTable: keys)], TempoMap(defaultTempo: Tempo(60)), MeterTable(), KeyTable()))
-        let frequencyWork = Work(content: .absoluteBeat([Part(name: "F", noteTable: frequencies)],
-                                                        TempoMap(defaultTempo: Tempo(60)),
-                                                        MeterTable(),
-                                                        KeyTable()))
+        let keyWork = Work(content: .keyboardScore([Part(name: "K", noteTable: keys)], TempoMap(defaultTempo: Tempo(60)), MeterTable(), KeyTable()))
+        let frequencyWork = Work(content: .absoluteScore([Part(name: "F", noteTable: frequencies)],
+                                                         TempoMap(defaultTempo: Tempo(60)),
+                                                         MeterTable(),
+                                                         KeyTable()))
 
-        guard case let .keyboardBeat(keyParts, _, _, _) = try keyWork.rendered().work.content.cases,
-              case let .absoluteBeat(frequencyParts, _, _, _) = try frequencyWork.rendered().work.content.cases
-        else { Issue.record("Expected beat content"); return }
+        guard case let .keyboardScore(keyParts, _, _, _) = try keyWork.rendered().work.content.cases,
+              case let .absoluteScore(frequencyParts, _, _, _) = try frequencyWork.rendered().work.content.cases
+        else { Issue.record("Expected score content"); return }
 
         let keyPitches = try #require(keyParts.first).strands[0].noteTable.map(\.startPitch.uintValue)
         let frequencyPitches = try #require(frequencyParts.first).strands[0].noteTable.map(\.startPitch)
@@ -693,10 +696,10 @@ extension WorkRenderTests {
 
     @Test
     func ornamentNote_flagsGraceNotesAndPartnerPitchesOnly() throws {
-        let trill = try ornament(.trill, .step(.above, written: nil), OrnamentExecution(rate: .noteValue(positiveBeats(1, 12))))
+        let trill = try ornament(.trill, .step(.above, written: nil), OrnamentExecution(rate: .noteValue(positiveDur(1, 12))))
         let fromPartner = try ornament(.trill,
                                        .step(.above, written: nil),
-                                       OrnamentExecution(startNote: .partner, rate: .noteValue(positiveBeats(1, 12))))
+                                       OrnamentExecution(startNote: .partner, rate: .noteValue(positiveDur(1, 12))))
         let notes = try renderedOrnamentFlags([WrittenNote(0, frac(1, 4), .c4, Ornamentation(graceBefore: graceFigure([.b3], isSlashed: true),
                                                                                              ornament: trill)),
                                                WrittenNote(frac(1, 4), frac(1, 4), .e4, Ornamentation(ornament: fromPartner))])
@@ -745,11 +748,11 @@ extension WorkRenderTests {
 
     @Test
     func rendered_keepsStrandsApart() throws {
-        let work = Work(content: .standardBeat([makeTwoHandPiano()], TempoMap(), MeterTable(), KeyTable()))
+        let work = Work(content: .standardScore([makeTwoHandPiano()], TempoMap(), MeterTable(), KeyTable()))
         let rendered = try work.rendered().work
 
-        guard case let .standardBeat(parts, _, _, _) = rendered.content.cases
-        else { Issue.record("Expected standard beat content"); return }
+        guard case let .standardScore(parts, _, _, _) = rendered.content.cases
+        else { Issue.record("Expected standard score content"); return }
 
         let part = try #require(parts.first)
 
@@ -766,8 +769,8 @@ extension WorkRenderTests {
 
         let rendered = try work.rendered().work
 
-        guard case let .standardBeat(parts, _, _, _) = rendered.content.cases
-        else { Issue.record("Expected standard beat content"); return }
+        guard case let .standardScore(parts, _, _, _) = rendered.content.cases
+        else { Issue.record("Expected standard score content"); return }
 
         #expect(!rendered.isLocked)
         #expect(rendered.interpretationRules == rules)
@@ -787,7 +790,7 @@ extension WorkRenderTests {
 
     @Test
     func tremolo_twoNotesAlternate() throws {
-        let tremolo = try ornament(.tremolo(.unmeasured), .pitches([.e4]), OrnamentExecution(rate: .noteValue(positiveBeats(1, 16))))
+        let tremolo = try ornament(.tremolo(.unmeasured), .pitches([.e4]), OrnamentExecution(rate: .noteValue(positiveDur(1, 16))))
         let notes = try render([WrittenNote(0, frac(1, 4), .c4, Ornamentation(ornament: tremolo))])
 
         #expect(notes.map(\.pitch) == [.c4, .e4, .c4, .e4])
@@ -796,7 +799,7 @@ extension WorkRenderTests {
 
     @Test
     func trill_aCountOfOneIsAMordent() throws {
-        let execution = OrnamentExecution(rate: .noteValue(positiveBeats(1, 32)),
+        let execution = OrnamentExecution(rate: .noteValue(positiveDur(1, 32)),
                                           extent: .count(AlternationCount(uintValue: 1).unsafelyUnwrapped))
         let trill = try ornament(.trill, .step(.above, written: nil), execution)
         let notes = try render([WrittenNote(0, frac(1, 4), .c4, Ornamentation(ornament: trill))])
@@ -808,7 +811,7 @@ extension WorkRenderTests {
 
     @Test
     func trill_aSpanShareThenHoldsTheMainNote() throws {
-        let trill = try ornament(.trill, .step(.above, written: nil), OrnamentExecution(rate: .noteValue(positiveBeats(1, 24)),
+        let trill = try ornament(.trill, .step(.above, written: nil), OrnamentExecution(rate: .noteValue(positiveDur(1, 24)),
                                                                                         extent: .span(proportion(1, 2))))
         let notes = try render([WrittenNote(0, frac(1, 4), .c4, Ornamentation(ornament: trill))])
 
@@ -828,10 +831,10 @@ extension WorkRenderTests {
                                       WrittenNote(frac(1, 4), frac(1, 4), .d4, Ornamentation(ornament: onPartner))])
         var tempoMap = TempoMap()
 
-        tempoMap.insert(beatTime: .zero,
+        tempoMap.insert(scoreTime: .zero,
                         tempo: Tempo(80))
 
-        let work = Work(content: .standardBeat([part], tempoMap, MeterTable(), KeyTable()))
+        let work = Work(content: .standardScore([part], tempoMap, MeterTable(), KeyTable()))
         let notes = try #require(renderedNotes(work.rendered()).first)
 
         //
@@ -861,7 +864,7 @@ extension WorkRenderTests {
 
     @Test
     func trill_diatonicStepInTheKey() throws {
-        let trill = try ornament(.trill, .step(.above, written: nil), OrnamentExecution(rate: .noteValue(positiveBeats(1, 12))))
+        let trill = try ornament(.trill, .step(.above, written: nil), OrnamentExecution(rate: .noteValue(positiveDur(1, 12))))
         let inF = try render([WrittenNote(0, frac(1, 4), .e4, Ornamentation(ornament: trill))],
                              keyTable: makeKeyTable([(0, -1)]))
         let noKey = try render([WrittenNote(0, frac(1, 4), .e4, Ornamentation(ornament: trill))])
@@ -887,7 +890,7 @@ extension WorkRenderTests {
 
     @Test
     func trill_unsignedLowerTrill() throws {
-        let lower = try ornament(nil, .step(.below, written: nil), OrnamentExecution(rate: .noteValue(positiveBeats(1, 12))))
+        let lower = try ornament(nil, .step(.below, written: nil), OrnamentExecution(rate: .noteValue(positiveDur(1, 12))))
         let notes = try render([WrittenNote(0, frac(1, 4), .c4, Ornamentation(ornament: lower))])
 
         #expect(notes.map(\.pitch) == [.c4, "B♭3", .c4])
@@ -895,15 +898,18 @@ extension WorkRenderTests {
 
     @Test
     func trill_withNoPartnerInRangeIsPlain() throws {
-        var keys = NoteTable<BeatTime, NoteNumber>()
-        let trill = try #require(NoteTable<BeatTime, NoteNumber>.Ornament(sign: .trill, partner: .step(.above, written: nil)))
+        var keys = NoteTable<ScoreTime, NoteNumber>()
+        let trill = try #require(NoteTable<ScoreTime, NoteNumber>.Ornament(sign: .trill, partner: .step(.above, written: nil)))
 
-        try keys.insert(attack: 0, duration: beats(frac(1, 4)), pitch: #require(NoteNumber(uintValue: 127)), ornamentation: .init(ornament: trill))
+        try keys.insert(attack: 0,
+                        duration: scoreDuration(frac(1, 4)),
+                        pitch: #require(NoteNumber(uintValue: 127)),
+                        ornamentation: .init(ornament: trill))
 
-        let work = Work(content: .keyboardBeat([Part(name: "K", noteTable: keys)], TempoMap(defaultTempo: Tempo(60)), MeterTable(), KeyTable()))
+        let work = Work(content: .keyboardScore([Part(name: "K", noteTable: keys)], TempoMap(defaultTempo: Tempo(60)), MeterTable(), KeyTable()))
 
-        guard case let .keyboardBeat(parts, _, _, _) = try work.rendered().work.content.cases
-        else { Issue.record("Expected keyboard beat content"); return }
+        guard case let .keyboardScore(parts, _, _, _) = try work.rendered().work.content.cases
+        else { Issue.record("Expected keyboard score content"); return }
 
         #expect(try #require(parts.first).strands[0].noteTable.count == 1)
     }

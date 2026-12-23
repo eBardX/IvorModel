@@ -7,10 +7,10 @@ extension FermataRules {
     // MARK: Public Nested Types
 
     /// How much longer a fermata’s held span lasts, in time-neutral units: the cases of
-    /// ``FermataExecution/Hold`` that need no converting between beat and wall time.
+    /// ``FermataExecution/Hold`` that need no converting between score and wall time.
     public enum Hold {
 
-        /// The span lasts this many seconds longer (at the local tempo in a beat work).
+        /// The span lasts this many seconds longer (at the local tempo in a score-time work).
         case seconds(PositiveDuration<WallDuration>)
 
         /// The span lasts this factor times its written length.

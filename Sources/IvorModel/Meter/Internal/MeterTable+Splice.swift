@@ -20,9 +20,9 @@ extension MeterTable {
     // If `other` has no barline in the stretch, nothing changes. If this table has no meter after
     // the range, the last new one carries on.
     //
-    internal mutating func replaceEntries(within range: Range<BeatTime>,
+    internal mutating func replaceEntries(within range: Range<ScoreTime>,
                                           with other: Self,
-                                          from start: BeatTime) {
+                                          from start: ScoreTime) {
         let length = range.upperBound - range.lowerBound
 
         guard let arriving = other._excerpt(start..<(start + length),
@@ -30,10 +30,10 @@ extension MeterTable {
               let first = arriving.entries.first
         else { return }
 
-        var result = Self(entries: entries.filter { $0.beatTime < first.beatTime },
-                          pickup: first.beatTime == .zero ? arriving.pickup : pickup)
+        var result = Self(entries: entries.filter { $0.scoreTime < first.scoreTime },
+                          pickup: first.scoreTime == .zero ? arriving.pickup : pickup)
 
-        if first.extras != nil || !result._continues(first.meter, at: first.beatTime) {
+        if first.extras != nil || !result._continues(first.meter, at: first.scoreTime) {
             result.entries.append(first)
         }
 
@@ -46,12 +46,12 @@ extension MeterTable {
             if entryIndex(at: resumption) == nil,
                let meter = meter(at: resumption),
                !result._continues(meter, at: resumption) {
-                result.entries.append(StoredEntry(beatTime: resumption,
+                result.entries.append(StoredEntry(scoreTime: resumption,
                                                   meter: meter,
                                                   extras: nil))
             }
 
-            result.entries += entries.filter { $0.beatTime >= resumption }
+            result.entries += entries.filter { $0.scoreTime >= resumption }
         }
 
         result.normalizePickup()
@@ -63,12 +63,12 @@ extension MeterTable {
     // MARK: Private Instance Methods
 
     //
-    // Whether the bars in effect at `beatTime` go on as they would from an entry there with
+    // Whether the bars in effect at `scoreTime` go on as they would from an entry there with
     // `meter`.
     //
     private func _continues(_ meter: Meter,
-                            at beatTime: BeatTime) -> Bool {
-        self.meter(at: beatTime) == meter && (meter.barLength == nil || isBarline(beatTime))
+                            at scoreTime: ScoreTime) -> Bool {
+        self.meter(at: scoreTime) == meter && (meter.barLength == nil || isBarline(scoreTime))
     }
 
     //
@@ -76,12 +76,12 @@ extension MeterTable {
     // on `start`, with new identities, and the pickup they need if they land at time 0. `nil` if
     // no bar can begin within the range.
     //
-    private func _excerpt(_ range: Range<BeatTime>,
-                          landingAt start: BeatTime) -> (entries: [StoredEntry], pickup: BeatDuration)? {
+    private func _excerpt(_ range: Range<ScoreTime>,
+                          landingAt start: ScoreTime) -> (entries: [StoredEntry], pickup: ScoreDuration)? {
         let lower = range.lowerBound
         let barline = _firstBarline(atOrAfter: lower)
-        let first: BeatTime
-        var pickup = BeatDuration.zero
+        let first: ScoreTime
+        var pickup = ScoreDuration.zero
 
         if _isFree(at: lower) {
             first = lower
@@ -100,12 +100,12 @@ extension MeterTable {
         guard let meter = meter(at: first)
         else { return nil }
 
-        let opening = StoredEntry(beatTime: start + (first - lower),
+        let opening = StoredEntry(scoreTime: start + (first - lower),
                                   meter: meter,
                                   extras: entryIndex(at: first).flatMap { entries[$0].extras })
         let rest = entries
-            .filter { $0.beatTime > first && $0.beatTime < range.upperBound }
-            .map { StoredEntry(beatTime: start + ($0.beatTime - lower),
+            .filter { $0.scoreTime > first && $0.scoreTime < range.upperBound }
+            .map { StoredEntry(scoreTime: start + ($0.scoreTime - lower),
                                meter: $0.meter,
                                extras: $0.extras)
             }
@@ -114,20 +114,20 @@ extension MeterTable {
     }
 
     //
-    // The first barline at or after `beatTime`. The start of a pickup isn't one, though an entry
+    // The first barline at or after `scoreTime`. The start of a pickup isn't one, though an entry
     // is there.
     //
-    private func _firstBarline(atOrAfter beatTime: BeatTime) -> BeatTime? {
+    private func _firstBarline(atOrAfter scoreTime: ScoreTime) -> ScoreTime? {
         if !pickup.isZero,
-           beatTime < .zero + pickup {
+           scoreTime < .zero + pickup {
             return .zero + pickup
         }
 
-        return isBarline(beatTime) ? beatTime : nextBarline(after: beatTime)
+        return isBarline(scoreTime) ? scoreTime : nextBarline(after: scoreTime)
     }
 
-    private func _isFree(at beatTime: BeatTime) -> Bool {
-        guard let meter = meter(at: beatTime)
+    private func _isFree(at scoreTime: ScoreTime) -> Bool {
+        guard let meter = meter(at: scoreTime)
         else { return false }
 
         return meter.barLength == nil

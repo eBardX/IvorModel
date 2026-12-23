@@ -15,65 +15,65 @@ struct TemplateGenerationOptionsPhraseTests {
 extension TemplateGenerationOptionsPhraseTests {
     @Test
     func phrase_empty_throws() throws {
-        let template = try analyzePhraseTemplate(makeStandardBeatWork(Fixtures.phraseMelody))
+        let template = try analyzePhraseTemplate(makeStandardScoreWork(Fixtures.phraseMelody))
 
         #expect(throws: Template.Error.invalidPhrase) {
             try template.generateWork(name: "G",
                                       partName: "Part",
-                                      options: StandardBeatOptions(phrase: .init(noteEvents: [])),
+                                      options: StandardScoreOptions(phrase: .init(noteEvents: [])),
                                       seed: 1)
         }
     }
 
     @Test
     func phrase_fromSource_continuesAsSourceGoesOn() throws {
-        let source = makeStandardBeatWork(Fixtures.phraseMelody)
+        let source = makeStandardScoreWork(Fixtures.phraseMelody)
         let template = try analyzePhraseTemplate(source)
 
         let work = try template.generateWork(name: "G",
                                              partName: "Part",
-                                             options: StandardBeatOptions(order: 2,
-                                                                          length: .noteCount(20),
-                                                                          phrase: .init(noteEvents: standardBeatNoteEventsOrEmpty(of: source)
-                                                                                                    .prefix(2).map(\.self))),
+                                             options: StandardScoreOptions(order: 2,
+                                                                           length: .noteCount(20),
+                                                                           phrase: .init(noteEvents: standardScoreNoteEventsOrEmpty(of: source)
+                                                                                                     .prefix(2).map(\.self))),
                                              seed: 1)
 
-        #expect(try standardBeatNoteTriples(of: work) == standardBeatNoteTriples(of: source))
+        #expect(try standardScoreNoteTriples(of: work) == standardScoreNoteTriples(of: source))
     }
 
     @Test
     func phrase_intervalRecipe_continuesFromPhrasesBass() throws {
-        let source = makeStandardBeatWork([(0, 1, .c4), (1, 1, .e4), (2, 1, .g4), (3, 1, .c5)])
+        let source = makeStandardScoreWork([(0, 1, .c4), (1, 1, .e4), (2, 1, .g4), (3, 1, .c5)])
         let template = try analyzePhraseTemplate(source,
                                                  maximumOrder: 1,
                                                  states: .init(pitch: .interval))
-        let transposed = standardBeatNoteEventsOrEmpty(of: makeStandardBeatWork([(0, 1, .d4), (1, 1, .fSharp4)]))
+        let transposed = standardScoreNoteEventsOrEmpty(of: makeStandardScoreWork([(0, 1, .d4), (1, 1, .fSharp4)]))
 
         let work = try template.generateWork(name: "G",
                                              partName: "Part",
-                                             options: StandardBeatOptions(length: .noteCount(20),
-                                                                          constraints: .init(pitchRange: Pitch.c4...Pitch.c6),
-                                                                          phrase: .init(noteEvents: transposed,
-                                                                                        includesPhrase: false)),
+                                             options: StandardScoreOptions(length: .noteCount(20),
+                                                                           constraints: .init(pitchRange: Pitch.c4...Pitch.c6),
+                                                                           phrase: .init(noteEvents: transposed,
+                                                                                         includesPhrase: false)),
                                              seed: 1)
 
-        #expect(try standardBeatNoteTriples(of: work).map(\.pitch) == [.a4, .d5])
+        #expect(try standardScoreNoteTriples(of: work).map(\.pitch) == [.a4, .d5])
     }
 
     @Test
     func phrase_notIncluded_outputIsContinuationAlone() throws {
-        let source = makeStandardBeatWork(Fixtures.phraseMelody)
+        let source = makeStandardScoreWork(Fixtures.phraseMelody)
         let template = try analyzePhraseTemplate(source)
 
         let work = try template.generateWork(name: "G",
                                              partName: "Part",
-                                             options: StandardBeatOptions(order: 2,
-                                                                          length: .noteCount(20),
-                                                                          phrase: .init(noteEvents: standardBeatNoteEventsOrEmpty(of: source)
-                                                                                                    .prefix(2).map(\.self),
-                                                                                        includesPhrase: false)),
+                                             options: StandardScoreOptions(order: 2,
+                                                                           length: .noteCount(20),
+                                                                           phrase: .init(noteEvents: standardScoreNoteEventsOrEmpty(of: source)
+                                                                                                     .prefix(2).map(\.self),
+                                                                                         includesPhrase: false)),
                                              seed: 1)
-        let notes = try standardBeatNoteTriples(of: work)
+        let notes = try standardScoreNoteTriples(of: work)
 
         #expect(notes.first?.attack == 0)
         #expect(notes.map(\.pitch) == [.g4, .b4])
@@ -81,39 +81,39 @@ extension TemplateGenerationOptionsPhraseTests {
 
     @Test
     func phrase_recipe_roundTripsAndReproduces() throws {
-        let source = makeStandardBeatWork(Fixtures.phraseMelody)
+        let source = makeStandardScoreWork(Fixtures.phraseMelody)
         let template = try analyzePhraseTemplate(source, maximumOrder: 1)
-        let options = StandardBeatOptions(order: 0,
-                                          length: .noteCount(12),
-                                          stopsAtEnd: false,
-                                          phrase: .init(noteEvents: standardBeatNoteEventsOrEmpty(of: source)
-                                                                    .prefix(2).map(\.self)))
+        let options = StandardScoreOptions(order: 0,
+                                           length: .noteCount(12),
+                                           stopsAtEnd: false,
+                                           phrase: .init(noteEvents: standardScoreNoteEventsOrEmpty(of: source)
+                                                                     .prefix(2).map(\.self)))
 
-        let decoded = try JSONDecoder().decode(StandardBeatOptions.self,
+        let decoded = try JSONDecoder().decode(StandardScoreOptions.self,
                                                from: JSONEncoder().encode(options))
         let work1 = try template.generateWork(name: "G", partName: "Part", options: options, seed: 7)
         let work2 = try template.generateWork(name: "G", partName: "Part", options: decoded, seed: 7)
 
         #expect(decoded == options)
-        #expect(try standardBeatNoteTriples(of: work1) == standardBeatNoteTriples(of: work2))
-        #expect(work1.generation?.options == .standardBeat(options))
+        #expect(try standardScoreNoteTriples(of: work1) == standardScoreNoteTriples(of: work2))
+        #expect(work1.generation?.options == .standardScore(options))
     }
 
     @Test
     func phrase_separatedChains_continueBothHalves() throws {
-        let source = makeStandardBeatWork(Fixtures.phraseMelody)
+        let source = makeStandardScoreWork(Fixtures.phraseMelody)
         let template = try analyzePhraseTemplate(source,
                                                  states: .init(separatesPitchAndDuration: true))
 
         let work = try template.generateWork(name: "G",
                                              partName: "Part",
-                                             options: StandardBeatOptions(order: 2,
-                                                                          length: .noteCount(20),
-                                                                          phrase: .init(noteEvents: standardBeatNoteEventsOrEmpty(of: source)
-                                                                                                    .prefix(2).map(\.self))),
+                                             options: StandardScoreOptions(order: 2,
+                                                                           length: .noteCount(20),
+                                                                           phrase: .init(noteEvents: standardScoreNoteEventsOrEmpty(of: source)
+                                                                                                     .prefix(2).map(\.self))),
                                              seed: 1)
 
-        #expect(try standardBeatNoteTriples(of: work) == standardBeatNoteTriples(of: source))
+        #expect(try standardScoreNoteTriples(of: work) == standardScoreNoteTriples(of: source))
     }
 
     @Test
@@ -122,39 +122,40 @@ extension TemplateGenerationOptionsPhraseTests {
         // C4 sounds across E4's attack, so the source's first event is [C4⌒], and the next
         // [⌒C4 E4].  A phrase of just the first event is continued with the tie's end.
         //
-        let source = makeStandardBeatWork([(0, 2, .c4), (1, 1, .e4), (2, 1, .g4)])
+        let source = makeStandardScoreWork([(0, 2, .c4), (1, 1, .e4), (2, 1, .g4)])
         let template = try analyzePhraseTemplate(source, maximumOrder: 1)
 
+        let phrase = [standardScoreNoteEventsOrEmpty(of: source)[0]]
         let work = try template.generateWork(name: "G",
                                              partName: "Part",
-                                             options: StandardBeatOptions(length: .noteCount(20),
-                                                                          phrase: .init(noteEvents: [standardBeatNoteEventsOrEmpty(of: source)[0]])),
+                                             options: StandardScoreOptions(length: .noteCount(20),
+                                                                           phrase: .init(noteEvents: phrase)),
                                              seed: 1)
 
-        #expect(try standardBeatNoteTriples(of: work) == standardBeatNoteTriples(of: source))
+        #expect(try standardScoreNoteTriples(of: work) == standardScoreNoteTriples(of: source))
     }
 
     @Test
     func phrase_unfamiliar_stopsWithoutBackOff() throws {
-        let source = makeStandardBeatWork(Fixtures.phraseMelody)
+        let source = makeStandardScoreWork(Fixtures.phraseMelody)
         let template = try analyzePhraseTemplate(source,
                                                  maximumOrder: 1)
-        let unfamiliar = standardBeatNoteEventsOrEmpty(of: makeStandardBeatWork([(0, 1, .fSharp5)]))
+        let unfamiliar = standardScoreNoteEventsOrEmpty(of: makeStandardScoreWork([(0, 1, .fSharp5)]))
 
         let stopped = try template.generateWork(name: "G",
                                                 partName: "Part",
-                                                options: StandardBeatOptions(length: .noteCount(5),
-                                                                             phrase: .init(noteEvents: unfamiliar)),
+                                                options: StandardScoreOptions(length: .noteCount(5),
+                                                                              phrase: .init(noteEvents: unfamiliar)),
                                                 seed: 1)
         let backedOff = try template.generateWork(name: "G",
                                                   partName: "Part",
-                                                  options: StandardBeatOptions(length: .noteCount(5),
-                                                                               backsOff: true,
-                                                                               phrase: .init(noteEvents: unfamiliar)),
+                                                  options: StandardScoreOptions(length: .noteCount(5),
+                                                                                backsOff: true,
+                                                                                phrase: .init(noteEvents: unfamiliar)),
                                                   seed: 1)
 
-        #expect(try standardBeatNoteTriples(of: stopped).count == 1)
-        #expect(try standardBeatNoteTriples(of: backedOff).count == 6)
+        #expect(try standardScoreNoteTriples(of: stopped).count == 1)
+        #expect(try standardScoreNoteTriples(of: backedOff).count == 6)
     }
 
     @Test

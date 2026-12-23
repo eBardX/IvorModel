@@ -13,49 +13,49 @@ struct HarpPedalCandidatesTests {
 extension HarpPedalCandidatesTests {
     @Test
     func latest_attackBoundsIt() {
-        let candidates = [(time: beatTime(0), seconds: Number(0)),
-                          (time: beatTime(frac(1, 4)), seconds: Number(1)),
-                          (time: beatTime(frac(1, 2)), seconds: Number(2))]
+        let candidates = [(time: scoreTime(0), seconds: Number(0)),
+                          (time: scoreTime(frac(1, 4)), seconds: Number(1)),
+                          (time: scoreTime(frac(1, 2)), seconds: Number(2))]
 
         #expect(HarpPedalCandidates.latest(in: candidates,
                                            atOrBefore: 5,
-                                           attack: beatTime(frac(1, 4))) == beatTime(frac(1, 4)))
+                                           attack: scoreTime(frac(1, 4))) == scoreTime(frac(1, 4)))
     }
 
     @Test
     func latest_emptyCandidates_isNil() {
-        #expect(HarpPedalCandidates<BeatTime>.latest(in: [],
-                                                     atOrBefore: 5,
-                                                     attack: beatTime(1)) == nil)
+        #expect(HarpPedalCandidates<ScoreTime>.latest(in: [],
+                                                      atOrBefore: 5,
+                                                      attack: scoreTime(1)) == nil)
     }
 
     @Test
     func latest_exactMatch_isIncluded() {
-        let candidates = [(time: beatTime(0), seconds: Number(0)),
-                          (time: beatTime(frac(1, 4)), seconds: Number(1))]
+        let candidates = [(time: scoreTime(0), seconds: Number(0)),
+                          (time: scoreTime(frac(1, 4)), seconds: Number(1))]
 
         #expect(HarpPedalCandidates.latest(in: candidates,
                                            atOrBefore: 1,
-                                           attack: beatTime(frac(1, 4))) == beatTime(frac(1, 4)))
+                                           attack: scoreTime(frac(1, 4))) == scoreTime(frac(1, 4)))
     }
 
     @Test
     func latest_noneAtOrBefore_isNil() {
-        let candidates = [(time: beatTime(frac(1, 4)), seconds: Number(1))]
+        let candidates = [(time: scoreTime(frac(1, 4)), seconds: Number(1))]
 
         #expect(HarpPedalCandidates.latest(in: candidates,
                                            atOrBefore: frac(1, 2),
-                                           attack: beatTime(1)) == nil)
+                                           attack: scoreTime(1)) == nil)
     }
 
     @Test
     func latest_secondsBoundIt() {
-        let candidates = [(time: beatTime(0), seconds: Number(0)),
-                          (time: beatTime(frac(1, 4)), seconds: Number(1)),
-                          (time: beatTime(frac(1, 2)), seconds: Number(2))]
+        let candidates = [(time: scoreTime(0), seconds: Number(0)),
+                          (time: scoreTime(frac(1, 4)), seconds: Number(1)),
+                          (time: scoreTime(frac(1, 2)), seconds: Number(2))]
 
         #expect(HarpPedalCandidates.latest(in: candidates,
                                            atOrBefore: frac(3, 2),
-                                           attack: beatTime(frac(1, 2))) == beatTime(frac(1, 4)))
+                                           attack: scoreTime(frac(1, 2))) == scoreTime(frac(1, 4)))
     }
 }

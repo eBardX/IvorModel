@@ -15,34 +15,34 @@ struct TemplateToleranceTests {
 
 extension TemplateToleranceTests {
     @Test
-    func beatGrouping_nil_groupsNothing() throws {
-        let grouping = try Template.beatGrouping(nil)
+    func scoreGrouping_nil_groupsNothing() throws {
+        let grouping = try Template.scoreGrouping(nil)
 
-        #expect(grouping([beats(1), beats(2)]).isEmpty)
+        #expect(grouping([scoreDuration(1), scoreDuration(2)]).isEmpty)
     }
 
     @Test
-    func beatGrouping_proportional_mapsToMostCommon() throws {
-        let nearlyOne = beats(Number(numerator: 21, denominator: 20))
-        let grouping = try Template.beatGrouping(.proportional(0.1))
+    func scoreGrouping_proportional_mapsToMostCommon() throws {
+        let nearlyOne = scoreDuration(Number(numerator: 21, denominator: 20))
+        let grouping = try Template.scoreGrouping(.proportional(0.1))
 
-        let result = grouping([beats(1), beats(1), nearlyOne, beats(2)])
+        let result = grouping([scoreDuration(1), scoreDuration(1), nearlyOne, scoreDuration(2)])
 
-        #expect(result == [beats(1): beats(1), nearlyOne: beats(1), beats(2): beats(2)])
+        #expect(result == [scoreDuration(1): scoreDuration(1), nearlyOne: scoreDuration(1), scoreDuration(2): scoreDuration(2)])
     }
 
     @Test
-    func beatGrouping_proportional_tie_mapsToShortest() throws {
-        let nearlyOne = beats(Number(numerator: 21, denominator: 20))
-        let grouping = try Template.beatGrouping(.proportional(0.1))
+    func scoreGrouping_proportional_tie_mapsToShortest() throws {
+        let nearlyOne = scoreDuration(Number(numerator: 21, denominator: 20))
+        let grouping = try Template.scoreGrouping(.proportional(0.1))
 
-        #expect(grouping([nearlyOne, beats(1)]) == [beats(1): beats(1), nearlyOne: beats(1)])
+        #expect(grouping([nearlyOne, scoreDuration(1)]) == [scoreDuration(1): scoreDuration(1), nearlyOne: scoreDuration(1)])
     }
 
     @Test
-    func beatGrouping_step_throws() {
+    func scoreGrouping_step_throws() {
         #expect(throws: Template.Error.incompatibleOptions) {
-            try Template.beatGrouping(.step(wallDuration(10)))
+            try Template.scoreGrouping(.step(wallDuration(10)))
         }
     }
 
@@ -75,9 +75,9 @@ extension TemplateToleranceTests {
 
     @Test
     func roundedPitches_collapsesSameRoundedPitch_firstKeepsTies() {
-        let tiedPitches: [NoteEvent<BeatTime, Frequency>.TiedPitch] = [.init(pitch: Frequency(450), startsTie: true),
-                                                                       .init(pitch: Frequency(445), endsTie: true),
-                                                                       .init(pitch: Frequency(880))]
+        let tiedPitches: [NoteEvent<ScoreTime, Frequency>.TiedPitch] = [.init(pitch: Frequency(450), startsTie: true),
+                                                                        .init(pitch: Frequency(445), endsTie: true),
+                                                                        .init(pitch: Frequency(880))]
 
         let result = Template.roundedPitches(tiedPitches,
                                              with: Template.frequencyRounding(.cents(100)))
@@ -88,7 +88,7 @@ extension TemplateToleranceTests {
 
     @Test
     func roundedPitches_identity_keepsDistinctPitches() {
-        let tiedPitches: [NoteEvent<BeatTime, Pitch>.TiedPitch] = [.init(pitch: .c4), .init(pitch: .e4, endsTie: true)]
+        let tiedPitches: [NoteEvent<ScoreTime, Pitch>.TiedPitch] = [.init(pitch: .c4), .init(pitch: .e4, endsTie: true)]
 
         #expect(Template.roundedPitches(tiedPitches) { $0 } == tiedPitches)
     }

@@ -12,41 +12,41 @@ struct NoteTablePitchSetTests {
 extension NoteTablePitchSetTests {
     @Test
     func isPitchSet_duplicates() {
-        #expect(!BeatNotes.isPitchSet([.c4, .c4]))
+        #expect(!ScoreNotes.isPitchSet([.c4, .c4]))
     }
 
     @Test
     func isPitchSet_empty() {
-        #expect(!BeatNotes.isPitchSet([]))
+        #expect(!ScoreNotes.isPitchSet([]))
     }
 
     @Test
     func isPitchSet_single() {
-        #expect(BeatNotes.isPitchSet([.c4]))
+        #expect(ScoreNotes.isPitchSet([.c4]))
     }
 
     @Test
     func isPitchSet_sortedAscending() {
-        #expect(BeatNotes.isPitchSet([.c4, .e4, .g4]))
+        #expect(ScoreNotes.isPitchSet([.c4, .e4, .g4]))
     }
 
     @Test
     func isPitchSet_unsorted() {
-        #expect(!BeatNotes.isPitchSet([.e4, .c4]))
+        #expect(!ScoreNotes.isPitchSet([.e4, .c4]))
     }
 
     @Test
     func pitchSet_empty() {
-        #expect(BeatNotes.pitchSet([]).isEmpty)
+        #expect(ScoreNotes.pitchSet([]).isEmpty)
     }
 
     @Test
     func pitchSet_isAlwaysAPitchSetWhenNonEmpty() {
-        #expect(BeatNotes.isPitchSet(BeatNotes.pitchSet([.g4, .c4, .g4, .e4])))
+        #expect(ScoreNotes.isPitchSet(ScoreNotes.pitchSet([.g4, .c4, .g4, .e4])))
     }
 
     @Test
     func pitchSet_sortsAndRemovesDuplicates() {
-        #expect(BeatNotes.pitchSet([.g4, .c4, .g4, .e4]) == [.c4, .e4, .g4])
+        #expect(ScoreNotes.pitchSet([.g4, .c4, .g4, .e4]) == [.c4, .e4, .g4])
     }
 }

@@ -6,7 +6,7 @@
 /// Every field is optional. An ornament’s own execution overrides these, and a field left out
 /// here comes from the work’s rules (for a part) or a built-in default. Every field is
 /// time-neutral: a rate is in notes per second, never a written note value, so the rules never
-/// need converting between beat and wall time.
+/// need converting between score and wall time.
 public struct OrnamentRules {
 
     // MARK: Public Initializers

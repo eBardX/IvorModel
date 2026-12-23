@@ -15,7 +15,7 @@ struct PartTrimmingTests {
 extension PartTrimmingTests {
     @Test
     func trimmingTables_dropsPedalsWithNothingWithin() {
-        var part = Part<BeatTime, Pitch>(name: "Piano")
+        var part = Part<ScoreTime, Pitch>(name: "Piano")
 
         part.pedals[.sustain] = makeRepedaledPedalTable()
 
@@ -34,8 +34,8 @@ extension PartTrimmingTests {
 
     @Test
     func trimmingTables_trimsEveryTable() {
-        var part = Part<BeatTime, Pitch>(name: "Harp",
-                                         strands: [Strand(), Strand()])
+        var part = Part<ScoreTime, Pitch>(name: "Harp",
+                                          strands: [Strand(), Strand()])
 
         part.dynamicMap.insert(time: 0, dynamic: .f)
         part.harpMuffles.insert(time: 0, muffle: .all)

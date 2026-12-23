@@ -32,8 +32,8 @@ extension ProjectTests {
 
     @Test
     func fetchTemplate() throws {
-        let mc = try #require(MarkovChain<Template.State<BeatTime, Pitch>>())
-        let tmpl = Template(name: "My Template", content: .standardBeat(Template.Model(chains: .joint(mc))))
+        let mc = try #require(MarkovChain<Template.State<ScoreTime, Pitch>>())
+        let tmpl = Template(name: "My Template", content: .standardScore(Template.Model(chains: .joint(mc))))
         var project = Project()
 
         _ = project.updateTemplate(tmpl)
@@ -237,9 +237,9 @@ extension ProjectTests {
 
     @Test
     func load_skipsTemplateInOldFormat() throws {
-        let markovChain = try #require(MarkovChain<Template.State<BeatTime, Pitch>>())
-        let current = Template(name: "Current", content: .standardBeat(Template.Model(chains: .joint(markovChain))))
-        let old = Template(name: "Old", content: .standardBeat(Template.Model(chains: .joint(markovChain))))
+        let markovChain = try #require(MarkovChain<Template.State<ScoreTime, Pitch>>())
+        let current = Template(name: "Current", content: .standardScore(Template.Model(chains: .joint(markovChain))))
+        let old = Template(name: "Old", content: .standardScore(Template.Model(chains: .joint(markovChain))))
         let work = Work(name: "My Work")
         var project = Project()
 
@@ -275,8 +275,8 @@ extension ProjectTests {
 
     @Test
     func load_skipsTemplateMissingAKey() throws {
-        let markovChain = try #require(MarkovChain<Template.State<BeatTime, Pitch>>())
-        let template = Template(name: "Partial", content: .standardBeat(Template.Model(chains: .joint(markovChain))))
+        let markovChain = try #require(MarkovChain<Template.State<ScoreTime, Pitch>>())
+        let template = Template(name: "Partial", content: .standardScore(Template.Model(chains: .joint(markovChain))))
         var project = Project()
 
         project.updateTemplate(template)
@@ -344,8 +344,8 @@ extension ProjectTests {
 
     @Test
     func removeTemplate() throws {
-        let mc = try #require(MarkovChain<Template.State<BeatTime, Pitch>>())
-        let tmpl = Template(name: "My Template", content: .standardBeat(Template.Model(chains: .joint(mc))))
+        let mc = try #require(MarkovChain<Template.State<ScoreTime, Pitch>>())
+        let tmpl = Template(name: "My Template", content: .standardScore(Template.Model(chains: .joint(mc))))
         var project = Project()
 
         _ = project.updateTemplate(tmpl)
@@ -357,8 +357,8 @@ extension ProjectTests {
 
     @Test
     func removeTemplate_locked_throws() throws {
-        let mc = try #require(MarkovChain<Template.State<BeatTime, Pitch>>())
-        var tmpl = Template(name: "My Template", content: .standardBeat(Template.Model(chains: .joint(mc))))
+        let mc = try #require(MarkovChain<Template.State<ScoreTime, Pitch>>())
+        var tmpl = Template(name: "My Template", content: .standardScore(Template.Model(chains: .joint(mc))))
         var project = Project()
 
         tmpl.isLocked = true
@@ -485,8 +485,8 @@ extension ProjectTests {
 
     @Test
     func updateTemplate_existing() throws {
-        let mc = try #require(MarkovChain<Template.State<BeatTime, Pitch>>())
-        let tmpl = Template(name: "My Template", content: .standardBeat(Template.Model(chains: .joint(mc))))
+        let mc = try #require(MarkovChain<Template.State<ScoreTime, Pitch>>())
+        let tmpl = Template(name: "My Template", content: .standardScore(Template.Model(chains: .joint(mc))))
         var project = Project()
 
         _ = project.updateTemplate(tmpl)
@@ -498,8 +498,8 @@ extension ProjectTests {
 
     @Test
     func updateTemplate_new() throws {
-        let mc = try #require(MarkovChain<Template.State<BeatTime, Pitch>>())
-        let tmpl = Template(name: "My Template", content: .standardBeat(Template.Model(chains: .joint(mc))))
+        let mc = try #require(MarkovChain<Template.State<ScoreTime, Pitch>>())
+        let tmpl = Template(name: "My Template", content: .standardScore(Template.Model(chains: .joint(mc))))
         var project = Project()
 
         let inserted = project.updateTemplate(tmpl)

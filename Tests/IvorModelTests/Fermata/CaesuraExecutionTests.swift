@@ -12,7 +12,7 @@ struct CaesuraExecutionTests {
 // MARK: -
 
 extension CaesuraExecutionTests {
-    typealias Execution = CaesuraExecution<BeatTime>
+    typealias Execution = CaesuraExecution<ScoreTime>
 
     @Test
     func codable_roundTrip() throws {
@@ -24,13 +24,13 @@ extension CaesuraExecutionTests {
 
     @Test
     func hashable() {
-        #expect(Set([Execution(), Execution(), Execution(pause: .added(positiveBeats(1)))]).count == 2)
+        #expect(Set([Execution(), Execution(), Execution(pause: .added(positiveDur(1)))]).count == 2)
     }
 
     @Test
     func scaled() {
-        #expect(Execution(pause: .added(positiveBeats(1, 4))).scaled(by: 2) == Execution(pause: .added(positiveBeats(1, 2))))
-        #expect(Execution(pause: .added(positiveBeats(1, 4))).scaled(by: 0) == nil)
+        #expect(Execution(pause: .added(positiveDur(1, 4))).scaled(by: 2) == Execution(pause: .added(positiveDur(1, 2))))
+        #expect(Execution(pause: .added(positiveDur(1, 4))).scaled(by: 0) == nil)
         #expect(Execution().scaled(by: 0) == Execution())
     }
 }

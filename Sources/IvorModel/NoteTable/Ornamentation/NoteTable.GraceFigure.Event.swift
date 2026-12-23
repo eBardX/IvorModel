@@ -19,7 +19,7 @@ extension NoteTable.GraceFigure {
         /// ascending, and free of duplicates.
         ///
         /// - Parameter pitches:    The pitches of the event; more than one is a grace chord.
-        /// - Parameter length:     The written value in a beat work, or the performed length in
+        /// - Parameter length:     The written value in a score-time work, or the performed length in
         ///                         a wall work, or `nil` if none is given. Defaults to `nil`.
         /// - Parameter execution:  How this event is played, or `nil` to follow the figure.
         ///                         Defaults to `nil`.
@@ -39,7 +39,7 @@ extension NoteTable.GraceFigure {
         /// How this event is played, or `nil` to follow the figure. Part of the execution.
         public let execution: NoteTable.GraceExecution?
 
-        /// The written value in a beat work, or the performed length in a wall work, or `nil`
+        /// The written value in a score-time work, or the performed length in a wall work, or `nil`
         /// if none is given. Part of the sign.
         public let length: PositiveDuration<NoteTable.DurationType>?
 

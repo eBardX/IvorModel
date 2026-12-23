@@ -16,7 +16,7 @@ extension KeyTableInternalTests {
         let table = try makeKeyTable([(0, 0), (1, 2)])
 
         #expect(table.entryIndex(at: 1) == 1)
-        #expect(table.entryIndex(at: beatTime(frac(1, 2))) == nil)
+        #expect(table.entryIndex(at: scoreTime(frac(1, 2))) == nil)
     }
 
     @Test
@@ -34,23 +34,23 @@ extension KeyTableInternalTests {
         let table = try makeKeyTable([(1, 0), (2, 2)])
 
         #expect(table.governingIndex(at: 0) == nil)
-        #expect(table.governingIndex(at: beatTime(frac(3, 2))) == 0)
+        #expect(table.governingIndex(at: scoreTime(frac(3, 2))) == 0)
         #expect(table.governingIndex(at: 2) == 1)
         #expect(table.governingIndex(at: 9) == 1)
     }
 
     @Test
     func hasExtras_in() {
-        let plain = KeyTable<BeatTime>.StoredEntry(time: 0,
-                                                   key: key(0),
-                                                   extras: nil)
-        let extended = KeyTable<BeatTime>.StoredEntry(time: 1,
-                                                      key: key(0),
-                                                      extras: sampleExtras("major"))
+        let plain = KeyTable<ScoreTime>.StoredEntry(time: 0,
+                                                    key: key(0),
+                                                    extras: nil)
+        let extended = KeyTable<ScoreTime>.StoredEntry(time: 1,
+                                                       key: key(0),
+                                                       extras: sampleExtras("major"))
 
-        #expect(!KeyTable<BeatTime>.hasExtras(in: []))
-        #expect(!KeyTable<BeatTime>.hasExtras(in: [plain]))
-        #expect(KeyTable<BeatTime>.hasExtras(in: [plain, extended]))
+        #expect(!KeyTable<ScoreTime>.hasExtras(in: []))
+        #expect(!KeyTable<ScoreTime>.hasExtras(in: [plain]))
+        #expect(KeyTable<ScoreTime>.hasExtras(in: [plain, extended]))
     }
 
     @Test
@@ -58,16 +58,16 @@ extension KeyTableInternalTests {
         let table = try makeKeyTable([(0, 0), (1, 2)])
 
         #expect(table.insertionIndex(for: 0) == 1)
-        #expect(table.insertionIndex(for: beatTime(frac(1, 2))) == 1)
+        #expect(table.insertionIndex(for: scoreTime(frac(1, 2))) == 1)
         #expect(table.insertionIndex(for: 2) == 2)
     }
 
     @Test
     func mapTimes_collidingEntriesKeepTheLater() throws {
         let table = try makeKeyTable([(0, 2), (1, -1), (2, 0)])
-        let mapped: KeyTable<BeatTime> = table.mapTimes { $0 == beatTime(2) ? $0 : beatTime(0) }
+        let mapped: KeyTable<ScoreTime> = table.mapTimes { $0 == scoreTime(2) ? $0 : scoreTime(0) }
 
-        #expect(mapped.map(\.time) == [beatTime(0), beatTime(2)])
+        #expect(mapped.map(\.time) == [scoreTime(0), scoreTime(2)])
         #expect(mapped.map(\.key) == [key(-1), key(0)])
     }
 

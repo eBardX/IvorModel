@@ -65,18 +65,18 @@ extension Work {
         let rules = rules ?? harpPedalRules(partID: partID)
 
         switch content.cases {
-        case let .standardBeat(parts, _, meterTable, keyTable):
-            let from: BeatTime?
+        case let .standardScore(parts, _, meterTable, keyTable):
+            let from: ScoreTime?
 
             switch time {
-            case let .beat(beatTime):
-                from = beatTime
+            case let .score(scoreTime):
+                from = scoreTime
 
             case .none:
                 from = nil
 
             default:
-                throw .timeBasisMismatch(expected: .beat)
+                throw .timeBasisMismatch(expected: .score)
             }
 
             try _pedalHarpPart(Self.harpPart(partID, in: parts),

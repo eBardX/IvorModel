@@ -14,7 +14,7 @@ struct NoteTableTests {
 // MARK: -
 
 extension NoteTableTests {
-    private typealias NoteTableSB = NoteTable<BeatTime, Pitch>
+    private typealias NoteTableSB = NoteTable<ScoreTime, Pitch>
 
     @Test
     func codable() throws {
@@ -32,7 +32,7 @@ extension NoteTableTests {
 
     @Test
     func codable_roundTripKeepsOrnamentationAndFlag() throws {
-        var table = BeatNotes()
+        var table = ScoreNotes()
 
         table.insert(attack: 0, duration: 1, pitch: .c4)
         try table.insert(attack: 1, duration: 1, pitch: .c4, ornamentation: trillOrnamentation(written: .d4))

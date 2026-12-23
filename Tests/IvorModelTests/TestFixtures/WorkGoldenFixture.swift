@@ -23,24 +23,24 @@ enum WorkGoldenFixture {
     // MARK: Internal Nested Types
 
     enum Kind: String {
-        case absoluteBeat
+        case absoluteScore
         case absoluteWall
-        case keyboardBeat
+        case keyboardScore
         case keyboardWall
-        case standardBeat
+        case standardScore
         case standardWall
     }
 
     // MARK: Internal Type Methods
 
-    static func absoluteBeatWork() throws -> Work {
-        let part = try _part(times: [0, 1, 2, 3].map(beatTime),
-                             durations: [1, 1, frac(1, 2)].map(beats),
+    static func absoluteScoreWork() throws -> Work {
+        let part = try _part(times: [0, 1, 2, 3].map(scoreTime),
+                             durations: [1, 1, frac(1, 2)].map(scoreDuration),
                              pitches: [220, 330, 440].map { try #require(Frequency(uintValue: $0)) },
                              mark: .fermata(Fermata(shape: .short),
-                                            span: positiveBeats(1, 2)))
+                                            span: positiveDur(1, 2)))
 
-        return try _work(.absoluteBeat([part], _tempoMap(), _meterTable(), _keyTable()),
+        return try _work(.absoluteScore([part], _tempoMap(), _meterTable(), _keyTable()),
                          partID: part.partID)
     }
 
@@ -56,34 +56,34 @@ enum WorkGoldenFixture {
 
     static func golden(for kind: Kind) -> String {
         switch kind {
-        case .absoluteBeat:
-            absoluteBeatGolden
+        case .absoluteScore:
+            absoluteScoreGolden
 
         case .absoluteWall:
             absoluteWallGolden
 
-        case .keyboardBeat:
-            keyboardBeatGolden
+        case .keyboardScore:
+            keyboardScoreGolden
 
         case .keyboardWall:
             keyboardWallGolden
 
-        case .standardBeat:
-            standardBeatGolden
+        case .standardScore:
+            standardScoreGolden
 
         case .standardWall:
             standardWallGolden
         }
     }
 
-    static func keyboardBeatWork() throws -> Work {
-        let part = try _part(times: [0, 1, 2, 3].map(beatTime),
-                             durations: [1, 1, frac(1, 2)].map(beats),
+    static func keyboardScoreWork() throws -> Work {
+        let part = try _part(times: [0, 1, 2, 3].map(scoreTime),
+                             durations: [1, 1, frac(1, 2)].map(scoreDuration),
                              pitches: [60, 64, 67].map { try #require(NoteNumber(uintValue: $0)) },
                              mark: .fermata(Fermata(shape: .long),
-                                            span: positiveBeats(1, 4)))
+                                            span: positiveDur(1, 4)))
 
-        return try _work(.keyboardBeat([part], _tempoMap(), _meterTable(), _keyTable()),
+        return try _work(.keyboardScore([part], _tempoMap(), _meterTable(), _keyTable()),
                          partID: part.partID)
     }
 
@@ -97,20 +97,20 @@ enum WorkGoldenFixture {
                          partID: part.partID)
     }
 
-    static func standardBeatWork() throws -> Work {
-        var part = try _part(times: [0, 1, 2, 3].map(beatTime),
-                             durations: [1, 1, frac(1, 2)].map(beats),
+    static func standardScoreWork() throws -> Work {
+        var part = try _part(times: [0, 1, 2, 3].map(scoreTime),
+                             durations: [1, 1, frac(1, 2)].map(scoreDuration),
                              pitches: [Pitch.c4, .e4, .g4],
                              mark: .fermata(Fermata(shape: .short),
-                                            span: positiveBeats(1, 2)))
+                                            span: positiveDur(1, 2)))
 
         // Standard pitch alone gets the full set of ornaments, which are spelled in it.
-        try part.strands[0].noteTable.insert(attack: beatTime(4),
-                                             duration: beats(1),
+        try part.strands[0].noteTable.insert(attack: scoreTime(4),
+                                             duration: scoreDuration(1),
                                              pitch: .c5,
                                              ornamentation: fullOrnamentation())
 
-        return try _work(.standardBeat([part], _tempoMap(), _meterTable(), _keyTable()),
+        return try _work(.standardScore([part], _tempoMap(), _meterTable(), _keyTable()),
                          partID: part.partID)
     }
 
@@ -126,7 +126,7 @@ enum WorkGoldenFixture {
 
     // MARK: Private Type Methods
 
-    private static func _keyTable() throws -> KeyTable<BeatTime> {
+    private static func _keyTable() throws -> KeyTable<ScoreTime> {
         try makeKeyTable([(0, 2), (2, -1)])
     }
 
@@ -197,8 +197,8 @@ enum WorkGoldenFixture {
     private static func _tempoMap() -> TempoMap {
         var tempoMap = TempoMap()
 
-        tempoMap.insert(beatTime: beatTime(0), tempo: Tempo(120))
-        tempoMap.insert(beatTime: beatTime(2), tempo: Fixtures.slowTempo, extras: sampleExtras("tempo"))
+        tempoMap.insert(scoreTime: scoreTime(0), tempo: Tempo(120))
+        tempoMap.insert(scoreTime: scoreTime(2), tempo: Fixtures.slowTempo, extras: sampleExtras("tempo"))
 
         return tempoMap
     }

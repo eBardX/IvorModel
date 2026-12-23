@@ -7,7 +7,7 @@ extension MeterTable {
     /// A position of an entry in a ``MeterTable``.
     ///
     /// Opaque rather than a plain `Int`, so that a position is never mistaken for a bar number or a
-    /// beat time. Like an array index, a position is valid only until the meter table is next
+    /// score time. Like an array index, a position is valid only until the meter table is next
     /// modified; to keep addressing an entry across edits, use its ``MeterTable/Entry/entryID``.
     public struct Index {
 

@@ -14,7 +14,7 @@ struct PedalTableTransformTests {
 // MARK: -
 
 extension PedalTableTransformTests {
-    private typealias PedalTableSB = PedalTable<BeatTime>
+    private typealias PedalTableSB = PedalTable<ScoreTime>
 
     @Test
     func augment_entryIDsRestrictsAffectedEntries() throws {
@@ -245,7 +245,7 @@ extension PedalTableTransformTests {
 
         table.insert(time: 4, level: .up)
 
-        let directedDuration = try #require(BeatTime(0).duration(to: 2))
+        let directedDuration = try #require(ScoreTime(0).duration(to: 2))
 
         try table.move(by: directedDuration, entryIDs: [entryID1])
 
@@ -256,7 +256,7 @@ extension PedalTableTransformTests {
     func move_keepsRepedal() throws {
         var table = makeRepedaledPedalTable()
 
-        let directedDuration = try #require(BeatTime(0).duration(to: 2))
+        let directedDuration = try #require(ScoreTime(0).duration(to: 2))
 
         try table.move(by: directedDuration)
 
@@ -270,7 +270,7 @@ extension PedalTableTransformTests {
 
         table.insert(time: 0, level: .down)
 
-        let directedDuration = try #require(BeatTime(0).duration(to: 2))
+        let directedDuration = try #require(ScoreTime(0).duration(to: 2))
 
         try table.move(by: directedDuration)
 
@@ -299,7 +299,7 @@ extension PedalTableTransformTests {
     func quantize_empty_changesNothing() throws {
         var table = PedalTableSB()
 
-        try table.quantize(using: BeatQuantizer(factors: [1]))
+        try table.quantize(using: ScoreQuantizer(factors: [1]))
 
         #expect(table.isEmpty)
     }
@@ -311,18 +311,18 @@ extension PedalTableTransformTests {
         let entryID1 = table.insert(time: 0.49, level: .down).entryID
         let entryID2 = table.insert(time: 4.49, level: .up).entryID
 
-        let quantizer = try BeatQuantizer(factors: [1])
+        let quantizer = try ScoreQuantizer(factors: [1])
 
         table.quantize(using: quantizer, entryIDs: [entryID1])
 
-        var timesByID: [EntryID: BeatTime] = [:]
+        var timesByID: [EntryID: ScoreTime] = [:]
 
         for entry in table {
             timesByID[entry.entryID] = entry.time
         }
 
         #expect(timesByID[entryID1] == 0)
-        #expect(timesByID[entryID2] == BeatTime(4.49))
+        #expect(timesByID[entryID2] == ScoreTime(4.49))
     }
 
     @Test
@@ -334,7 +334,7 @@ extension PedalTableTransformTests {
         table.insert(time: 3.1, level: .down)
         table.insert(time: 4.9, level: .up)
 
-        try table.quantize(using: BeatQuantizer(factors: [1]))
+        try table.quantize(using: ScoreQuantizer(factors: [1]))
 
         #expect(table.map(\.time) == [1, 3, 3, 5])
         #expect(table.map(\.level) == [.down, .up, .down, .up])
@@ -347,7 +347,7 @@ extension PedalTableTransformTests {
         table.insert(time: 0.49, level: .down)
         table.insert(time: 3.6, level: .up)
 
-        try table.quantize(using: BeatQuantizer(factors: [1]))
+        try table.quantize(using: ScoreQuantizer(factors: [1]))
 
         #expect(table.map(\.time) == [0, 4])
     }
@@ -356,7 +356,7 @@ extension PedalTableTransformTests {
     func reverse_empty_changesNothing() throws {
         var table = PedalTableSB()
 
-        try table.reverse(within: BeatTime(0)...4)
+        try table.reverse(within: ScoreTime(0)...4)
 
         #expect(table.isEmpty)
     }
@@ -380,7 +380,7 @@ extension PedalTableTransformTests {
         // does, so it has no length and mirrors to 10 as well, ahead of Up:
         //
         #expect(table.map(\.time) == [0, 10, 10, 20])
-        #expect(table[BeatTime(10)] == .up)
+        #expect(table[ScoreTime(10)] == .up)
     }
 
     @Test
@@ -391,7 +391,7 @@ extension PedalTableTransformTests {
         table.insert(time: 2, level: .up)
 
         #expect(throws: PedalTableSB.Error.invalidAnchor) {
-            try table.reverse(within: BeatTime(1)...3)
+            try table.reverse(within: ScoreTime(1)...3)
         }
     }
 
@@ -409,12 +409,12 @@ extension PedalTableTransformTests {
         table.insert(time: 3, level: .down)
         table.insert(time: 8, level: .up)
 
-        try table.reverse(within: BeatTime(0)...8)
+        try table.reverse(within: ScoreTime(0)...8)
 
         #expect(table.map(\.time) == [0, 0, 5, 5])
         #expect(table.map(\.level) == [.up, .down, .up, .down])
-        #expect(table[BeatTime(0)] == .down)
-        #expect(table[BeatTime(5)] == .down)
+        #expect(table[ScoreTime(0)] == .down)
+        #expect(table[ScoreTime(5)] == .down)
     }
 
     @Test
@@ -431,7 +431,7 @@ extension PedalTableTransformTests {
         let halfID = table.insert(time: 4, level: half).entryID
         let offID = table.insert(time: 6, level: .up).entryID
 
-        try table.reverse(within: BeatTime(2)...8,
+        try table.reverse(within: ScoreTime(2)...8,
                           entryIDs: [halfID, offID])
 
         #expect(table.map(\.time) == [0, 2, 4, 6])
@@ -448,7 +448,7 @@ extension PedalTableTransformTests {
         table.insert(time: 0, level: .down)
         table.insert(time: 4, level: .up)
 
-        try table.reverse(within: BeatTime(0)...8)
+        try table.reverse(within: ScoreTime(0)...8)
 
         #expect(table.map(\.time) == [0, 4])
         #expect(table.map(\.level) == [.up, .down])
@@ -466,7 +466,7 @@ extension PedalTableTransformTests {
         table.insert(time: 2, level: .down)
         table.insert(time: 4, level: half)
 
-        try table.reverse(within: BeatTime(0)...8)
+        try table.reverse(within: ScoreTime(0)...8)
 
         #expect(table.map(\.time) == [0, 4, 6])
         #expect(table.map(\.level) == [half, .down, .up])
@@ -493,13 +493,13 @@ extension PedalTableTransformTests {
         table.insert(time: 0, level: .down)
         table.insert(time: 2, level: .up)
 
-        try table.reverse(within: BeatTime(0)...2)
+        try table.reverse(within: ScoreTime(0)...2)
 
         //
         // Down holds for all of 0…2, so it starts at 0. Up's stretch ends where the range does,
         // so it has no length and mirrors to 0 as well, ahead of Down:
         //
         #expect(table.map(\.time) == [0, 0])
-        #expect(table[BeatTime(0)] == .down)
+        #expect(table[ScoreTime(0)] == .down)
     }
 }

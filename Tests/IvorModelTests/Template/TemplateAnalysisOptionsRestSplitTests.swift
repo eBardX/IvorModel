@@ -23,20 +23,20 @@ extension TemplateAnalysisOptionsRestSplitTests {
         let template = try analyzeRestSplitTune(restSplit: nil)
 
         #expect(try beginCount(of: template, .joint) == 1)
-        #expect(try standardBeatVocabulary(of: template).durations[beats(4)] != nil)
+        #expect(try standardScoreVocabulary(of: template).durations[scoreDuration(4)] != nil)
         #expect(template.analysisSummary.sequenceCount == 1)
     }
 
     @Test
     func analyze_split_restExactlyAtMinimumSplits() throws {
-        let template = try analyzeRestSplitTune(restSplit: .beat(beats(4)))
+        let template = try analyzeRestSplitTune(restSplit: .score(scoreDuration(4)))
 
         #expect(try beginCount(of: template, .joint) == 2)
     }
 
     @Test
     func analyze_split_separatedChains_splitBoth() throws {
-        let template = try analyzeRestSplitTune(restSplit: .beat(beats(2)),
+        let template = try analyzeRestSplitTune(restSplit: .score(scoreDuration(2)),
                                                 states: .init(separatesPitchAndDuration: true))
 
         #expect(try beginCount(of: template, .duration) == 2)
@@ -45,26 +45,26 @@ extension TemplateAnalysisOptionsRestSplitTests {
 
     @Test
     func analyze_split_startsNewSequenceAndDropsLongRest() throws {
-        let template = try analyzeRestSplitTune(restSplit: .beat(beats(2)))
-        let vocabulary = try standardBeatVocabulary(of: template)
+        let template = try analyzeRestSplitTune(restSplit: .score(scoreDuration(2)))
+        let vocabulary = try standardScoreVocabulary(of: template)
 
         #expect(try beginCount(of: template, .joint) == 2)
         #expect(try endCount(of: template, .joint) == 2)
         #expect(template.analysisSummary.sequenceCount == 2)
-        #expect(template.analysisOptions.restSplit == .beat(beats(2)))
+        #expect(template.analysisOptions.restSplit == .score(scoreDuration(2)))
 
         //
         // The long rest is never learned; the short one and the long note still are.
         //
-        #expect(vocabulary.durations[beats(4)] == 1)
-        #expect(vocabulary.durations[beats(1)] == 5)
-        #expect(try !hasJointState(in: template) { $0.isRest && $0.duration == .absolute(beats(4)) })
-        #expect(try hasJointState(in: template) { $0.isRest && $0.duration == .absolute(beats(1)) })
+        #expect(vocabulary.durations[scoreDuration(4)] == 1)
+        #expect(vocabulary.durations[scoreDuration(1)] == 5)
+        #expect(try !hasJointState(in: template) { $0.isRest && $0.duration == .absolute(scoreDuration(4)) })
+        #expect(try hasJointState(in: template) { $0.isRest && $0.duration == .absolute(scoreDuration(1)) })
     }
 
     @Test
     func analyze_split_withRetrograde_splitsEachVariant() throws {
-        let template = try analyzeRestSplitTune(restSplit: .beat(beats(2)),
+        let template = try analyzeRestSplitTune(restSplit: .score(scoreDuration(2)),
                                                 variants: .init(retrogrades: true))
 
         #expect(template.analysisSummary.sequenceCount == 4)
@@ -72,7 +72,7 @@ extension TemplateAnalysisOptionsRestSplitTests {
     }
 
     @Test
-    func analyze_wallSplitOnBeatWork_throws() throws {
+    func analyze_wallSplitOnScoreWork_throws() throws {
         // swiftlint:disable:next force_unwrapping
         let split = Template.AnalysisOptions.RestSplit.wall(WallDuration(uintValue: 1_000_000)!)
 
@@ -84,7 +84,7 @@ extension TemplateAnalysisOptionsRestSplitTests {
     @Test
     func analyze_zeroSplit_throws() throws {
         #expect(throws: Template.Error.invalidTolerance) {
-            try analyzeRestSplitTune(restSplit: .beat(.zero))
+            try analyzeRestSplitTune(restSplit: .score(.zero))
         }
     }
 
@@ -100,18 +100,18 @@ extension TemplateAnalysisOptionsRestSplitTests {
 
     @Test
     func constraints_maximumRestDuration_leavesNotesAlone() {
-        let constraints = Template.GenerationOptions<BeatTime, Pitch>.Constraints(maximumRestDuration: beats(2))
+        let constraints = Template.GenerationOptions<ScoreTime, Pitch>.Constraints(maximumRestDuration: scoreDuration(2))
 
         #expect(!constraints.isEmpty)
-        #expect(constraints.allows(NoteEvent(tiedPitches: [], duration: beats(2))))
-        #expect(!constraints.allows(NoteEvent(tiedPitches: [], duration: beats(4))))
-        #expect(constraints.allows(NoteEvent(tiedPitches: [.init(pitch: .g4)], duration: beats(4))))
+        #expect(constraints.allows(NoteEvent(tiedPitches: [], duration: scoreDuration(2))))
+        #expect(!constraints.allows(NoteEvent(tiedPitches: [], duration: scoreDuration(4))))
+        #expect(constraints.allows(NoteEvent(tiedPitches: [.init(pitch: .g4)], duration: scoreDuration(4))))
     }
 
     @Test
     func generate_maximumRestDuration_neverChoosesLongRest() throws {
         let template = try analyzeRestSplitTune(restSplit: nil)
-        let constraints = Template.GenerationOptions<BeatTime, Pitch>.Constraints(maximumRestDuration: beats(2))
+        let constraints = Template.GenerationOptions<ScoreTime, Pitch>.Constraints(maximumRestDuration: scoreDuration(2))
         var sawShortRest = false
 
         for seed in UInt64(0)..<10 {
@@ -124,8 +124,8 @@ extension TemplateAnalysisOptionsRestSplitTests {
                                                                 constraints: constraints),
                                                  seed: seed)
 
-            guard case let .standardBeat(parts, _, _, _) = work.content.cases
-            else { Issue.record("not standard beat"); return }
+            guard case let .standardScore(parts, _, _, _) = work.content.cases
+            else { Issue.record("not standard score"); return }
 
             let events = try #require(parts.first).strands[0].noteTable.extractNoteEvents()
 
@@ -141,7 +141,7 @@ extension TemplateAnalysisOptionsRestSplitTests {
     @Test
     func restSplit_codable_roundTrip() throws {
         let options = Template.AnalysisOptions(maximumOrder: 2,
-                                               restSplit: .beat(beats(2)))
+                                               restSplit: .score(scoreDuration(2)))
         let decoded = try JSONDecoder().decode(Template.AnalysisOptions.self,
                                                from: JSONEncoder().encode(options))
 
@@ -150,7 +150,7 @@ extension TemplateAnalysisOptionsRestSplitTests {
 
     @Test
     func sequenceCount_countsEachVariantsSplits() throws {
-        let split = Template.AnalysisOptions.RestSplit.beat(beats(2))
+        let split = Template.AnalysisOptions.RestSplit.score(scoreDuration(2))
 
         #expect(try Template.sequenceCount(in: makeRestSplitTune(), scope: .all, options: .init(maximumOrder: 1)) == 1)
         #expect(try Template.sequenceCount(in: makeRestSplitTune(), scope: .all, options: .init(maximumOrder: 1, restSplit: split)) == 2)
@@ -164,7 +164,7 @@ extension TemplateAnalysisOptionsRestSplitTests {
     @Test
     func sequenceCount_invalidOptions_throw() {
         #expect(throws: Template.Error.invalidTolerance) {
-            try Template.sequenceCount(in: makeRestSplitTune(), scope: .all, options: .init(maximumOrder: 1, restSplit: .beat(.zero)))
+            try Template.sequenceCount(in: makeRestSplitTune(), scope: .all, options: .init(maximumOrder: 1, restSplit: .score(.zero)))
         }
 
         let partID = PartID()
@@ -178,7 +178,7 @@ extension TemplateAnalysisOptionsRestSplitTests {
     func sequenceCount_matchesAnalysisWithoutMerges() throws {
         let options = Template.AnalysisOptions(maximumOrder: 2,
                                                variants: .init(retrogrades: true),
-                                               restSplit: .beat(beats(2)))
+                                               restSplit: .score(scoreDuration(2)))
         let summary = try Template.analyzeNoteEvents(in: makeRestSplitTune(), scope: .all, options: options, name: "Test").analysisSummary
 
         #expect(summary.mergedCount == 0)
@@ -196,11 +196,11 @@ extension TemplateAnalysisOptionsRestSplitTests {
                                            scope: .all,
                                            options: .init(maximumOrder: 1,
                                                           variants: variants,
-                                                          restSplit: .beat(beats(2)))) == 4)
+                                                          restSplit: .score(scoreDuration(2)))) == 4)
         #expect(try Template.sequenceCount(in: makeRestSplitTune(),
                                            scope: .all,
                                            options: .init(maximumOrder: 1,
                                                           variants: variants,
-                                                          restSplit: .beat(beats(3)))) == 3)
+                                                          restSplit: .score(scoreDuration(3)))) == 3)
     }
 }

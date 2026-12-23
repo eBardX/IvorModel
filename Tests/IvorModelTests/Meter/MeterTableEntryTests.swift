@@ -16,13 +16,13 @@ extension MeterTableEntryTests {
     func collection_yieldsInsertedEntry() throws {
         var table = MeterTable()
 
-        let entryID = try table.insert(beatTime: 2,
+        let entryID = try table.insert(scoreTime: 2,
                                        meter: meter("3/4"),
                                        extras: makeChannelExtras(3))
 
         let entry = try #require(table.first)
 
-        #expect(entry.beatTime == 2)
+        #expect(entry.scoreTime == 2)
         #expect(entry.entryID == entryID)
         #expect(entry.extras == makeChannelExtras(3))
         #expect(entry.meter == meter("3/4"))
@@ -30,7 +30,7 @@ extension MeterTableEntryTests {
 
     @Test
     func equality() {
-        let stored = MeterTable.StoredEntry(beatTime: 1,
+        let stored = MeterTable.StoredEntry(scoreTime: 1,
                                             meter: meter("4/4"),
                                             extras: nil)
 
@@ -39,10 +39,10 @@ extension MeterTableEntryTests {
 
     @Test
     func inequality_differentEntryID() {
-        let stored1 = MeterTable.StoredEntry(beatTime: 1,
+        let stored1 = MeterTable.StoredEntry(scoreTime: 1,
                                              meter: meter("4/4"),
                                              extras: nil)
-        let stored2 = MeterTable.StoredEntry(beatTime: 1,
+        let stored2 = MeterTable.StoredEntry(scoreTime: 1,
                                              meter: meter("4/4"),
                                              extras: nil)
 
@@ -53,12 +53,12 @@ extension MeterTableEntryTests {
     func init_copiesStoredEntry() {
         let entryID = EntryID()
         let stored = MeterTable.StoredEntry(entryID: entryID,
-                                            beatTime: 3,
+                                            scoreTime: 3,
                                             meter: meter("6/8"),
                                             extras: makeChannelExtras(1))
         let entry = MeterTable.Entry(stored)
 
-        #expect(entry.beatTime == 3)
+        #expect(entry.scoreTime == 3)
         #expect(entry.entryID == entryID)
         #expect(entry.extras == makeChannelExtras(1))
         #expect(entry.meter == meter("6/8"))
@@ -66,7 +66,7 @@ extension MeterTableEntryTests {
 
     @Test
     func init_withoutExtras_hasNilExtras() {
-        let stored = MeterTable.StoredEntry(beatTime: 0,
+        let stored = MeterTable.StoredEntry(scoreTime: 0,
                                             meter: .free,
                                             extras: nil)
 

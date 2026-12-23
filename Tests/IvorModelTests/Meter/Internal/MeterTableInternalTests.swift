@@ -30,9 +30,9 @@ extension MeterTableInternalTests {
     @Test
     func barOffset_inFullBar() throws {
         let table = try makeMeterTable([(0, "3/4")], pickup: frac(1, 4))
-        let barOffset = try #require(table.barOffset(at: beatTime(frac(1, 2))))
+        let barOffset = try #require(table.barOffset(at: scoreTime(frac(1, 2))))
 
-        #expect(barOffset.offset == beats(frac(1, 4)))
+        #expect(barOffset.offset == scoreDuration(frac(1, 4)))
     }
 
     @Test
@@ -41,7 +41,7 @@ extension MeterTableInternalTests {
         let barOffset = try #require(table.barOffset(at: 0))
 
         #expect(barOffset.meter == meter("3/4"))
-        #expect(barOffset.offset == beats(frac(1, 2)))
+        #expect(barOffset.offset == scoreDuration(frac(1, 2)))
     }
 
     @Test
@@ -83,7 +83,7 @@ extension MeterTableInternalTests {
         let table = try makeMeterTable([(0, "4/4"), (1, "3/4")])
 
         #expect(table.entryIndex(at: 1) == 1)
-        #expect(table.entryIndex(at: beatTime(frac(1, 2))) == nil)
+        #expect(table.entryIndex(at: scoreTime(frac(1, 2))) == nil)
     }
 
     @Test
@@ -101,17 +101,17 @@ extension MeterTableInternalTests {
         let table = try makeMeterTable([(1, "4/4"), (2, "3/4")])
 
         #expect(table.governingIndex(at: 0) == nil)
-        #expect(table.governingIndex(at: beatTime(frac(3, 2))) == 0)
+        #expect(table.governingIndex(at: scoreTime(frac(3, 2))) == 0)
         #expect(table.governingIndex(at: 2) == 1)
         #expect(table.governingIndex(at: 9) == 1)
     }
 
     @Test
     func hasExtras_in() {
-        let plain = MeterTable.StoredEntry(beatTime: 0,
+        let plain = MeterTable.StoredEntry(scoreTime: 0,
                                            meter: meter("4/4"),
                                            extras: nil)
-        let extended = MeterTable.StoredEntry(beatTime: 1,
+        let extended = MeterTable.StoredEntry(scoreTime: 1,
                                               meter: meter("4/4"),
                                               extras: makeChannelExtras(1))
 
@@ -125,7 +125,7 @@ extension MeterTableInternalTests {
         let table = try makeMeterTable([(0, "4/4"), (1, "3/4")])
 
         #expect(table.insertionIndex(for: 0) == 1)
-        #expect(table.insertionIndex(for: beatTime(frac(1, 2))) == 1)
+        #expect(table.insertionIndex(for: scoreTime(frac(1, 2))) == 1)
         #expect(table.insertionIndex(for: 2) == 2)
     }
 
@@ -134,8 +134,8 @@ extension MeterTableInternalTests {
         let table = try makeMeterTable([(0, "4/4"), (frac(3, 4), "4/4")])
 
         #expect(table.isBarline(0))
-        #expect(table.isBarline(beatTime(frac(3, 4))))
-        #expect(table.isBarline(beatTime(frac(7, 4))))
+        #expect(table.isBarline(scoreTime(frac(3, 4))))
+        #expect(table.isBarline(scoreTime(frac(7, 4))))
         #expect(!table.isBarline(1))
     }
 
@@ -150,8 +150,8 @@ extension MeterTableInternalTests {
     func isBarline_pickup() throws {
         let table = try makeMeterTable([(0, "3/4")], pickup: frac(1, 4))
 
-        #expect(!table.isBarline(beatTime(frac(1, 8))))
-        #expect(table.isBarline(beatTime(frac(1, 4))))
+        #expect(!table.isBarline(scoreTime(frac(1, 8))))
+        #expect(table.isBarline(scoreTime(frac(1, 4))))
     }
 
     @Test
@@ -161,19 +161,19 @@ extension MeterTableInternalTests {
         let free = try makeMeterTable([(0, "free")]).entries
 
         #expect(MeterTable.isValid(pickup: .zero, for: late))
-        #expect(MeterTable.isValid(pickup: beats(frac(1, 4)), for: threeFour))
-        #expect(!MeterTable.isValid(pickup: beats(frac(1, 2)), for: threeFour))
-        #expect(!MeterTable.isValid(pickup: beats(frac(1, 4)), for: late))
-        #expect(!MeterTable.isValid(pickup: beats(frac(1, 4)), for: free))
-        #expect(!MeterTable.isValid(pickup: beats(frac(3, 4)), for: Array(threeFour.prefix(1))))
-        #expect(!MeterTable.isValid(pickup: beats(frac(1, 4)), for: []))
+        #expect(MeterTable.isValid(pickup: scoreDuration(frac(1, 4)), for: threeFour))
+        #expect(!MeterTable.isValid(pickup: scoreDuration(frac(1, 2)), for: threeFour))
+        #expect(!MeterTable.isValid(pickup: scoreDuration(frac(1, 4)), for: late))
+        #expect(!MeterTable.isValid(pickup: scoreDuration(frac(1, 4)), for: free))
+        #expect(!MeterTable.isValid(pickup: scoreDuration(frac(3, 4)), for: Array(threeFour.prefix(1))))
+        #expect(!MeterTable.isValid(pickup: scoreDuration(frac(1, 4)), for: []))
     }
 
     @Test
     func nextBarline_after() throws {
         let table = try makeMeterTable([(0, "4/4")])
 
-        #expect(table.nextBarline(after: beatTime(frac(1, 2))) == 1)
+        #expect(table.nextBarline(after: scoreTime(frac(1, 2))) == 1)
         #expect(table.nextBarline(after: 1) == 2)
     }
 
@@ -195,24 +195,24 @@ extension MeterTableInternalTests {
     func nextBarline_after_inPickup() throws {
         let table = try makeMeterTable([(0, "3/4")], pickup: frac(1, 4))
 
-        #expect(table.nextBarline(after: 0) == beatTime(frac(1, 4)))
+        #expect(table.nextBarline(after: 0) == scoreTime(frac(1, 4)))
     }
 
     @Test
     func normalizePickup_capsAtSecondEntry() throws {
         var table = try makeMeterTable([(0, "3/4"), (frac(1, 4), "2/4")])
 
-        table.pickup = beats(frac(1, 2))
+        table.pickup = scoreDuration(frac(1, 2))
         table.normalizePickup()
 
-        #expect(table.pickup == beats(frac(1, 4)))
+        #expect(table.pickup == scoreDuration(frac(1, 4)))
     }
 
     @Test
     func normalizePickup_dropsPickupWithoutMeteredEntryAtZero() throws {
         var table = try makeMeterTable([(0, "free")])
 
-        table.pickup = beats(frac(1, 4))
+        table.pickup = scoreDuration(frac(1, 4))
         table.normalizePickup()
 
         #expect(table.pickup == .zero)
@@ -225,7 +225,7 @@ extension MeterTableInternalTests {
         table.pickup = 1
         table.normalizePickup()
 
-        #expect(table.pickup == beats(frac(1, 4)))
+        #expect(table.pickup == scoreDuration(frac(1, 4)))
     }
 
     @Test
@@ -244,7 +244,7 @@ extension MeterTableInternalTests {
         #expect(spans.map(\.entryIndex) == [0, 1, 2])
         #expect(spans.map(\.firstBarNumber) == [1, 4, 5])
         #expect(spans.map(\.meter) == [meter("3/4"), .free, meter("4/4")])
-        #expect(spans.map(\.start) == [beatTime(frac(1, 4)), 2, 3])
+        #expect(spans.map(\.start) == [scoreTime(frac(1, 4)), 2, 3])
     }
 
     @Test

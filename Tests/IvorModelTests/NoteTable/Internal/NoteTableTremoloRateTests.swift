@@ -12,14 +12,14 @@ struct NoteTableTremoloRateTests {
 extension NoteTableTremoloRateTests {
     @Test
     func tremoloRate_mapsStrokesToARate() throws {
-        let rate: BeatNotes.TremoloRate = { notesPerSecond(Number($0.uintValue) * 4) }
+        let rate: ScoreNotes.TremoloRate = { notesPerSecond(Number($0.uintValue) * 4) }
 
         #expect(try rate(#require(TremoloStrokes(uintValue: 2))) == notesPerSecond(8))
     }
 
     @Test
     func tremoloRate_mayHaveNoRate() throws {
-        let rate: BeatNotes.TremoloRate = { _ in nil }
+        let rate: ScoreNotes.TremoloRate = { _ in nil }
 
         #expect(try rate(#require(TremoloStrokes(uintValue: 1))) == nil)
     }

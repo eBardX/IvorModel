@@ -10,7 +10,7 @@ extension NoteTable.OrnamentExecution {
     /// How fast an ornament alternates: a fixed rate, or a written note value.
     public enum Rate {
 
-        /// Notes of this written value in a beat work, or this performed length in a wall work,
+        /// Notes of this written value in a score-time work, or this performed length in a wall work,
         /// such as a trill in thirty-seconds. It converts and scales with the note.
         case noteValue(PositiveDuration<NoteTable.DurationType>)
 

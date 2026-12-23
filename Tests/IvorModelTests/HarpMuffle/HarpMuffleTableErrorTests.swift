@@ -11,7 +11,7 @@ struct HarpMuffleTableErrorTests {
 // MARK: -
 
 extension HarpMuffleTableErrorTests {
-    private typealias Error = HarpMuffleTable<BeatTime>.Error
+    private typealias Error = HarpMuffleTable<ScoreTime>.Error
 
     @Test
     func category() {

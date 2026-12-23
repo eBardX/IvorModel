@@ -10,20 +10,20 @@ extension Template {
     /// The analysis data of a template — its ``Template/Model`` — at the template’s pitch notation and
     /// time basis.
     public enum Content {
-        /// Beat-time analysis data using absolute (frequency) pitch notation.
-        case absoluteBeat(Model<BeatTime, Frequency>)
+        /// Score-time analysis data using absolute (frequency) pitch notation.
+        case absoluteScore(Model<ScoreTime, Frequency>)
 
         /// Wall-time analysis data using absolute (frequency) pitch notation.
         case absoluteWall(Model<WallTime, Frequency>)
 
-        /// Beat-time analysis data using keyboard (MIDI note number) pitch notation.
-        case keyboardBeat(Model<BeatTime, NoteNumber>)
+        /// Score-time analysis data using keyboard (MIDI note number) pitch notation.
+        case keyboardScore(Model<ScoreTime, NoteNumber>)
 
         /// Wall-time analysis data using keyboard (MIDI note number) pitch notation.
         case keyboardWall(Model<WallTime, NoteNumber>)
 
-        /// Beat-time analysis data using standard (staff) pitch notation.
-        case standardBeat(Model<BeatTime, Pitch>)
+        /// Score-time analysis data using standard (staff) pitch notation.
+        case standardScore(Model<ScoreTime, Pitch>)
 
         /// Wall-time analysis data using standard (staff) pitch notation.
         case standardWall(Model<WallTime, Pitch>)
@@ -38,15 +38,15 @@ extension Template.Content {
 
     internal var pitchNotation: PitchNotation {
         switch self {
-        case .absoluteBeat,
+        case .absoluteScore,
              .absoluteWall:
             .absolute
 
-        case .keyboardBeat,
+        case .keyboardScore,
              .keyboardWall:
             .keyboard
 
-        case .standardBeat,
+        case .standardScore,
              .standardWall:
             .standard
         }
@@ -54,10 +54,10 @@ extension Template.Content {
 
     internal var timeBasis: TimeBasis {
         switch self {
-        case .absoluteBeat,
-             .keyboardBeat,
-             .standardBeat:
-            .beat
+        case .absoluteScore,
+             .keyboardScore,
+             .standardScore:
+            .score
 
         case .absoluteWall,
              .keyboardWall,
@@ -88,25 +88,25 @@ extension Template.Content: Codable {
                                              forKey: .timeBasis)
 
         switch (pitchNotation, timeBasis) {
-        case (.absolute, .beat):
-            self = try .absoluteBeat(container.decode(Template.Model<BeatTime, Frequency>.self,
-                                                      forKey: .model))
+        case (.absolute, .score):
+            self = try .absoluteScore(container.decode(Template.Model<ScoreTime, Frequency>.self,
+                                                       forKey: .model))
 
         case (.absolute, .wall):
             self = try .absoluteWall(container.decode(Template.Model<WallTime, Frequency>.self,
                                                       forKey: .model))
 
-        case (.keyboard, .beat):
-            self = try .keyboardBeat(container.decode(Template.Model<BeatTime, NoteNumber>.self,
-                                                      forKey: .model))
+        case (.keyboard, .score):
+            self = try .keyboardScore(container.decode(Template.Model<ScoreTime, NoteNumber>.self,
+                                                       forKey: .model))
 
         case (.keyboard, .wall):
             self = try .keyboardWall(container.decode(Template.Model<WallTime, NoteNumber>.self,
                                                       forKey: .model))
 
-        case (.standard, .beat):
-            self = try .standardBeat(container.decode(Template.Model<BeatTime, Pitch>.self,
-                                                      forKey: .model))
+        case (.standard, .score):
+            self = try .standardScore(container.decode(Template.Model<ScoreTime, Pitch>.self,
+                                                       forKey: .model))
 
         case (.standard, .wall):
             self = try .standardWall(container.decode(Template.Model<WallTime, Pitch>.self,
@@ -134,7 +134,7 @@ extension Template.Content: Codable {
                              forKey: .timeBasis)
 
         switch self {
-        case let .absoluteBeat(model):
+        case let .absoluteScore(model):
             try container.encode(model,
                                  forKey: .model)
 
@@ -142,7 +142,7 @@ extension Template.Content: Codable {
             try container.encode(model,
                                  forKey: .model)
 
-        case let .keyboardBeat(model):
+        case let .keyboardScore(model):
             try container.encode(model,
                                  forKey: .model)
 
@@ -150,7 +150,7 @@ extension Template.Content: Codable {
             try container.encode(model,
                                  forKey: .model)
 
-        case let .standardBeat(model):
+        case let .standardScore(model):
             try container.encode(model,
                                  forKey: .model)
 

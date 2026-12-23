@@ -16,16 +16,16 @@ struct WorkTracedRenderingTests {
 // MARK: -
 
 extension WorkTracedRenderingTests {
-    private typealias Ornamentation = BeatNotes.Ornamentation
+    private typealias Ornamentation = ScoreNotes.Ornamentation
 
-    private typealias PartSB = Part<BeatTime, Pitch>
+    private typealias PartSB = Part<ScoreTime, Pitch>
 
     @Test
     func fermataHold_movesHarpPedalsAndNotesAlike() throws {
         var part = try twoNotePart(Fermata())
 
         part.harpPedals.insert(time: 0, pedals: .allNatural)
-        part.harpPedals.insert(time: beatTime(frac(1, 2)), pedals: HarpPedalFixture.fSharp)
+        part.harpPedals.insert(time: scoreTime(frac(1, 2)), pedals: HarpPedalFixture.fSharp)
 
         let work = renderingWork([part])
         let traced = try work.tracedRendering(options: RenderingOptions(fermataMode: .stretchedNotes))
@@ -69,8 +69,8 @@ extension WorkTracedRenderingTests {
         // The roll's first tone falls a thirty-second before the beat, so everything moves a
         // thirty-second later: the entry at 0 too, and the C4 now starts at 0, before it.
         //
-        #expect(traced.rendering.leadIn == .beat(beats(frac(1, 32))))
-        #expect(rendered.harpPedals.map(\.time) == [beatTime(frac(1, 32))])
+        #expect(traced.rendering.leadIn == .score(scoreDuration(frac(1, 32))))
+        #expect(rendered.harpPedals.map(\.time) == [scoreTime(frac(1, 32))])
         #expect(notes.first { $0.note.startPitch == .c4 }?.note.attack == 0)
     }
 
@@ -130,7 +130,7 @@ extension WorkTracedRenderingTests {
         let part = try renderingPart([WrittenNote(0, frac(1, 4), .c4, Ornamentation(ornament: fastTrill())),
                                       WrittenNote(frac(1, 4), frac(1, 4), .e4)])
         let notes = try tracedNotes(part)
-        let trill = notes.filter { $0.note.attack < beatTime(frac(1, 4)) }
+        let trill = notes.filter { $0.note.attack < scoreTime(frac(1, 4)) }
 
         #expect(trill.map(\.note.startPitch) == [.c4, .d4, .c4])
         #expect(trill.allSatisfy { $0.sourceNoteID == firstNoteID(of: .c4, in: part) })

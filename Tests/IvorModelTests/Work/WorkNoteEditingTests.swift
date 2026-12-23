@@ -47,10 +47,10 @@ extension WorkNoteEditingTests {
         var work = slurredViolinWork()
         let (melody, _) = violinStrandIDs(work)
         let wall = Work(content: .empty(timeBasis: .wall, pitchNotation: .standard))
-        let keyboard = Work(content: .empty(timeBasis: .beat, pitchNotation: .keyboard))
+        let keyboard = Work(content: .empty(timeBasis: .score, pitchNotation: .keyboard))
         let noteID = NoteID()
 
-        #expect(throws: Work.Error.timeBasisMismatch(expected: .beat)) {
+        #expect(throws: Work.Error.timeBasisMismatch(expected: .score)) {
             try work.copyNotes([], from: wall, to: melody)
         }
         #expect(throws: Work.Error.pitchNotationMismatch(expected: .standard)) {
@@ -326,7 +326,7 @@ extension WorkNoteEditingTests {
     func splitStrand_acrossASlur_dropsItFromBothStrands() throws {
         var work = slurredViolinWork()
         let (melody, _) = violinStrandIDs(work)
-        let scope = try work.scope(matching: Work.Scope.Criteria<BeatTime, Pitch>(timeRange: beatTime(2)...beatTime(2)),
+        let scope = try work.scope(matching: Work.Scope.Criteria<ScoreTime, Pitch>(timeRange: scoreTime(2)...scoreTime(2)),
                                    within: Work.Scope(strands: [melody]))
         let newStrand = try work.splitStrand(melody, scope: scope)
         let strands = violinStrands(work)
@@ -344,7 +344,7 @@ extension WorkNoteEditingTests {
         try work.setExtras(extras, ofStrand: leftHand)
         try work.setBalance(-2, ofStrand: leftHand)
 
-        let lower = try work.scope(matching: Work.Scope.Criteria<BeatTime, Pitch>(timeRange: beatTime(0)...beatTime(0)),
+        let lower = try work.scope(matching: Work.Scope.Criteria<ScoreTime, Pitch>(timeRange: scoreTime(0)...scoreTime(0)),
                                    within: Work.Scope(strands: [leftHand]))
         let newStrand = try work.splitStrand(leftHand, scope: lower)
         let piano = StrandFixture.piano(work)
@@ -374,7 +374,7 @@ extension WorkNoteEditingTests {
     func splitStrand_upperPitches_goAbove() throws {
         var work = StrandFixture.work()
         let (rightHand, _) = StrandFixture.hands(work)
-        let upper = try work.scope(matching: Work.Scope.Criteria<BeatTime, Pitch>(pitchRange: Pitch.f4...Pitch.c8),
+        let upper = try work.scope(matching: Work.Scope.Criteria<ScoreTime, Pitch>(pitchRange: Pitch.f4...Pitch.c8),
                                    within: Work.Scope(strands: [rightHand]))
         let g4 = try #require(StrandFixture.piano(work).strands[0].noteTable.last?.noteID)
         let newStrand = try work.splitStrand(rightHand, scope: upper)

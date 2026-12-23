@@ -10,7 +10,7 @@ extension Work {
 
     // MARK: Public Instance Methods
 
-    /// Returns the tables of another beat-time work that would change this one, if copied for the
+    /// Returns the tables of another score-time work that would change this one, if copied for the
     /// time some of its notes span.
     ///
     /// - Parameter noteIDs:    The IDs of the notes that give the span, wherever they are in
@@ -19,11 +19,11 @@ extension Work {
     /// - Parameter offset:     How far from the notes in `source` their copies are.
     ///
     /// - Returns:  The tables that
-    ///             ``copyTables(_:spanning:from:movedBy:)-(_,_,_,DirectedDuration<BeatDuration>)``
+    ///             ``copyTables(_:spanning:from:movedBy:)-(_,_,_,DirectedDuration<ScoreDuration>)``
     ///             would change anything with, which is none if it would throw an error.
     public func copyableTables(spanning noteIDs: Set<NoteID>,
                                from source: Work,
-                               movedBy offset: DirectedDuration<BeatDuration>) -> Set<CopiedTable> {
+                               movedBy offset: DirectedDuration<ScoreDuration>) -> Set<CopiedTable> {
         _copyableTables { (work: inout Work, table) throws(Error) in
             try work.copyTables([table],
                                 spanning: noteIDs,
@@ -54,7 +54,7 @@ extension Work {
         }
     }
 
-    /// Copies tables of another beat-time work to this one, for the time some of its notes span.
+    /// Copies tables of another score-time work to this one, for the time some of its notes span.
     ///
     /// The span runs from the earliest attack to the latest release of the notes, moved by
     /// `offset`: where copies of them land when moved as far. Each table named takes the place of
@@ -72,7 +72,7 @@ extension Work {
     ///
     /// Entries copied keep their extras, and get new identities. A table with nothing in the span
     /// to bring changes nothing; see
-    /// ``copyableTables(spanning:from:movedBy:)-(_,_,DirectedDuration<BeatDuration>)``. The works’
+    /// ``copyableTables(spanning:from:movedBy:)-(_,_,DirectedDuration<ScoreDuration>)``. The works’
     /// pitch notations may differ.
     ///
     /// - Parameter tables:     The tables to copy.
@@ -84,19 +84,19 @@ extension Work {
     ///
     /// - Throws:   ``Work/Error/workIsLocked`` if this work is locked;
     ///             ``Work/Error/timeBasisMismatch(expected:)`` if this work or `source` does not
-    ///             use beat time;
+    ///             use score time;
     ///             ``Work/Error/unknownNoteID(_:)`` if a note isn’t in `source`; otherwise, a
     ///             transform-failure case naming the part of `source` with the earliest note, if
     ///             `offset` would move it before time 0.
     public mutating func copyTables(_ tables: Set<CopiedTable>,
                                     spanning noteIDs: Set<NoteID>,
                                     from source: Work,
-                                    movedBy offset: DirectedDuration<BeatDuration>) throws(Error) {
+                                    movedBy offset: DirectedDuration<ScoreDuration>) throws(Error) {
         try ensureUnlocked()
 
-        guard var body = content.body as? any BeatTimeBody,
-              let sourceBody = source.content.body as? any BeatTimeBody
-        else { throw .timeBasisMismatch(expected: .beat) }
+        guard var body = content.body as? any ScoreTimeBody,
+              let sourceBody = source.content.body as? any ScoreTimeBody
+        else { throw .timeBasisMismatch(expected: .score) }
 
         try Self._copyTables(tables,
                              spanning: noteIDs,
@@ -128,7 +128,7 @@ extension Work {
     ///
     /// - Throws:   ``Work/Error/workIsLocked`` if this work is locked;
     ///             ``Work/Error/timeBasisMismatch(expected:)`` if this work or `source` does not
-    ///             use wall time, or `tables` names one that only a beat-time work has;
+    ///             use wall time, or `tables` names one that only a score-time work has;
     ///             ``Work/Error/unknownNoteID(_:)`` if a note isn’t in `source`; otherwise, a
     ///             transform-failure case naming the part of `source` with the earliest note, if
     ///             `offset` would move it before time 0.
@@ -143,7 +143,7 @@ extension Work {
         else { throw .timeBasisMismatch(expected: .wall) }
 
         guard tables.isSubset(of: [.key])
-        else { throw .timeBasisMismatch(expected: .beat) }
+        else { throw .timeBasisMismatch(expected: .score) }
 
         try Self._copyTables(tables,
                              spanning: noteIDs,
@@ -158,9 +158,9 @@ extension Work {
 
     private static func _copyTables(_ tables: Set<CopiedTable>,
                                     spanning noteIDs: Set<NoteID>,
-                                    from sourceBody: some BeatTimeBody,
-                                    to body: inout some BeatTimeBody,
-                                    movedBy offset: DirectedDuration<BeatDuration>) throws(Error) {
+                                    from sourceBody: some ScoreTimeBody,
+                                    to body: inout some ScoreTimeBody,
+                                    movedBy offset: DirectedDuration<ScoreDuration>) throws(Error) {
         guard let span = try _span(of: noteIDs,
                                    in: sourceBody,
                                    movedBy: offset),
@@ -214,13 +214,13 @@ extension Work {
     // its extras, and the exporter rebuilds it from the map.
     //
     private static func _dropCutRampExtras(in tempoMap: inout TempoMap,
-                                           cutAt range: Range<BeatTime>) {
-        for entry in Array(tempoMap) where entry.beatTime < range.upperBound {
-            let cut = entry.beatTime < range.lowerBound ? range.lowerBound : range.upperBound
+                                           cutAt range: Range<ScoreTime>) {
+        for entry in Array(tempoMap) where entry.scoreTime < range.upperBound {
+            let cut = entry.scoreTime < range.lowerBound ? range.lowerBound : range.upperBound
 
             guard let ramp = rampExtras(in: entry.extras),
                   case let .double(duration)? = ramp[2].values.first,
-                  entry.beatTime.numberValue + Number(duration) > cut.numberValue
+                  entry.scoreTime.numberValue + Number(duration) > cut.numberValue
             else { continue }
 
             let extras = ramp.reduce(entry.extras ?? Extras()) { $0.removing($1) }
@@ -274,7 +274,7 @@ extension Work {
 
             switch table {
             case .key:
-                return work.beatKeyTable != beatKeyTable || work.wallKeyTable != wallKeyTable
+                return work.scoreKeyTable != scoreKeyTable || work.wallKeyTable != wallKeyTable
 
             case .meter:
                 return work.meterTable != meterTable

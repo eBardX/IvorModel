@@ -11,13 +11,13 @@ struct FermataConverterTests {
 // MARK: -
 
 extension FermataConverterTests {
-    private typealias Converter = FermataConverter<BeatTime, BeatTime>
+    private typealias Converter = FermataConverter<ScoreTime, ScoreTime>
 
     @Test
     func caesuraExecution_convertsThePause() throws {
-        let execution = CaesuraExecution<BeatTime>(pause: .added(positiveBeats(1, 4)))
+        let execution = CaesuraExecution<ScoreTime>(pause: .added(positiveDur(1, 4)))
 
-        #expect(try doublingFermataConverter().caesuraExecution(execution) == CaesuraExecution(pause: .added(positiveBeats(1, 2))))
+        #expect(try doublingFermataConverter().caesuraExecution(execution) == CaesuraExecution(pause: .added(positiveDur(1, 2))))
     }
 
     @Test
@@ -27,29 +27,29 @@ extension FermataConverterTests {
 
     @Test
     func fermata_keepsTheShapeAndConvertsTheExecution() throws {
-        let fermata = Fermata<BeatTime>(shape: .long,
-                                        execution: FermataExecution(hold: .added(positiveBeats(1, 4))))
+        let fermata = Fermata<ScoreTime>(shape: .long,
+                                         execution: FermataExecution(hold: .added(positiveDur(1, 4))))
         let converted = try doublingFermataConverter().fermata(fermata)
 
         #expect(converted == Fermata(shape: .long,
-                                     execution: FermataExecution(hold: .added(positiveBeats(1, 2)))))
+                                     execution: FermataExecution(hold: .added(positiveDur(1, 2)))))
     }
 
     @Test
     func fermataExecution_convertsHoldAndPauseAndKeepsIsPlayed() throws {
-        let execution = FermataExecution<BeatTime>(hold: .added(positiveBeats(1, 8)),
-                                                   pauseAfter: .added(positiveBeats(1, 4)),
-                                                   isPlayed: false)
+        let execution = FermataExecution<ScoreTime>(hold: .added(positiveDur(1, 8)),
+                                                    pauseAfter: .added(positiveDur(1, 4)),
+                                                    isPlayed: false)
         let converted = try doublingFermataConverter().fermataExecution(execution)
 
-        #expect(converted == FermataExecution(hold: .added(positiveBeats(1, 4)),
-                                              pauseAfter: .added(positiveBeats(1, 2)),
+        #expect(converted == FermataExecution(hold: .added(positiveDur(1, 4)),
+                                              pauseAfter: .added(positiveDur(1, 2)),
                                               isPlayed: false))
     }
 
     @Test
     func hold_added() throws {
-        #expect(try doublingFermataConverter().hold(.added(positiveBeats(1, 4))) == .added(positiveBeats(1, 2)))
+        #expect(try doublingFermataConverter().hold(.added(positiveDur(1, 4))) == .added(positiveDur(1, 2)))
     }
 
     @Test
@@ -66,10 +66,10 @@ extension FermataConverterTests {
 
     @Test
     func initAt_aSpanThatConvertsToZeroThrows() {
-        let converter = Converter(at: 1) { _ in beatTime(3) }
+        let converter = Converter(at: 1) { _ in scoreTime(3) }
 
         #expect(throws: ConversionFailure.self) {
-            try converter.positive(positiveBeats(1))
+            try converter.positive(positiveDur(1))
         }
     }
 
@@ -78,20 +78,20 @@ extension FermataConverterTests {
         //
         // Squaring times: a whole note from 1 ends at 2, spanning 4 − 1 = 3; from 0, it spans 1.
         //
-        let square = { (time: BeatTime) in beatTime(time.numberValue * time.numberValue) }
+        let square = { (time: ScoreTime) in scoreTime(time.numberValue * time.numberValue) }
 
-        #expect(try Converter(at: 1, times: square).positive(positiveBeats(1)) == positiveBeats(3))
-        #expect(try Converter(at: 0, times: square).positive(positiveBeats(1)) == positiveBeats(1))
+        #expect(try Converter(at: 1, times: square).positive(positiveDur(1)) == positiveDur(3))
+        #expect(try Converter(at: 0, times: square).positive(positiveDur(1)) == positiveDur(1))
     }
 
     @Test
     func initDuration_storesTheConversion() throws {
-        #expect(try doublingFermataConverter().duration(beats(frac(1, 4))) == beats(frac(1, 2)))
+        #expect(try doublingFermataConverter().duration(scoreDuration(frac(1, 4))) == scoreDuration(frac(1, 2)))
     }
 
     @Test
     func mark_caesura() throws {
-        let mark = Mark<BeatTime>.caesura(CaesuraExecution(pause: .seconds(positiveSeconds(1))))
+        let mark = Mark<ScoreTime>.caesura(CaesuraExecution(pause: .seconds(positiveSeconds(1))))
 
         #expect(try doublingFermataConverter().mark(mark) == mark)
     }
@@ -103,7 +103,7 @@ extension FermataConverterTests {
 
     @Test
     func pause_added() throws {
-        #expect(try doublingFermataConverter().pause(.added(positiveBeats(1, 4))) == .added(positiveBeats(1, 2)))
+        #expect(try doublingFermataConverter().pause(.added(positiveDur(1, 4))) == .added(positiveDur(1, 2)))
     }
 
     @Test
@@ -122,10 +122,10 @@ extension FermataConverterTests {
 
     @Test
     func positive_aZeroLengthThrows() {
-        let converter = Converter { _ in beats(0) }
+        let converter = Converter { _ in scoreDuration(0) }
 
         #expect(throws: ConversionFailure.self) {
-            try converter.positive(positiveBeats(1))
+            try converter.positive(positiveDur(1))
         }
     }
 }

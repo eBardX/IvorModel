@@ -13,7 +13,7 @@ struct HarpPedalTableTransformTests {
 // MARK: -
 
 extension HarpPedalTableTransformTests {
-    private typealias TableSB = HarpPedalTable<BeatTime>
+    private typealias TableSB = HarpPedalTable<ScoreTime>
 
     @Test
     func augment_anchor() throws {
@@ -144,7 +144,7 @@ extension HarpPedalTableTransformTests {
         var table = HarpPedalFixture.makeTable()
 
         let entryIDs = table.map(\.entryID)
-        let directedDuration = try #require(BeatTime(0).duration(to: 3))
+        let directedDuration = try #require(ScoreTime(0).duration(to: 3))
 
         try table.move(by: directedDuration, entryIDs: [entryIDs[1]])
 
@@ -157,7 +157,7 @@ extension HarpPedalTableTransformTests {
         var table = HarpPedalFixture.makeTable()
 
         let entryIDs = table.map(\.entryID)
-        let directedDuration = try #require(BeatTime(0).duration(to: 2))
+        let directedDuration = try #require(ScoreTime(0).duration(to: 2))
 
         try table.move(by: directedDuration, entryIDs: [entryIDs[1]])
 
@@ -172,7 +172,7 @@ extension HarpPedalTableTransformTests {
     func move_shiftsTimes() throws {
         var table = HarpPedalFixture.makeTable()
 
-        let directedDuration = try #require(BeatTime(0).duration(to: 2))
+        let directedDuration = try #require(ScoreTime(0).duration(to: 2))
 
         try table.move(by: directedDuration)
 
@@ -186,9 +186,9 @@ extension HarpPedalTableTransformTests {
         let entryID1 = table.insert(time: 0.49, pedals: .allNatural).entryID
         let entryID2 = table.insert(time: 4.49, pedals: HarpPedalFixture.fSharp).entryID
 
-        try table.quantize(using: BeatQuantizer(factors: [1]), entryIDs: [entryID1])
+        try table.quantize(using: ScoreQuantizer(factors: [1]), entryIDs: [entryID1])
 
-        #expect(table.map(\.time) == [0, BeatTime(4.49)])
+        #expect(table.map(\.time) == [0, ScoreTime(4.49)])
         #expect(table.map(\.entryID) == [entryID1, entryID2])
     }
 
@@ -201,7 +201,7 @@ extension HarpPedalTableTransformTests {
 
         let later = table.insert(time: 2.1, pedals: HarpPedalFixture.bFlat).entryID
 
-        try table.quantize(using: BeatQuantizer(factors: [1]))
+        try table.quantize(using: ScoreQuantizer(factors: [1]))
 
         //
         // 1.9 and 2.1 both snap to 2: one entry per time, and the later one's setting, in force
@@ -209,7 +209,7 @@ extension HarpPedalTableTransformTests {
         //
         #expect(table.map(\.time) == [0, 2])
         #expect(table.last?.entryID == later)
-        #expect(table[BeatTime(2)] == HarpPedalFixture.bFlat)
+        #expect(table[ScoreTime(2)] == HarpPedalFixture.bFlat)
     }
 
     @Test
@@ -219,7 +219,7 @@ extension HarpPedalTableTransformTests {
         table.insert(time: 0.49, pedals: .allNatural)
         table.insert(time: 3.6, pedals: HarpPedalFixture.fSharp)
 
-        try table.quantize(using: BeatQuantizer(factors: [1]))
+        try table.quantize(using: ScoreQuantizer(factors: [1]))
 
         #expect(table.map(\.time) == [0, 4])
     }
@@ -235,7 +235,7 @@ extension HarpPedalTableTransformTests {
         table.insert(time: 0, pedals: .allNatural)
         table.insert(time: 4, pedals: HarpPedalFixture.fSharp)
 
-        try table.reverse(within: BeatTime(0)...8)
+        try table.reverse(within: ScoreTime(0)...8)
 
         #expect(table.map(\.time) == [0, 4])
         #expect(table.map(\.pedals) == [HarpPedalFixture.fSharp, .allNatural])
@@ -260,7 +260,7 @@ extension HarpPedalTableTransformTests {
         // well, where F♯, holding longer, wins.
         //
         #expect(table.map(\.time) == [0, 10, 20])
-        #expect(table[BeatTime(10)] == HarpPedalFixture.fSharp)
+        #expect(table[ScoreTime(10)] == HarpPedalFixture.fSharp)
         #expect(table.map(\.entryID).contains(phraseID1))
     }
 
@@ -269,7 +269,7 @@ extension HarpPedalTableTransformTests {
         var table = HarpPedalFixture.makeTable()
 
         #expect(throws: TableSB.Error.invalidAnchor) {
-            try table.reverse(within: BeatTime(1)...8)
+            try table.reverse(within: ScoreTime(1)...8)
         }
     }
 
@@ -282,7 +282,7 @@ extension HarpPedalTableTransformTests {
         let first = table.insert(time: 2, pedals: HarpPedalFixture.fSharp).entryID
         let second = table.insert(time: 4, pedals: HarpPedalFixture.bFlat).entryID
 
-        try table.reverse(within: BeatTime(1)...8, entryIDs: [first, second])
+        try table.reverse(within: ScoreTime(1)...8, entryIDs: [first, second])
 
         //
         // Within 1…8: B♭ (4…8) mirrors to 1…5, F♯ (2…4) to 5…7, and the stretch before F♯
@@ -299,7 +299,7 @@ extension HarpPedalTableTransformTests {
         table.insert(time: 2, pedals: .allNatural)
         table.insert(time: 4, pedals: HarpPedalFixture.fSharp)
 
-        try table.reverse(within: BeatTime(0)...8)
+        try table.reverse(within: ScoreTime(0)...8)
 
         //
         // F♯ (4…8) mirrors to 0…4 and all natural (2…4) to 4…6. Before 2 the part wasn't
@@ -326,13 +326,13 @@ extension HarpPedalTableTransformTests {
         table.insert(time: 0, pedals: .allNatural)
         table.insert(time: 2, pedals: HarpPedalFixture.fSharp)
 
-        try table.reverse(within: BeatTime(0)...2)
+        try table.reverse(within: ScoreTime(0)...2)
 
         //
         // All natural holds for all of 0…2, so it starts at 0. F♯'s stretch ends where the
         // range does, so it has no length and mirrors to 0 as well, where all natural wins.
         //
         #expect(table.map(\.time) == [0])
-        #expect(table[BeatTime(0)] == .allNatural)
+        #expect(table[ScoreTime(0)] == .allNatural)
     }
 }

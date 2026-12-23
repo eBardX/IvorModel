@@ -8,12 +8,12 @@ extension Work {
     // MARK: Public Nested Types
 
     /// The musical content of a work: its parts, with their pitch notation and time basis, a key
-    /// table, and in beat time a tempo map and a meter table.
+    /// table, and in score time a tempo map and a meter table.
     ///
     /// The content holds a ``Work/Body`` with its concrete types. Read it through ``body`` with
     /// a generic function to handle every kind of content alike, or through ``cases`` to handle
     /// each kind in its own way. Make content with the static methods named after the cases,
-    /// such as ``standardBeat(_:_:_:_:)``, or ``empty(timeBasis:pitchNotation:)``.
+    /// such as ``standardScore(_:_:_:_:)``, or ``empty(timeBasis:pitchNotation:)``.
     public struct Content {
 
         // MARK: Public Instance Properties
@@ -39,7 +39,7 @@ extension Work.Content {
 
     // MARK: Public Type Methods
 
-    /// Returns beat-time content in absolute (frequency) pitch notation.
+    /// Returns score-time content in absolute (frequency) pitch notation.
     ///
     /// - Parameter parts:      The parts, in score order.
     /// - Parameter tempoMap:   The tempo map.
@@ -47,14 +47,14 @@ extension Work.Content {
     /// - Parameter keyTable:   The key table.
     ///
     /// - Returns:  The content.
-    public static func absoluteBeat(_ parts: [Part<BeatTime, Frequency>],
-                                    _ tempoMap: TempoMap,
-                                    _ meterTable: MeterTable,
-                                    _ keyTable: KeyTable<BeatTime>) -> Self {
-        Self(body: Work.BeatBody(parts: parts,
-                                 tempoMap: tempoMap,
-                                 meterTable: meterTable,
-                                 keyTable: keyTable))
+    public static func absoluteScore(_ parts: [Part<ScoreTime, Frequency>],
+                                     _ tempoMap: TempoMap,
+                                     _ meterTable: MeterTable,
+                                     _ keyTable: KeyTable<ScoreTime>) -> Self {
+        Self(body: Work.ScoreBody(parts: parts,
+                                  tempoMap: tempoMap,
+                                  meterTable: meterTable,
+                                  keyTable: keyTable))
     }
 
     /// Returns wall-time content in absolute (frequency) pitch notation.
@@ -71,7 +71,7 @@ extension Work.Content {
 
     /// Returns content with no parts in the given time basis and pitch notation.
     ///
-    /// Every content gets an empty key table, and beat-time content also an empty tempo map with
+    /// Every content gets an empty key table, and score-time content also an empty tempo map with
     /// the default tempo and an empty meter table.
     ///
     /// - Parameter timeBasis:      The time basis of the content.
@@ -81,27 +81,27 @@ extension Work.Content {
     public static func empty(timeBasis: TimeBasis,
                              pitchNotation: PitchNotation) -> Self {
         switch (pitchNotation, timeBasis) {
-        case (.absolute, .beat):
-            Self(body: Work.BeatBody<Frequency>())
+        case (.absolute, .score):
+            Self(body: Work.ScoreBody<Frequency>())
 
         case (.absolute, .wall):
             Self(body: Work.WallBody<Frequency>())
 
-        case (.keyboard, .beat):
-            Self(body: Work.BeatBody<NoteNumber>())
+        case (.keyboard, .score):
+            Self(body: Work.ScoreBody<NoteNumber>())
 
         case (.keyboard, .wall):
             Self(body: Work.WallBody<NoteNumber>())
 
-        case (.standard, .beat):
-            Self(body: Work.BeatBody<Pitch>())
+        case (.standard, .score):
+            Self(body: Work.ScoreBody<Pitch>())
 
         case (.standard, .wall):
             Self(body: Work.WallBody<Pitch>())
         }
     }
 
-    /// Returns beat-time content in keyboard (MIDI note number) pitch notation.
+    /// Returns score-time content in keyboard (MIDI note number) pitch notation.
     ///
     /// - Parameter parts:      The parts, in score order.
     /// - Parameter tempoMap:   The tempo map.
@@ -109,14 +109,14 @@ extension Work.Content {
     /// - Parameter keyTable:   The key table.
     ///
     /// - Returns:  The content.
-    public static func keyboardBeat(_ parts: [Part<BeatTime, NoteNumber>],
-                                    _ tempoMap: TempoMap,
-                                    _ meterTable: MeterTable,
-                                    _ keyTable: KeyTable<BeatTime>) -> Self {
-        Self(body: Work.BeatBody(parts: parts,
-                                 tempoMap: tempoMap,
-                                 meterTable: meterTable,
-                                 keyTable: keyTable))
+    public static func keyboardScore(_ parts: [Part<ScoreTime, NoteNumber>],
+                                     _ tempoMap: TempoMap,
+                                     _ meterTable: MeterTable,
+                                     _ keyTable: KeyTable<ScoreTime>) -> Self {
+        Self(body: Work.ScoreBody(parts: parts,
+                                  tempoMap: tempoMap,
+                                  meterTable: meterTable,
+                                  keyTable: keyTable))
     }
 
     /// Returns wall-time content in keyboard (MIDI note number) pitch notation.
@@ -131,7 +131,7 @@ extension Work.Content {
                                  keyTable: keyTable))
     }
 
-    /// Returns beat-time content in standard (staff) pitch notation.
+    /// Returns score-time content in standard (staff) pitch notation.
     ///
     /// - Parameter parts:      The parts, in score order.
     /// - Parameter tempoMap:   The tempo map.
@@ -139,14 +139,14 @@ extension Work.Content {
     /// - Parameter keyTable:   The key table.
     ///
     /// - Returns:  The content.
-    public static func standardBeat(_ parts: [Part<BeatTime, Pitch>],
-                                    _ tempoMap: TempoMap,
-                                    _ meterTable: MeterTable,
-                                    _ keyTable: KeyTable<BeatTime>) -> Self {
-        Self(body: Work.BeatBody(parts: parts,
-                                 tempoMap: tempoMap,
-                                 meterTable: meterTable,
-                                 keyTable: keyTable))
+    public static func standardScore(_ parts: [Part<ScoreTime, Pitch>],
+                                     _ tempoMap: TempoMap,
+                                     _ meterTable: MeterTable,
+                                     _ keyTable: KeyTable<ScoreTime>) -> Self {
+        Self(body: Work.ScoreBody(parts: parts,
+                                  tempoMap: tempoMap,
+                                  meterTable: meterTable,
+                                  keyTable: keyTable))
     }
 
     /// Returns wall-time content in standard (staff) pitch notation.
@@ -166,20 +166,20 @@ extension Work.Content {
     /// The content as one of six cases, one for each pitch notation and time basis.
     public var cases: Cases {
         switch body {
-        case let body as Work.BeatBody<Frequency>:
-            .absoluteBeat(body.parts, body.tempoMap, body.meterTable, body.keyTable)
+        case let body as Work.ScoreBody<Frequency>:
+            .absoluteScore(body.parts, body.tempoMap, body.meterTable, body.keyTable)
 
         case let body as Work.WallBody<Frequency>:
             .absoluteWall(body.parts, body.keyTable)
 
-        case let body as Work.BeatBody<NoteNumber>:
-            .keyboardBeat(body.parts, body.tempoMap, body.meterTable, body.keyTable)
+        case let body as Work.ScoreBody<NoteNumber>:
+            .keyboardScore(body.parts, body.tempoMap, body.meterTable, body.keyTable)
 
         case let body as Work.WallBody<NoteNumber>:
             .keyboardWall(body.parts, body.keyTable)
 
-        case let body as Work.BeatBody<Pitch>:
-            .standardBeat(body.parts, body.tempoMap, body.meterTable, body.keyTable)
+        case let body as Work.ScoreBody<Pitch>:
+            .standardScore(body.parts, body.tempoMap, body.meterTable, body.keyTable)
 
         case let body as Work.WallBody<Pitch>:
             .standardWall(body.parts, body.keyTable)
@@ -296,20 +296,20 @@ extension Work.Content: Codable {
                                              forKey: .timeBasis)
 
         switch (pitchNotation, timeBasis) {
-        case (.absolute, .beat):
-            self = try Self(body: Self._decodeBeatBody(Work.BeatBody<Frequency>.self, from: container))
+        case (.absolute, .score):
+            self = try Self(body: Self._decodeScoreBody(Work.ScoreBody<Frequency>.self, from: container))
 
         case (.absolute, .wall):
             self = try Self(body: Self._decodeWallBody(Work.WallBody<Frequency>.self, from: container))
 
-        case (.keyboard, .beat):
-            self = try Self(body: Self._decodeBeatBody(Work.BeatBody<NoteNumber>.self, from: container))
+        case (.keyboard, .score):
+            self = try Self(body: Self._decodeScoreBody(Work.ScoreBody<NoteNumber>.self, from: container))
 
         case (.keyboard, .wall):
             self = try Self(body: Self._decodeWallBody(Work.WallBody<NoteNumber>.self, from: container))
 
-        case (.standard, .beat):
-            self = try Self(body: Self._decodeBeatBody(Work.BeatBody<Pitch>.self, from: container))
+        case (.standard, .score):
+            self = try Self(body: Self._decodeScoreBody(Work.ScoreBody<Pitch>.self, from: container))
 
         case (.standard, .wall):
             self = try Self(body: Self._decodeWallBody(Work.WallBody<Pitch>.self, from: container))
@@ -338,7 +338,7 @@ extension Work.Content: Codable {
         try Self._encodeParts(of: body,
                               into: &container)
 
-        if let body = body as? any Work.BeatTimeBody {
+        if let body = body as? any Work.ScoreTimeBody {
             try container.encode(body.tempoMap,
                                  forKey: .tempoMap)
 
@@ -363,16 +363,16 @@ extension Work.Content: Codable {
 
     // MARK: Private Type Methods
 
-    private static func _decodeBeatBody<PitchType>(_ type: Work.BeatBody<PitchType>.Type,
-                                                   from container: KeyedDecodingContainer<CodingKeys>) throws -> Work.BeatBody<PitchType> {
-        try Work.BeatBody(parts: container.decode([Part<BeatTime, PitchType>].self,
-                                                  forKey: .parts),
-                          tempoMap: container.decode(TempoMap.self,
-                                                     forKey: .tempoMap).normalizingExtraNames(),
-                          meterTable: container.decode(MeterTable.self,
-                                                       forKey: .meterTable),
-                          keyTable: container.decode(KeyTable<BeatTime>.self,
-                                                     forKey: .keyTable))
+    private static func _decodeScoreBody<PitchType>(_ type: Work.ScoreBody<PitchType>.Type,
+                                                    from container: KeyedDecodingContainer<CodingKeys>) throws -> Work.ScoreBody<PitchType> {
+        try Work.ScoreBody(parts: container.decode([Part<ScoreTime, PitchType>].self,
+                                                   forKey: .parts),
+                           tempoMap: container.decode(TempoMap.self,
+                                                      forKey: .tempoMap).normalizingExtraNames(),
+                           meterTable: container.decode(MeterTable.self,
+                                                        forKey: .meterTable),
+                           keyTable: container.decode(KeyTable<ScoreTime>.self,
+                                                      forKey: .keyTable))
     }
 
     private static func _decodeWallBody<PitchType>(_ type: Work.WallBody<PitchType>.Type,
