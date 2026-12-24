@@ -72,15 +72,6 @@ extension WorkWarpTests {
     }
 
     @Test
-    func unwarped_scoreTimeContent_returnsNil() {
-        let tempoMap = TempoMap()
-
-        #expect(Work(content: .absoluteScore([], tempoMap, MeterTable(), KeyTable())).unwarped(using: tempoMap) == nil)
-        #expect(Work(content: .keyboardScore([], tempoMap, MeterTable(), KeyTable())).unwarped(using: tempoMap) == nil)
-        #expect(Work(content: .standardScore([], tempoMap, MeterTable(), KeyTable())).unwarped(using: tempoMap) == nil)
-    }
-
-    @Test
     func unwarped_convertsPedalTimes() throws {
         var tempoMap = TempoMap()
 
@@ -163,6 +154,15 @@ extension WorkWarpTests {
         let result = try #require(work.unwarped(using: TempoMap()))
 
         #expect(result.isLocked == false)
+    }
+
+    @Test
+    func unwarped_scoreTimeContent_returnsNil() {
+        let tempoMap = TempoMap()
+
+        #expect(Work(content: .absoluteScore([], tempoMap, MeterTable(), KeyTable())).unwarped(using: tempoMap) == nil)
+        #expect(Work(content: .keyboardScore([], tempoMap, MeterTable(), KeyTable())).unwarped(using: tempoMap) == nil)
+        #expect(Work(content: .standardScore([], tempoMap, MeterTable(), KeyTable())).unwarped(using: tempoMap) == nil)
     }
 
     @Test

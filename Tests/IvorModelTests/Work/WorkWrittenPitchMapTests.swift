@@ -6,6 +6,7 @@ import IvorTiming
 import IvorTuning
 import Testing
 import XestiNumbers
+import XestiTools
 
 struct WorkWrittenPitchMapTests {
 }
@@ -13,6 +14,44 @@ struct WorkWrittenPitchMapTests {
 // MARK: -
 
 extension WorkWrittenPitchMapTests {
+    @Test
+    func aClefThatReadsAtPitchStandsInForTheTransposition() throws {
+        var part = Part<ScoreTime, Pitch>(name: "Guitar")
+
+        part.instrumentTable.insert(time: 0, instrumentID: instrumentID("Guitar8vb"))
+        part.instrumentTable.insert(time: 4, instrumentID: instrumentID("ClarinetBb"))
+
+        for (clef, expected) in [("treble8vb", Pitch.c4), ("treble", "C5"), ("bass", "C5"), ("nonsense", "C5")] {
+            part.strands[0].extras = Extras(elements: [Extra(name: Extra.exportClef.name, values: [.string(clef)])])
+
+            let work = try makeTransposingWork(part, keys: [])
+
+            for map in [work.writtenPitchMap(for: part), work.writtenPitchMap(for: part, strand: part.strands[0])] {
+                #expect(map.writtenPitch(forConcert: .c4, at: 0) == expected)
+                #expect(map.concertPitch(forWritten: expected, at: 0) == .c4)
+                #expect(map.writtenPitch(forConcert: .c4, at: 4) == "D4")
+            }
+        }
+    }
+
+    @Test
+    func aStrandTakesItsStaffsClefAndAPartNeedsThemAllToAgree() throws {
+        var instruments = InstrumentTable<ScoreTime>()
+
+        instruments.insert(time: 0, instrumentID: instrumentID("Guitar8vb"))
+
+        let part = Part<ScoreTime, Pitch>(name: "Guitars",
+                                          strands: [staffStrand(1, "treble"),
+                                                    staffStrand(2, "treble8vb"),
+                                                    staffStrand(2, nil),
+                                                    staffStrand(3, nil)],
+                                          instrumentTable: instruments)
+        let work = try makeTransposingWork(part, keys: [])
+
+        #expect(part.strands.map { work.writtenPitchMap(for: part, strand: $0).isIdentity } == [false, true, true, false])
+        #expect(!work.writtenPitchMap(for: part).isIdentity)
+    }
+
     @Test
     func concertPitch_undoesWrittenPitch() throws {
         let (work, part) = try makeTransposingWork()

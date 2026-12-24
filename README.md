@@ -57,7 +57,7 @@ To add IvorModel to a Swift package, add it to the `dependencies` in your
 ```swift
 dependencies: [
     .package(url: "https://github.com/eBardX/IvorModel.git",
-             .upToNextMinor(from: "0.45.0"))
+             .upToNextMinor(from: "0.87.0"))
 ]
 ```
 
@@ -76,11 +76,12 @@ Dependencies…** and enter the repository URL:
 https://github.com/eBardX/IvorModel.git
 ```
 
-IvorModel depends on [IvorSMPTE][ivorsmpte], [IvorTiming][ivortiming],
-[IvorTuning][ivortuning], [XestiArchive][xestiarchive],
-[XestiMarkov][xestimarkov], [XestiNumbers][xestinumbers],
-[XestiSexp][xestisexp], and [XestiTools][xestitools]; the Swift Package
-Manager resolves them automatically.
+IvorModel depends on [IvorInstrument][ivorinstrument], [IvorSMPTE][ivorsmpte],
+[IvorTiming][ivortiming], [IvorTuning][ivortuning],
+[XestiArchive][xestiarchive], [XestiMarkov][xestimarkov],
+[XestiNumbers][xestinumbers], [XestiSexp][xestisexp], and
+[XestiTools][xestitools]; the Swift Package Manager resolves them
+automatically.
 
 ## <a name="quick_start">Quick Start</a>
 
@@ -98,26 +99,38 @@ var work = Work(name: "Etude",
                                 pitchNotation: .standard))
 let melody = try work.addPart(name: "Melody")
 
-let notes: [(ScoreTime, String)] = [(0, "C4"), (1, "E4"), (2, "G4"), (3, "E4"),
-                                   (4, "C4"), (5, "G3"), (6, "C4")]
+// Seven quarter notes. Score time counts whole notes, so a quarter note is 1/4.
+let pitches = ["C4", "E4", "G4", "E4", "C4", "G3", "C4"]
 
 try work.modifyPart(melody, as: Part<ScoreTime, Pitch>.self) { part in
-    for (attack, name) in notes {
-        part.noteTable.insert(attack: attack,
-                              duration: 1,
-                              pitch: Pitch(plain: name)!)
+    part.modifyStrand(part.strandIDs[0]) { strand in
+        var attack = ScoreTime.zero
+
+        for name in pitches {
+            strand.noteTable.insert(attack: attack,
+                                    duration: .quarter,
+                                    pitch: Pitch(plain: name)!)
+            attack += .quarter
+        }
     }
 }
 
+// In 3/4, starting with a one-beat pickup.
+try work.modifyMeterTable { table in
+    _ = try? table.insert(scoreTime: .zero, meter: Meter(plain: "3/4")!)
+    try? table.setPickup(.quarter)
+}
+
 // Transpose it up a fifth, then convert it to wall time and MIDI note numbers.
-try work.transpose(by: DirectedInterval(interval: .perfect5, direction: .ascending))
+try work.transpose(by: DirectedInterval(interval: .perfect5,
+                                        direction: .ascending))
 
 let midi = try work.convert(timeBasis: .wall,
                             pitchNotation: .keyboard)!
 
 // Learn the melody, and generate a 12-note variation of it.
 let template = try Template.analyzeNoteEvents(in: work,
-                                              at: 0,
+                                              scope: Work.Scope(parts: [melody]),
                                               maximumOrder: 2,
                                               name: "Melody")
 let options  = Template.GenerationOptions<ScoreTime, Pitch>(order: 1,
@@ -159,16 +172,17 @@ John Gary Pusey (ebardx@gmail.com)
 
 IvorModel is available under [the MIT license][license].
 
-[docc]:          https://www.swift.org/documentation/docc/
-[guide]:         https://eBardX.github.io/ivor-packages-docs/documentation/ivormodel/usingivormodel
-[ivorsmpte]:     https://github.com/eBardX/IvorSMPTE
-[ivortiming]:    https://github.com/eBardX/IvorTiming
-[ivortuning]:    https://github.com/eBardX/IvorTuning
-[license]:       https://github.com/eBardX/IvorModel/blob/main/LICENSE.md
-[refdoc]:        https://eBardX.github.io/ivor-packages-docs/documentation/ivormodel
-[spm]:           https://swift.org/package-manager/
-[xestiarchive]:  https://github.com/eBardX/XestiArchive
-[xestimarkov]:   https://github.com/eBardX/XestiMarkov
-[xestinumbers]:  https://github.com/eBardX/XestiNumbers
-[xestisexp]:     https://github.com/eBardX/XestiSexp
-[xestitools]:    https://github.com/eBardX/XestiTools
+[docc]:           https://www.swift.org/documentation/docc/
+[guide]:          https://eBardX.github.io/ivor-packages-docs/documentation/ivormodel/usingivormodel
+[ivorinstrument]: https://github.com/eBardX/IvorInstrument
+[ivorsmpte]:      https://github.com/eBardX/IvorSMPTE
+[ivortiming]:     https://github.com/eBardX/IvorTiming
+[ivortuning]:     https://github.com/eBardX/IvorTuning
+[license]:        https://github.com/eBardX/IvorModel/blob/main/LICENSE.md
+[refdoc]:         https://eBardX.github.io/ivor-packages-docs/documentation/ivormodel
+[spm]:            https://swift.org/package-manager/
+[xestiarchive]:   https://github.com/eBardX/XestiArchive
+[xestimarkov]:    https://github.com/eBardX/XestiMarkov
+[xestinumbers]:   https://github.com/eBardX/XestiNumbers
+[xestisexp]:      https://github.com/eBardX/XestiSexp
+[xestitools]:     https://github.com/eBardX/XestiTools

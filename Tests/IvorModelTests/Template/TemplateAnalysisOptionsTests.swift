@@ -15,27 +15,6 @@ struct TemplateAnalysisOptionsTests {
 
 extension TemplateAnalysisOptionsTests {
     @Test
-    func analyzeNoteEvents_scoreGrid_mergesStaggeredChord() throws {
-        let work = makeStandardScoreWork([(0, 1, .c4),
-                                          (Number(numerator: 1, denominator: 32), 1, .e4)])
-
-        let exact = try jointNoteEvents(of: Template.analyzeNoteEvents(in: work,
-                                                                       scope: .all,
-                                                                       maximumOrder: 1,
-                                                                       name: "Test"))
-
-        #expect(exact.count == 3)
-
-        let states = try jointNoteEvents(of: Template.analyzeNoteEvents(in: work,
-                                                                        scope: .all,
-                                                                        options: .init(maximumOrder: 1,
-                                                                                       timing: .grid(factors: [4])),
-                                                                        name: "Test"))
-
-        #expect(states == [NoteEvent(pitches: [.c4, .e4], duration: 1)])
-    }
-
-    @Test
     func analyzeNoteEvents_cents_roundsAndMergesPitches() throws {
         //
         // Each is within half a cent of 440 Hz.
@@ -157,6 +136,27 @@ extension TemplateAnalysisOptionsTests {
             .map(\.duration)
 
         #expect(durations == [wallDuration(500)])
+    }
+
+    @Test
+    func analyzeNoteEvents_scoreGrid_mergesStaggeredChord() throws {
+        let work = makeStandardScoreWork([(0, 1, .c4),
+                                          (Number(numerator: 1, denominator: 32), 1, .e4)])
+
+        let exact = try jointNoteEvents(of: Template.analyzeNoteEvents(in: work,
+                                                                       scope: .all,
+                                                                       maximumOrder: 1,
+                                                                       name: "Test"))
+
+        #expect(exact.count == 3)
+
+        let states = try jointNoteEvents(of: Template.analyzeNoteEvents(in: work,
+                                                                        scope: .all,
+                                                                        options: .init(maximumOrder: 1,
+                                                                                       timing: .grid(factors: [4])),
+                                                                        name: "Test"))
+
+        #expect(states == [NoteEvent(pitches: [.c4, .e4], duration: 1)])
     }
 
     @Test

@@ -170,7 +170,8 @@ extension TemplateGenerationOptionsTests {
                                                   (Options(mixing: .blend(with: 0, weight: 1)), .invalidMixing),
                                                   (Options(mixing: .morph(to: 0, over: 0, curve: .linear)), .invalidMixing),
                                                   (Options(mixing: .morph(to: 0, over: 4, curve: .power(-1))), .invalidMixing),
-                                                  (Options(cadence: .init(pitches: [], minimumLength: .noteCount(0))), .invalidLimit)]
+                                                  (Options(cadence: .init(pitches: [], minimumLength: .noteCount(0))), .invalidLimit),
+                                                  (Options(startDuration: 0), .invalidLimit)]
 
         for (options, error) in cases {
             #expect(throws: error) {

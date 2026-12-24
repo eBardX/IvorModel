@@ -69,6 +69,12 @@ extension RenderingDefaults {
     public static let mordentMaximumShare = Proportion(numberValue: Number(numerator: 1,
                                                                            denominator: 2)).require()
 
+    /// How much an ornament speeds up when a score says only that it does, as MusicXML’s
+    /// `accelerate` does: to one and a half times its starting rate. Rendering never falls back
+    /// on it; an ornament with no acceleration is steady.
+    public static let ornamentAcceleration = OrnamentAcceleration(numberValue: Number(numerator: 3,
+                                                                                      denominator: 2)).require()
+
     /// How fast trills, mordents and unmeasured tremolos alternate: 12 notes per second.
     public static let ornamentRate = NotesPerSecond(numberValue: 12).require()
 

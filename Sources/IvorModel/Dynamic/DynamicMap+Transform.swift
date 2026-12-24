@@ -150,7 +150,7 @@ extension DynamicMap {
     ///
     /// A ramp is reversed by its endpoints only. Its curve isn’t flipped: the reversed ramp is
     /// interpolated just as a ramp written in that direction would be, so a crescendo becomes a
-    /// diminuendo like any other, not the crescendo run backwards in time.
+    /// diminuendo like any other, not the crescendo run backward in time.
     ///
     /// - Parameter timeRange:  The time range to mirror entry times around. `nil` resolves to the
     ///                         map’s own time range, or — when `entryIDs` is non-`nil` — the

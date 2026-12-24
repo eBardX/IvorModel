@@ -135,15 +135,18 @@ extension NoteTableConverterTests {
 
     @Test
     func ornamentExecution_keepsEverythingButTheRate() throws {
+        let acceleration = RenderingDefaults.ornamentAcceleration
         let execution = ScoreNotes.OrnamentExecution(startNote: .partner,
                                                      partnerRule: .diatonic,
                                                      rate: .noteValue(positiveDur(1, 32)),
-                                                     extent: .span(proportion(1, 2)))
+                                                     extent: .span(proportion(1, 2)),
+                                                     acceleration: acceleration)
 
         #expect(try swappingNoteConverter().ornamentExecution(execution) == ScoreNotes.OrnamentExecution(startNote: .partner,
                                                                                                          partnerRule: .diatonic,
                                                                                                          rate: .noteValue(positiveDur(1, 16)),
-                                                                                                         extent: .span(proportion(1, 2))))
+                                                                                                         extent: .span(proportion(1, 2)),
+                                                                                                         acceleration: acceleration))
     }
 
     @Test

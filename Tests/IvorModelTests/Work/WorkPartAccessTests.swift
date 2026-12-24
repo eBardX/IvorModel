@@ -23,6 +23,17 @@ extension WorkPartAccessTests {
     }
 
     @Test
+    func modifyKeyTable_lockedThrows() {
+        var work = makeKeyWork(KeyTable())
+
+        work.isLocked = true
+
+        #expect(throws: Work.Error.workIsLocked) {
+            try work.modifyScoreKeyTable { _ in }
+        }
+    }
+
+    @Test
     func modifyKeyTable_scoreWork() throws {
         var work = makeKeyWork(KeyTable())
 
@@ -34,17 +45,6 @@ extension WorkPartAccessTests {
 
         #expect(result == 1)
         #expect(work.scoreKeyTable?.first?.key == key(3))
-    }
-
-    @Test
-    func modifyKeyTable_lockedThrows() {
-        var work = makeKeyWork(KeyTable())
-
-        work.isLocked = true
-
-        #expect(throws: Work.Error.workIsLocked) {
-            try work.modifyScoreKeyTable { _ in }
-        }
     }
 
     @Test
@@ -250,20 +250,6 @@ extension WorkPartAccessTests {
     }
 
     @Test
-    func modifyTempoMap_scoreContent_editsTempoMap() throws {
-        var work = Work(content: .keyboardScore([], TempoMap(), MeterTable(), KeyTable()))
-
-        let inserted = try work.modifyTempoMap {
-            $0.insert(scoreTime: 1, tempo: .default)
-        }
-
-        let entryIDs = work.tempoMap?.map(\.entryID) ?? []
-
-        #expect(inserted?.inserted == true)
-        #expect(entryIDs == [inserted?.entryID])
-    }
-
-    @Test
     func modifyTempoMap_lockedWork_throws() {
         var work = Work(content: .standardScore([], TempoMap(), MeterTable(), KeyTable()))
         var bodyCalled = false
@@ -277,6 +263,20 @@ extension WorkPartAccessTests {
         }
         #expect(!bodyCalled)
         #expect(work.tempoMap?.isEmpty == true)
+    }
+
+    @Test
+    func modifyTempoMap_scoreContent_editsTempoMap() throws {
+        var work = Work(content: .keyboardScore([], TempoMap(), MeterTable(), KeyTable()))
+
+        let inserted = try work.modifyTempoMap {
+            $0.insert(scoreTime: 1, tempo: .default)
+        }
+
+        let entryIDs = work.tempoMap?.map(\.entryID) ?? []
+
+        #expect(inserted?.inserted == true)
+        #expect(entryIDs == [inserted?.entryID])
     }
 
     @Test

@@ -1,5 +1,6 @@
 // © 2026 John Gary Pusey (see LICENSE.md)
 
+internal import Foundation
 internal import IvorTiming
 internal import XestiNumbers
 internal import XestiTools
@@ -17,7 +18,9 @@ extension Renderer {
     // the rate, at least three, so it starts and ends on the main note (an even number, at least
     // two, when it starts on the partner); with a repeated or written partner, it's equal notes
     // at the rate. A count sounds the partner that many times at the rate, compressed if needed
-    // to fit half the note.
+    // to fit half the note. With an acceleration, each note is longer or shorter than the one
+    // before by the same factor, from the rate to that multiple of it, and a span takes as many
+    // notes as that allows.
     //
     internal func pieces(of index: Int,
                          from start: Number,
@@ -51,12 +54,12 @@ extension Renderer {
         var pieces: [Piece] = []
         var time = start
 
-        for isPartner in pattern.sequence {
-            pieces.append(Piece(end: time + pattern.each,
+        for (isPartner, length) in pattern {
+            pieces.append(Piece(end: time + length,
                                 partner: isPartner && !isRepeat ? partner : nil,
                                 start: time))
 
-            time += pattern.each
+            time += length
         }
 
         if time < end {
@@ -72,6 +75,19 @@ extension Renderer {
     }
 
     // MARK: Private Type Methods
+
+    //
+    // How many notes fill a span that would hold `notes` at a steady rate, before rounding: the
+    // number whose lengths (see `_relativeLengths(_:_:)`) add up to it. The lengths between the
+    // first and last average `(1 - 1 / acceleration) / ln(acceleration)`, near enough.
+    //
+    private static func _acceleratedCount(_ notes: Number,
+                                          _ acceleration: Double) -> Number {
+        let last = 1 / acceleration
+        let average = (1 - last) / log(acceleration)
+
+        return Number(floatLiteral: 1 + (notes.doubleValue - (1 + last) / 2) / average)
+    }
 
     //
     // A trill, a tremolo and an ornament with no sign fill their note; a mordent sounds its
@@ -99,6 +115,38 @@ extension Renderer {
 
     private static func _oddNear(_ value: Number) -> Int {
         max(3, _nearest((value - 1) / 2) * 2 + 1)
+    }
+
+    //
+    // The lengths of `count` notes, each the same multiple of the one before, the last
+    // `1 / acceleration` of the first. The first is 1.
+    //
+    private static func _relativeLengths(_ count: Int,
+                                         _ acceleration: Double) -> [Double] {
+        (0..<count).map { pow(acceleration, -Double($0) / Double(max(1, count - 1))) }
+    }
+
+    //
+    // `total` shared out in proportion to `lengths`. The shares are rounded, far more finely than
+    // the shortest of them, so that they're rational, and add up to it exactly.
+    //
+    private static func _share(_ total: Number,
+                               _ lengths: [Double]) -> [Number] {
+        let scale = 100_000 * lengths.count
+        let sum = lengths.reduce(0, +)
+        var elapsed = 0.0
+        var previous = 0
+
+        return lengths.indices.map { index in
+            elapsed += lengths[index]
+
+            let next = index == lengths.indices.last ? scale : Int((elapsed / sum * Double(scale)).rounded())
+
+            defer { previous = next }
+
+            return total * Number(numerator: next - previous,
+                                  denominator: scale)
+        }
     }
 
     // MARK: Private Instance Methods
@@ -157,25 +205,35 @@ extension Renderer {
     }
 
     //
-    // Which notes the alternation sounds (`true` for the partner) and how long each lasts.
+    // The notes the alternation sounds: whether each is the partner, and how long it lasts.
     //
     private func _pattern(of ornament: NoteTable<TimeType, PitchType>.Ornament,
                           extent: OrnamentExtent,
                           startsOnPartner: Bool,
                           length: Number,
-                          noteLength: Number) -> (sequence: [Bool], each: Number) {
+                          noteLength: Number) -> [(isPartner: Bool, length: Number)] {
+        let acceleration = ornament.execution?.acceleration.flatMap { $0.numberValue == 1 ? nil : $0.numberValue.doubleValue }
+        let lengths: [Number]
+
         switch extent {
         case let .count(alternations):
             let partners = Int(alternations.uintValue)
             let count = startsOnPartner ? 2 * partners - 1 : 2 * partners
-            let sequence = (0..<count).map { startsOnPartner ? $0.isMultiple(of: 2) : !$0.isMultiple(of: 2) }
-            let maximum = RenderingDefaults.mordentMaximumShare.numberValue * length / Number(count)
+            let maximum = RenderingDefaults.mordentMaximumShare.numberValue * length
 
-            return (sequence, min(noteLength, maximum))
+            if let acceleration {
+                let relative = Self._relativeLengths(count, acceleration)
+                let total = noteLength * Number(floatLiteral: relative.reduce(0, +)).exact
+
+                lengths = Self._share(min(total, maximum), relative)
+            } else {
+                lengths = Array(repeating: min(noteLength, maximum / Number(count)), count: count)
+            }
 
         case let .span(share):
             let fill = share.numberValue * length
-            let notes = fill / noteLength
+            let steady = fill / noteLength
+            let notes = acceleration.map { Self._acceleratedCount(steady, $0) } ?? steady
             let count = switch ornament.partner {
             case .pitches:
                 max(2, Self._nearest(notes))
@@ -189,9 +247,16 @@ extension Renderer {
             case .step:
                 Self._oddNear(notes)
             }
-            let sequence = (0..<count).map { startsOnPartner ? $0.isMultiple(of: 2) : !$0.isMultiple(of: 2) }
 
-            return (sequence, fill / Number(count))
+            lengths = if let acceleration {
+                Self._share(fill, Self._relativeLengths(count, acceleration))
+            } else {
+                Array(repeating: fill / Number(count), count: count)
+            }
+        }
+
+        return lengths.enumerated().map { index, length in
+            (index.isMultiple(of: 2) == startsOnPartner, length)
         }
     }
 

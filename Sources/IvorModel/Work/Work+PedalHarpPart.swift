@@ -72,7 +72,7 @@ extension Work {
             case let .score(scoreTime):
                 from = scoreTime
 
-            case .none:
+            case nil:
                 from = nil
 
             default:
@@ -102,11 +102,11 @@ extension Work {
             let from: WallTime?
 
             switch time {
-            case .none:
-                from = nil
-
             case let .wall(wallTime):
                 from = wallTime
+
+            case nil:
+                from = nil
 
             default:
                 throw .timeBasisMismatch(expected: .wall)

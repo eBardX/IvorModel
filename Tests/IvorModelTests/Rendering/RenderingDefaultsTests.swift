@@ -75,6 +75,11 @@ extension RenderingDefaultsTests {
     }
 
     @Test
+    func ornamentAcceleration() {
+        #expect(RenderingDefaults.ornamentAcceleration.numberValue == frac(3, 2))
+    }
+
+    @Test
     func ornamentRate() {
         #expect(RenderingDefaults.ornamentRate == notesPerSecond(12))
     }

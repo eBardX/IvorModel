@@ -51,13 +51,14 @@ extension Extra {
     /// The clef of the staff a ``Strand`` is written on, for the exporters that write staves
     /// (see ``exportStaff``): one of `"treble"`, `"bass"`, `"alto"`, `"tenor"`, `"treble8vb"`,
     /// `"percussion"`. The first strand on a staff that has one gives the staff its clef. The
-    /// model stores it and never reads it. Payload: a single `.string`.
+    /// model reads it only to tell written pitch (see ``Work/WrittenPitchMap``). Payload: a
+    /// single `.string`.
     public static let exportClef = Self(name: "exportClef")
 
     /// The staff, within its part and counting from 1, a ``Strand`` is written on, for the
     /// exporters that write staves; strands with the same number share a staff, as voices.
-    /// Without it, an exporter works the layout out. The model stores it and never reads it.
-    /// Payload: a single `.int`.
+    /// Without it, an exporter works the layout out. The model reads it only to find the clef
+    /// of a strand with none of its own (see ``exportClef``). Payload: a single `.int`.
     public static let exportStaff = Self(name: "exportStaff")
 
     /// The voice, within its staff and counting from 1, a ``NoteTable`` note was written in,

@@ -121,17 +121,6 @@ extension WorkTransformSupportTests {
     }
 
     @Test
-    func mapKeys_score_replacesEveryKey() throws {
-        var work = try makeKeyWork(makeKeyTable([(0, 2), (1, -1)]))
-
-        try work.mapKeys { _ in key(0) }
-
-        let keyTable = try #require(work.scoreKeyTable)
-
-        #expect(keyTable.map(\.key) == [key(0), key(0)])
-    }
-
-    @Test
     func mapKeys_lockedWorkThrows() throws {
         var work = try makeKeyWork(makeKeyTable([(0, 2)]))
 
@@ -140,6 +129,17 @@ extension WorkTransformSupportTests {
         #expect(throws: Work.Error.workIsLocked) {
             try work.mapKeys { $0 }
         }
+    }
+
+    @Test
+    func mapKeys_score_replacesEveryKey() throws {
+        var work = try makeKeyWork(makeKeyTable([(0, 2), (1, -1)]))
+
+        try work.mapKeys { _ in key(0) }
+
+        let keyTable = try #require(work.scoreKeyTable)
+
+        #expect(keyTable.map(\.key) == [key(0), key(0)])
     }
 
     @Test

@@ -126,20 +126,20 @@ extension WorkContentTests {
     }
 
     @Test
+    func content_empty_hasEmptyKeyTable() {
+        guard case let .absoluteScore(_, _, _, table) = Work.Content.empty(timeBasis: .score, pitchNotation: .absolute).cases
+        else { Issue.record("not absolute score"); return }
+
+        #expect(table.isEmpty)
+    }
+
+    @Test
     func content_empty_score_hasEmptyMeterTable() {
         for pitchNotation in [PitchNotation.absolute, .keyboard, .standard] {
             let work = Work(content: .empty(timeBasis: .score, pitchNotation: pitchNotation))
 
             #expect(work.meterTable == MeterTable())
         }
-    }
-
-    @Test
-    func content_empty_hasEmptyKeyTable() {
-        guard case let .absoluteScore(_, _, _, table) = Work.Content.empty(timeBasis: .score, pitchNotation: .absolute).cases
-        else { Issue.record("not absolute score"); return }
-
-        #expect(table.isEmpty)
     }
 
     @Test(arguments: [TimeBasis.score, .wall],

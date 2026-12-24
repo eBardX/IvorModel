@@ -53,4 +53,12 @@ extension FermataExecutionTests {
         #expect(execution.scaled(by: 0) == nil)
         #expect(Execution().scaled(by: 0) == Execution())
     }
+
+    @Test
+    func scaled_unscalablePauseReturnsNil() {
+        let execution = Execution(hold: .stretch(FermataStretch(2)),
+                                  pauseAfter: .added(positiveDur(1, 8)))
+
+        #expect(execution.scaled(by: 0) == nil)
+    }
 }

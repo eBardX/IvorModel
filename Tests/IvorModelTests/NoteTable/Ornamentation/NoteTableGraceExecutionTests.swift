@@ -41,4 +41,12 @@ extension NoteTableGraceExecutionTests {
                                                      fromMain: .duration(positiveDur(1, 4))))
         #expect(execution.scaled(by: 0) == nil)
     }
+
+    @Test
+    func scaled_unscalableFromPreviousReturnsNil() {
+        let execution = Execution(fromPrevious: .duration(positiveDur(1, 8)),
+                                  fromMain: .share(proportion(1, 4)))
+
+        #expect(execution.scaled(by: 0) == nil)
+    }
 }

@@ -13,20 +13,6 @@ struct WorkContentCasesTests {
 
 extension WorkContentCasesTests {
     @Test
-    func cases_scoreCarriesItsTables() throws {
-        let meterTable = try makeMeterTable([(0, "3/4")])
-        let keyTable = try makeKeyTable([(0, 2)])
-        let content = Work.Content.absoluteScore([], TempoMap(), meterTable, keyTable)
-
-        guard case let .absoluteScore(parts, _, meters, keys) = content.cases
-        else { Issue.record("Expected absolute score content"); return }
-
-        #expect(parts.isEmpty)
-        #expect(meters == meterTable)
-        #expect(keys == keyTable)
-    }
-
-    @Test
     func cases_keepTheParts() {
         let part = Part<WallTime, NoteNumber>(name: "Organ")
         let content = Work.Content.keyboardWall([part], KeyTable())
@@ -49,5 +35,19 @@ extension WorkContentCasesTests {
         for (content, name) in checks {
             #expect(caseName(content.cases) == name)
         }
+    }
+
+    @Test
+    func cases_scoreCarriesItsTables() throws {
+        let meterTable = try makeMeterTable([(0, "3/4")])
+        let keyTable = try makeKeyTable([(0, 2)])
+        let content = Work.Content.absoluteScore([], TempoMap(), meterTable, keyTable)
+
+        guard case let .absoluteScore(parts, _, meters, keys) = content.cases
+        else { Issue.record("Expected absolute score content"); return }
+
+        #expect(parts.isEmpty)
+        #expect(meters == meterTable)
+        #expect(keys == keyTable)
     }
 }

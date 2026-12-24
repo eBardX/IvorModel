@@ -111,12 +111,14 @@ extension NoteTableConvertOrnamentationTests {
     @Test
     func retimed_tremoloRateAddsARateToAMeasuredTremolo() throws {
         let strokes = try #require(TremoloStrokes(uintValue: 2))
-        let ornamentation = try ScoreNotes.Ornamentation(ornament: ornament(.tremolo(.measured(strokes)), .repeat))
+        let execution = ScoreNotes.OrnamentExecution(acceleration: RenderingDefaults.ornamentAcceleration)
+        let ornamentation = try ScoreNotes.Ornamentation(ornament: ornament(.tremolo(.measured(strokes)), .repeat, execution))
         let retimed = try #require(ScoreNotes.retimed(ornamentation,
                                                       at: 0,
                                                       times: { $0 },
                                                       tremoloRate: { _ in notesPerSecond(6) }))
 
+        #expect(retimed.ornament?.execution?.acceleration == RenderingDefaults.ornamentAcceleration)
         #expect(retimed.ornament?.execution?.rate == .perSecond(notesPerSecond(6)))
         #expect(retimed.ornament?.sign == .tremolo(.measured(strokes)))
     }

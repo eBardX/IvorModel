@@ -163,18 +163,6 @@ extension WorkDetectKeysTests {
     }
 
     @Test
-    func detectedWallKeys_scoreTime_throws() {
-        let work = makeKeyDetectionWork([])
-
-        #expect(throws: Work.Error.timeBasisMismatch(expected: .wall)) {
-            _ = try work.detectedWallKeys()
-        }
-        #expect(throws: Work.Error.timeBasisMismatch(expected: .wall)) {
-            _ = try work.simplifiedWallKeys(sensitivity: .usual)
-        }
-    }
-
-    @Test
     func detectedWallKeys_changes_landOnSegmentStarts() throws {
         // The change, at whole note 24, falls on a segment start.
         let scoreWork = makeKeyDetectionWork([makeKeyboardScalePart(majorScaleBars(tonic: 2, count: 24) + majorScaleBars(tonic: 9, count: 24))])
@@ -184,6 +172,18 @@ extension WorkDetectKeysTests {
 
         #expect(table.map(\.time) == [wallTime(0), converter.wallTime(at: scoreTime(24))])
         #expect(table.map(\.key) == [key(2, .major), key(3, .major)])
+    }
+
+    @Test
+    func detectedWallKeys_scoreTime_throws() {
+        let work = makeKeyDetectionWork([])
+
+        #expect(throws: Work.Error.timeBasisMismatch(expected: .wall)) {
+            _ = try work.detectedWallKeys()
+        }
+        #expect(throws: Work.Error.timeBasisMismatch(expected: .wall)) {
+            _ = try work.simplifiedWallKeys(sensitivity: .usual)
+        }
     }
 
     @Test

@@ -33,19 +33,27 @@ extension Work {
 
         switch pitchNotation {
         case .absolute:
-            for _ in 0..<abs(octaves) {
-                try transpose(by: DirectedInterval(interval: Ratio.octave,
-                                                   direction: direction),
-                              movesKeys: false,
-                              scope: scope)
+            try _repeat(octaves.magnitude) { work throws(Error) in
+                try work.transpose(by: DirectedInterval(interval: Ratio.octave,
+                                                        direction: direction),
+                                   movesKeys: false,
+                                   scope: scope)
             }
 
         case .keyboard:
             guard let layout = context.keyboardLayout
             else { throw .missingKeyboardLayout }
 
-            guard let distance = NoteDistance(uintValue: UInt(layout.keysPerPeriod * abs(octaves)))
-            else { throw .missingKeyboardLayout }
+            let (keys, overflow) = UInt(layout.keysPerPeriod).multipliedReportingOverflow(by: octaves.magnitude)
+
+            guard !overflow,
+                  let distance = NoteDistance(uintValue: keys)
+            else {
+                try ensureUnlocked()
+                try Self._failTransposing(content.body, scope: scope)
+
+                return
+            }
 
             try transpose(by: DirectedInterval(interval: distance,
                                                direction: direction),
@@ -53,11 +61,11 @@ extension Work {
                           scope: scope)
 
         case .standard:
-            for _ in 0..<abs(octaves) {
-                try transpose(by: DirectedInterval(interval: Interval.perfect8,
-                                                   direction: direction),
-                              movesKeys: false,
-                              scope: scope)
+            try _repeat(octaves.magnitude) { work throws(Error) in
+                try work.transpose(by: DirectedInterval(interval: Interval.perfect8,
+                                                        direction: direction),
+                                   movesKeys: false,
+                                   scope: scope)
             }
         }
     }
@@ -108,6 +116,31 @@ extension Work {
     }
 
     //
+    // Fails as transposing the scope's notes would, for a distance wider than the keyboard: it's
+    // too large for a `NoteDistance`, and no note can move by it. Without notes to move, there's
+    // nothing to fail.
+    //
+    private static func _failTransposing<WorkBody: Body>(_ body: WorkBody,
+                                                         scope: Scope) throws(Error) {
+        typealias PartType = Part<WorkBody.TimeType, WorkBody.PitchType>
+
+        var body = body
+
+        try transform(&body,
+                      resolution: scope.resolved(in: body),
+                      kind: .transpose) { (part: inout PartType, selection) throws(PartType.Error) in
+            try part.applying(part.carryPlan(for: selection,
+                                             applyTo: [],
+                                             alsoCarry: [])) { table, noteIDs throws(PartType.NoteFailure) in
+                guard let note = table.first(where: { noteIDs?.contains($0.noteID) ?? true })
+                else { return }
+
+                throw .transposeFailure(note.attack, note.duration, note.startPitch, note.endPitch)
+            }
+        }
+    }
+
+    //
     // `pitch` moved `count` times by `step`, or `nil` if any move fails.
     //
     private static func _repeated<PitchType>(_ pitch: PitchType?,
@@ -120,5 +153,22 @@ extension Work {
         }
 
         return moved
+    }
+
+    // MARK: Private Instance Methods
+
+    //
+    // Applies `step` to this work `count` times. All or nothing: a thrown error abandons the
+    // local copy, so the steps before it change nothing.
+    //
+    private mutating func _repeat(_ count: UInt,
+                                  _ step: (inout Self) throws(Error) -> Void) throws(Error) {
+        var work = self
+
+        for _ in 0..<count {
+            try step(&work)
+        }
+
+        self = work
     }
 }

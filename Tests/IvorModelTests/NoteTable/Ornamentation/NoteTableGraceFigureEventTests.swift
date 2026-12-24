@@ -77,4 +77,12 @@ extension NoteTableGraceFigureEventTests {
         #expect(event.scaled(by: 0) == nil)
         #expect(try graceEvent(["C4"]).scaled(by: 0) == graceEvent(["C4"]))
     }
+
+    @Test
+    func scaled_unscalableExecutionReturnsNil() throws {
+        let event = try graceEvent(["C4"],
+                                   execution: ScoreNotes.GraceExecution(fromMain: .duration(positiveDur(1, 32))))
+
+        #expect(event.scaled(by: 0) == nil)
+    }
 }

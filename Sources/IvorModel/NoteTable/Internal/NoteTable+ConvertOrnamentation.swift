@@ -89,7 +89,8 @@ extension NoteTable {
                                                           execution: .init(startNote: execution?.startNote,
                                                                            partnerRule: execution?.partnerRule,
                                                                            rate: .perSecond(rate),
-                                                                           extent: execution?.extent)) ?? ornament
+                                                                           extent: execution?.extent,
+                                                                           acceleration: execution?.acceleration)) ?? ornament
     }
 }
 

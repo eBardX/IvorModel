@@ -182,15 +182,6 @@ extension WorkNoteCopyingTests {
     }
 
     @Test
-    func copyNotesToNewParts_scoreOffsetIntoAWallWork_throws() {
-        var wall = Work(content: .empty(timeBasis: .wall, pitchNotation: .standard))
-
-        #expect(throws: Work.Error.timeBasisMismatch(expected: .score)) {
-            try wall.copyNotesToNewParts([], from: StrandFixture.work(), movedBy: inPlace)
-        }
-    }
-
-    @Test
     func copyNotesToNewParts_bringsHarpTables() throws {
         let source = try renderingWork([muffledHarpPart()])
         let original = try scorePart(source, source.partIDs[0])
@@ -403,6 +394,15 @@ extension WorkNoteCopyingTests {
 
             #expect(notes == sourceNotes)
             #expect(played == sourcePlayed)
+        }
+    }
+
+    @Test
+    func copyNotesToNewParts_scoreOffsetIntoAWallWork_throws() {
+        var wall = Work(content: .empty(timeBasis: .wall, pitchNotation: .standard))
+
+        #expect(throws: Work.Error.timeBasisMismatch(expected: .score)) {
+            try wall.copyNotesToNewParts([], from: StrandFixture.work(), movedBy: inPlace)
         }
     }
 

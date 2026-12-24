@@ -114,7 +114,8 @@ extension NoteTable.Converter {
         try Target.OrnamentExecution(startNote: value.startNote,
                                      partnerRule: value.partnerRule,
                                      rate: value.rate.map(rate),
-                                     extent: value.extent)
+                                     extent: value.extent,
+                                     acceleration: value.acceleration)
     }
 
     internal func partner(_ value: NoteTable.Ornament.Partner) throws -> Target.Ornament.Partner {

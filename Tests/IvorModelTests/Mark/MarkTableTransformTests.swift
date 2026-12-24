@@ -58,6 +58,23 @@ extension MarkTableTransformTests {
     }
 
     @Test
+    func augment_timeOverflowThrowsAndLeavesTheTableUnchanged() {
+        var table = MarkTable<WallTime>()
+        let lastTime = WallTime(UInt.max / 4)
+
+        table.insert(time: 0, mark: .caesura(nil))
+        table.insert(time: lastTime, mark: .caesura(nil))
+
+        let original = table
+
+        #expect(throws: MarkTable<WallTime>.Error.augmentFailure(lastTime)) {
+            try table.augment(by: 8)
+        }
+
+        #expect(Array(table) == Array(original))
+    }
+
+    @Test
     func diminish_factorOfOne_changesNothing() throws {
         let original = markedTable()
         var table = original
@@ -168,6 +185,22 @@ extension MarkTableTransformTests {
         //
         #expect(table.map(\.time) == [1, 3])
         #expect(table.map(\.mark) == [.caesura(nil), fermataMark(scoreDuration(1))])
+    }
+
+    @Test
+    func reverse_nilTimeRangeUsesOwnRangeWithSpans() throws {
+        var table = Table()
+
+        table.insert(time: 1, mark: .caesura(nil))
+        table.insert(time: 2, mark: fermataMark(scoreDuration(2)))
+
+        try table.reverse()
+
+        //
+        // The range is 1…4, so the fermata over 2…4 mirrors to 1…3, and the caesura at 1 to 4.
+        //
+        #expect(table.map(\.time) == [1, 4])
+        #expect(table.map(\.mark) == [fermataMark(scoreDuration(2)), .caesura(nil)])
     }
 
     @Test

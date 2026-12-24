@@ -85,34 +85,6 @@ extension MeterTable {
                               fullBarOffset: barOffset)
     }
 
-    /// Returns the score time a given distance after the start of a bar.
-    ///
-    /// - Parameter bar:    The bar number: 0 for the pickup bar, and counting from 1 after it.
-    /// - Parameter plus:   The distance from the start of the bar.
-    ///
-    /// - Returns:  The score time, or `nil` unless the bar exists and the result lies inside it.
-    public func scoreTime(bar: Int,
-                          plus: ScoreDuration) -> ScoreTime? {
-        if bar == 0 {
-            guard pickupMeter != nil,
-                  plus < pickup
-            else { return nil }
-
-            return .zero + plus
-        }
-
-        guard let span = spans().first(where: { $0.contains(barNumber: bar) })
-        else { return nil }
-
-        let result = span.barStart(bar) + plus
-
-        if let barEnd = span.barEnd(bar), result >= barEnd {
-            return nil
-        }
-
-        return result
-    }
-
     /// Returns the score time of a position given as a bar, a beat within it, and an offset from
     /// that beat — the inverse of ``position(at:)``.
     ///
@@ -166,6 +138,34 @@ extension MeterTable {
 
             result = barStart + fullBarOffset
         }
+
+        if let barEnd = span.barEnd(bar), result >= barEnd {
+            return nil
+        }
+
+        return result
+    }
+
+    /// Returns the score time a given distance after the start of a bar.
+    ///
+    /// - Parameter bar:    The bar number: 0 for the pickup bar, and counting from 1 after it.
+    /// - Parameter plus:   The distance from the start of the bar.
+    ///
+    /// - Returns:  The score time, or `nil` unless the bar exists and the result lies inside it.
+    public func scoreTime(bar: Int,
+                          plus: ScoreDuration) -> ScoreTime? {
+        if bar == 0 {
+            guard pickupMeter != nil,
+                  plus < pickup
+            else { return nil }
+
+            return .zero + plus
+        }
+
+        guard let span = spans().first(where: { $0.contains(barNumber: bar) })
+        else { return nil }
+
+        let result = span.barStart(bar) + plus
 
         if let barEnd = span.barEnd(bar), result >= barEnd {
             return nil

@@ -10,8 +10,8 @@ extension NoteTable {
     /// occurrence.
     ///
     /// Every field is optional; one left out comes from the work’s or part’s interpretation
-    /// rules, or else from a built-in default. There is no ending (a written ending is a grace
-    /// figure after the note) and no acceleration: an ornament plays at a steady rate.
+    /// rules, or else from a built-in default; with no acceleration, an ornament plays at a
+    /// steady rate. There is no ending: a written ending is a grace figure after the note.
     public struct OrnamentExecution {
 
         // MARK: Public Initializers
@@ -25,10 +25,13 @@ extension NoteTable {
         /// - Parameter rate:           How fast the ornament alternates.
         /// - Parameter extent:         How much of the note the ornament fills, overriding its
         ///                             sign’s default.
+        /// - Parameter acceleration:   How much the ornament speeds up or slows down.
         public init(startNote: OrnamentStart? = nil,
                     partnerRule: PartnerRule? = nil,
                     rate: Rate? = nil,
-                    extent: OrnamentExtent? = nil) {
+                    extent: OrnamentExtent? = nil,
+                    acceleration: OrnamentAcceleration? = nil) {
+            self.acceleration = acceleration
             self.extent = extent
             self.partnerRule = partnerRule
             self.rate = rate
@@ -36,6 +39,10 @@ extension NoteTable {
         }
 
         // MARK: Public Instance Properties
+
+        /// How much the ornament speeds up or slows down from its rate, or `nil` for a steady
+        /// one: MusicXML’s `accelerate`.
+        public let acceleration: OrnamentAcceleration?
 
         /// How much of the note the ornament fills, or `nil` to take it from the sign: MusicXML’s
         /// `beats` (as a count) and `last-beat` (as a span).
@@ -45,7 +52,8 @@ extension NoteTable {
         /// take it from the rules.
         public let partnerRule: PartnerRule?
 
-        /// How fast the ornament alternates, or `nil` to take it from the rules.
+        /// How fast the ornament alternates, at its start if it has an acceleration, or `nil` to
+        /// take it from the rules.
         public let rate: Rate?
 
         /// Whether the ornament starts on its main note or its partner, or `nil` to take it
@@ -62,7 +70,7 @@ extension NoteTable.OrnamentExecution {
 
     /// A Boolean value indicating whether every field is `nil`.
     public var isEmpty: Bool {
-        extent == nil && partnerRule == nil && rate == nil && startNote == nil
+        acceleration == nil && extent == nil && partnerRule == nil && rate == nil && startNote == nil
     }
 
     // MARK: Public Instance Methods
@@ -81,7 +89,8 @@ extension NoteTable.OrnamentExecution {
             Self(startNote: startNote,
                  partnerRule: partnerRule,
                  rate: $0,
-                 extent: extent)
+                 extent: extent,
+                 acceleration: acceleration)
         }
     }
 }

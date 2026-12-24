@@ -39,6 +39,15 @@ extension HarpMuffleTableTransformTests {
     }
 
     @Test
+    func augment_nilAnchorUsesOwnRange() throws {
+        var table = muffleTable()
+
+        try table.augment(by: 2)
+
+        #expect(table.map(\.time) == [scoreTime(frac(1, 2)), scoreTime(frac(5, 2))])
+    }
+
+    @Test
     func augment_scalesTimes() throws {
         var table = muffleTable()
 
@@ -56,6 +65,23 @@ extension HarpMuffleTableTransformTests {
         try table.augment(by: 2, anchor: 0, entryIDs: [allID])
 
         #expect(table.map(\.time) == [scoreTime(frac(1, 2)), 3])
+    }
+
+    @Test
+    func augment_timeOverflowThrowsAndLeavesTheTableUnchanged() {
+        var table = HarpMuffleTable<WallTime>()
+        let lastTime = WallTime(UInt.max / 4)
+
+        table.insert(time: 0, muffle: .bassWire)
+        table.insert(time: lastTime, muffle: .all)
+
+        let original = table
+
+        #expect(throws: HarpMuffleTable<WallTime>.Error.augmentFailure(lastTime)) {
+            try table.augment(by: 8)
+        }
+
+        #expect(table == original)
     }
 
     @Test
@@ -132,5 +158,15 @@ extension HarpMuffleTableTransformTests {
         #expect(throws: Table.Error.invalidAnchor) {
             try table.reverse(within: 1...2)
         }
+    }
+
+    @Test
+    func reverse_nilTimeRangeUsesOwnRange() throws {
+        var table = muffleTable()
+
+        try table.reverse()
+
+        #expect(table.map(\.time) == [scoreTime(frac(1, 2)), scoreTime(frac(3, 2))])
+        #expect(table.map(\.muffle) == [.all, .bassWire])
     }
 }

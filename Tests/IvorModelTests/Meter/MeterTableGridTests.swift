@@ -60,53 +60,6 @@ extension MeterTableGridTests {
     }
 
     @Test
-    func scoreTime_rejectsPositionsOutsideTheGrid() throws {
-        let pickup = try makeMeterTable([(0, "3/4")], pickup: frac(1, 4))
-        let restart = try makeMeterTable([(0, "4/4"), (frac(3, 4), "4/4")])
-        let free = try makeMeterTable([(0, "free"), (frac(5, 2), "4/4")])
-        let late = try makeMeterTable([(1, "3/4")])
-
-        // Only the tail beats exist in the pickup bar.
-        #expect(pickup.scoreTime(bar: 0, beat: 1, offset: .zero) == nil)
-        #expect(pickup.scoreTime(bar: 0, beat: 3, offset: .zero) == 0)
-        #expect(pickup.scoreTime(bar: 0, beat: 4, offset: .zero) == nil)
-
-        // No pickup bar without a pickup; no bar before 0.
-        #expect(restart.scoreTime(bar: 0, beat: 1, offset: .zero) == nil)
-        #expect(restart.scoreTime(bar: -1, beat: 1, offset: .zero) == nil)
-
-        // The offset must be shorter than the beat.
-        #expect(restart.scoreTime(bar: 1, beat: 1, offset: scoreDuration(frac(1, 4))) == nil)
-
-        // A short bar's last beat is gone.
-        #expect(restart.scoreTime(bar: 1, beat: 3, offset: .zero) == scoreTime(frac(1, 2)))
-        #expect(restart.scoreTime(bar: 1, beat: 4, offset: .zero) == nil)
-
-        // `beat` is nil exactly in a free bar.
-        #expect(free.scoreTime(bar: 1, beat: nil, offset: 2) == 2)
-        #expect(free.scoreTime(bar: 1, beat: nil, offset: scoreDuration(frac(5, 2))) == nil)
-        #expect(free.scoreTime(bar: 1, beat: 1, offset: .zero) == nil)
-        #expect(free.scoreTime(bar: 2, beat: nil, offset: .zero) == nil)
-
-        // Nothing before the first entry.
-        #expect(late.scoreTime(bar: 0, beat: 1, offset: .zero) == nil)
-        #expect(late.scoreTime(bar: 1, beat: 1, offset: .zero) == 1)
-    }
-
-    @Test
-    func scoreTimePlus_rejectsOffsetsOutsideTheBar() throws {
-        let table = try makeMeterTable([(0, "4/4"), (frac(3, 4), "4/4")], pickup: 0)
-        let pickup = try makeMeterTable([(0, "3/4")], pickup: frac(1, 4))
-
-        #expect(table.scoreTime(bar: 1, plus: scoreDuration(frac(1, 2))) == scoreTime(frac(1, 2)))
-        #expect(table.scoreTime(bar: 1, plus: scoreDuration(frac(3, 4))) == nil)
-        #expect(table.scoreTime(bar: 2, plus: scoreDuration(frac(3, 4))) == scoreTime(frac(3, 2)))
-        #expect(table.scoreTime(bar: 0, plus: .zero) == nil)
-        #expect(pickup.scoreTime(bar: 0, plus: scoreDuration(frac(1, 8))) == scoreTime(frac(1, 8)))
-        #expect(pickup.scoreTime(bar: 0, plus: scoreDuration(frac(1, 4))) == nil)
-    }
-
-    @Test
     func isRestart_versusRedundant() throws {
         let restart = try makeMeterTable([(0, "4/4"), (frac(3, 4), "4/4")])
         let redundant = try makeMeterTable([(0, "4/4"), (2, "4/4")])
@@ -213,6 +166,53 @@ extension MeterTableGridTests {
         #expect(table.position(at: scoreTime(frac(1, 4)))?.bar == 1)
         #expect(table.position(at: scoreTime(frac(1, 4)))?.beatLength == scoreDuration(frac(1, 4)))
         #expect(table.position(at: scoreTime(frac(3, 4)))?.bar == 2)
+    }
+
+    @Test
+    func scoreTime_rejectsPositionsOutsideTheGrid() throws {
+        let pickup = try makeMeterTable([(0, "3/4")], pickup: frac(1, 4))
+        let restart = try makeMeterTable([(0, "4/4"), (frac(3, 4), "4/4")])
+        let free = try makeMeterTable([(0, "free"), (frac(5, 2), "4/4")])
+        let late = try makeMeterTable([(1, "3/4")])
+
+        // Only the tail beats exist in the pickup bar.
+        #expect(pickup.scoreTime(bar: 0, beat: 1, offset: .zero) == nil)
+        #expect(pickup.scoreTime(bar: 0, beat: 3, offset: .zero) == 0)
+        #expect(pickup.scoreTime(bar: 0, beat: 4, offset: .zero) == nil)
+
+        // No pickup bar without a pickup; no bar before 0.
+        #expect(restart.scoreTime(bar: 0, beat: 1, offset: .zero) == nil)
+        #expect(restart.scoreTime(bar: -1, beat: 1, offset: .zero) == nil)
+
+        // The offset must be shorter than the beat.
+        #expect(restart.scoreTime(bar: 1, beat: 1, offset: scoreDuration(frac(1, 4))) == nil)
+
+        // A short bar's last beat is gone.
+        #expect(restart.scoreTime(bar: 1, beat: 3, offset: .zero) == scoreTime(frac(1, 2)))
+        #expect(restart.scoreTime(bar: 1, beat: 4, offset: .zero) == nil)
+
+        // `beat` is nil exactly in a free bar.
+        #expect(free.scoreTime(bar: 1, beat: nil, offset: 2) == 2)
+        #expect(free.scoreTime(bar: 1, beat: nil, offset: scoreDuration(frac(5, 2))) == nil)
+        #expect(free.scoreTime(bar: 1, beat: 1, offset: .zero) == nil)
+        #expect(free.scoreTime(bar: 2, beat: nil, offset: .zero) == nil)
+
+        // Nothing before the first entry.
+        #expect(late.scoreTime(bar: 0, beat: 1, offset: .zero) == nil)
+        #expect(late.scoreTime(bar: 1, beat: 1, offset: .zero) == 1)
+    }
+
+    @Test
+    func scoreTimePlus_rejectsOffsetsOutsideTheBar() throws {
+        let table = try makeMeterTable([(0, "4/4"), (frac(3, 4), "4/4")], pickup: 0)
+        let pickup = try makeMeterTable([(0, "3/4")], pickup: frac(1, 4))
+
+        #expect(table.scoreTime(bar: 1, plus: scoreDuration(frac(1, 2))) == scoreTime(frac(1, 2)))
+        #expect(table.scoreTime(bar: 1, plus: scoreDuration(frac(3, 4))) == nil)
+        #expect(table.scoreTime(bar: 2, plus: scoreDuration(frac(3, 4))) == scoreTime(frac(3, 2)))
+        #expect(table.scoreTime(bar: 0, plus: .zero) == nil)
+        #expect(pickup.scoreTime(bar: 0, plus: scoreDuration(frac(1, 8))) == scoreTime(frac(1, 8)))
+        #expect(pickup.scoreTime(bar: 0, plus: scoreDuration(frac(1, 4))) == nil)
     }
 
     @Test

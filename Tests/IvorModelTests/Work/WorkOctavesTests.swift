@@ -127,6 +127,18 @@ extension WorkOctavesTests {
     }
 
     @Test
+    func transposeByOctaves_absolute_failingPartway_changesNothing() throws {
+        var work = try makeAbsoluteWallWork([(0, 1, [440])])
+        let before = try encodedJSON(work)
+
+        #expect(throws: Work.Error.self) {
+            try work.transpose(byOctaves: 5_000, scope: .all)
+        }
+
+        #expect(try encodedJSON(work) == before)
+    }
+
+    @Test
     func transposeByOctaves_keyboard_movesByThePeriod() throws {
         var part = Part<ScoreTime, NoteNumber>(name: "Keys")
 
@@ -142,6 +154,54 @@ extension WorkOctavesTests {
     }
 
     @Test
+    func transposeByOctaves_keyboard_periodWiderThanTheKeyboard_throwsTransformFailure() throws {
+        let frequencies = try (0..<128).map { key in
+            try #require(Frequency(numberValue: Number(floatLiteral: 440 * pow(2, Double(key - 69) / 24))))
+        }
+        let layout = try KeyboardLayout(frequencies: frequencies)
+        var work = makeKeyboardScoreWork([60])
+
+        let error = try #require(throws: Work.Error.self) {
+            try work.transpose(byOctaves: 1,
+                               context: .default.keyboardLayout(layout),
+                               scope: .all)
+        }
+
+        guard case .transformFailure(kind: .transpose, partID: work.partIDs[0], detail: _) = error
+        else { Issue.record("Unexpected error: \(error)"); return }
+    }
+
+    @Test(arguments: [11, -11, Int.max, Int.min])
+    func transposeByOctaves_keyboard_tooFar_throwsTransformFailure(octaves: Int) throws {
+        var work = makeKeyboardScoreWork([60])
+        let before = try encodedJSON(work)
+
+        //
+        // The same error as for any other move that takes the note off the keyboard:
+        //
+        let expected = try #require(throws: Work.Error.self) {
+            try work.transpose(by: DirectedInterval(interval: #require(NoteDistance(uintValue: 127)),
+                                                    direction: .ascending))
+        }
+
+        #expect(throws: expected) {
+            try work.transpose(byOctaves: octaves, scope: .all)
+        }
+
+        #expect(try encodedJSON(work) == before)
+    }
+
+    @Test
+    func transposeByOctaves_keyboard_tooFar_withNoNotes_changesNothing() throws {
+        var work = makeKeyboardScoreWork([])
+        let before = try encodedJSON(work)
+
+        try work.transpose(byOctaves: 11, scope: .all)
+
+        #expect(try encodedJSON(work) == before)
+    }
+
+    @Test
     func transposeByOctaves_keyboard_withoutALayout_throws() {
         var work = makeKeyboardScoreWork([60])
 
@@ -150,6 +210,19 @@ extension WorkOctavesTests {
                                context: Work.ConvertContext(),
                                scope: .all)
         }
+    }
+
+    @Test(arguments: [5_000, Int.min])
+    func transposeByOctaves_standard_failingPartway_changesNothing(octaves: Int) throws {
+        let part = try PlayabilityFixture.part([WrittenNote(0, 1, "C4")])
+        var work = Work(content: .standardScore([part], TempoMap(), MeterTable(), KeyTable()))
+        let before = try encodedJSON(work)
+
+        #expect(throws: Work.Error.self) {
+            try work.transpose(byOctaves: octaves, scope: .all)
+        }
+
+        #expect(try encodedJSON(work) == before)
     }
 
     @Test
@@ -175,10 +248,10 @@ extension WorkOctavesTests {
     func transposeByOctaves_zero_changesNothing() throws {
         let part = try PlayabilityFixture.part([WrittenNote(0, 1, "C4")])
         var work = Work(content: .standardScore([part], TempoMap(), MeterTable(), KeyTable()))
-        let before = work
+        let before = try encodedJSON(work)
 
         try work.transpose(byOctaves: 0, scope: .all)
 
-        #expect(work == before)
+        #expect(try encodedJSON(work) == before)
     }
 }

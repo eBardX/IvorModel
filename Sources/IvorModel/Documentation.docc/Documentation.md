@@ -180,6 +180,7 @@ maps, pedals, harp pedals, meters, transforms, conversion, realizations, templat
 - ``AlternationCount``
 - ``TremoloStrokes``
 - ``OrnamentStart``
+- ``OrnamentAcceleration``
 - ``OrnamentExtent``
 - ``PartnerSide``
 - ``PartnerRule``

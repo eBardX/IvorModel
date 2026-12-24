@@ -41,17 +41,6 @@ extension TemplateSourceContextTests {
     }
 
     @Test
-    func analyze_scoreWork_recordsSettingAtFirstAttack() throws {
-        let template = try Template.analyzeNoteEvents(in: makeSourceContextWork(), scope: .all, maximumOrder: 1, name: "Test")
-        let context = template.sourceContext
-
-        #expect(context.dynamic == .f)
-        #expect(context.instrument.name == "Oboe")
-        #expect(context.pan == Fixtures.leftPan)
-        #expect(context.tempo == Fixtures.slowTempo)
-    }
-
-    @Test
     func analyze_firstAttackBeforeFirstKeyEntry_hasNoKey() throws {
         let template = try Template.analyzeNoteEvents(in: makeKeyedSourceWork([(3, 2)]),
                                                       scope: .all,
@@ -116,6 +105,17 @@ extension TemplateSourceContextTests {
                                                       name: "Test")
 
         #expect(template.sourceContext.key == key(-3))
+    }
+
+    @Test
+    func analyze_scoreWork_recordsSettingAtFirstAttack() throws {
+        let template = try Template.analyzeNoteEvents(in: makeSourceContextWork(), scope: .all, maximumOrder: 1, name: "Test")
+        let context = template.sourceContext
+
+        #expect(context.dynamic == .f)
+        #expect(context.instrument.name == "Oboe")
+        #expect(context.pan == Fixtures.leftPan)
+        #expect(context.tempo == Fixtures.slowTempo)
     }
 
     @Test

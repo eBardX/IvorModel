@@ -19,27 +19,6 @@ struct WorkConvertTests {
 
 extension WorkConvertTests {
     @Test
-    func absoluteToKeyboard_score_keepsTheScoreTables() throws {
-        var table = NoteTable<ScoreTime, Frequency>()
-
-        table.insert(attack: 0, duration: 1, pitch: Frequency(440))
-        table.insert(attack: 1, duration: 1, pitch: Frequency(220))
-
-        let work = Work(content: .absoluteScore([Part(name: "F", noteTable: table)],
-                                                TempoMap(defaultTempo: Tempo(90)),
-                                                MeterTable(),
-                                                KeyTable()))
-        let converted = try #require(try work.convert(timeBasis: .score,
-                                                      pitchNotation: .keyboard))
-
-        guard case let .keyboardScore(parts, _, _, _) = converted.content.cases
-        else { Issue.record("Expected keyboard score content"); return }
-
-        #expect(try #require(parts.first).strands[0].noteTable.map(\.startPitch.uintValue) == [69, 57])
-        #expect(converted.tempoMap?.defaultTempo == Tempo(90))
-    }
-
-    @Test
     func absoluteToKeyboard_default() throws {
         let work = makeWallWork(frequencies: [440, 220])
 
@@ -82,6 +61,40 @@ extension WorkConvertTests {
     }
 
     @Test
+    func absoluteToKeyboard_score_keepsTheScoreTables() throws {
+        var table = NoteTable<ScoreTime, Frequency>()
+
+        table.insert(attack: 0, duration: 1, pitch: Frequency(440))
+        table.insert(attack: 1, duration: 1, pitch: Frequency(220))
+
+        let work = Work(content: .absoluteScore([Part(name: "F", noteTable: table)],
+                                                TempoMap(defaultTempo: Tempo(90)),
+                                                MeterTable(),
+                                                KeyTable()))
+        let converted = try #require(try work.convert(timeBasis: .score,
+                                                      pitchNotation: .keyboard))
+
+        guard case let .keyboardScore(parts, _, _, _) = converted.content.cases
+        else { Issue.record("Expected keyboard score content"); return }
+
+        #expect(try #require(parts.first).strands[0].noteTable.map(\.startPitch.uintValue) == [69, 57])
+        #expect(converted.tempoMap?.defaultTempo == Tempo(90))
+    }
+
+    @Test
+    func absoluteToStandard_rawLayout_needsNoTuningSystem() throws {
+        let layout = try KeyboardLayout(ratios: (0..<12).map { Ratio(cents: Number($0) * 100) },
+                                        equivalenceRatio: .octave,
+                                        referenceFrequency: 415)
+        let work = makeWallWork(frequencies: [415])
+        let context = Work.ConvertContext().keyboardLayout(layout).keyMatching(.nearest)
+
+        #expect(try standardWallPitches(of: work.convert(timeBasis: .wall,
+                                                         pitchNotation: .standard,
+                                                         context: context)) == [.a4])
+    }
+
+    @Test
     func absoluteToStandard_score_keepsTheScoreTables() throws {
         var table = NoteTable<ScoreTime, Frequency>()
 
@@ -100,19 +113,6 @@ extension WorkConvertTests {
 
         #expect(try #require(parts.first).strands[0].noteTable.map(\.startPitch) == [.a4, .a3])
         #expect(converted.tempoMap?.defaultTempo == Tempo(90))
-    }
-
-    @Test
-    func absoluteToStandard_rawLayout_needsNoTuningSystem() throws {
-        let layout = try KeyboardLayout(ratios: (0..<12).map { Ratio(cents: Number($0) * 100) },
-                                        equivalenceRatio: .octave,
-                                        referenceFrequency: 415)
-        let work = makeWallWork(frequencies: [415])
-        let context = Work.ConvertContext().keyboardLayout(layout).keyMatching(.nearest)
-
-        #expect(try standardWallPitches(of: work.convert(timeBasis: .wall,
-                                                         pitchNotation: .standard,
-                                                         context: context)) == [.a4])
     }
 
     @Test
@@ -147,73 +147,6 @@ extension WorkConvertTests {
         else { Issue.record("Expected standard-wall content"); return }
 
         #expect(parts.map { $0.strands[0].noteTable.map(\.startPitch) } == [[.a4], [.a4]])
-    }
-
-    @Test
-    func convert_scoreToWall_givesMeasuredTremolosARate() throws {
-        let tremolo = try ScoreNotes.Ornamentation(ornament: ornament(.tremolo(.measured(2)), .repeat))
-        let work = try renderingWork([renderingPart([WrittenNote(0, 1, .c4, tremolo)])])
-        let converted = try #require(try work.convert(timeBasis: .wall, pitchNotation: .standard))
-
-        guard case let .standardWall(parts, _) = converted.content.cases
-        else { Issue.record("Expected standard wall content"); return }
-
-        //
-        // Sixteenths: 16 per whole note at 60 quarters per minute is 4 per second.
-        //
-        #expect(parts.first?.strands[0].noteTable.first?.ornamentation?.ornament?.execution?.rate == .perSecond(notesPerSecond(4)))
-    }
-
-    @Test
-    func convert_scoreToWall_keepsExtras() throws {
-        let part = Part<ScoreTime, Pitch>(name: "Violin", extras: makeChannelExtras(3))
-        let work = Work(content: .standardScore([part], TempoMap(), MeterTable(), KeyTable()),
-                        extras: makeTimeCodeExtras())
-
-        let result = try #require(try work.convert(timeBasis: .wall,
-                                                   pitchNotation: .standard))
-
-        #expect(result.extras == work.extras)
-        #expect(result.part(part.partID, as: Part<WallTime, Pitch>.self)?.extras == part.extras)
-    }
-
-    @Test
-    func convert_scoreToWall_keepsInfo() throws {
-        let part = Part<ScoreTime, Pitch>(name: "Violin")
-        let work = Work(content: .standardScore([part], TempoMap(), MeterTable(), KeyTable()),
-                        info: makeWorkInfo())
-
-        let result = try #require(try work.convert(timeBasis: .wall,
-                                                   pitchNotation: .standard))
-
-        guard case .standardWall = result.content.cases
-        else { Issue.record("Expected .standardWall content."); return }
-
-        #expect(result.info == work.info)
-    }
-
-    @Test
-    func convert_scoreToWallMapsHarpPedalTimes() throws {
-        var tempoMap = TempoMap()
-
-        tempoMap.insert(scoreTime: 0, tempo: Tempo(120))
-
-        var part = HarpPedalFixture.makePart()
-
-        part.harpMuffles.insert(time: 1, muffle: .bassWire)
-
-        let work = Work(content: .standardScore([part], tempoMap, MeterTable(), KeyTable()))
-        let converted = try #require(try work.convert(timeBasis: .wall, pitchNotation: .standard))
-
-        guard case let .standardWall(parts, _) = converted.content.cases
-        else { Issue.record("Expected standard wall content"); return }
-
-        let converter = TimeConverter(tempoMap: tempoMap)
-
-        #expect(parts[0].harpPedals.map(\.time) == [0, 2, 4].map { converter.wallTime(at: ScoreTime($0)) })
-        #expect(parts[0].harpPedals.map(\.pedals) == HarpPedalFixture.tableSettings)
-        #expect(parts[0].harpMuffles.map(\.time) == [converter.wallTime(at: ScoreTime(1))])
-        #expect(parts[0].harpMuffles.map(\.muffle) == [.bassWire])
     }
 
     @Test
@@ -544,6 +477,73 @@ extension WorkConvertTests {
     }
 
     @Test
+    func convert_scoreToWall_givesMeasuredTremolosARate() throws {
+        let tremolo = try ScoreNotes.Ornamentation(ornament: ornament(.tremolo(.measured(2)), .repeat))
+        let work = try renderingWork([renderingPart([WrittenNote(0, 1, .c4, tremolo)])])
+        let converted = try #require(try work.convert(timeBasis: .wall, pitchNotation: .standard))
+
+        guard case let .standardWall(parts, _) = converted.content.cases
+        else { Issue.record("Expected standard wall content"); return }
+
+        //
+        // Sixteenths: 16 per whole note at 60 quarters per minute is 4 per second.
+        //
+        #expect(parts.first?.strands[0].noteTable.first?.ornamentation?.ornament?.execution?.rate == .perSecond(notesPerSecond(4)))
+    }
+
+    @Test
+    func convert_scoreToWall_keepsExtras() throws {
+        let part = Part<ScoreTime, Pitch>(name: "Violin", extras: makeChannelExtras(3))
+        let work = Work(content: .standardScore([part], TempoMap(), MeterTable(), KeyTable()),
+                        extras: makeTimeCodeExtras())
+
+        let result = try #require(try work.convert(timeBasis: .wall,
+                                                   pitchNotation: .standard))
+
+        #expect(result.extras == work.extras)
+        #expect(result.part(part.partID, as: Part<WallTime, Pitch>.self)?.extras == part.extras)
+    }
+
+    @Test
+    func convert_scoreToWall_keepsInfo() throws {
+        let part = Part<ScoreTime, Pitch>(name: "Violin")
+        let work = Work(content: .standardScore([part], TempoMap(), MeterTable(), KeyTable()),
+                        info: makeWorkInfo())
+
+        let result = try #require(try work.convert(timeBasis: .wall,
+                                                   pitchNotation: .standard))
+
+        guard case .standardWall = result.content.cases
+        else { Issue.record("Expected .standardWall content."); return }
+
+        #expect(result.info == work.info)
+    }
+
+    @Test
+    func convert_scoreToWallMapsHarpPedalTimes() throws {
+        var tempoMap = TempoMap()
+
+        tempoMap.insert(scoreTime: 0, tempo: Tempo(120))
+
+        var part = HarpPedalFixture.makePart()
+
+        part.harpMuffles.insert(time: 1, muffle: .bassWire)
+
+        let work = Work(content: .standardScore([part], tempoMap, MeterTable(), KeyTable()))
+        let converted = try #require(try work.convert(timeBasis: .wall, pitchNotation: .standard))
+
+        guard case let .standardWall(parts, _) = converted.content.cases
+        else { Issue.record("Expected standard wall content"); return }
+
+        let converter = TimeConverter(tempoMap: tempoMap)
+
+        #expect(parts[0].harpPedals.map(\.time) == [0, 2, 4].map { converter.wallTime(at: ScoreTime($0)) })
+        #expect(parts[0].harpPedals.map(\.pedals) == HarpPedalFixture.tableSettings)
+        #expect(parts[0].harpMuffles.map(\.time) == [converter.wallTime(at: ScoreTime(1))])
+        #expect(parts[0].harpMuffles.map(\.muffle) == [.bassWire])
+    }
+
+    @Test
     func convert_spellsAPartsStrandsTogether() throws {
         // A context-aware speller must hear both hands: the part's strands are spelled as one
         // sequence, so each note is spelled as it would be in one merged strand.
@@ -689,22 +689,6 @@ extension WorkConvertTests {
     }
 
     @Test
-    func convert_timeBasis_scoreToWall() throws {
-        var table = NoteTable<ScoreTime, Pitch>()
-
-        table.insert(attack: 0, duration: 1, pitch: .a4)
-
-        let part = Part<ScoreTime, Pitch>(name: "Piano", noteTable: table)
-        let work = Work(content: .standardScore([part], TempoMap(), MeterTable(), KeyTable()))
-
-        let result = try #require(try work.convert(timeBasis: .wall,
-                                                   pitchNotation: .standard))
-
-        #expect(result.timeBasis == .wall)
-        #expect(result.partCount == 1)
-    }
-
-    @Test
     func convert_timeBasis_roundTripKeepsPedals() throws {
         var tempoMap = TempoMap()
 
@@ -743,6 +727,22 @@ extension WorkConvertTests {
         #expect(scoreTimes[1] == scoreTimes[2])
         #expect(scoreTimes[2] < scoreTimes[3])
         #expect(scorePart.pedals[.sustain]?.map(\.level) == [.down, .up, .down, .up])
+    }
+
+    @Test
+    func convert_timeBasis_scoreToWall() throws {
+        var table = NoteTable<ScoreTime, Pitch>()
+
+        table.insert(attack: 0, duration: 1, pitch: .a4)
+
+        let part = Part<ScoreTime, Pitch>(name: "Piano", noteTable: table)
+        let work = Work(content: .standardScore([part], TempoMap(), MeterTable(), KeyTable()))
+
+        let result = try #require(try work.convert(timeBasis: .wall,
+                                                   pitchNotation: .standard))
+
+        #expect(result.timeBasis == .wall)
+        #expect(result.partCount == 1)
     }
 
     @Test
@@ -917,27 +917,6 @@ extension WorkConvertTests {
     }
 
     @Test
-    func keyboardToAbsolute_score_keepsTheScoreTables() throws {
-        var table = NoteTable<ScoreTime, NoteNumber>()
-
-        try table.insert(attack: 0, duration: 1, pitch: #require(NoteNumber(uintValue: 69)))
-        try table.insert(attack: 1, duration: 1, pitch: #require(NoteNumber(uintValue: 81)))
-
-        let work = Work(content: .keyboardScore([Part(name: "K", noteTable: table)],
-                                                TempoMap(defaultTempo: Tempo(90)),
-                                                MeterTable(),
-                                                KeyTable()))
-        let converted = try #require(try work.convert(timeBasis: .score,
-                                                      pitchNotation: .absolute))
-
-        guard case let .absoluteScore(parts, _, _, _) = converted.content.cases
-        else { Issue.record("Expected absolute score content"); return }
-
-        #expect(try #require(parts.first).strands[0].noteTable.map(\.startPitch) == [Frequency(440), Frequency(880)])
-        #expect(converted.tempoMap?.defaultTempo == Tempo(90))
-    }
-
-    @Test
     func keyboardToAbsolute_default() throws {
         let work = makeWallWork(noteNumbers: [69, 81])
 
@@ -1010,6 +989,27 @@ extension WorkConvertTests {
                                                                context: context))
 
         #expect(pitches == [415])
+    }
+
+    @Test
+    func keyboardToAbsolute_score_keepsTheScoreTables() throws {
+        var table = NoteTable<ScoreTime, NoteNumber>()
+
+        try table.insert(attack: 0, duration: 1, pitch: #require(NoteNumber(uintValue: 69)))
+        try table.insert(attack: 1, duration: 1, pitch: #require(NoteNumber(uintValue: 81)))
+
+        let work = Work(content: .keyboardScore([Part(name: "K", noteTable: table)],
+                                                TempoMap(defaultTempo: Tempo(90)),
+                                                MeterTable(),
+                                                KeyTable()))
+        let converted = try #require(try work.convert(timeBasis: .score,
+                                                      pitchNotation: .absolute))
+
+        guard case let .absoluteScore(parts, _, _, _) = converted.content.cases
+        else { Issue.record("Expected absolute score content"); return }
+
+        #expect(try #require(parts.first).strands[0].noteTable.map(\.startPitch) == [Frequency(440), Frequency(880)])
+        #expect(converted.tempoMap?.defaultTempo == Tempo(90))
     }
 
     @Test

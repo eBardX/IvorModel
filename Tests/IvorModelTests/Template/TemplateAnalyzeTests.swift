@@ -345,16 +345,6 @@ extension TemplateAnalyzeTests {
     }
 
     @Test
-    func sequenceCount_scoreRestSplitOnWallWork_throws() {
-        let work = makeC4WallWork([(0, 500), (2_000, 500)])
-        let options = Template.AnalysisOptions(maximumOrder: 1, restSplit: .score(scoreDuration(1)))
-
-        #expect(throws: Template.Error.incompatibleOptions) {
-            try Template.sequenceCount(in: work, scope: .all, options: options)
-        }
-    }
-
-    @Test
     func sequenceCount_everyContentKind_countsOneSequencePerVariant() throws {
         let works = try [WorkGoldenFixture.absoluteScoreWork(),
                          WorkGoldenFixture.absoluteWallWork(),
@@ -424,6 +414,16 @@ extension TemplateAnalyzeTests {
         //
         #expect(try Template.sequenceCount(in: work, scope: Work.Scope(parts: [TemplateSourceFixture.pianoID(work)]), options: options) == 1)
         #expect(try Template.sequenceCount(in: work, scope: Work.Scope(strands: [rightHand]), options: options) == 2)
+    }
+
+    @Test
+    func sequenceCount_scoreRestSplitOnWallWork_throws() {
+        let work = makeC4WallWork([(0, 500), (2_000, 500)])
+        let options = Template.AnalysisOptions(maximumOrder: 1, restSplit: .score(scoreDuration(1)))
+
+        #expect(throws: Template.Error.incompatibleOptions) {
+            try Template.sequenceCount(in: work, scope: .all, options: options)
+        }
     }
 
     @Test

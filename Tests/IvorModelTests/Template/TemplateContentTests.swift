@@ -26,18 +26,6 @@ extension TemplateContentTests {
     }
 
     @Test
-    func codable_score() throws {
-        let mc = try #require(MarkovChain<Template.State<ScoreTime, Pitch>>())
-        let original: Template.Content = .standardScore(Template.Model(chains: .joint(mc)))
-        let data = try JSONEncoder().encode(original)
-        let decoded = try JSONDecoder().decode(Template.Content.self,
-                                               from: data)
-
-        #expect(decoded.pitchNotation == original.pitchNotation)
-        #expect(decoded.timeBasis == original.timeBasis)
-    }
-
-    @Test
     func codable_keyboardWall() throws {
         let mc = try #require(MarkovChain<Template.State<WallTime, NoteNumber>>())
         let original: Template.Content = .keyboardWall(Template.Model(chains: .joint(mc)))
@@ -47,6 +35,18 @@ extension TemplateContentTests {
 
         #expect(decoded.pitchNotation == .keyboard)
         #expect(decoded.timeBasis == .wall)
+    }
+
+    @Test
+    func codable_score() throws {
+        let mc = try #require(MarkovChain<Template.State<ScoreTime, Pitch>>())
+        let original: Template.Content = .standardScore(Template.Model(chains: .joint(mc)))
+        let data = try JSONEncoder().encode(original)
+        let decoded = try JSONDecoder().decode(Template.Content.self,
+                                               from: data)
+
+        #expect(decoded.pitchNotation == original.pitchNotation)
+        #expect(decoded.timeBasis == original.timeBasis)
     }
 
     @Test

@@ -96,4 +96,12 @@ extension NoteTableGraceFigureTests {
         #expect(try figure.scaled(by: 2) == graceFigure(["C4", "D4"], length: positiveDur(1, 8)))
         #expect(figure.scaled(by: 0) == nil)
     }
+
+    @Test
+    func scaled_unscalableExecutionReturnsNil() throws {
+        let figure = try graceFigure(["C4"],
+                                     execution: ScoreNotes.GraceExecution(fromMain: .duration(positiveDur(1, 32))))
+
+        #expect(figure.scaled(by: 0) == nil)
+    }
 }

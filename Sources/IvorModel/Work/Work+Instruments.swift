@@ -243,7 +243,8 @@ extension Work {
     /// Returns the transposition of the instrument definition a part, or one of its strands,
     /// plays at the given time.
     ///
-    /// For many lookups in one part, use a ``WrittenPitchMap`` instead.
+    /// This is the instrument’s own, whatever clef the part is written in. For how the part is
+    /// written, or for many lookups, use a ``WrittenPitchMap`` instead.
     ///
     /// - Parameter part:   A part of this work.
     /// - Parameter strand: One of `part`’s strands, to read the instrument table it uses, or

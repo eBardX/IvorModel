@@ -66,4 +66,12 @@ extension WorkKeyDetectionOptionsTests {
         #expect(options.changes == .allowed(.fewer))
         #expect(options.scope != .all)
     }
+
+    @Test
+    func wallSegmentLength_isKeptAndCompared() {
+        let options = Work.KeyDetectionOptions(wallSegmentLength: positiveSeconds(5))
+
+        #expect(options.wallSegmentLength == positiveSeconds(5))
+        #expect(options != Work.KeyDetectionOptions())
+    }
 }

@@ -285,8 +285,10 @@ written view of each part; works of frequencies or key numbers don’t.
 effect (a gap counting as the default), the written key, and the written form
 of a concert pitch, or the concert pitch of a written one. With `strand: nil`
 it follows the part’s own instrument table; given a strand, it follows the
-table that strand uses. A map whose instruments don’t transpose is an identity
-(``Work/WrittenPitchMap/isIdentity``).
+table that strand uses. A clef that already says the octave, such as a tenor’s
+treble clef with an 8 below it (``Extra/exportClef``), stands in for the
+transposition, so those notes are written as they sound. A map that transposes
+nothing is an identity (``Work/WrittenPitchMap/isIdentity``).
 
 ```swift
 let map = work.writtenPitchMap(for: clarinetPart)

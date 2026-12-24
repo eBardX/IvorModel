@@ -2051,6 +2051,16 @@ func sortedStandardScoreStates(of template: Template,
     return try #require(model.chains.chain(for: role)).states.sorted()
 }
 
+// An empty strand written on staff `staff`, with `clef` as its export clef.
+func staffStrand(_ staff: Int,
+                 _ clef: String?) -> Strand<ScoreTime, Pitch> {
+    let staffExtra = Extra(name: Extra.exportStaff.name, values: [.int(staff)])
+    let clefExtra = clef.map { Extra(name: Extra.exportClef.name, values: [.string($0)]) }
+
+    return Strand(noteTable: NoteTable(),
+                  extras: Extras(elements: [staffExtra] + [clefExtra].compactMap(\.self)))
+}
+
 func standardScoreChain(of template: Template,
                         _ role: Template.ChainRole) throws -> MarkovChain<Template.State<ScoreTime, Pitch>> {
     switch template.content {
