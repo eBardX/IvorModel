@@ -10,16 +10,16 @@ extension Work {
     /// Returns a new work with this work’s content converted to the provided time basis and pitch
     /// notation, or `nil` if this work already has both, so there is nothing to convert.
     ///
-    /// Like ``warped(appliesFermataHolds:)``, the new work has a fresh ``Work/workID``, is unlocked, and keeps this
-    /// work’s ``Work/name``, ``Work/smpteStartTime``, ``Work/info``, ``Work/extras``,
-    /// ``Work/interpretationRules``, ``Work/targetGrade``, ``Work/instruments``,
+    /// Like ``warped(appliesFermataHolds:)``, the new work has a fresh ``Work/workID``, is
+    /// unlocked, and keeps this work’s ``Work/name``, ``Work/smpteStartTime``, ``Work/info``,
+    /// ``Work/extras``, ``Work/interpretationRules``, ``Work/targetGrade``, ``Work/instruments``,
     /// ``Work/defaultInstrumentID`` and ``Work/realizations``; its parts keep their IDs, extras,
     /// interpretation rules and target grades. Marks and ornamentation convert with the notes: a
     /// time-basis conversion converts each written length at the tempo where it starts, and a
     /// pitch-notation conversion converts grace and written partner pitches with the note’s own.
     /// With `dropsUnconvertibleNotes`, a grace figure or ornament with a pitch that can’t be
-    /// converted is dropped on its own, and the note keeps the rest. A written partner that
-    /// would land on or past its note’s pitch is dropped, so the partner follows its rule.
+    /// converted is dropped on its own, and the note keeps the rest. A written partner that would
+    /// land on or past its note’s pitch is dropped, so the partner follows its rule.
     ///
     /// Converting to standard pitch spells each part’s strands as one sequence, alongside every
     /// other part, as ``respell(scope:alongside:)`` does with every part as companions. A
@@ -226,62 +226,25 @@ extension Work {
 
     private static func _convertPitches<TimeType: TimeProtocol,
                                         FromPitchType: PitchProtocol,
-                                        ToPitchType: PitchProtocol>(in part: Part<TimeType, FromPitchType>,
-                                                                    using convert: ([FromPitchType]) -> [ToPitchType?],
-                                                                    alongside companions: [NoteTable<TimeType, FromPitchType>],
-                                                                    dropsUnconvertibleNotes: Bool) throws -> Part<TimeType, ToPitchType> {
-        //
-        // Every strand is spelled together, as one sequence, so a performer's harmony is spelled
-        // as one, alongside `companions`; each note's spelling goes back to its own strand.
-        //
-        guard let noteTables = convertPitches(in: part.strands.map(\.noteTable),
-                                              using: convert,
-                                              alongside: companions,
-                                              dropsUnconvertibleNotes: dropsUnconvertibleNotes)
-        else { throw Error.unconvertiblePitch(partID: part.partID) }
-
-        let strands = zip(part.strands, noteTables).map { strand, noteTable in
-            strand.replacingNoteTable(with: noteTable,
-                                      instrumentTable: strand.instrumentTable,
-                                      dynamicMap: strand.dynamicMap)
-        }
-
-        return Part(partID: part.partID,
-                    name: part.name,
-                    strands: strands,
-                    dynamicMap: part.dynamicMap,
-                    instrumentTable: part.instrumentTable,
-                    panMap: part.panMap,
-                    pedals: part.pedals,
-                    harpPedals: part.harpPedals,
-                    harpMuffles: part.harpMuffles,
-                    markTable: part.markTable,
-                    interpretationRules: part.interpretationRules,
-                    targetGrade: part.targetGrade,
-                    extras: part.extras)
-    }
-
-    private static func _convertPitches<TimeType: TimeProtocol,
-                                        FromPitchType: PitchProtocol,
                                         ToPitchType: PitchProtocol>(in parts: [Part<TimeType, FromPitchType>],
-                                                                    using convert: ([FromPitchType]) -> [ToPitchType?],
+                                                                    using convert: ([FromPitchType], [NoteContext]) -> [ToPitchType?],
                                                                     dropsUnconvertibleNotes: Bool) throws -> [Part<TimeType, ToPitchType>] {
         //
-        // Converting to standard pitch spells each part alongside every other part, as read
-        // before converting, the best general setting found (see `respell(scope:alongside:)`).
-        // Other conversions go pitch by pitch, so companions would change nothing.
+        // The whole work goes as one sequence, so converting to standard pitch spells every part
+        // alongside every other, the best general setting found (see `respell(scope:alongside:)`),
+        // and each note's spelling goes back to its own strand. Other conversions go pitch by
+        // pitch, so the sequence changes nothing.
         //
-        let spellsAlongside = ToPitchType.self == Pitch.self
-
-        return try parts.map { part in
-            let companions = spellsAlongside
-                ? parts.filter { $0.partID != part.partID }.flatMap { $0.strands.map(\.noteTable) }
-                : []
-
-            return try _convertPitches(in: part,
+        let converted = convertPitches(in: parts.map { $0.strands.map(\.noteTable) },
                                        using: convert,
-                                       alongside: companions,
                                        dropsUnconvertibleNotes: dropsUnconvertibleNotes)
+
+        return try zip(parts, converted).map { part, noteTables in
+            guard let noteTables
+            else { throw Error.unconvertiblePitch(partID: part.partID) }
+
+            return _replacing(noteTablesOf: part,
+                              with: noteTables)
         }
     }
 
@@ -293,7 +256,7 @@ extension Work {
         case let (.absoluteScore(parts, tempoMap, meterTable, keyTable), .keyboard):
             // Absolute/Score → Keyboard/Score
             try .keyboardScore(_convertPitches(in: parts,
-                                               using: _makeAbsoluteToKeyboardPitchConverter(with: context),
+                                               using: _ignoringContexts(_makeAbsoluteToKeyboardPitchConverter(with: context)),
                                                dropsUnconvertibleNotes: dropsUnconvertibleNotes),
                                tempoMap,
                                meterTable,
@@ -311,7 +274,7 @@ extension Work {
         case let (.absoluteWall(parts, keyTable), .keyboard):
             // Absolute/Wall → Keyboard/Wall
             try .keyboardWall(_convertPitches(in: parts,
-                                              using: _makeAbsoluteToKeyboardPitchConverter(with: context),
+                                              using: _ignoringContexts(_makeAbsoluteToKeyboardPitchConverter(with: context)),
                                               dropsUnconvertibleNotes: dropsUnconvertibleNotes),
                               keyTable)
 
@@ -325,7 +288,7 @@ extension Work {
         case let (.keyboardScore(parts, tempoMap, meterTable, keyTable), .absolute):
             // Keyboard/Score → Absolute/Score
             try .absoluteScore(_convertPitches(in: parts,
-                                               using: makeKeyboardToAbsolutePitchConverter(with: context),
+                                               using: _ignoringContexts(makeKeyboardToAbsolutePitchConverter(with: context)),
                                                dropsUnconvertibleNotes: dropsUnconvertibleNotes),
                                tempoMap,
                                meterTable,
@@ -343,7 +306,7 @@ extension Work {
         case let (.keyboardWall(parts, keyTable), .absolute):
             // Keyboard/Wall → Absolute/Wall
             try .absoluteWall(_convertPitches(in: parts,
-                                              using: makeKeyboardToAbsolutePitchConverter(with: context),
+                                              using: _ignoringContexts(makeKeyboardToAbsolutePitchConverter(with: context)),
                                               dropsUnconvertibleNotes: dropsUnconvertibleNotes),
                               keyTable)
 
@@ -357,7 +320,7 @@ extension Work {
         case let (.standardScore(parts, tempoMap, meterTable, keyTable), .absolute):
             // Standard/Score → Absolute/Score
             try .absoluteScore(_convertPitches(in: parts,
-                                               using: makeStandardToAbsolutePitchConverter(with: context),
+                                               using: _ignoringContexts(makeStandardToAbsolutePitchConverter(with: context)),
                                                dropsUnconvertibleNotes: dropsUnconvertibleNotes),
                                tempoMap,
                                meterTable,
@@ -366,7 +329,7 @@ extension Work {
         case let (.standardScore(parts, tempoMap, meterTable, keyTable), .keyboard):
             // Standard/Score → Keyboard/Score
             try .keyboardScore(_convertPitches(in: parts,
-                                               using: _makeStandardToKeyboardPitchConverter(with: context),
+                                               using: _ignoringContexts(_makeStandardToKeyboardPitchConverter(with: context)),
                                                dropsUnconvertibleNotes: dropsUnconvertibleNotes),
                                tempoMap,
                                meterTable,
@@ -375,14 +338,14 @@ extension Work {
         case let (.standardWall(parts, keyTable), .absolute):
             // Standard/Wall → Absolute/Wall
             try .absoluteWall(_convertPitches(in: parts,
-                                              using: makeStandardToAbsolutePitchConverter(with: context),
+                                              using: _ignoringContexts(makeStandardToAbsolutePitchConverter(with: context)),
                                               dropsUnconvertibleNotes: dropsUnconvertibleNotes),
                               keyTable)
 
         case let (.standardWall(parts, keyTable), .keyboard):
             // Standard/Wall → Keyboard/Wall
             try .keyboardWall(_convertPitches(in: parts,
-                                              using: _makeStandardToKeyboardPitchConverter(with: context),
+                                              using: _ignoringContexts(_makeStandardToKeyboardPitchConverter(with: context)),
                                               dropsUnconvertibleNotes: dropsUnconvertibleNotes),
                               keyTable)
 
@@ -485,6 +448,15 @@ extension Work {
         return PanMap<ScoreTime>(entries: entries)
     }
 
+    //
+    // A converter that goes pitch by pitch, with no use for when each one sounds.
+    //
+    private static func _ignoringContexts<FromPitchType: PitchProtocol,
+                                          ToPitchType: PitchProtocol>(_ convert: @escaping ([FromPitchType]) -> [ToPitchType?])
+        -> ([FromPitchType], [NoteContext]) -> [ToPitchType?] {
+        { pitches, _ in convert(pitches) }
+    }
+
     private static func _isRaw(_ keyboardLayout: KeyboardLayout) -> Bool {
         switch keyboardLayout.definition {
         case .degrees,
@@ -520,7 +492,7 @@ extension Work {
         return { pitchConverter.convert($0) }
     }
 
-    private static func _makeAbsoluteToStandardPitchConverter(with context: ConvertContext) throws -> ([Frequency]) -> [Pitch?] {
+    private static func _makeAbsoluteToStandardPitchConverter(with context: ConvertContext) throws -> ([Frequency], [NoteContext]) -> [Pitch?] {
         let keyboardLayout = try _keyboardLayout(of: context)
 
         let pitchConverter = if _isRaw(keyboardLayout) {
@@ -533,10 +505,10 @@ extension Work {
                                                  keyMatching: context.keyMatching)
         }
 
-        return { pitchConverter.convert($0) }
+        return { pitchConverter.convert($0, contexts: $1) }
     }
 
-    private static func _makeKeyboardToStandardPitchConverter(with context: ConvertContext) throws -> ([NoteNumber]) -> [Pitch?] {
+    private static func _makeKeyboardToStandardPitchConverter(with context: ConvertContext) throws -> ([NoteNumber], [NoteContext]) -> [Pitch?] {
         let keyboardLayout = try _keyboardLayout(of: context)
 
         let pitchConverter = if _isRaw(keyboardLayout) {
@@ -546,7 +518,7 @@ extension Work {
                                                  tuningSystem: _tuningSystem(of: context))
         }
 
-        return { pitchConverter.convert($0) }
+        return { pitchConverter.convert($0, contexts: $1) }
     }
 
     private static func _makeStandardToKeyboardPitchConverter(with context: ConvertContext) throws -> ([Pitch]) -> [NoteNumber?] {
@@ -567,6 +539,30 @@ extension Work {
         else { throw Error.missingPitchStandard }
 
         return pitchStandard
+    }
+
+    private static func _replacing<TimeType: TimeProtocol,
+                                   ToPitchType: PitchProtocol>(noteTablesOf part: Part<TimeType, some PitchProtocol>,
+                                                               with noteTables: [NoteTable<TimeType, ToPitchType>]) -> Part<TimeType, ToPitchType> {
+        let strands = zip(part.strands, noteTables).map { strand, noteTable in
+            strand.replacingNoteTable(with: noteTable,
+                                      instrumentTable: strand.instrumentTable,
+                                      dynamicMap: strand.dynamicMap)
+        }
+
+        return Part(partID: part.partID,
+                    name: part.name,
+                    strands: strands,
+                    dynamicMap: part.dynamicMap,
+                    instrumentTable: part.instrumentTable,
+                    panMap: part.panMap,
+                    pedals: part.pedals,
+                    harpPedals: part.harpPedals,
+                    harpMuffles: part.harpMuffles,
+                    markTable: part.markTable,
+                    interpretationRules: part.interpretationRules,
+                    targetGrade: part.targetGrade,
+                    extras: part.extras)
     }
 
     private static func _tuningSystem(of context: ConvertContext) throws -> any TuningSystem {

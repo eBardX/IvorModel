@@ -1139,6 +1139,40 @@ extension WorkConvertTests {
     }
 
     @Test
+    func keyboardToStandard_timesSteerTheSpelling() throws {
+        //
+        // C E G C, then the key between G and A, and up to A, one note after another: the step up
+        // makes it G♯.  Told only the notes, or with the step in another part, it's A♭.
+        //
+        let notes: [Pitch] = [.c4, .e4, .g4, .c5, .gSharp4, .a4, .f4, .c4]
+        let score = Work(content: .keyboardScore([keyboardScorePart(notes, name: "Flute")],
+                                                 TempoMap(),
+                                                 MeterTable(),
+                                                 KeyTable()))
+        let split = Work(content: .keyboardScore([keyboardScorePart(Array(notes[..<5]), name: "Flute"),
+                                                  keyboardScorePart(Array(notes[5...]), from: 5, name: "Oboe")],
+                                                 TempoMap(),
+                                                 MeterTable(),
+                                                 KeyTable()))
+        var wallNotes = NoteTable<WallTime, NoteNumber>()
+
+        for (index, pitch) in notes.enumerated() {
+            wallNotes.insert(attack: wallTime(UInt(index) * 500), duration: wallDuration(500), pitch: keyboardKey(of: pitch))
+        }
+
+        let wall = Work(content: .keyboardWall([Part(name: "Flute", noteTable: wallNotes)], KeyTable()))
+        let scoreResult = try #require(try score.convert(timeBasis: .score, pitchNotation: .standard))
+        let splitResult = try #require(try split.convert(timeBasis: .score, pitchNotation: .standard))
+        let wallResult = try #require(try wall.convert(timeBasis: .wall, pitchNotation: .standard))
+        let wallPart = try #require(wallResult.part(wallResult.partIDs[0], as: Part<WallTime, Pitch>.self))
+
+        #expect(RespellFixture.spelled(notes)[4] == .aFlat4)
+        #expect(try RespellFixture.pitches(scoreResult, 0)[4] == .gSharp4)
+        #expect(try RespellFixture.pitches(splitResult, 0)[4] == .aFlat4)
+        #expect(wallPart.strands[0].noteTable.map(\.startPitch)[4] == .gSharp4)
+    }
+
+    @Test
     func keyboardToStandard_twelveEDOPitchClassLayout_spellsInContext() throws {
         let work = makeWallWork(noteNumbers: Fixtures.eMajorKeys)
         let context = Work.ConvertContext()

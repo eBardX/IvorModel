@@ -2,6 +2,7 @@
 
 internal import IvorTiming
 internal import IvorTuning
+internal import XestiNumbers
 
 extension Work {
 
@@ -15,37 +16,36 @@ extension Work {
                                         ToPitchType: PitchProtocol>(in noteTable: NoteTable<TimeType, FromPitchType>,
                                                                     using convert: ([FromPitchType]) -> [ToPitchType?],
                                                                     dropsUnconvertibleNotes: Bool) -> NoteTable<TimeType, ToPitchType>? {
-        convertPitches(in: [noteTable],
-                       using: convert,
-                       dropsUnconvertibleNotes: dropsUnconvertibleNotes)?.first
+        convertPitches(in: [[noteTable]],
+                       using: { pitches, _ in convert(pitches) },
+                       dropsUnconvertibleNotes: dropsUnconvertibleNotes)[0]?.first
     }
 
     //
-    // `noteTables` — a part's strands' — with their pitches converted in one batch, by
-    // `convert`, in performance order across all of them (see below), so a performer's harmony is
-    // spelled as one. `companions` — other parts' note tables — join the batch, so a
-    // context-aware speller hears them too, but don't come back, and a companion pitch that
-    // can't be converted is no failure: the companion's own part answers for it. `nil` if a
-    // pitch of `noteTables` can't be converted, unless `dropsUnconvertibleNotes` is set: then an
-    // unconvertible main pitch drops its note, and an unconvertible grace or partner pitch drops
-    // only its figure or ornament. The tables come back in the same order. Each note gets a
-    // fresh ID, unless `keepsNoteIDs` is set, as respelling needs.
+    // `parts` — each a part's note tables, one a strand — with their pitches converted in one
+    // batch, by `convert`, in performance order across all of them (see below), so a
+    // context-aware speller hears the music as a listener does. `convert` also takes when each
+    // pitch sounds and in which part. The parts and their tables come back in the same order.
+    //
+    // A part comes back as `nil` if one of its pitches can't be converted, which is no failure of
+    // the others, unless `dropsUnconvertibleNotes` is set: then an unconvertible main pitch drops
+    // its note, and an unconvertible grace or partner pitch drops only its figure or ornament.
+    // Each note gets a fresh ID, unless `keepsNoteIDs` is set, as respelling needs.
     //
     internal static func convertPitches<TimeType: TimeProtocol,
                                         FromPitchType: PitchProtocol,
-                                        ToPitchType: PitchProtocol>(in noteTables: [NoteTable<TimeType, FromPitchType>],
-                                                                    using convert: ([FromPitchType]) -> [ToPitchType?],
-                                                                    alongside companions: [NoteTable<TimeType, FromPitchType>] = [],
+                                        ToPitchType: PitchProtocol>(in parts: [[NoteTable<TimeType, FromPitchType>]],
+                                                                    using convert: ([FromPitchType], [NoteContext]) -> [ToPitchType?],
                                                                     dropsUnconvertibleNotes: Bool,
-                                                                    keepsNoteIDs: Bool = false) -> [NoteTable<TimeType, ToPitchType>]? {
-        let oldNotes = (noteTables + companions).map(\.notes)
+                                                                    keepsNoteIDs: Bool = false) -> [[NoteTable<TimeType, ToPitchType>]?] {
+        let oldNotes = parts.flatMap { $0.map(\.notes) }
+        let partIndices = parts.indices.flatMap { part in parts[part].map { _ in part } }
         let refs = oldNotes.indices.flatMap { table in oldNotes[table].indices.map { (table: table, note: $0) } }
 
         //
-        // A context-aware pitch speller needs the part’s pitches in performance order: by onset,
-        // then from low to high within a chord, whatever strand or companion each note is in
-        // (ties go to the earlier table, the part’s own strands before its companions, then the
-        // earlier note, so the order is always the same). A note with portamento contributes its
+        // A context-aware pitch speller needs the pitches in performance order: by onset, then
+        // from low to high within a chord, whatever part or strand each note is in (ties go to
+        // the earlier table, then the earlier note, so the order is always the same). A note with portamento contributes its
         // end pitch right after its start pitch. A note’s grace figure before it comes just
         // before its own pitches, its ornament’s written partner pitches just after them, and its
         // figure after it last.
@@ -66,6 +66,7 @@ extension Work {
         }
 
         var pitches: [FromPitchType] = []
+        var contexts: [NoteContext] = []
         let empty = NotePositions(after: 0..<0, before: 0..<0, end: 0, partner: 0..<0, start: 0)
         var positions = oldNotes.map { Array(repeating: empty, count: $0.count) }
 
@@ -93,43 +94,28 @@ extension Work {
             positions[ref.table][ref.note].end = pitches.count - 1
             positions[ref.table][ref.note].partner = append(ornamentation?.ornament?.pitches ?? [])
             positions[ref.table][ref.note].after = append(ornamentation?.graceAfter?.pitches ?? [])
+
+            // Every pitch of a note, its grace and partner pitches included, sounds with it.
+            contexts += Array(repeating: _context(attack: note.attack,
+                                                  duration: note.duration,
+                                                  part: partIndices[ref.table]),
+                              count: pitches.count - contexts.count)
         }
 
-        let convertedPitches = convert(pitches)
-        var tables: [NoteTable<TimeType, ToPitchType>] = []
+        let convertedPitches = convert(pitches, contexts)
+        var tables = zip(oldNotes, positions).map { notes, positions in
+            _converted(notes,
+                       convertedPitches: convertedPitches,
+                       positions: positions,
+                       dropsUnconvertibleNotes: dropsUnconvertibleNotes,
+                       keepsNoteIDs: keepsNoteIDs)
+        }.makeIterator()
 
-        for (notesOfTable, positionsOfTable) in zip(oldNotes, positions).prefix(noteTables.count) {
-            var notes: [NoteTable<TimeType, ToPitchType>.StoredNote] = []
+        return parts.map { part in
+            let partTables = part.compactMap { _ in tables.next()?.flatMap(\.self) }
 
-            for (note, position) in zip(notesOfTable, positionsOfTable) {
-                guard let startPitch = convertedPitches[position.start],
-                      let endPitch = convertedPitches[position.end]
-                else {
-                    if dropsUnconvertibleNotes { continue }
-
-                    return nil
-                }
-
-                guard let ornamentation = _converted(note.ornamentation,
-                                                     convertedPitches: convertedPitches,
-                                                     positions: position,
-                                                     dropsUnconvertibleNotes: dropsUnconvertibleNotes)
-                else { return nil }
-
-                notes.append(NoteTable<TimeType, ToPitchType>.StoredNote(noteID: keepsNoteIDs ? note.noteID : NoteID(),
-                                                                         attack: note.attack,
-                                                                         duration: note.duration,
-                                                                         startPitch: startPitch,
-                                                                         endPitch: endPitch,
-                                                                         extras: note.extras,
-                                                                         ornamentation: NoteTable.fittingPartner(ornamentation,
-                                                                                                                 startPitch: startPitch)))
-            }
-
-            tables.append(NoteTable(notes: notes))
+            return partTables.count == part.count ? partTables : nil
         }
-
-        return tables
     }
 
     // MARK: Private Type Aliases
@@ -142,6 +128,69 @@ extension Work {
     private typealias NoteOrnamentation<TimeType: TimeProtocol, PitchType: PitchProtocol> = NoteTable<TimeType, PitchType>.Ornamentation
 
     // MARK: Private Type Methods
+
+    //
+    // When a note sounds, as a pitch speller takes it: in whole notes, with two seconds to the
+    // whole note in wall time.
+    //
+    private static func _context<TimeType: TimeProtocol>(attack: TimeType,
+                                                         duration: TimeType.DurationType,
+                                                         part: Int) -> NoteContext {
+        switch (attack, duration) {
+        case let (attack as ScoreTime, duration as ScoreDuration):
+            NoteContext(attack: attack.numberValue.doubleValue,
+                        duration: duration.numberValue.doubleValue,
+                        part: part)
+
+        case let (attack as WallTime, duration as WallDuration):
+            NoteContext(attack: attack.doubleValue / 2,
+                        duration: duration.doubleValue / 2,
+                        part: part)
+
+        default:
+            preconditionFailure("Unknown time type \(TimeType.self)")
+        }
+    }
+
+    //
+    // One table's notes with their converted pitches, at `positions`. `nil` if one couldn't be
+    // converted, unless `dropsUnconvertibleNotes` is set.
+    //
+    private static func _converted<TimeType: TimeProtocol,
+                                   ToPitchType: PitchProtocol>(_ oldNotes: [NoteTable<TimeType, some PitchProtocol>.StoredNote],
+                                                               convertedPitches: [ToPitchType?],
+                                                               positions: [NotePositions],
+                                                               dropsUnconvertibleNotes: Bool,
+                                                               keepsNoteIDs: Bool) -> NoteTable<TimeType, ToPitchType>? {
+        var notes: [NoteTable<TimeType, ToPitchType>.StoredNote] = []
+
+        for (note, position) in zip(oldNotes, positions) {
+            guard let startPitch = convertedPitches[position.start],
+                  let endPitch = convertedPitches[position.end]
+            else {
+                if dropsUnconvertibleNotes { continue }
+
+                return nil
+            }
+
+            guard let ornamentation = _converted(note.ornamentation,
+                                                 convertedPitches: convertedPitches,
+                                                 positions: position,
+                                                 dropsUnconvertibleNotes: dropsUnconvertibleNotes)
+            else { return nil }
+
+            notes.append(NoteTable<TimeType, ToPitchType>.StoredNote(noteID: keepsNoteIDs ? note.noteID : NoteID(),
+                                                                     attack: note.attack,
+                                                                     duration: note.duration,
+                                                                     startPitch: startPitch,
+                                                                     endPitch: endPitch,
+                                                                     extras: note.extras,
+                                                                     ornamentation: NoteTable.fittingPartner(ornamentation,
+                                                                                                             startPitch: startPitch)))
+        }
+
+        return NoteTable(notes: notes)
+    }
 
     //
     // A note's ornamentation carried into the new pitch type, each slot with its own converted

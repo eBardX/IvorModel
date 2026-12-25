@@ -1,5 +1,5 @@
 {
-  "originHash" : "e99a0c136357d0f5c9d64be22b8d317a8e1cd6d0b64fc441a11687eb362a3827",
+  "originHash" : "9e2ff7658719290b8752fd269b607852d7f132cd6f33ebdbd12e6ac1aa0de2bc",
   "pins" : [
     {
       "identity" : "bigint",
@@ -42,8 +42,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/eBardX/IvorTuning.git",
       "state" : {
-        "revision" : "215f5d55ceaa3314ff89a93b71e7ecc2c78c9230",
-        "version" : "0.18.0"
+        "revision" : "2431de26e69a73cce3a67e9aef8df4b953cb0e65",
+        "version" : "0.19.0"
       }
     },
     {

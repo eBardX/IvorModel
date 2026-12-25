@@ -212,6 +212,24 @@ extension WorkRespellTests {
     }
 
     @Test
+    func respell_timesSteerTheSpelling() throws {
+        //
+        // The A♭ steps up to A, so it's G♯, unless the step is in another part.
+        //
+        let notes: [Pitch] = [.c4, .e4, .g4, .c5, .aFlat4, .a4, .f4, .c4]
+        var work = RespellFixture.makeWork([RespellFixture.melody(notes)])
+        var split = RespellFixture.makeWork([RespellFixture.melody(Array(notes[..<5])),
+                                             Part(name: "Oboe",
+                                                  noteTable: RespellFixture.noteTable(Array(notes[5...]), from: 5))])
+
+        try work.respell()
+        try split.respell(alongside: .all)
+
+        #expect(try RespellFixture.pitches(work, 0)[4] == .gSharp4)
+        #expect(try RespellFixture.pitches(split, 0)[4] == .aFlat4)
+    }
+
+    @Test
     func respell_unknownCompanion_throws() {
         var work = RespellFixture.makeWork([RespellFixture.melody([.c4])])
         let partID = PartID()
