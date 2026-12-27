@@ -6,14 +6,15 @@ extension Work.HarpPedalIssue {
 
     /// What a ``Work/HarpPedalIssue`` is.
     ///
-    /// Only an uncovered note and a combination of pedals no harpist can move at once are
-    /// errors. Every timing finding is a warning: the timing rules are guidelines, and players
-    /// differ.
+    /// Only an uncovered note, a combination of pedals no harpist can move at once and a muffle no
+    /// hand can reach are errors. Every timing finding is a warning: the timing rules are
+    /// guidelines, and players differ.
     public enum Kind {
 
         /// Two adjacent pedals on one foot change at one entry (D–C or C–B on the left; E–F, F–G
         /// or G–A on the right). A warning: feasible, but hard and unreliable, and impossible for
-        /// small feet.
+        /// small feet. ``Work/pedalHarpPart(_:from:rules:addingMuffles:allowingRespelling:)`` never
+        /// makes one, and no ``Work/HarpPedalIssue/fix`` does.
         case adjacentPedalsOnOneFoot
 
         /// An entry changes a foot’s pedals too soon after that foot’s previous change: under
@@ -47,6 +48,11 @@ extension Work.HarpPedalIssue {
         /// the grace notes or rolled tones that sound before it. An error.
         case uncoveredNote
 
+        /// A muffle names strings one hand can’t damp at once, by itself or together with the
+        /// others named at the same time (see `HarpMuffle.isPlayable`). An error. It still counts
+        /// as damping them, in the other checks and in playback.
+        case unplayableMuffle
+
         /// An entry moves a pedal whose letter sounded on a bass wire string (at or below
         /// `HarpPedalRules.wireStringTop`) under `HarpPedalRules.wireRingTime` before, so
         /// the moving disc may buzz against the ringing string. Not reported when the first notes
@@ -71,7 +77,8 @@ extension Work.HarpPedalIssue.Kind {
 
         case .nonAdjacentPedalsOnOneFoot,
              .tooManyPedals,
-             .uncoveredNote:
+             .uncoveredNote,
+             .unplayableMuffle:
             .error
         }
     }

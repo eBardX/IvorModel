@@ -172,6 +172,18 @@ extension HarpMuffleTableTests {
     }
 
     @Test
+    func namedStrings_areThoseOfEveryEntryAtTheTime() throws {
+        var table = Table()
+
+        for (time, text) in [(1, "C4 C5"), (1, "bass"), (1, "E4"), (2, "G4")] {
+            try table.insert(time: scoreTime(Number(time)), muffle: HarpMuffle(parsing: text))
+        }
+
+        #expect(try table.namedStrings(at: scoreTime(1)) == harpStrings("C4 E4 C5"))
+        #expect(table.namedStrings(at: scoreTime(3)).isEmpty)
+    }
+
+    @Test
     func remove() {
         var table = Table()
         let entryID = table.insert(time: 0, muffle: .all).entryID

@@ -607,6 +607,11 @@ func harpPart(_ notes: [WrittenNote],
     return part
 }
 
+// The strings named in `text`, separated by spaces.
+func harpStrings(_ text: String) throws -> Set<HarpString> {
+    try Set(text.split(separator: " ").map { try #require(HarpString(plain: String($0))) })
+}
+
 //
 // A standard score-time work at ♩ = 60 of one harp part of these notes and harp pedal entries (see
 // `harpPart`), in the key of so many fifths if given.
@@ -924,6 +929,7 @@ func makeExactStates<T, P>(_ noteEvents: [NoteEvent<T, P>]) -> [Template.State<T
 func makeHarpPedaler(_ notes: [WrittenNote],
                      start: HarpPedals = .allNatural,
                      from: Number? = nil,
+                     previousChanges: [HarpPedals.Foot: (seconds: Number, letters: [Pitch.Letter])] = [:],
                      rules: HarpPedalRules = HarpPedalRules(),
                      beatStrength: @escaping (ScoreTime) -> Int = { _ in 0 }) throws -> HarpPedaler<ScoreTime> {
     let part = try renderingPart(notes)
@@ -952,7 +958,7 @@ func makeHarpPedaler(_ notes: [WrittenNote],
                            attackTimes: attackTimes,
                            start: start,
                            from: fromTime,
-                           previousChanges: [:],
+                           previousChanges: previousChanges,
                            beatStrength: beatStrength,
                            muffles: RenderedHarpMuffles(part.harpMuffles) { 4 * $0.number },
                            rules: rules)
@@ -1625,6 +1631,15 @@ func meter(_ plain: String) -> Meter {
     Meter(plain: plain)!
 }
 
+// Whether any of these settings, after the first, moves two pedals or more with one foot.
+func movesTwoPedalsOnOneFoot(_ entries: [(time: ScoreTime, pedals: HarpPedals)]) -> Bool {
+    zip(entries, entries.dropFirst()).contains { before, after in
+        let changes = after.pedals.changes(from: before.pedals)
+
+        return [HarpPedals.Foot.left, .right].contains { changes.letters(on: $0).count > 1 }
+    }
+}
+
 //
 // `HarpPedalFixture.makePart()` (notes at 0, 2 and 4, C4 to B4), with a bass muffle at 1 and
 // a muffle of the D3 and A3 strings at 3.
@@ -1728,6 +1743,31 @@ func proportion(_ numerator: Int,
 
 func quarterFermataMark(_ quarters: Int) -> Mark<ScoreTime> {
     .fermata(Fermata(), span: positiveDur(quarters, 4))
+}
+
+//
+// Chords of random pitches, an eighth note each, crowded enough that many force two pedals of one
+// foot at once: the same notes for the same `seed`.
+//
+func randomHarpNotes(seed: Int,
+                     stepCount: Int) throws -> [WrittenNote] {
+    var state = UInt64(seed) &* 0x9e3779b97f4a7c15 | 1
+
+    func random(_ count: Int) -> Int {
+        state ^= state << 13
+        state ^= state >> 7
+        state ^= state << 17
+
+        return Int(state % UInt64(count))
+    }
+
+    return try (0..<stepCount).flatMap { step in
+        try (0...random(4)).map { _ in
+            let name = "\(Array("DCBEFGA")[random(7)])\(["♭", "", "♯"][random(3)])4"
+
+            return try WrittenNote(frac(step, 8), frac(1, 8), #require(Pitch(plain: name)))
+        }
+    }
 }
 
 // The rendered notes of a one-part standard score-time work of these notes.
@@ -1853,6 +1893,18 @@ func rewriteFile(_ root: FileWrapper,
     directory.removeFileWrapper(file)
     directory.addRegularFile(withContents: Data(newText.utf8),
                              preferredFilename: path[1])
+}
+
+// The work of `harpWork` with its part pedaled, respelling allowed, from `time` on if given.
+func respelledHarpWork(_ notes: [WrittenNote],
+                       from time: Number? = nil) throws -> Work {
+    var work = try harpWork(notes)
+
+    try work.pedalHarpPart(work.partIDs[0],
+                           from: time.map { .score(scoreTime($0)) },
+                           allowingRespelling: true)
+
+    return work
 }
 
 //
@@ -2174,6 +2226,12 @@ func standardWallPitches(of work: Work?) throws -> [Pitch] {
     else { Issue.record("Expected standard-wall content"); return [] }
 
     return try #require(parts.first).strands[0].noteTable.map(\.startPitch)
+}
+
+// The stored note of a whole note of this pitch and ornamentation.
+func storedScoreNote(_ pitch: Pitch,
+                     _ ornamentation: ScoreNotes.Ornamentation) throws -> ScoreNotes.StoredNote {
+    try #require(renderingPart([WrittenNote(0, 1, pitch, ornamentation)]).strands[0].noteTable.notes.first)
 }
 
 func summary(of table: MeterTable) -> [String] {

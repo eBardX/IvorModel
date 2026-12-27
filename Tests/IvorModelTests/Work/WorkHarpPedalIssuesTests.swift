@@ -103,7 +103,7 @@ extension WorkHarpPedalIssuesTests {
         #expect(rules.changeTime == positiveSeconds(3))
         #expect(rules.samePedalTime == positiveSeconds(1))
         #expect(rules.wireRingTime == positiveSeconds(11))
-        #expect(rules.wireStringTop == .f2)
+        #expect(rules.wireStringTop == .g2)
     }
 
     @Test

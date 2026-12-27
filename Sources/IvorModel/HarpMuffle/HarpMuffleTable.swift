@@ -99,6 +99,21 @@ extension HarpMuffleTable {
         return _insert(entry.moved(to: time)).entryID
     }
 
+    /// Returns the strings muffled by name at a time, by however many entries: together they’re for
+    /// one hand (see `HarpMuffle.isPlayable`).
+    ///
+    /// - Parameter time:   The time.
+    ///
+    /// - Returns:  The strings; empty if no entry at `time` names any.
+    public func namedStrings(at time: TimeType) -> Set<HarpString> {
+        entries.reduce(into: []) { strings, entry in
+            if entry.time == time,
+               case let .strings(named) = entry.muffle {
+                strings.formUnion(named)
+            }
+        }
+    }
+
     /// Removes the entry with the given identity, if present.
     ///
     /// - Parameter entryID:    The identity of the entry to remove. An identity naming no entry

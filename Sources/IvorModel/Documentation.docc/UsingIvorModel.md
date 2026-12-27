@@ -443,29 +443,38 @@ for a shorter time, a gut or nylon one. It checks
 the rendered work, so ornaments and fermata holds count, and reports each
 ``Work/HarpPedalIssue`` at the written note or entry. An uncovered note’s issue also
 carries a ``Work/HarpPedalIssue/fix``, when there is one: the changes that, made at
-its ``Work/HarpPedalIssue/fixTime``, would cover every pitch the note sounds.
+its ``Work/HarpPedalIssue/fixTime``, would cover every pitch the note sounds. A fix never
+has one foot move two pedals at once, even two adjacent ones, which the checks only warn of.
+When another
+spelling of the note is covered already, ``Work/HarpPedalIssue/respelling`` gives it.
 `HarpPedalRules` sets the thresholds. Like problems, issues are worked out each
 time, and never stop playback or export. A change too soon, and one while a string
 rings, carry a ``Work/HarpPedalIssue/timing``: how soon it came, against the time
 recommended.
 
-``Work/pedalHarpPart(_:from:rules:addingMuffles:)`` works out a harp part’s settings,
+``Work/pedalHarpPart(_:from:rules:addingMuffles:allowingRespelling:)`` works out a harp part’s settings,
 replacing the part’s table, or the entries from a time on:
 
 ```swift
 try work.pedalHarpPart(harp)                                   // the whole part
 try work.pedalHarpPart(harp, from: .score(16))                 // keeps the entries before 16
 try work.pedalHarpPart(harp, addingMuffles: true)              // and muffles what still rings
+try work.pedalHarpPart(harp, allowingRespelling: true)         // and respells where it helps
 ```
 
 With the spelling fixed, the pedal moves themselves aren’t a choice: each letter moves
 when the position its notes need switches. The pedaler chooses when each move falls, and
-which moves share a change, weighing what the checks report: it never makes a combination
-no harpist can move at once when another way exists, keeps the timing warnings few, and
-prefers a change under the note it affects, then on a strong beat, then at a rest. Every
-note that a setting can play is covered; what’s left shows in the checks. With
-`addingMuffles`, a change that can’t escape a ringing string gets a muffle of that string
-at its time.
+which moves share a change, weighing what the checks report: it keeps the timing warnings few,
+and prefers a change under the note it affects, then on a strong beat, then at a rest. It
+never moves two pedals at once with one foot: where the notes leave no other way, it leaves a
+note uncovered. Every other note that a setting can play is covered; what’s left shows in the
+checks. With `addingMuffles`, a change that can’t escape its ringing strings gets a muffle of
+them at its time, or of as many as one hand can reach, the bass wire strings first.
+
+With `allowingRespelling`, the pedaler may also play a note on another string, spelling it E♯
+for F or C♭ for B, where that covers a note, avoids a warning or saves a move. It respells as
+few notes as it can, and prefers flats. A respelled pitch names the same piano key, so the part
+sounds the same in 12-TET, but not in every tuning.
 
 ### Muffles
 
@@ -484,6 +493,13 @@ try work.modifyPart(harp, as: Part<ScoreTime, Pitch>.self) { part in
     part.harpMuffles.insert(time: 5, muffle: strings)
 }
 ```
+
+Named strings are muffled by the fingers of one hand, four at most and within a tenth: `C4 E4
+G4 C5`, but not `C4 C5 C6`. `HarpMuffle.isPlayable` tells whether a muffle can be played, and
+`HarpMuffle.reachableStrings(_:with:preferring:)` picks the strings one hand can reach. The
+strings named at one time are all for the same hand, however many entries name them
+(``HarpMuffleTable/namedStrings(at:)``). A table takes a muffle no hand can play, since one may
+come from another program, but ``Work/harpPedalIssues(partID:rules:)`` reports it as an error.
 
 A muffle that covers a ringing string, after the string’s attack and no later than the
 change, clears the ringing-string warning, whose issue names the string

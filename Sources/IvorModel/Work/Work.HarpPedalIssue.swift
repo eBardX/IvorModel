@@ -1,6 +1,7 @@
 // © 2026 John Gary Pusey (see LICENSE.md)
 
 public import IvorInstrument
+public import IvorTuning
 
 extension Work {
 
@@ -17,7 +18,8 @@ extension Work {
         // MARK: Public Instance Properties
 
         /// The harp pedal table entry the issue is about, if any: the change at fault, or, for an
-        /// uncovered note, the entry in force when it sounds (`nil` before the first entry).
+        /// uncovered note, the entry in force when it sounds (`nil` before the first entry). For an
+        /// unplayable muffle, it’s the harp muffle table’s entry instead.
         public let entryID: EntryID?
 
         /// The pedal changes that would cover an uncovered note, or `nil` if there are none.
@@ -29,8 +31,10 @@ extension Work {
         /// the last one. There are none when a pitch has a double accidental, when the note’s
         /// pitches need one letter’s pedal in two positions, when the setting at ``fixTime``
         /// already covers them all, when another note sounding from ``fixTime`` until the note
-        /// needs a pedal the changes would move, or when an entry after ``fixTime`` would leave
-        /// part of the note uncovered anyway. Always `nil` for every other kind of issue.
+        /// needs a pedal the changes would move, when an entry after ``fixTime`` would leave
+        /// part of the note uncovered anyway, or when they would have one foot move two pedals at
+        /// once, even adjacent ones, there or at the next entry. Always `nil` for every other kind
+        /// of issue.
         public let fix: HarpPedals.Changes?
 
         /// Where the entry that makes ``fix`` belongs, as written, or `nil` when there’s no fix.
@@ -49,6 +53,15 @@ extension Work {
         /// still rings at a change. A note that ornamentation renders as several (a
         /// trill’s partner notes, its grace notes) is reported as the written note.
         public let noteID: NoteID?
+
+        /// Another spelling of an uncovered note that the setting in force already plays, or `nil`
+        /// if there is none: F for E♯, when F’s pedal is natural.
+        ///
+        /// It names the same piano key, so in 12-TET the note sounds as it did, and no pedal has to
+        /// move. There is none for a note that sounds more than one pitch, as one that glides or
+        /// has grace notes or a trill does, nor when a note played with it needs that string.
+        /// Always `nil` for every other kind of issue.
+        public let respelling: Pitch?
 
         /// For a wire, gut or nylon string still ringing, the string: what a muffle at the change,
         /// or after the note, must damp to clear the issue (see `HarpMuffle`). `nil` for every
@@ -80,6 +93,7 @@ extension Work {
                       strandID: StrandID? = nil,
                       fix: HarpPedals.Changes? = nil,
                       fixTime: WorkTime? = nil,
+                      respelling: Pitch? = nil,
                       timing: Timing? = nil,
                       ringingString: HarpString? = nil) {
             self.entryID = entryID
@@ -87,6 +101,7 @@ extension Work {
             self.fixTime = fixTime
             self.kind = kind
             self.noteID = noteID
+            self.respelling = respelling
             self.ringingString = ringingString
             self.severity = kind.severity
             self.strandID = strandID

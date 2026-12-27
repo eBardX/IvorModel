@@ -240,7 +240,7 @@ extension HarpPedalCheckerTests {
         // The grace D sounds before the beat, covered; the main C♯ isn't. A change before the
         // grace note would be undone by the entry at 1/2, so the fix goes there, as written.
         //
-        let issues = try harpIssues(HarpPedalFixture.graceBeforeTheBeatPart(.e4, "C♯4", grace: .d4, entries: [(0, ""), (frac(1, 2), "B♭")]),
+        let issues = try harpIssues(HarpPedalFixture.graceBeforeTheBeatPart(.e4, "C♯4", grace: .d4, entries: [(0, ""), (frac(1, 2), "G♯")]),
                                     interpretationRules: HarpPedalFixture.beforeTheBeatRules)
 
         #expect(issues.map(\.fix) == [HarpPedals.Changes([.c: .sharp])])
@@ -317,6 +317,14 @@ extension HarpPedalCheckerTests {
     }
 
     @Test
+    func fix_movingAPedalOnTheOtherFoot_isOffered() throws {
+        let part = try harpPart([WrittenNote(1, frac(1, 4), "C♯4")],
+                                entries: [(0, ""), (1, "F♯")])
+
+        #expect(try harpIssues(part).map(\.fix) == [HarpPedals.Changes([.c: .sharp])])
+    }
+
+    @Test
     func fix_noteBeforeTheFirstEntry_fixIsFromAllNaturals() throws {
         let part = try harpPart([WrittenNote(0, frac(1, 4), "C♯4"),
                                  WrittenNote(frac(1, 4), frac(1, 4), .d4)],
@@ -333,6 +341,28 @@ extension HarpPedalCheckerTests {
 
         #expect(issues.map(\.kind) == [.tooManyPedals])
         #expect(issues.map(\.fix) == [nil])
+    }
+
+    @Test
+    func fix_pairingPedalsAtTheNextEntry_isNotOffered() throws {
+        //
+        // After a C♯ at 1/2, the entry at 1 would move C back along with B.
+        //
+        let part = try harpPart([WrittenNote(frac(1, 2), frac(1, 4), "C♯4")],
+                                entries: [(0, ""), (1, "B♭")])
+
+        #expect(try harpIssues(part).map(\.fix) == [nil])
+    }
+
+    @Test(arguments: ["B♭", "D♯", "E♭ G♯"])
+    func fix_pairingPedalsWithAnEntrysOwn_isNotOffered(changes: String) throws {
+        //
+        // With C♯, the entry would move two pedals on the left foot, adjacent or not, or three.
+        //
+        let part = try harpPart([WrittenNote(1, frac(1, 4), "C♯4")],
+                                entries: [(0, ""), (1, changes)])
+
+        #expect(try harpIssues(part).first { $0.kind == .uncoveredNote }?.fix == nil)
     }
 
     @Test
@@ -402,6 +432,43 @@ extension HarpPedalCheckerTests {
                                 entries: [(0, ""), (frac(1, 2), "C♯")])
 
         #expect(try harpIssues(part).isEmpty)
+    }
+
+    @Test
+    func respelling_isASpellingTheSettingPlays() throws {
+        let sharpE = try harpPart([WrittenNote(0, frac(1, 4), "F♯4"), WrittenNote(frac(1, 4), frac(1, 4), .f4)],
+                                  entries: [(0, "E♯ F♯")])
+        let doubleSharp = try harpPart([WrittenNote(0, frac(1, 4), "F𝄪4")], entries: [(0, "")])
+        let octave = try harpPart([WrittenNote(0, frac(1, 4), .c4)], entries: [(0, "B♯ C♯")])
+
+        #expect(try harpIssues(sharpE).filter { $0.kind == .uncoveredNote }.map(\.respelling) == ["E♯4"])
+        #expect(try harpIssues(doubleSharp).map(\.respelling) == [.g4])
+        #expect(try harpIssues(octave).map(\.respelling) == ["B♯3"])
+    }
+
+    @Test
+    func respelling_isGivenBesideTheFix() throws {
+        let part = try harpPart([WrittenNote(0, frac(1, 4), "E♯4")], entries: [(0, "")])
+        let issue = try #require(harpIssues(part).first)
+
+        #expect(issue.respelling == .f4)
+        #expect(issue.fix != nil)
+    }
+
+    @Test
+    func respelling_noneWhenItWouldNotHelp() throws {
+        let noOther = try harpPart([WrittenNote(0, frac(1, 4), .d4)], entries: [(0, "D♯")])
+        let notInForce = try harpPart([WrittenNote(0, frac(1, 4), "F♯4")], entries: [(0, "")])
+        let glide = try harpPart([WrittenNote(0, frac(1, 4), "E♯4", endPitch: .g4)], entries: [(0, "")])
+        let grace = try harpPart([WrittenNote(0, frac(1, 4), "E♯4", slashedGrace(.g4))], entries: [(0, "")])
+        let taken = try harpPart([WrittenNote(0, frac(1, 4), "E♯4"), WrittenNote(0, frac(1, 4), .f4)], entries: [(0, "")])
+
+        for part in [noOther, notInForce, glide, grace, taken] {
+            let issues = try harpIssues(part).filter { $0.kind == .uncoveredNote }
+
+            #expect(!issues.isEmpty)
+            #expect(issues.allSatisfy { $0.respelling == nil })
+        }
     }
 
     @Test
@@ -552,6 +619,25 @@ extension HarpPedalCheckerTests {
     }
 
     @Test
+    func unplayableMuffles_areErrorsAtTheirEntries() throws {
+        //
+        // The one at 1 is too wide by itself; at 2, the second is with the first.
+        //
+        var part = try harpPart([], entries: [(0, "")])
+
+        for (time, text) in [(1, "C4 C5 C6"), (2, "C4 C5"), (2, "bass"), (2, "C6"), (3, "C4 E4 G4 C5")] {
+            try part.harpMuffles.insert(time: scoreTime(Number(time)), muffle: HarpMuffle(parsing: text))
+        }
+
+        let issues = try harpIssues(part)
+        let entries = Array(part.harpMuffles)
+
+        #expect(issues.map(\.kind) == [.unplayableMuffle, .unplayableMuffle])
+        #expect(issues.map(\.entryID) == [entries[0].entryID, entries[3].entryID])
+        #expect(issues.map(\.time) == [.score(scoreTime(1)), .score(scoreTime(2))])
+    }
+
+    @Test
     func wireStrings_areNotChecked() throws {
         //
         // The F2 is a wire string, judged by the wire-string rule alone.
@@ -695,16 +781,16 @@ extension HarpPedalCheckerTests {
 
     @Test
     func wireStringsRinging_stringsAboveTheWireRange_areNotChecked() throws {
-        let part = try harpPart([WrittenNote(0, frac(1, 4), "F♯2"),
-                                 WrittenNote(frac(1, 4), frac(1, 4), .g2)],
-                                entries: [(0, "F♯"), (1, "F♮ G♯")])
+        let part = try harpPart([WrittenNote(0, frac(1, 4), "G♯2"),
+                                 WrittenNote(frac(1, 4), frac(1, 4), .a2)],
+                                entries: [(0, "G♯"), (1, "G♮ A♯")])
 
         //
-        // The F♯2 is a wire string; the G2 above F2 isn't.
+        // The G♯2 is a wire string; the A2 above G2 isn't.
         //
         let issues = try harpIssues(part)
 
-        #expect(try issues.filter { $0.kind == .wireStringRinging }.map(\.noteID) == [harpNoteID("F♯2", in: part)])
+        #expect(try issues.filter { $0.kind == .wireStringRinging }.map(\.noteID) == [harpNoteID("G♯2", in: part)])
     }
 }
 

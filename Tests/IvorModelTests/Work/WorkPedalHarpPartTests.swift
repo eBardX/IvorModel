@@ -16,12 +16,34 @@ struct WorkPedalHarpPartTests {
 
 extension WorkPedalHarpPartTests {
     @Test
-    func addingMuffles_dampsTheStringsStillRingingAtTheChange() throws {
+    func addingMuffles_beyondOneHand_mufflesWhatFits() throws {
         //
-        // F2 (wire) and F4 (gut) both still ring when F moves for the F♯5 at 1/2 (2 s later).
+        // F2, F4 and F5 all ring at the change: one hand reaches the wire string alone, or F4 and F5.
+        // Pedaling again adds nothing more, since a second muffle there would be for the same hand.
         //
         var work = try harpWork([WrittenNote(0, frac(1, 4), .f2),
                                  WrittenNote(0, frac(1, 4), .f4),
+                                 WrittenNote(0, frac(1, 4), .f5),
+                                 WrittenNote(frac(1, 2), frac(1, 4), "F♯6")])
+        let partID = work.partIDs[0]
+
+        for _ in 0..<2 {
+            try work.pedalHarpPart(partID, addingMuffles: true)
+
+            let part = try #require(work.part(partID, as: Part<ScoreTime, Pitch>.self))
+
+            #expect(part.harpMuffles.map(\.muffle) == [.strings([HarpString(.f2)])])
+            #expect(try harpIssueKinds(work) == [.gutStringRinging])
+        }
+    }
+
+    @Test
+    func addingMuffles_dampsTheStringsStillRingingAtTheChange() throws {
+        //
+        // F2 (wire) and F3 (gut) both still ring when F moves for the F♯5 at 1/2 (2 s later).
+        //
+        var work = try harpWork([WrittenNote(0, frac(1, 4), .f2),
+                                 WrittenNote(0, frac(1, 4), .f3),
                                  WrittenNote(frac(1, 2), frac(1, 4), "F♯5")])
         let partID = work.partIDs[0]
 
@@ -30,7 +52,7 @@ extension WorkPedalHarpPartTests {
         let part = try #require(work.part(partID, as: Part<ScoreTime, Pitch>.self))
 
         #expect(part.harpMuffles.map(\.time) == [scoreTime(frac(1, 2))])
-        #expect(part.harpMuffles.map(\.muffle) == [.strings([HarpString(.f2), HarpString(.f4)])])
+        #expect(part.harpMuffles.map(\.muffle) == [.strings([HarpString(.f2), HarpString(.f3)])])
         #expect(try harpIssueKinds(work).isEmpty)
     }
 
@@ -80,6 +102,165 @@ extension WorkPedalHarpPartTests {
 
         #expect(table.map(\.time) == [scoreTime(0), scoreTime(4), scoreTime(8)])
         #expect(try harpIssueKinds(table.work).isEmpty)
+    }
+
+    @Test
+    func allowingRespelling_alternation_usesAnotherString() throws {
+        //
+        // F and F♯ in quick alternation: with F♯ as G♭, F and G each stay put.
+        //
+        let work = try respelledHarpWork((0..<8).map { WrittenNote(frac($0, 8), frac(1, 8), $0.isMultiple(of: 2) ? .f4 : "F♯4") })
+
+        #expect(try standardScorePitches(of: work) == (0..<8).map { $0.isMultiple(of: 2) ? .f4 : "G♭4" })
+        #expect(try firstScorePart(of: work).harpPedals.count == 1)
+        #expect(try harpIssueKinds(work).isEmpty)
+    }
+
+    @Test
+    func allowingRespelling_doubleAccidental_becomesPlayable() throws {
+        let work = try respelledHarpWork([WrittenNote(0, frac(1, 4), "F𝄪4")])
+
+        #expect(try standardScorePitches(of: work) == [.g4])
+        #expect(try harpIssueKinds(work).isEmpty)
+    }
+
+    @Test
+    func allowingRespelling_from_leavesEarlierNotesAlone() throws {
+        let notes = (0..<8).map { WrittenNote(frac($0, 8), frac(1, 8), $0.isMultiple(of: 2) ? .f4 : "F♯4") }
+        let work = try respelledHarpWork(notes, from: frac(1, 2))
+
+        #expect(try standardScorePitches(of: work).prefix(4) == [.f4, "F♯4", .f4, "F♯4"])
+        #expect(try standardScorePitches(of: work).suffix(4) == [.f4, "G♭4", .f4, "G♭4"])
+    }
+
+    @Test
+    func allowingRespelling_glide_betweenTwoPositions_becomesPlayable() throws {
+        let work = try respelledHarpWork([WrittenNote(0, frac(1, 4), .c4, endPitch: "C♯4")])
+        let note = try #require(firstScorePart(of: work).strands[0].noteTable.first)
+
+        #expect(try harpIssueKinds(work).isEmpty)
+        #expect(note.startPitch.letter != note.endPitch.letter)
+    }
+
+    @Test
+    func allowingRespelling_graceNotes_areRespelled() throws {
+        //
+        // The grace F♯ would take the F pedal from the F it leads to and back.
+        //
+        let work = try respelledHarpWork([WrittenNote(0, frac(1, 4), .f4),
+                                          WrittenNote(frac(1, 4), frac(1, 4), .f4, slashedGrace("F♯4"))])
+        let note = try #require(firstScorePart(of: work).strands[0].noteTable.last)
+
+        #expect(try harpIssueKinds(work).isEmpty)
+        #expect(note.startPitch == .f4)
+        #expect(note.ornamentation?.pitches == ["G♭4"])
+    }
+
+    @Test
+    func allowingRespelling_keepsEverythingButTheSpelling() throws {
+        let notes = (0..<8).map { WrittenNote(frac($0, 8), frac(1, 8), $0.isMultiple(of: 2) ? .f4 : "F♯4", extras: HarpPedalFixture.extras) }
+        let original = try harpWork(notes)
+        var work = original
+
+        try work.pedalHarpPart(work.partIDs[0], allowingRespelling: true)
+
+        let old = try firstScorePart(of: original).strands[0].noteTable
+        let new = try firstScorePart(of: work).strands[0].noteTable
+        let converter = StandardToKeyboardPitchConverter()
+
+        #expect(old.map(\.startPitch) != new.map(\.startPitch))
+        #expect(old.map(\.noteID) == new.map(\.noteID))
+        #expect(old.map(\.attack) == new.map(\.attack))
+        #expect(old.map(\.duration) == new.map(\.duration))
+        #expect(old.map(\.extras) == new.map(\.extras))
+        #expect(converter.convert(old.map(\.startPitch)) == converter.convert(new.map(\.startPitch)))
+    }
+
+    @Test
+    func allowingRespelling_notAllowed_leavesTheNotesAlone() throws {
+        var work = try harpWork([WrittenNote(0, frac(1, 8), .f4), WrittenNote(frac(1, 8), frac(1, 8), "F♯4")])
+
+        try work.pedalHarpPart(work.partIDs[0])
+
+        #expect(try standardScorePitches(of: work) == [.f4, "F♯4"])
+    }
+
+    @Test
+    func allowingRespelling_nothingToGain_changesNoSpelling() throws {
+        let written: [Pitch] = [.c4, "D♯4", .f4, .b4]
+        let work = try respelledHarpWork(written.enumerated().map { WrittenNote(Number($0.offset), frac(1, 4), $0.element) })
+
+        #expect(try standardScorePitches(of: work) == written)
+    }
+
+    @Test
+    func allowingRespelling_partnerLeftToARule_keepsTheNotesSpelling() throws {
+        let work = try respelledHarpWork([WrittenNote(0, frac(1, 4), .f4),
+                                          WrittenNote(frac(1, 4), frac(1, 4), "F♯4", trillOrnamentation(written: nil)),
+                                          WrittenNote(frac(1, 2), frac(1, 4), .f4)])
+
+        #expect(try standardScorePitches(of: work)[1] == "F♯4")
+    }
+
+    @Test
+    func allowingRespelling_run_isRespelledWhole() throws {
+        //
+        // Two C♯s between Cs: C moves and moves back unless both become D♭.
+        //
+        let work = try respelledHarpWork([WrittenNote(0, frac(1, 4), .c4),
+                                          WrittenNote(frac(1, 4), frac(1, 4), "C♯4"),
+                                          WrittenNote(frac(1, 2), frac(1, 4), "C♯5"),
+                                          WrittenNote(frac(3, 4), frac(1, 4), .c4)])
+
+        #expect(try standardScorePitches(of: work) == [.c4, "D♭4", "D♭5", .c4])
+        #expect(try firstScorePart(of: work).harpPedals.count == 1)
+    }
+
+    @Test
+    func allowingRespelling_twoStringsPlayedTogether_dontBecomeOne() throws {
+        //
+        // E♯ and F at once, on two strings, with an E right after: E♯ as F would save the move, but
+        // take the F's string.
+        //
+        let work = try respelledHarpWork([WrittenNote(0, frac(1, 4), "E♯4"),
+                                          WrittenNote(0, frac(1, 4), .f4),
+                                          WrittenNote(frac(1, 4), frac(1, 4), .e4)])
+
+        #expect(try Set(standardScorePitches(of: work).prefix(2)).count == 2)
+    }
+
+    @Test
+    func allowingRespelling_wallTimeWork_isRespelled() throws {
+        var notes = NoteTable<WallTime, Pitch>()
+
+        for index in UInt(0)..<4 {
+            notes.insert(attack: wallTime(500 * index), duration: wallDuration(500), pitch: index.isMultiple(of: 2) ? .f4 : "F♯4")
+        }
+
+        var work = Work(content: .standardWall([Part(name: "Harp", noteTable: notes)], KeyTable()))
+
+        try work.pedalHarpPart(work.partIDs[0], allowingRespelling: true)
+
+        let part = try #require(work.part(work.partIDs[0], as: Part<WallTime, Pitch>.self))
+
+        #expect(part.strands[0].noteTable.map(\.startPitch) == [.f4, "G♭4", .f4, "G♭4"])
+        #expect(part.harpPedals.count == 1)
+    }
+
+    @Test
+    func allowingRespelling_writtenPartner_isWeighedWithItsNote() throws {
+        //
+        // F♯ trilled with G, between two Fs. As G♭ and G, the trill would need the G pedal in two
+        // positions, so the F♯ stays.
+        //
+        let work = try respelledHarpWork([WrittenNote(0, frac(1, 4), .f4),
+                                          WrittenNote(frac(1, 4), frac(1, 4), "F♯4", trillOrnamentation(written: .g4)),
+                                          WrittenNote(frac(1, 2), frac(1, 4), .f4)])
+        let trilled = try #require(firstScorePart(of: work).strands[0].noteTable.first { $0.ornamentation != nil })
+
+        #expect(trilled.startPitch == "F♯4")
+        #expect(trilled.ornamentation?.pitches == [.g4])
+        #expect(try !harpIssueKinds(work).contains(.uncoveredNote))
     }
 
     @Test
@@ -280,10 +461,10 @@ extension WorkPedalHarpPartTests {
     }
 
     @Test
-    func threePedalsAtOnce_stillCoversEveryNote() throws {
+    func threePedalsAtOnce_leavesANoteUncovered() throws {
         //
-        // C, D and E all change at 1/4, with no time before: an impossible combination, reported,
-        // but every note is covered.
+        // C, D and E all change at 1/4, with no time before: one foot can't move both C and D, so one
+        // of them is left for the checks to report.
         //
         let table = try pedaledHarpPart([WrittenNote(0, frac(1, 4), .c4),
                                          WrittenNote(0, frac(1, 4), .d4),
@@ -291,10 +472,10 @@ extension WorkPedalHarpPartTests {
                                          WrittenNote(frac(1, 4), frac(1, 4), "C♯4"),
                                          WrittenNote(frac(1, 4), frac(1, 4), "D♯4"),
                                          WrittenNote(frac(1, 4), frac(1, 4), "E♭4")])
-        let kinds = try harpIssueKinds(table.work)
+        let issues = try table.work.harpPedalIssues(partID: table.work.partIDs[0])
 
-        #expect(!kinds.contains(.uncoveredNote))
-        #expect(kinds.contains(.tooManyPedals))
+        #expect(issues.map(\.kind) == [.uncoveredNote])
+        #expect(issues.map(\.fix) == [nil])
     }
 
     @Test

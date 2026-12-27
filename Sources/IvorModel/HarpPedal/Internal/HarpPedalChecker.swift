@@ -82,6 +82,7 @@ internal struct HarpPedalChecker<TimeType: RenderableTime> {
         self.workTime = workTime
         self.writtenAttacks = writtenAttacks
         self.writtenEntryTimes = Dictionary(written.harpPedals.map { ($0.entryID, $0.time) }) { first, _ in first }
+        self.writtenMuffles = written.harpMuffles
         self.writtenTable = written.harpPedals
     }
 
@@ -132,6 +133,7 @@ internal struct HarpPedalChecker<TimeType: RenderableTime> {
     private let workTime: (TimeType) -> WorkTime
     private let writtenAttacks: [NoteID: TimeType]
     private let writtenEntryTimes: [EntryID: TimeType]
+    private let writtenMuffles: HarpMuffleTable<TimeType>
     private let writtenTable: HarpPedalTable<TimeType>
 }
 
@@ -146,7 +148,7 @@ extension HarpPedalChecker {
     // order found.
     //
     internal func issues() -> [Work.HarpPedalIssue] {
-        let found = _uncoveredNotes() + _combinations() + _changesTooSoon() + _wireStringsRinging() + _gutStringsRinging()
+        let found = _uncoveredNotes() + _combinations() + _changesTooSoon() + _wireStringsRinging() + _gutStringsRinging() + _unplayableMuffles()
 
         return found.enumerated()
             .sorted { lhs, rhs in
@@ -267,7 +269,8 @@ extension HarpPedalChecker {
     // The changes to the setting in force at `time` (all naturals before the first entry) that
     // give a written note's letters these `positions`, if they're a fix there: `nil` if none are
     // needed, if another note sounding from then (`seconds`, `nil` for always) until the note
-    // first sounds (`earliest`) needs a pedal they move where it was, or if the note still has a
+    // first sounds (`earliest`) needs a pedal they move where it was, if they would have one foot
+    // move two pedals at once (see `_pairsPedals(_:at:)`), or if the note still has a
     // rendered note uncovered: one before then, by the entry already in force, or one after, by
     // an entry after `time`.
     //
@@ -279,7 +282,8 @@ extension HarpPedalChecker {
         let base = writtenTable[time] ?? .allNatural
         let fix = base.applying(HarpPedals.Changes(positions)).changes(from: base)
 
-        guard !fix.isEmpty
+        guard !fix.isEmpty,
+              !_pairsPedals(fix, at: time)
         else { return nil }
 
         for (index, traced) in notes.enumerated() where traced.sourceNoteID != noteID {
@@ -436,6 +440,54 @@ extension HarpPedalChecker {
     }
 
     //
+    // Whether `fix`, made at `time`, would have a foot move one of its pedals together with another,
+    // adjacent or not, or move one of them as the third pedal at once: at `time`, or at the next
+    // entry, which keeps its setting and so may have to move them back. The checks only warn of two
+    // adjacent pedals, but that's for a player to choose, never for a fix to suggest. The first
+    // entry is no change: a harpist sets the pedals before playing.
+    //
+    private func _pairsPedals(_ fix: HarpPedals.Changes,
+                              at time: TimeType) -> Bool {
+        let setting = (writtenTable[time] ?? .allNatural).applying(fix)
+        let before = writtenTable.last { $0.time < time }.map { setting.changes(from: $0.pedals) }
+        let after = writtenTable.first { $0.time > time }.map { $0.pedals.changes(from: setting) }
+
+        return [before, after].compactMap(\.self).contains { changes in
+            let isInvolved = changes.letters.contains { fix[letter: $0] != nil }
+
+            return isInvolved && changes.count > 2
+                || [HarpPedals.Foot.left, .right].contains { foot in
+                    let letters = changes.letters(on: foot)
+
+                    return letters.count > 1 && letters.contains { fix[letter: $0] != nil }
+                }
+        }
+    }
+
+    //
+    // The other spelling of an uncovered note that the settings already in force play, if it sounds
+    // one pitch only and no note it attacks with has that string.
+    //
+    private func _respelling(for noteID: NoteID) -> Pitch? {
+        let indices = sourceIndices[noteID] ?? []
+
+        guard let pitch = sourcePitches[noteID]?.first,
+              sourcePitches[noteID]?.allSatisfy({ $0 == pitch }) ?? false
+        else { return nil }
+
+        return pitch.otherPedalSpellings.first { respelled in
+            indices.allSatisfy { index in
+                let attack = notes[index].note.attack
+                let first = notes.partitioningIndex { $0.note.attack >= attack }
+                let chord = notes[first...].prefix { $0.note.attack == attack }
+
+                return _entry(at: attack)?.pedals.covers(respelled) ?? false
+                    && !chord.contains { HarpString($0.note.startPitch) == HarpString(respelled) }
+            }
+        }
+    }
+
+    //
     // Each written note with a rendered note whose start or end pitch the setting in force at
     // its attack doesn't cover, reported once, at its first failure.
     //
@@ -467,8 +519,36 @@ extension HarpPedalChecker {
                                               noteID: traced.sourceNoteID,
                                               strandID: traced.strandID,
                                               fix: fix?.changes,
-                                              fixTime: fix.map { workTime($0.time) }),
+                                              fixTime: fix.map { workTime($0.time) },
+                                              respelling: _respelling(for: traced.sourceNoteID)),
                           time.number))
+        }
+
+        return found
+    }
+
+    //
+    // Each muffle naming strings one hand can't damp at once: by themselves, or with those named
+    // before it at the same time.
+    //
+    private func _unplayableMuffles() -> [Found] {
+        var held: (time: TimeType, strings: Set<HarpString>)?
+        var found: [Found] = []
+
+        for entry in writtenMuffles {
+            guard case let .strings(strings) = entry.muffle
+            else { continue }
+
+            let together = held?.time == entry.time ? strings.union(held?.strings ?? []) : strings
+
+            held = (entry.time, together)
+
+            if !HarpMuffle.strings(together).isPlayable {
+                found.append((Work.HarpPedalIssue(kind: .unplayableMuffle,
+                                                  time: workTime(entry.time),
+                                                  entryID: entry.entryID),
+                              entry.time.number))
+            }
         }
 
         return found

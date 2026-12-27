@@ -130,7 +130,7 @@ maps, pedals, harp pedals, meters, transforms, conversion, realizations, templat
 - ``HarpMuffleTable``
 - ``Work/harpPedalIssues(partID:rules:)``
 - ``Work/HarpPedalIssue``
-- ``Work/pedalHarpPart(_:from:rules:addingMuffles:)``
+- ``Work/pedalHarpPart(_:from:rules:addingMuffles:allowingRespelling:)``
 
 ### Fermatas and caesuras
 

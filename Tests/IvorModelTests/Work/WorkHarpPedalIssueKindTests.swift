@@ -37,6 +37,7 @@ extension WorkHarpPedalIssueKindTests {
         #expect(Work.HarpPedalIssue.Kind.nonAdjacentPedalsOnOneFoot.severity == .error)
         #expect(Work.HarpPedalIssue.Kind.tooManyPedals.severity == .error)
         #expect(Work.HarpPedalIssue.Kind.uncoveredNote.severity == .error)
+        #expect(Work.HarpPedalIssue.Kind.unplayableMuffle.severity == .error)
     }
 
     @Test

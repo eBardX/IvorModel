@@ -16,6 +16,36 @@ struct HarpPedalerTests {
 
 extension HarpPedalerTests {
     @Test
+    func entries_adjacentLettersOnOneFoot_splitWhateverWarningsThatBrings() throws {
+        //
+        // B moves at 1/4, and C and D both move for the notes at 1, three seconds later. Split, one
+        // moves at 3/4, too soon after B and too soon before the other: two more warnings, but
+        // better than one foot moving both.
+        //
+        let pedaler = try makeHarpPedaler([WrittenNote(0, frac(1, 4), .b4),
+                                           WrittenNote(frac(1, 4), frac(1, 4), "B♭4"),
+                                           WrittenNote(frac(1, 2), frac(1, 4), .c4),
+                                           WrittenNote(frac(1, 2), frac(1, 4), .d4),
+                                           WrittenNote(1, frac(1, 4), "C♯4"),
+                                           WrittenNote(1, frac(1, 4), "D♯4")])
+
+        #expect(pedaler.entries().map(\.time) == [scoreTime(0), scoreTime(frac(1, 4)), scoreTime(frac(3, 4)), scoreTime(1)])
+    }
+
+    @Test(arguments: 0..<60)
+    func entries_anyNotes_neverMoveTwoPedalsOnOneFoot(seed: Int) throws {
+        //
+        // Every third pedals from the middle, from all naturals.
+        //
+        let isPartial = seed.isMultiple(of: 3)
+        let entries = try makeHarpPedaler(randomHarpNotes(seed: seed, stepCount: 24),
+                                          from: isPartial ? 1 : nil).entries()
+        let start = isPartial ? [(time: scoreTime(0), pedals: HarpPedals.allNatural)] : []
+
+        #expect(!movesTwoPedalsOnOneFoot(start + entries))
+    }
+
+    @Test
     func entries_aWindowOpeningBeforeTheOneBefore_stillFollowsIt() throws {
         //
         // Both moves are on the left foot. The D♯ move's window is (1/2, 3/4], the C♯ move's
@@ -118,21 +148,18 @@ extension HarpPedalerTests {
     }
 
     @Test
-    func entries_nonAdjacentLettersOnOneFoot_shareAnEntryWhenTheyMustMoveTogether() throws {
+    func entries_nonAdjacentLettersOnOneFoot_leaveANoteUncoveredWhenTheyMustMoveTogether() throws {
         //
-        // D and B are both on the left foot but not adjacent, so moving them at once is
-        // impossible. With no candidate between the D and B notes and the D♯ and B♭ ones, they
-        // still share an entry: every note is covered, and the checks report the combination.
+        // D and B are both on the left foot, with no candidate between the D and B notes and the
+        // D♯ and B♭ ones: one of the notes is left out.
         //
         let pedaler = try makeHarpPedaler([WrittenNote(0, frac(1, 4), .d4),
                                            WrittenNote(0, frac(1, 4), .b4),
                                            WrittenNote(frac(1, 4), frac(1, 4), "D♯4"),
                                            WrittenNote(frac(1, 4), frac(1, 4), "B♭4")])
-        let entries = pedaler.entries()
 
-        #expect(entries.map(\.time) == [scoreTime(0), scoreTime(frac(1, 4))])
-        #expect(entries.last?.pedals[letter: .b] == .flat)
-        #expect(entries.last?.pedals[letter: .d] == .sharp)
+        #expect(!movesTwoPedalsOnOneFoot(pedaler.entries()))
+        #expect(pedaler.separated().plan().uncoveredCount == 1)
     }
 
     @Test
@@ -164,20 +191,65 @@ extension HarpPedalerTests {
     }
 
     @Test
-    func entries_twoLettersOnOneFoot_shareAnEntryWhenTheyMustMoveTogether() throws {
+    func entries_pairOnEachFootForcedTogether_moveOnePedalOnEach() throws {
+        let first: [Pitch] = [.c4, .d4, .f4, .g4]
+        let second: [Pitch] = ["C♯4", "D♯4", "F♯4", "G♯4"]
+        let pedaler = try makeHarpPedaler(first.map { WrittenNote(0, frac(1, 4), $0) }
+            + second.map { WrittenNote(frac(1, 4), frac(1, 4), $0) })
+
+        #expect(!movesTwoPedalsOnOneFoot(pedaler.entries()))
+        #expect(pedaler.separated().plan().uncoveredCount == 2)
+    }
+
+    @Test
+    func entries_pairsForcedOnce_everyLaterNoteIsCovered() throws {
         //
-        // D and C are both on the left foot and both needed at 1/4, with no candidate between:
-        // the two moves share one entry.
+        // Only one of C♯ and D♯ can be covered at 1/4, but both are again at 1.
+        //
+        let pedaler = try makeHarpPedaler([WrittenNote(0, frac(1, 4), .c4),
+                                           WrittenNote(0, frac(1, 4), .d4),
+                                           WrittenNote(frac(1, 4), frac(1, 4), "C♯4"),
+                                           WrittenNote(frac(1, 4), frac(1, 4), "D♯4"),
+                                           WrittenNote(1, frac(1, 4), "C♯4"),
+                                           WrittenNote(1, frac(1, 4), "D♯4")])
+        let entries = pedaler.entries()
+
+        #expect(!movesTwoPedalsOnOneFoot(entries))
+        #expect(entries.last?.pedals.covers("C♯4") == true)
+        #expect(entries.last?.pedals.covers("D♯4") == true)
+        #expect(pedaler.separated().plan().uncoveredCount == 1)
+    }
+
+    @Test
+    func entries_threeAdjacentPedalsOnOneFoot_splitWhenThereIsTime() throws {
+        //
+        // D, C and B are each next to another on the left foot, but no foot moves three at once.
+        // The C4, D4 and B4 end at 1/4, so one of the moves can fall there.
+        //
+        let pedaler = try makeHarpPedaler([WrittenNote(0, frac(1, 4), .b4),
+                                           WrittenNote(0, frac(1, 4), .c4),
+                                           WrittenNote(0, frac(1, 4), .d4),
+                                           WrittenNote(frac(1, 2), frac(1, 4), "B♭4"),
+                                           WrittenNote(frac(1, 2), frac(1, 4), "C♯4"),
+                                           WrittenNote(frac(1, 2), frac(1, 4), "D♯4")])
+        let entries = pedaler.entries()
+
+        #expect(zip(entries, entries.dropFirst()).allSatisfy { $1.pedals.changes(from: $0.pedals).count <= 2 })
+        #expect(entries.last?.pedals.covers("D♯4") == true)
+    }
+
+    @Test
+    func entries_twoLettersOnOneFoot_leaveANoteUncoveredWhenTheyMustMoveTogether() throws {
+        //
+        // D and C are adjacent on the left foot and both needed at 1/4, with no candidate between.
         //
         let pedaler = try makeHarpPedaler([WrittenNote(0, frac(1, 4), .c4),
                                            WrittenNote(0, frac(1, 4), .d4),
                                            WrittenNote(frac(1, 4), frac(1, 4), "C♯4"),
                                            WrittenNote(frac(1, 4), frac(1, 4), "D♯4")])
-        let entries = pedaler.entries()
 
-        #expect(entries.map(\.time) == [scoreTime(0), scoreTime(frac(1, 4))])
-        #expect(entries.last?.pedals[letter: .c] == .sharp)
-        #expect(entries.last?.pedals[letter: .d] == .sharp)
+        #expect(!movesTwoPedalsOnOneFoot(pedaler.entries()))
+        #expect(pedaler.separated().plan().uncoveredCount == 1)
     }
 
     @Test
