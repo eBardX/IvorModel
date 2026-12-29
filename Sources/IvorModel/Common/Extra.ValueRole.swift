@@ -10,6 +10,9 @@ extension Extra {
     /// ``Extra/ValueSlot``).
     public enum ValueRole {
 
+        /// The number of a bracket over a chord, as of ``Extra/nonArpeggio``.
+        case bracket
+
         /// A MIDI channel, as of ``Extra/midiChannel``.
         case channel
 
@@ -46,6 +49,9 @@ extension Extra {
         /// A MIDI key pressure value, as of ``Extra/midiKeyPressure``.
         case pressure
 
+        /// A length of time in seconds, as of ``Extra/heldSeconds``.
+        case seconds
+
         /// The id of a slur, matching its start to its end, as of ``Extra/slurStart`` and
         /// ``Extra/slurEnd``.
         case slurID
@@ -59,7 +65,8 @@ extension Extra {
         /// A display symbol, as of ``Extra/meterSymbol``.
         case symbol
 
-        /// Literal text, as of ``Extra/articulation`` and ``Extra/tempoText``.
+        /// Literal text, as of ``Extra/articulation``, ``Extra/dynamicWords`` and
+        /// ``Extra/tempoText``.
         case text
 
         /// Notated 32nd notes per MIDI quarter note, as of ``Extra/midiTimeSignature``.

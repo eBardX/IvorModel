@@ -53,8 +53,10 @@ extension WorkPlayabilityIssuesTests {
 
         let issues = try PlayabilityFixture.issues([part])
 
-        #expect(issues.map(\.time) == [.score(scoreTime(0))])
-        #expect(issues.map(\.instrumentID) == [PlayabilityFixture.clarinet])
+        // The clarinet can't play the note, and there's no time to change to the piano.
+        #expect(issues.map(\.time) == [.score(scoreTime(0)), .score(scoreTime(2))])
+        #expect(issues.map(\.instrumentID) == [PlayabilityFixture.clarinet, PlayabilityFixture.piano])
+        #expect(issues[0].kind == .outsidePossibleRange)
     }
 
     @Test
@@ -176,9 +178,10 @@ extension WorkPlayabilityIssuesTests {
 
         #expect(issues.map(\.kind) == [.outsidePossibleRange,
                                        .outsideTargetRange(.professional),
+                                       .tooManyNotes(count: 2, limit: 1),
                                        .harpDataWithoutPedalHarp,
                                        .outsidePossibleRange])
-        #expect(issues.map(\.partID) == [first.partID, first.partID, first.partID, second.partID])
+        #expect(issues.map(\.partID) == [first.partID, first.partID, first.partID, first.partID, second.partID])
     }
 
     @Test

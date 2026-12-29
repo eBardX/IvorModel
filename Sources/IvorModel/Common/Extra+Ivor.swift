@@ -75,9 +75,17 @@ extension Extra {
     /// note. Payload: a single `.string`.
     public static let fingering = Self(name: "fingering")
 
-    /// A harmonic articulation on a ``NoteTable`` note. Bare flag, no
-    /// payload.
+    /// A harmonic on a ``NoteTable`` note, which keeps the pitch it’s written at. On a harp that’s
+    /// its string’s, and the harmonic sounds an octave higher (see
+    /// ``RenderingOptions/soundsHarpHarmonics``); other instruments’ are played as written. Bare
+    /// flag, no payload.
     public static let harmonic = Self(name: "harmonic")
+
+    /// How long a ``NoteTable`` note of a rendered work is held, in seconds from its attack, when
+    /// it then rings on to its release as a harp’s string does (see
+    /// ``RenderingOptions/letsHarpStringsRing``). It’s for showing the two apart: playback never
+    /// reads it. A note that doesn’t ring on has none. Payload: a single `.double`.
+    public static let heldSeconds = Self(name: "heldSeconds")
 
     /// A marcato articulation on a ``NoteTable`` note. Bare flag, no
     /// payload.
@@ -121,6 +129,14 @@ extension Extra {
     /// `<midi-instrument><midi-unpitched>` declares it. Payload: a single
     /// `.int`.
     public static let midiUnpitched = Self(name: "midiUnpitched")
+
+    /// A bracket saying that a ``NoteTable`` note is struck together with others rather than
+    /// rolled: MusicXML’s `<non-arpeggiate>`, but on every note under the bracket rather than its
+    /// ends. Notes of one part, in any of its strands, that share an attack and a number are one
+    /// bracket. It keeps a harp chord from being lightly rolled (see
+    /// ``RenderingOptions/rollsHarpChords``). Payload: a single `.int`, the bracket’s number,
+    /// numbered along with the part’s arpeggio groups (see ``Part/unusedArpeggioGroup``).
+    public static let nonArpeggio = Self(name: "nonArpeggio")
 
     /// A flag on a ``NoteTable`` note of a rendered work (see ``Work/rendered(options:)``) that
     /// its written note’s ornamentation made on a pitch other than the written one: a grace

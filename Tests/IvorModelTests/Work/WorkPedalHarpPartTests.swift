@@ -24,7 +24,7 @@ extension WorkPedalHarpPartTests {
         var work = try harpWork([WrittenNote(0, frac(1, 4), .f2),
                                  WrittenNote(0, frac(1, 4), .f4),
                                  WrittenNote(0, frac(1, 4), .f5),
-                                 WrittenNote(frac(1, 2), frac(1, 4), "F♯6")])
+                                 WrittenNote(frac(3, 8), frac(1, 4), "F♯6")])
         let partID = work.partIDs[0]
 
         for _ in 0..<2 {
@@ -64,7 +64,7 @@ extension WorkPedalHarpPartTests {
         //
         var work = try harpWork([WrittenNote(0, frac(1, 4), .c4),
                                  WrittenNote(frac(1, 2), frac(1, 4), "C♯5"),
-                                 WrittenNote(frac(3, 2), frac(1, 4), .f4),
+                                 WrittenNote(frac(13, 8), frac(1, 4), .f4),
                                  WrittenNote(2, frac(1, 4), "F♯5")])
         let partID = work.partIDs[0]
 

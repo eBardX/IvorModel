@@ -39,6 +39,7 @@ extension Part {
                              markTable: markTable,
                              interpretationRules: interpretationRules,
                              targetGrade: targetGrade,
+                             players: players,
                              extras: extras)
 
         return (remaining, extracted.regroupingArpeggios(from: ArpeggioGroup(uintValue: 1).require()))

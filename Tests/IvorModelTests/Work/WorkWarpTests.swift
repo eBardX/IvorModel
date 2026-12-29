@@ -573,6 +573,17 @@ extension WorkWarpTests {
     }
 
     @Test
+    func warped_keepsPlayers() throws {
+        var part = try renderingPart([WrittenNote(0, 1, "C4")])
+
+        part.players = .section
+
+        let work = Work(content: .standardScore([part], TempoMap(), MeterTable(), KeyTable()))
+
+        #expect(try players(in: #require(work.warped())) == [.section])
+    }
+
+    @Test
     func warped_keepsRules() throws {
         let warped = try #require(makeRuledWork().warped())
 

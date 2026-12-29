@@ -14,6 +14,20 @@ struct WorkNoteEditingTests {
 
 extension WorkNoteEditingTests {
     @Test
+    func copyNotes_fromAnotherWork_bracketsStayApart() throws {
+        let source = try bracketedWork()
+        var work = try bracketedWork()
+        let sourcePart = try #require(source.part(source.partIDs[0], as: Part<ScoreTime, Pitch>.self))
+        let strandID = try #require(work.part(work.partIDs[0], as: Part<ScoreTime, Pitch>.self)).strands[0].strandID
+
+        try work.copyNotes(Set(sourcePart.strands[0].noteTable.map(\.noteID)), from: source, to: strandID)
+
+        let noteTable = try #require(work.part(work.partIDs[0], as: Part<ScoreTime, Pitch>.self)).strands[0].noteTable
+
+        #expect(noteTable.compactMap { $0.extras?.nonArpeggioGroup?.uintValue }.sorted() == [1, 1, 2, 2])
+    }
+
+    @Test
     func copyNotes_fromAnotherWork_copiesUnderNewIDs() throws {
         let source = slurredViolinWork()
         var work = slurredViolinWork()

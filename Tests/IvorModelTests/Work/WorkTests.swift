@@ -76,6 +76,15 @@ extension WorkTests {
     }
 
     @Test
+    func codable_instrumentChangeTimeRoundTrips() throws {
+        let work = Work(instrumentChangeTime: positiveSeconds(8))
+        let decoded = try JSONDecoder().decode(Work.self, from: JSONEncoder().encode(work))
+
+        #expect(decoded.instrumentChangeTime == positiveSeconds(8))
+        #expect(try workJSONObject(Work(name: "Cue"))["instrumentChangeTime"] == nil)
+    }
+
+    @Test
     func codable_missingInfoIsError() throws {
         let data = try JSONEncoder().encode(Work(name: "Cue"))
         var object = try #require(JSONSerialization.jsonObject(with: data) as? [String: Any])
@@ -214,6 +223,11 @@ extension WorkTests {
         let original = Work(name: "Aubade", info: makeWorkInfo())
 
         #expect(original.duplicated().info == original.info)
+    }
+
+    @Test
+    func duplicated_keepsInstrumentChangeTime() {
+        #expect(Work(instrumentChangeTime: positiveSeconds(8)).duplicated().instrumentChangeTime == positiveSeconds(8))
     }
 
     @Test
@@ -579,6 +593,23 @@ extension WorkTests {
     }
 
     @Test
+    func setInstrumentChangeTime() throws {
+        var work = Work()
+
+        #expect(work.instrumentChangeTime == nil)
+        #expect(Work.defaultInstrumentChangeTime == positiveSeconds(5))
+
+        try work.setInstrumentChangeTime(positiveSeconds(8))
+        #expect(work.instrumentChangeTime == positiveSeconds(8))
+
+        work.isLocked = true
+
+        #expect(throws: Work.Error.workIsLocked) {
+            try work.setInstrumentChangeTime(nil)
+        }
+    }
+
+    @Test
     func setInterpretationRules() throws {
         var work = Work()
 
@@ -768,5 +799,3 @@ extension WorkTests {
         #expect(work.wallTimeRange == wallTime(250)...wallTime(750))
     }
 }
-
-// swiftlint:enable file_length

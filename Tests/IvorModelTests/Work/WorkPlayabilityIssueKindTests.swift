@@ -17,9 +17,11 @@ extension WorkPlayabilityIssueKindTests {
                                                       .outsideTargetRange(.amateur),
                                                       .outsideTargetRange(.professional),
                                                       .pedalNotOnInstrument(.sustain),
-                                                      .pedalNotOnInstrument(.soft)]
+                                                      .pedalNotOnInstrument(.soft),
+                                                      .tooLittleChangeTime(available: wallDuration(1_000), needed: positiveSeconds(5)),
+                                                      .tooManyNotes(count: 3, limit: 2)]
 
-        #expect(kinds.count == 6)
+        #expect(kinds.count == 8)
     }
 
     @Test
@@ -35,5 +37,7 @@ extension WorkPlayabilityIssueKindTests {
         #expect(Work.PlayabilityIssue.Kind.outsideTargetRange(.amateur).severity == .warning)
         #expect(Work.PlayabilityIssue.Kind.outsideTargetRange(.professional).severity == .warning)
         #expect(Work.PlayabilityIssue.Kind.pedalNotOnInstrument(.sustain).severity == .notice)
+        #expect(Work.PlayabilityIssue.Kind.tooLittleChangeTime(available: wallDuration(1_000), needed: positiveSeconds(5)).severity == .warning)
+        #expect(Work.PlayabilityIssue.Kind.tooManyNotes(count: 3, limit: 2).severity == .warning)
     }
 }

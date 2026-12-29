@@ -22,9 +22,8 @@ extension Work.HarpPedalIssue {
         public let elapsed: WallDuration
 
         /// The time the rules recommend: `HarpPedalRules.changeTime`, or
-        /// `HarpPedalRules.samePedalTime` when both changes move only the same pedal; for a wire
-        /// string, `HarpPedalRules.wireRingTime`; for a gut or nylon string,
-        /// `HarpPedalRules.gutRingTime`.
+        /// `HarpPedalRules.samePedalTime` when both changes move only the same pedal; for a
+        /// ringing string, its `HarpPedalRules.ringTime(of:)`.
         public let recommended: WallDuration
 
         // MARK: Internal Initializers

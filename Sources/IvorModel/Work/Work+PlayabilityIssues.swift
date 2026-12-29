@@ -3,6 +3,7 @@
 internal import IvorInstrument
 internal import IvorTiming
 internal import IvorTuning
+internal import XestiNumbers
 
 private import Foundation
 
@@ -26,7 +27,7 @@ extension Work {
     /// tuning system and pitch standard, keyboard pitches through its keyboard layout. A pitch is
     /// in range if it’s less than half a 12-TET semitone outside it. A note that can’t be
     /// converted, or whose instrument has no ranges or a range `context` can’t convert, isn’t
-    /// checked. Each written note gives at most one issue, the most serious, reported at what’s
+    /// checked. Each written note gives at most one range issue, the most serious, reported at what’s
     /// written: the written note, at its written attack, with the octaves that would bring it
     /// into range, if any (see ``PlayabilityIssue/octaveShift``).
     ///
@@ -35,6 +36,25 @@ extension Work {
     /// with a gap played by ``defaultInstrument``. Entries for a pedal the instrument lacks give
     /// one notice for each run of them under one instrument, at the run’s first entry; an entry
     /// on an instrument with the pedal ends the run.
+    ///
+    /// The polyphony check counts the different pitches sounding at each attack in a part, across
+    /// its strands, as written, so ornaments don’t count. More than the instrument’s
+    /// `Instrument.Profile.maximumPolyphony` times the part’s ``Part/players`` give one warning,
+    /// at the first note attacked there. Notes on different instruments are counted apart, and a
+    /// section, or an instrument with no limit, isn’t checked. An earlier note that ends within
+    /// 0.1 seconds of the attack doesn’t count, nor does any earlier note on a pedal harp, whose
+    /// strings sound on without the fingers; and the notes of a marked roll, played one after
+    /// another, count as no more than the limit. So do the notes of an unmarked chord of up to
+    /// four on a bowed string, which its player breaks across the strings.
+    ///
+    /// The change time check looks for a part’s player having to change instruments too fast. Where
+    /// the instrument changes from one note to the next, the time from the last release before to
+    /// the first attack after is compared with the new instrument’s
+    /// `Instrument.Profile.changeTime`, else the work’s ``instrumentChangeTime``. Too short gives a
+    /// warning at the first note after. A strand with its own instrument table is checked apart.
+    /// Going between two definitions made from the same library or catalog instrument, such as a
+    /// violin and a muted violin, isn’t a change; nor is going to or from one without a family,
+    /// or to a voice.
     ///
     /// - Parameter context:    The dependencies for comparing pitches as frequencies. Defaults
     ///                         to ``ConvertContext/default``.
@@ -198,14 +218,6 @@ extension Work {
             .map(\.element.issue)
     }
 
-    private static func _workTime(_ time: some TimeProtocol) -> WorkTime? {
-        if let scoreTime = time as? ScoreTime {
-            return .score(scoreTime)
-        }
-
-        return (time as? WallTime).map(WorkTime.wall)
-    }
-
     // MARK: Private Instance Methods
 
     //
@@ -218,7 +230,7 @@ extension Work {
 
         guard let first = firstTimes.min(),
               !_playsPedalHarp(part),
-              let time = Self._workTime(first)
+              let time = WorkTime(first)
         else { return nil }
 
         return (first, PlayabilityIssue(kind: .harpDataWithoutPedalHarp,
@@ -251,7 +263,7 @@ extension Work {
                 }
 
                 guard runInstrumentID != instrumentID,
-                      let time = Self._workTime(entry.time)
+                      let time = WorkTime(entry.time)
                 else { continue }
 
                 runInstrumentID = instrumentID
@@ -271,8 +283,16 @@ extension Work {
         let rangeIssues = try _rangeIssues(in: body.parts,
                                            context: context) ?? [:]
 
+        let seconds = _secondsConverter(for: Body.TimeType.self)
+
         return body.parts.flatMap { part in
             var issues = rangeIssues[part.partID] ?? []
+
+            issues.append(contentsOf: polyphonyIssues(in: part,
+                                                      seconds: seconds))
+
+            issues.append(contentsOf: changeTimeIssues(in: part,
+                                                       seconds: seconds))
 
             issues.append(contentsOf: _pedalNotices(for: part))
 
@@ -342,7 +362,7 @@ extension Work {
         return order.compactMap { noteID in
             guard let finding = findings[noteID],
                   let source = written[noteID],
-                  let time = Self._workTime(source.note.attack)
+                  let time = WorkTime(source.note.attack)
             else { return nil }
 
             return (source.note.attack,
@@ -405,5 +425,21 @@ extension Work {
         }
 
         return result
+    }
+
+    //
+    // How this work's times are measured in seconds: through its tempo map, if they're score
+    // times.
+    //
+    private func _secondsConverter<TimeType: TimeProtocol>(for type: TimeType.Type) -> (TimeType) -> Number {
+        let converter = TimeConverter(tempoMap: tempoMap ?? TempoMap())
+
+        return { time in
+            if let scoreTime = time as? ScoreTime {
+                return converter.wallTime(at: scoreTime).numberValue
+            }
+
+            return (time as? WallTime)?.numberValue ?? 0
+        }
     }
 }

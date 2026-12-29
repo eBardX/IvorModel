@@ -110,6 +110,31 @@ extension WorkPartJoiningTests {
     }
 
     @Test
+    func joinParts_keepsBracketsApart() throws {
+        var work = try renderingWork([bracketedPart([.c4, .e4]), bracketedPart([.g4, .c5])])
+
+        try work.joinParts(Set(work.partIDs))
+
+        let joined = try #require(work.part(work.partIDs[0], as: Part<ScoreTime, Pitch>.self))
+
+        #expect(joined.strands.map(\.noteTable.arpeggioGroups) == [[1], [2]])
+    }
+
+    @Test
+    func joinParts_keepsTheFirstPartsPlayers() throws {
+        var first = try renderingPart([WrittenNote(0, 1, "C4")])
+        let second = try renderingPart([WrittenNote(0, 1, "D4")])
+
+        first.players = .section
+
+        var work = Work(content: .standardScore([first, second], TempoMap(), MeterTable(), KeyTable()))
+
+        try work.joinParts([first.partID, second.partID])
+
+        #expect(players(in: work) == [.section])
+    }
+
+    @Test
     func joinParts_keepsTheFirstPartsTargetGrade() throws {
         var first = try renderingPart([WrittenNote(0, 1, "C4")])
         var second = try renderingPart([WrittenNote(0, 1, "D4")])

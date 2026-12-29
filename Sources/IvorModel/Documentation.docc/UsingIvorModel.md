@@ -25,9 +25,11 @@ Project
 │  │     ├─ harpMuffles:     HarpMuffleTable // the strings a harpist damps
 │  │     ├─ markTable:       MarkTable   // fermatas not on a note, caesuras
 │  │     ├─ interpretationRules: InterpretationRules?
-│  │     └─ targetGrade:     Instrument.TargetGrade?   // its players, over the work’s
+│  │     ├─ targetGrade:     Instrument.TargetGrade?   // its players, over the work’s
+│  │     └─ players:         Players                   // how many of them
 │  ├─ interpretationRules: InterpretationRules?   // how ornaments play by default
 │  ├─ targetGrade:  Instrument.TargetGrade         // professional or amateur players
+│  ├─ instrumentChangeTime: PositiveDuration<WallDuration>?   // to change instruments
 │  ├─ info:         Work.Info          // titles, credits, rights, remarks
 │  ├─ instruments:  [InstrumentID: Instrument]    // the definitions the tables refer to
 │  ├─ defaultInstrumentID: InstrumentID           // what plays where a table has a gap
@@ -332,6 +334,18 @@ first at one time:
 - A part with harp pedal or muffle entries that never plays a pedal harp gives a
   notice (``Work/PlayabilityIssue/Kind/harpDataWithoutPedalHarp``), at its first
   entry. ``Work/playsPedalHarp(_:)`` says whether a part plays one.
+- More different pitches at one attack, as written, than the part’s players can
+  sound give a warning (``Work/PlayabilityIssue/Kind/tooManyNotes(count:limit:)``).
+  The limit is the instrument’s (`Instrument.Profile.maximumPolyphony`) times the
+  part’s ``Part/players``: one unless set, and unlimited for a section
+  (``Players/section``). A marked roll counts as no more than the limit, and so does
+  a chord of up to four notes on a bowed string.
+- Too little time to change instruments partway through a part gives a warning
+  (``Work/PlayabilityIssue/Kind/tooLittleChangeTime(available:needed:)``), at the
+  first note on the new one. The time needed is that instrument’s
+  (`Instrument.Profile.changeTime`), else the work’s
+  (``Work/instrumentChangeTime``), else five seconds. Two definitions made from
+  one library or catalog instrument count as the same instrument.
 - Pedal entries while the part plays an instrument without that pedal
   (`Instrument.Profile.pedals`) give a notice
   (``Work/PlayabilityIssue/Kind/pedalNotOnInstrument(_:)``), one for each run
@@ -549,8 +563,15 @@ play(rendering.work)
 
 For playing, ``RenderingOptions/letsHarpStringsRing`` lets a harp part’s notes ring on past
 their written length, as the strings do, until each string is muffled, played again, or
-its pedal moves, or its ring time from the part’s `HarpPedalRules` runs out. In a part that
-also plays other instruments, only the harp’s notes ring.
+its pedal moves, or its ring time from the part’s `HarpPedalRules` runs out. Each says how long it was held
+before ringing on, as ``Extra/heldSeconds``. In a part that
+also plays other instruments, only the harp’s notes ring. Likewise,
+``RenderingOptions/rollsHarpChords`` lightly rolls a harp part’s chords that have no arpeggio
+sign, as harpists do, unless ``ArpeggioRules/harpChords`` in the rules keeps them flat or the
+chord is under a bracket (see ``Work/bracketChords(_:)`` and ``Work/removeBrackets(from:)``).
+And ``RenderingOptions/soundsHarpHarmonics`` plays a harp’s notes marked as harmonics (see
+``Work/markHarmonics(_:)`` and ``Work/unmarkHarmonics(_:)``) an octave above the string they’re
+written at.
 
 A conversion keeps fermatas and caesuras as signs, unless it’s asked to apply
 them: ``Work/convert(timeBasis:pitchNotation:context:dropsUnconvertibleNotes:appliesFermataHolds:)``

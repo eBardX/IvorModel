@@ -12,10 +12,10 @@ extension Work {
     /// map — re-deriving editable score-time content from a wall-time recording, e.g. a tapped-in
     /// or detected tempo map. `nil` for score-time content, which is already score time. The new
     /// work keeps this work’s ``Work/smpteStartTime``, ``Work/info``, ``Work/extras``,
-    /// ``Work/interpretationRules``, ``Work/targetGrade``, ``Work/instruments``,
-    /// ``Work/defaultInstrumentID`` and ``Work/realizations``, and its parts keep their IDs,
-    /// extras, interpretation rules and target grades. Marks and ornamentation convert with the notes,
-    /// each written length at the tempo where it starts.
+    /// ``Work/interpretationRules``, ``Work/targetGrade``, ``Work/instrumentChangeTime``,
+    /// ``Work/instruments``, ``Work/defaultInstrumentID`` and ``Work/realizations``, and its parts
+    /// keep their IDs, extras, interpretation rules, target grades and players. Marks and
+    /// ornamentation convert with the notes, each written length at the tempo where it starts.
     ///
     /// Unlike ``Work/convert(timeBasis:pitchNotation:context:dropsUnconvertibleNotes:appliesFermataHolds:)``’s own
     /// wall-to-score conversion, which always produces content backed by a fresh, empty tempo map,
@@ -41,6 +41,7 @@ extension Work {
                     extras: extras,
                     interpretationRules: interpretationRules,
                     targetGrade: targetGrade,
+                    instrumentChangeTime: instrumentChangeTime,
                     instruments: instruments,
                     defaultInstrumentID: defaultInstrumentID,
                     realizations: realizations)
@@ -52,12 +53,11 @@ extension Work {
     /// — no other pitch notation has an exact representation for a continuous pitch shift (see
     /// ``NoteTable/varispeeded(using:normalTempo:)``). The new work keeps this work’s
     /// ``Work/smpteStartTime``, ``Work/info``, ``Work/extras``, ``Work/interpretationRules``,
-    /// ``Work/targetGrade``, ``Work/instruments``, ``Work/defaultInstrumentID`` and
-    /// ``Work/realizations``, and its parts keep their IDs, extras, interpretation rules and
-    /// target grades. Part
-    /// marks and ornamentation convert with the notes, and grace pitches shift like the note’s
-    /// own: a figure before it by the tempo at the attack, a figure after it by the tempo at the
-    /// release.
+    /// ``Work/targetGrade``, ``Work/instrumentChangeTime``, ``Work/instruments``,
+    /// ``Work/defaultInstrumentID`` and ``Work/realizations``, and its parts keep their IDs,
+    /// extras, interpretation rules, target grades and players. Part marks and ornamentation
+    /// convert with the notes, and grace pitches shift like the note’s own: a figure before it by
+    /// the tempo at the attack, a figure after it by the tempo at the release.
     ///
     /// The parameter maps (`dynamicMap`, `panMap`), the instrument table and the key table go
     /// through the same plain time conversion ``warped(appliesFermataHolds:)`` uses; only note
@@ -110,6 +110,7 @@ extension Work {
                                  markTable: part.markTable.convertedTimes(timeConverter.wallTime(at:)),
                                  interpretationRules: part.interpretationRules,
                                  targetGrade: part.targetGrade,
+                                 players: part.players,
                                  extras: part.extras))
         }
 
@@ -121,6 +122,7 @@ extension Work {
                     extras: extras,
                     interpretationRules: interpretationRules,
                     targetGrade: targetGrade,
+                    instrumentChangeTime: instrumentChangeTime,
                     instruments: instruments,
                     defaultInstrumentID: defaultInstrumentID,
                     realizations: realizations)
@@ -130,12 +132,12 @@ extension Work {
     /// tempo map — a fixed-media export at the tempo curve currently in effect. `nil` for
     /// wall-time content, which has no tempo map to convert with. The new work keeps this
     /// work’s ``Work/smpteStartTime``, ``Work/info``, ``Work/extras``,
-    /// ``Work/interpretationRules``, ``Work/targetGrade``, ``Work/instruments``,
-    /// ``Work/defaultInstrumentID`` and ``Work/realizations``, and its parts keep their IDs,
-    /// extras, interpretation rules and target grades. The key table converts with the notes; the meter table is
-    /// dropped, since wall time has no bars. Marks and ornamentation convert with the notes, each
-    /// written length at the tempo where it starts, and a measured tremolo gains a rate in notes
-    /// per second, so it keeps its speed.
+    /// ``Work/interpretationRules``, ``Work/targetGrade``, ``Work/instrumentChangeTime``,
+    /// ``Work/instruments``, ``Work/defaultInstrumentID`` and ``Work/realizations``, and its parts
+    /// keep their IDs, extras, interpretation rules, target grades and players. The key table
+    /// converts with the notes; the meter table is dropped, since wall time has no bars. Marks and
+    /// ornamentation convert with the notes, each written length at the tempo where it starts, and
+    /// a measured tremolo gains a rate in notes per second, so it keeps its speed.
     ///
     /// Always succeeds, even on a locked work: this returns an independent, unlocked copy rather
     /// than mutating `self`, so ``Work/isLocked`` — which only protects `self` from being
@@ -162,6 +164,7 @@ extension Work {
                     extras: extras,
                     interpretationRules: interpretationRules,
                     targetGrade: targetGrade,
+                    instrumentChangeTime: instrumentChangeTime,
                     instruments: instruments,
                     defaultInstrumentID: defaultInstrumentID,
                     realizations: realizations)

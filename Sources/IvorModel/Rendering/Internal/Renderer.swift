@@ -21,7 +21,8 @@ internal struct Renderer<TimeType: RenderableTime, PitchType: RenderablePitch> {
 
     internal init(parts: [Part<TimeType, PitchType>],
                   workRules: InterpretationRules?,
-                  clock: RenderingClock) {
+                  clock: RenderingClock,
+                  harpNoteIDs: Set<NoteID> = []) {
         var sources: [Source] = []
 
         for (index, part) in parts.enumerated() {
@@ -54,6 +55,7 @@ internal struct Renderer<TimeType: RenderableTime, PitchType: RenderablePitch> {
         self.chordDelays = [:]
         self.clock = clock
         self.ends = sources.map(\.release)
+        self.harpNoteIDs = harpNoteIDs
         self.partCount = parts.count
         self.strandCounts = parts.map(\.strands.count)
         self.releases = releases
@@ -66,6 +68,12 @@ internal struct Renderer<TimeType: RenderableTime, PitchType: RenderablePitch> {
 
     internal let attacks: [Moment: [Int]]
     internal let clock: RenderingClock
+
+    //
+    // The notes whose chords to roll lightly, as a harp plays them (see `rollHarpChords`).
+    //
+    internal let harpNoteIDs: Set<NoteID>
+
     internal let partCount: Int
     internal let releases: [Moment: [Int]]
     internal let rules: [InterpretationRules]
@@ -96,6 +104,7 @@ extension Renderer {
         renderer.planGraceFiguresAfter()
         renderer.applyChordDelays()
         renderer.rollArpeggios()
+        renderer.rollHarpChords()
 
         return renderer._output()
     }

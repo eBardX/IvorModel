@@ -25,7 +25,7 @@ extension Work.HarpPedalIssue {
         case changeTooSoon
 
         /// An entry moves a pedal whose letter sounded on a gut or nylon string (any above
-        /// `HarpPedalRules.wireStringTop`) under `HarpPedalRules.gutRingTime` before, so the
+        /// `HarpPedalRules.wireStringTop`) under its `HarpPedalRules.ringTime(of:)` before, so the
         /// moving disc bends the ringing string’s pitch. One issue for each such string. Not
         /// reported when the first notes at or after the change replay that string, or a muffle
         /// damps it in between. A warning, and a milder one than

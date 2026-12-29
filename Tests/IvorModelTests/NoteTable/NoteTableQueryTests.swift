@@ -5,6 +5,7 @@ import IvorTiming
 import IvorTuning
 import Testing
 import XestiNumbers
+import XestiTools
 
 struct NoteTableQueryTests {
 }
@@ -118,6 +119,81 @@ extension NoteTableQueryTests {
         let result = table.pitchIn(.e4...(.g4))
 
         #expect(result == [straddleID])
+    }
+
+    @Test
+    func raisingByOctave_leavesOrnamentedAndTooHighNotesAlone() throws {
+        var table = ScoreNotes()
+
+        try table.insert(attack: 0, duration: 1, pitch: .c4, ornamentation: rollOrnamentation())
+        table.insert(attack: 1, duration: 1, pitch: "G9")
+
+        #expect(table.raisingByOctave(Set(table.map(\.noteID))).map(\.startPitch) == [.c4, "G9"])
+    }
+
+    @Test
+    func raisingByOctave_movesBothPitchesOfTheNotesNamed_andKeepsTheOrder() throws {
+        let extras = Extras(elements: [.harmonic])
+        var table = ScoreNotes()
+
+        table.insert(attack: 0, duration: 1, startPitch: .c4, endPitch: .d4, extras: extras)
+
+        let raisedID = try #require(table.first).noteID
+
+        table.insert(attack: 0, duration: 1, pitch: .g4)
+
+        let raised = table.raisingByOctave([raisedID])
+
+        // Of notes attacking together, the highest comes first.
+        #expect(raised.map(\.startPitch) == [.c5, .g4])
+        #expect(raised.first?.endPitch == "D5")
+        #expect(raised.first?.noteID == raisedID)
+        #expect(raised.first?.extras == extras)
+    }
+
+    @Test
+    func regroupingArpeggios_renumbersRollsAndBrackets() throws {
+        var table = ScoreNotes()
+
+        try table.insert(attack: 0, duration: scoreDuration(frac(1, 4)), pitch: .c4, ornamentation: .init(arpeggio: .init(group: 1)))
+        table.insert(attack: 0, duration: scoreDuration(frac(1, 4)), pitch: .e4, extras: Extras(elements: [.accent]).settingNonArpeggioGroup(2))
+
+        #expect(table.arpeggioGroups == [1, 2])
+
+        let regrouped = table.regroupingArpeggios([1: 5, 2: 6]).sorted { $0.startPitch < $1.startPitch }
+
+        #expect(regrouped.map { $0.ornamentation?.arpeggio?.group } == [5, nil])
+        #expect(regrouped.map(\.extras) == [nil, Extras(elements: [.accent]).settingNonArpeggioGroup(6)])
+    }
+
+    @Test
+    func releasing_movesOnlyTheNotesNamed_andKeepsTheOrder() {
+        var table = ScoreNotes()
+
+        table.insert(attack: 0, duration: scoreDuration(frac(1, 4)), pitch: .c4)
+        table.insert(attack: 0, duration: scoreDuration(frac(1, 2)), pitch: .e4)
+        table.insert(attack: scoreTime(frac(1, 2)), duration: scoreDuration(frac(1, 4)), pitch: .g4)
+
+        let noteIDs = Dictionary(uniqueKeysWithValues: table.map { ($0.startPitch, $0.noteID) })
+        var moved = table
+
+        for (pitch, release) in [(Pitch.c4, scoreDuration(frac(1, 1))), (.g4, scoreDuration(frac(1, 1)))] {
+            if let noteID = noteIDs[pitch] {
+                moved.moveDuration(noteID: noteID, to: release)
+            }
+        }
+
+        let released = table.releasing(at: [noteIDs[.c4]: scoreTime(1), noteIDs[.g4]: scoreTime(frac(3, 2))].reduce(into: [:]) { releases, entry in
+            if let noteID = entry.key {
+                releases[noteID] = entry.value
+            }
+        }) { _ in .accent }
+
+        #expect(released.map(\.noteID) == moved.map(\.noteID))
+        #expect(released.map(\.duration) == moved.map(\.duration))
+        #expect(released.map { $0.extras?.contains(.accent) ?? false } == moved.map { $0.startPitch != .e4 })
+        #expect(released.timeRange == moved.timeRange)
+        #expect(released.isMonophonic == moved.isMonophonic)
     }
 
     @Test

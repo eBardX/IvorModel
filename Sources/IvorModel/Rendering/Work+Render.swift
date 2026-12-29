@@ -26,7 +26,10 @@ extension Work {
     /// ``RenderingOptions/FermataMode``); a wall work, which has no tempo map, inserts it. The
     /// fermatas and caesuras are then removed; ``Rendering/fermataTimes`` keeps where each
     /// fermata now starts. Last, with `options.letsHarpStringsRing`, harp parts’ notes ring on
-    /// (see ``RenderingOptions/letsHarpStringsRing``).
+    /// (see ``RenderingOptions/letsHarpStringsRing``). With `options.rollsHarpChords`, harp parts’
+    /// chords with no arpeggio sign are lightly rolled, along with those that have one (see
+    /// ``RenderingOptions/rollsHarpChords``). With `options.soundsHarpHarmonics`, their harmonics
+    /// sound an octave higher than written (see ``RenderingOptions/soundsHarpHarmonics``).
     ///
     /// The result is the same kind of content, keeps everything else — maps, pedals, tables,
     /// rules — and is unlocked.
@@ -164,7 +167,8 @@ extension Work {
                                                        options: RenderingOptions) throws(Error) -> TracedRendering {
         let output = Renderer(parts: parts,
                               workRules: interpretationRules,
-                              clock: clock).render()
+                              clock: clock,
+                              harpNoteIDs: options.rollsHarpChords ? harpNoteIDs(in: parts) : []).render()
         var work = self
         let leadIn = try work._applyLeadIn(output.leadIn,
                                            of: TimeType.self)
@@ -194,7 +198,14 @@ extension Work {
         var rendered = timeline.work
 
         if options.letsHarpStringsRing {
-            try rendered.letHarpStringsRing()
+            try rendered.letHarpStringsRing(soundsHarmonics: options.soundsHarpHarmonics)
+        }
+
+        //
+        // Last, since the strings that ring are the written pitches'.
+        //
+        if options.soundsHarpHarmonics {
+            try rendered.soundHarpHarmonics()
         }
 
         return TracedRendering(rendering: Rendering(work: rendered,

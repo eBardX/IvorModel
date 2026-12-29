@@ -11,6 +11,21 @@ struct ExtrasIvorTests {
 
 extension ExtrasIvorTests {
     @Test
+    func isHarmonic() {
+        #expect(!Extras().isHarmonic)
+        #expect(!Extras(elements: [.accent]).isHarmonic)
+        #expect(Extras(elements: [.accent, .harmonic]).isHarmonic)
+    }
+
+    @Test
+    func nonArpeggioGroup_ignoresOtherValues() {
+        #expect(Extras().nonArpeggioGroup == nil)
+        #expect(Extras(elements: [.nonArpeggio]).nonArpeggioGroup == nil)
+        #expect(Extras(elements: [Extra(name: Extra.nonArpeggio.name, values: [.int(0)])]).nonArpeggioGroup == nil)
+        #expect(Extras(elements: [Extra(name: Extra.nonArpeggio.name, values: [.int(3)])]).nonArpeggioGroup == 3)
+    }
+
+    @Test
     func normalizingNames_alreadyNormalized_isUnchanged() {
         let extras = Extras(elements: [Extra(name: Extra.accent.name),
                                        Extra(name: "customTag", values: [.int(1)])])
@@ -50,5 +65,15 @@ extension ExtrasIvorTests {
 
         #expect(normalized.elements.map(\.name) == [Extra.accent.name, Extra.tempoText.name])
         #expect(normalized.elements.last?.values == [.string("Allegro")])
+    }
+
+    @Test
+    func settingNonArpeggioGroup_replacesTheBracketOnly() {
+        let extras = Extras(elements: [.accent]).settingNonArpeggioGroup(1)
+
+        #expect(extras.nonArpeggioGroup == 1)
+        #expect(extras.settingNonArpeggioGroup(2).nonArpeggioGroup == 2)
+        #expect(extras.settingNonArpeggioGroup(2).elements.count == 2)
+        #expect(extras.settingNonArpeggioGroup(nil) == Extras(elements: [.accent]))
     }
 }

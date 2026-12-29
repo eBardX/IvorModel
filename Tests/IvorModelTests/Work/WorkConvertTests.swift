@@ -169,6 +169,18 @@ extension WorkConvertTests {
     }
 
     @Test
+    func convert_keepsInstrumentChangeTime() throws {
+        let part = try renderingPart([WrittenNote(0, 1, "C4")])
+        let work = Work(content: .standardScore([part], TempoMap(), MeterTable(), KeyTable()),
+                        instrumentChangeTime: positiveSeconds(8))
+        let wall = try #require(try work.convert(timeBasis: .wall, pitchNotation: .absolute))
+
+        #expect(wall.instrumentChangeTime == positiveSeconds(8))
+        #expect(work.warped()?.instrumentChangeTime == positiveSeconds(8))
+        #expect(work.warped()?.unwarped(using: TempoMap())?.instrumentChangeTime == positiveSeconds(8))
+    }
+
+    @Test
     func convert_keepsNameAndSMPTEStartTime() throws {
         let startTime = try #require(SMPTETime(string: "01:00:00:00", frameRate: .fps24))
         let work = Work(name: "My Work",
@@ -191,6 +203,20 @@ extension WorkConvertTests {
                                                    pitchNotation: .absolute))
 
         #expect(result.part(part.partID, as: Part<ScoreTime, Frequency>.self)?.extras == part.extras)
+    }
+
+    @Test
+    func convert_keepsPlayers() throws {
+        var part = try renderingPart([WrittenNote(0, 1, "C4")])
+
+        part.players = .section
+
+        let work = Work(content: .standardScore([part], TempoMap(), MeterTable(), KeyTable()))
+        let wall = try #require(try work.convert(timeBasis: .wall, pitchNotation: .absolute))
+        let score = try #require(try work.convert(timeBasis: .score, pitchNotation: .keyboard))
+
+        #expect(players(in: wall) == [.section])
+        #expect(players(in: score) == [.section])
     }
 
     @Test

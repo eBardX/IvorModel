@@ -14,8 +14,8 @@ public struct Work {
     // MARK: Public Initializers
 
     /// Creates a new work with the given name, content, SMPTE start time, descriptive information,
-    /// extras, interpretation rules, target grade, instrument definitions, realizations and
-    /// generation record.
+    /// extras, interpretation rules, target grade, instrument change time, instrument
+    /// definitions, realizations and generation record.
     ///
     /// - Parameter name:                   The display name of the work. Its whitespace is
     ///                                     normalized to a single line. Defaults to an empty
@@ -33,6 +33,9 @@ public struct Work {
     ///                                     Empty rules are stored as `nil`. Defaults to `nil`.
     /// - Parameter targetGrade:            The players the work is written for, which a part can
     ///                                     override. Defaults to `.professional`.
+    /// - Parameter instrumentChangeTime:   How long a player needs to change instruments partway
+    ///                                     through a part, or `nil` for
+    ///                                     ``Work/defaultInstrumentChangeTime``. Defaults to `nil`.
     /// - Parameter instruments:            The work’s instrument definitions, by identity. Every
     ///                                     identity `content`’s instrument tables and
     ///                                     `realizations` refer to must be among them. Defaults
@@ -61,6 +64,7 @@ public struct Work {
                 extras: Extras? = nil,
                 interpretationRules: InterpretationRules? = nil,
                 targetGrade: Instrument.TargetGrade = .professional,
+                instrumentChangeTime: PositiveDuration<WallDuration>? = nil,
                 instruments: [InstrumentID: Instrument] = [:],
                 defaultInstrumentID: InstrumentID? = nil,
                 realizations: [Realization] = [Realization(name: Self.defaultRealizationName)],
@@ -98,6 +102,7 @@ public struct Work {
         self.extras = Self._normalized(extras)
         self.generation = generation
         self.info = info
+        self.instrumentChangeTime = instrumentChangeTime
         self.instruments = instruments
         self.interpretationRules = Self._normalized(interpretationRules)
         self.isLocked = false
@@ -146,6 +151,14 @@ public struct Work {
     /// To change it, use ``modifyInfo(_:)``.
     public internal(set) var info: Info
 
+    /// How long a player of this work needs to put down one instrument and pick up another partway
+    /// through a part, or `nil` for ``defaultInstrumentChangeTime``. An instrument’s own
+    /// `Instrument.Profile.changeTime` overrides it (see ``playabilityIssues(context:)``).
+    ///
+    /// It’s in wall time whatever the time basis, so no transform or conversion changes it. To
+    /// change it, use ``setInstrumentChangeTime(_:)``.
+    public internal(set) var instrumentChangeTime: PositiveDuration<WallDuration>?
+
     /// The instrument definitions of this work, by identity. Never empty.
     ///
     /// Instrument tables and realizations refer to definitions by identity, and every identity
@@ -166,7 +179,7 @@ public struct Work {
     /// A Boolean value indicating whether this work is locked.
     ///
     /// A locked work cannot be modified until it is unlocked. Every method that would change its
-    /// ``content``, ``extras``, ``info``, ``instruments``, ``defaultInstrumentID``,
+    /// ``content``, ``extras``, ``info``, ``instruments``, ``instrumentChangeTime``, ``defaultInstrumentID``,
     /// ``interpretationRules``, ``name``, ``smpteStartTime`` or ``targetGrade`` throws ``Work/Error/workIsLocked`` instead,
     /// and ``Project/removeWork(_:)`` refuses to remove it. The lock protects the music only: a
     /// locked work’s ``realizations`` can still be changed. Methods that return a new work, such
@@ -222,6 +235,10 @@ extension Work {
 
     /// The current work file format version.
     public static let currentVersion = 1
+
+    /// How long a player needs to change instruments if neither the work nor the instrument says:
+    /// 5 seconds.
+    public static let defaultInstrumentChangeTime = PositiveDuration(WallDuration(uintValue: 5_000_000).require()).require()
 
     /// The name of the realization a work has unless given others.
     public static let defaultRealizationName = "Default"
@@ -312,7 +329,8 @@ extension Work {
     // MARK: Public Instance Methods
 
     /// Returns a copy of this work with the same content, ``smpteStartTime``, ``info``,
-    /// ``extras``, ``interpretationRules``, ``targetGrade``, ``instruments``, ``defaultInstrumentID``,
+    /// ``extras``, ``interpretationRules``, ``targetGrade``, ``instrumentChangeTime``,
+    /// ``instruments``, ``defaultInstrumentID``,
     /// ``realizations`` and ``generation`` but a distinct, freshly minted ``WorkID``.
     ///
     /// The copy’s parts, instruments and realizations keep their IDs, which are unique only
@@ -327,6 +345,7 @@ extension Work {
              extras: extras,
              interpretationRules: interpretationRules,
              targetGrade: targetGrade,
+             instrumentChangeTime: instrumentChangeTime,
              instruments: instruments,
              defaultInstrumentID: defaultInstrumentID,
              realizations: realizations,
@@ -408,6 +427,17 @@ extension Work {
         }
 
         self.content = content
+    }
+
+    /// Changes how long a player of this work needs to change instruments partway through a part.
+    ///
+    /// - Parameter changeTime: The new time, or `nil` for ``defaultInstrumentChangeTime``.
+    ///
+    /// - Throws:   ``Work/Error/workIsLocked`` if this work is locked.
+    public mutating func setInstrumentChangeTime(_ changeTime: PositiveDuration<WallDuration>?) throws(Error) {
+        try ensureUnlocked()
+
+        instrumentChangeTime = changeTime
     }
 
     /// Replaces how this work plays its ornaments, fermatas and caesuras.
@@ -549,6 +579,9 @@ extension Work: Codable {
         self.info = try container.decode(Info.self,
                                          forKey: .info)
 
+        self.instrumentChangeTime = try container.decodeIfPresent(PositiveDuration<WallDuration>.self,
+                                                                  forKey: .instrumentChangeTime)
+
         self.instruments = try Self._decodeInstruments(from: container)
 
         self.defaultInstrumentID = try container.decode(InstrumentID.self,
@@ -626,6 +659,9 @@ extension Work: Codable {
         try container.encode(targetGrade,
                              forKey: .targetGrade)
 
+        try container.encodeIfPresent(instrumentChangeTime,
+                                      forKey: .instrumentChangeTime)
+
         var instrumentPairs = container.nestedUnkeyedContainer(forKey: .instruments)
 
         for (instrumentID, instrument) in instruments.sorted(by: { $0.key < $1.key }) {
@@ -653,6 +689,7 @@ extension Work: Codable {
         case extras
         case generation
         case info
+        case instrumentChangeTime
         case instruments
         case interpretationRules
         case isLocked

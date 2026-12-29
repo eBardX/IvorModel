@@ -24,32 +24,37 @@ extension HarpPedaler {
                       noteSeconds: [Number],
                       rules: HarpPedalRules) {
             let changeTime = rules.changeTime.duration.numberValue
-            let gutRingTime = rules.gutRingTime.duration.numberValue
             let samePedalTime = rules.samePedalTime.duration.numberValue
-            let wireRingTime = rules.wireRingTime.duration.numberValue
 
-            func ringEnds(_ ringTime: Number) -> [Int] {
-                noteSeconds.map { attack in candidateSeconds.partitioningIndex { $0 - attack >= ringTime } }
+            func ringEnds(_ register: HarpPedalRules.Register) -> [Int] {
+                let ringTime = rules.ringTime(in: register).duration.numberValue
+
+                return noteSeconds.map { attack in candidateSeconds.partitioningIndex { $0 - attack >= ringTime } }
             }
 
             func tooSoonStarts(_ limit: Number) -> [Int] {
                 candidateSeconds.map { seconds in candidateSeconds.partitioningIndex { seconds - $0 < limit } }
             }
 
-            self.gutRingEnds = ringEnds(gutRingTime)
+            self.highRingEnds = ringEnds(.high)
+            self.midLowRingEnds = ringEnds(.midLow)
+            self.midRingEnds = ringEnds(.mid)
             self.nextNotes = candidateSeconds.map { seconds in noteSeconds.partitioningIndex { $0 >= seconds } }
             self.samePedalStarts = tooSoonStarts(samePedalTime)
             self.tooSoonStarts = tooSoonStarts(changeTime)
-            self.wireRingEnds = ringEnds(wireRingTime)
+            self.wireRingEnds = ringEnds(.wire)
         }
 
         // MARK: Internal Instance Properties
 
         //
-        // For each note, the first candidate by which it has rung long enough on a gut or nylon
-        // string.
+        // For each note, the first candidate by which it has rung long enough on a string in each
+        // register (see also `wireRingEnds`). Respelling a note can move it to another string, and
+        // so to another register, so every note has them all.
         //
-        internal let gutRingEnds: [Int]
+        internal let highRingEnds: [Int]
+        internal let midLowRingEnds: [Int]
+        internal let midRingEnds: [Int]
 
         //
         // For each candidate, the first note at or after it.
@@ -64,8 +69,44 @@ extension HarpPedaler {
         internal let tooSoonStarts: [Int]
 
         //
-        // For each note, the first candidate by which it has rung long enough on a wire string.
+        // As `highRingEnds` and the others, on a wire string.
         //
         internal let wireRingEnds: [Int]
+    }
+}
+
+// MARK: -
+
+extension HarpPedaler.Timeline {
+
+    // MARK: Internal Instance Methods
+
+    //
+    // The first candidate by which the note at `index` has rung long enough on any gut or nylon
+    // string: the last of those registers' ends.
+    //
+    internal func lastGutRingEnd(at index: Int) -> Int {
+        max(midLowRingEnds[index], midRingEnds[index], highRingEnds[index])
+    }
+
+    //
+    // The first candidate by which the note at `index` has rung long enough on a string in
+    // `register`.
+    //
+    internal func ringEnd(at index: Int,
+                          in register: HarpPedalRules.Register) -> Int {
+        switch register {
+        case .high:
+            highRingEnds[index]
+
+        case .mid:
+            midRingEnds[index]
+
+        case .midLow:
+            midLowRingEnds[index]
+
+        case .wire:
+            wireRingEnds[index]
+        }
     }
 }

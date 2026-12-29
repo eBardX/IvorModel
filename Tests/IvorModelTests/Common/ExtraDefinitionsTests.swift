@@ -45,6 +45,7 @@ extension ExtraDefinitionsTests {
                                    .expressionValue,
                                    .fingering,
                                    .harmonic,
+                                   .heldSeconds,
                                    .marcato,
                                    .meterSymbol,
                                    .midiChannel,
@@ -53,6 +54,7 @@ extension ExtraDefinitionsTests {
                                    .midiTimeCode,
                                    .midiTimeSignature,
                                    .midiUnpitched,
+                                   .nonArpeggio,
                                    .ornamentNote,
                                    .pizzicato,
                                    .rampDuration,
@@ -72,7 +74,7 @@ extension ExtraDefinitionsTests {
 
     @Test
     func definitions_doublesMustBePositive() throws {
-        for extra in [Extra.rampDuration, .rampEndTempo, .rampStartTempo] {
+        for extra in [Extra.heldSeconds, .rampDuration, .rampEndTempo, .rampStartTempo] {
             let definition = try #require(Extra.definition(named: extra.name))
 
             #expect(definition.accepts([.double(0.5)]))
@@ -194,6 +196,7 @@ extension ExtraDefinitionsTests {
                                                 (.midiTimeCode, .work),
                                                 (.midiTimeSignature, .meterEntry),
                                                 (.midiUnpitched, .instrumentEntry),
+                                                (.nonArpeggio, .note),
                                                 (.rampDuration, .tempoEntry),
                                                 (.rampEndTempo, .tempoEntry),
                                                 (.rampStartTempo, .tempoEntry),

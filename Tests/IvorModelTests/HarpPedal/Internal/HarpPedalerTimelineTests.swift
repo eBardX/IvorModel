@@ -38,14 +38,21 @@ extension HarpPedalerTimelineTests {
     @Test
     func init_ringTimes_endWhereANoteHasRungLongEnough() {
         //
-        // On a wire string, the second note still rings at the last candidate.
+        // On a wire string, the second note still rings at the last candidate. The mid register
+        // is given the longest time of the others, so theirs is the last of the three to end.
         //
         let timeline = HarpPedaler<ScoreTime>.Timeline(candidateSeconds: [0, 1, 2, 3, 10],
                                                        noteSeconds: [0, 2],
-                                                       rules: HarpPedalRules(gutRingTime: positiveSeconds(1),
+                                                       rules: HarpPedalRules(midLowRingTime: positiveSeconds(2),
+                                                                             midRingTime: positiveSeconds(3),
+                                                                             highRingTime: positiveSeconds(1),
                                                                              wireRingTime: positiveSeconds(9)))
 
-        #expect(timeline.gutRingEnds == [1, 3])
+        #expect(timeline.midLowRingEnds == [2, 4])
+        #expect(timeline.midRingEnds == [3, 4])
+        #expect(timeline.highRingEnds == [1, 3])
+        #expect([0, 1].map(timeline.lastGutRingEnd(at:)) == [3, 4])
+        #expect(HarpPedalRules.Register.allCases.map { timeline.ringEnd(at: 0, in: $0) } == [4, 2, 3, 1])
         #expect(timeline.wireRingEnds == [4, 5])
     }
 }

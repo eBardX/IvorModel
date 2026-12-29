@@ -184,12 +184,54 @@ extension HarpPedalCheckerTests {
     }
 
     @Test
-    func customRules_gutRingTime() throws {
+    func customRules_longestRingTime_canBeAnyRegisters() throws {
+        //
+        // C7 rings longest here, so it's found though C4, after it, no longer rings.
+        //
+        let part = try harpPart([WrittenNote(0, frac(1, 8), .c7),
+                                 WrittenNote(frac(1, 8), frac(1, 8), .c4)],
+                                entries: [(0, ""), (frac(1, 2), "C♯")])
+        let issues = try harpIssues(part,
+                                    rules: HarpPedalRules(midLowRingTime: positiveSeconds(1),
+                                                          midRingTime: positiveSeconds(1),
+                                                          highRingTime: positiveSeconds(3)))
+
+        #expect(issues.map(\.ringingString) == [HarpString(.c7)])
+        #expect(issues.map(\.timing?.recommended) == [positiveSeconds(3).duration])
+    }
+
+    @Test
+    func customRules_midLowRingTime() throws {
         let part = try harpPart([WrittenNote(0, frac(1, 4), .c4)],
                                 entries: [(0, ""), (frac(1, 2), "C♯")])
 
         #expect(try harpIssues(part).map(\.kind) == [.gutStringRinging])
-        #expect(try harpIssues(part, rules: HarpPedalRules(gutRingTime: positiveSeconds(2))).isEmpty)
+        #expect(try harpIssues(part, rules: HarpPedalRules(midLowRingTime: positiveSeconds(2))).isEmpty)
+    }
+
+    @Test
+    func eachRingingStringOfTheLetter_forItsRegistersTime() throws {
+        //
+        // C4 rings for 4 seconds, C5 for 2 and C7 for 1; a change exactly that long after is fine.
+        //
+        let c4 = HarpString(.c4)
+        let c5 = HarpString(.c5)
+        let c7 = HarpString(.c7)
+        let expected: [(time: Number, strings: [HarpString])] = [(time: frac(3, 16), strings: [c4, c5, c7]),
+                                                                 (time: frac(1, 4), strings: [c4, c5]),
+                                                                 (time: frac(1, 2), strings: [c4]),
+                                                                 (time: 1, strings: [])]
+
+        for (time, strings) in expected {
+            let part = try harpPart([WrittenNote(0, frac(1, 8), .c4),
+                                     WrittenNote(0, frac(1, 8), .c5),
+                                     WrittenNote(0, frac(1, 8), .c7)],
+                                    entries: [(0, ""), (time, "C♯")])
+            let issues = try harpIssues(part)
+
+            #expect(issues.map(\.ringingString) == strings, "\(time)")
+            #expect(issues.map(\.timing?.recommended) == strings.map { HarpPedalRules().ringTime(of: $0).duration }, "\(time)")
+        }
     }
 
     @Test
@@ -197,7 +239,7 @@ extension HarpPedalCheckerTests {
         let part = try harpPart([WrittenNote(0, frac(1, 4), .c5),
                                  WrittenNote(frac(1, 4), frac(1, 4), .c4),
                                  WrittenNote(frac(1, 4), frac(1, 4), .d4)],
-                                entries: [(0, ""), (frac(1, 2), "C♯")])
+                                entries: [(0, ""), (frac(3, 8), "C♯")])
         let issues = try harpIssues(part)
 
         #expect(issues.map(\.kind) == [.gutStringRinging, .gutStringRinging])

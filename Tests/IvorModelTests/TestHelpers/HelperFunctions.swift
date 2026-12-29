@@ -188,6 +188,29 @@ func blendOptions(with other: Template,
 }
 
 //
+// A part of one chord of quarter notes at 0, under bracket 1.
+//
+func bracketedPart(_ pitches: [Pitch]) throws -> Part<ScoreTime, Pitch> {
+    try renderingPart(pitches.map { WrittenNote(0, frac(1, 4), $0, extras: Extras().settingNonArpeggioGroup(1)) })
+}
+
+// A work of C4 and E4 together, put under a bracket.
+func bracketedWork() throws -> Work {
+    var work = try renderingWork([renderingPart(chordNotes([.c4, .e4]))])
+
+    try work.bracketChords(allNoteIDs(work))
+
+    return work
+}
+
+//
+// The bracket each note of a work's first part is under, by strand.
+//
+func bracketGroups(in work: Work) throws -> [[UInt?]] {
+    try firstScorePart(of: work).strands.map { $0.noteTable.map { $0.extras?.nonArpeggioGroup?.uintValue } }
+}
+
+//
 // The start pitches of the notes in `table` that carry a breath mark, lowest first.
 //
 func breathMarkPitches(_ table: NoteTable<ScoreTime, Pitch>) -> [Pitch] {
@@ -223,6 +246,12 @@ func caseName(_ cases: Work.Content.Cases) -> String {
     case .standardWall:
         "standardWall"
     }
+}
+
+// Notes of these pitches, all at 0.
+func chordNotes(_ pitches: [Pitch],
+                duration: Number = frac(1, 4)) -> [WrittenNote] {
+    pitches.map { WrittenNote(0, duration, $0) }
 }
 
 // `value` encoded to JSON and decoded back.
@@ -472,6 +501,14 @@ func firstNoteSB(_ pitch: Pitch,
     part.strands[0].noteTable.first { $0.startPitch == pitch }
 }
 
+func firstStrandNotes(of work: Work) throws -> [ScoreNotes.Element] {
+    try Array(firstScorePart(of: work).strands[0].noteTable)
+}
+
+func firstStrandPitches(of work: Work) throws -> [Pitch] {
+    try firstStrandNotes(of: work).map(\.startPitch)
+}
+
 // A meter table of 4/4 from time 0.
 func fourFourMeterTable() throws -> MeterTable {
     var meterTable = MeterTable()
@@ -499,7 +536,8 @@ func fullInterpretationRules() -> InterpretationRules {
                         tremolo: OrnamentRules(rate: notesPerSecond(16)),
                         arpeggio: ArpeggioRules(direction: .down,
                                                 anchor: .lastOnBeat,
-                                                spread: .perTone(positiveSeconds(1, 20))),
+                                                spread: .perTone(positiveSeconds(1, 20)),
+                                                harpChords: .flat),
                         fermata: FermataRules(holds: [.short: .stretch(fermataStretch(frac(3, 2)))],
                                               pauseAfter: positiveSeconds(1, 2)),
                         caesura: positiveSeconds(2))
@@ -537,6 +575,42 @@ func graceFigure(_ pitches: [Pitch],
                                         isSlashed: isSlashed,
                                         isTiedToMainNote: isTiedToMainNote,
                                         execution: execution))
+}
+
+// A quarter note marked as a harmonic.
+func harmonicNote(_ attack: Number,
+                  _ pitch: Pitch) -> WrittenNote {
+    WrittenNote(attack, frac(1, 4), pitch, extras: Extras(elements: [.harmonic]))
+}
+
+//
+// Each pitch's notes' releases (see `ringingReleases(of:)`) once a harp's strings ring and its
+// harmonics sound.
+//
+func harmonicRingingReleases(_ notes: [WrittenNote]) throws -> [Pitch: [Number]] {
+    try ringingReleases(of: harpWork(notes).rendered(options: RenderingOptions(letsHarpStringsRing: true,
+                                                                               soundsHarpHarmonics: true)).work)
+}
+
+//
+// A work of one part with two strands of the same C major chord at 0: the first played on a harp,
+// the second on a violin.
+//
+func harpAndViolinWork() throws -> Work {
+    let chord = chordNotes([.c4, .e4, .g4])
+    var part = try renderingStrandedPart([chord, chord])
+    let harpID = InstrumentID()
+    let violinID = InstrumentID()
+    var violinTable = InstrumentTable<ScoreTime>()
+
+    violinTable.insert(time: 0, instrumentID: violinID)
+    part.instrumentTable.insert(time: 0, instrumentID: harpID)
+    part.strands[1].instrumentTable = violinTable
+
+    return Work(content: .standardScore([part], TempoMap(defaultTempo: Tempo(60)), MeterTable(), KeyTable()),
+                instruments: [harpID: InstrumentCatalog.Entry.harp.instrument(),
+                              violinID: InstrumentCatalog.Entry.violin.instrument()],
+                defaultInstrumentID: harpID)
 }
 
 //
@@ -1298,12 +1372,14 @@ func makePosition(beat: Int?) -> MeterTable.Position {
 func makeRenderer(_ parts: [Part<ScoreTime, Pitch>],
                   rules: InterpretationRules? = nil,
                   meterTable: MeterTable = MeterTable(),
-                  keyTable: KeyTable<ScoreTime> = KeyTable()) -> Renderer<ScoreTime, Pitch> {
+                  keyTable: KeyTable<ScoreTime> = KeyTable(),
+                  harpNoteIDs: Set<NoteID> = []) -> Renderer<ScoreTime, Pitch> {
     Renderer(parts: parts,
              workRules: rules,
              clock: RenderingClock(tempoMap: TempoMap(defaultTempo: Tempo(60)),
                                    meterTable: meterTable,
-                                   keyTable: keyTable))
+                                   keyTable: keyTable),
+             harpNoteIDs: harpNoteIDs)
 }
 
 //
@@ -1714,6 +1790,15 @@ func pianoFrequency(of noteNumber: NoteNumber) -> Frequency {
     KeyboardToAbsolutePitchConverter().convert(noteNumber).require()
 }
 
+// The pitches of a work in any pitch notation, in order of attack.
+func pitchTexts(_ work: Work) -> [String] {
+    func texts(of body: some Work.Body) -> [String] {
+        body.parts.flatMap(\.strands).flatMap(\.noteTable).map { "\($0.startPitch)" }
+    }
+
+    return texts(of: work.content.body)
+}
+
 // A renderer's notes as plain numbers, ordered by start, then pitch.
 func plainNotes(_ notes: [Renderer<ScoreTime, Pitch>.Note]) -> [RenderedNote] {
     notes.map { RenderedNote($0.start, $0.end - $0.start, $0.startPitch, $0.endPitch) }
@@ -1743,6 +1828,11 @@ func proportion(_ numerator: Int,
 
 func quarterFermataMark(_ quarters: Int) -> Mark<ScoreTime> {
     .fermata(Fermata(), span: positiveDur(quarters, 4))
+}
+
+func quarterNote(_ attack: Number,
+                 _ pitch: Pitch) -> WrittenNote {
+    WrittenNote(attack, frac(1, 4), pitch)
 }
 
 //
@@ -1977,6 +2067,21 @@ func rolledAcrossStrandsPart() throws -> Part<ScoreTime, Pitch> {
 func rolledAcrossStrandsPart(in work: Work,
                              at index: Int = 0) throws -> Part<ScoreTime, Pitch> {
     try #require(work.part(work.partIDs[index], as: Part<ScoreTime, Pitch>.self))
+}
+
+//
+// Where each pitch starts once the harp chords of a part of these strands are rolled.
+//
+func rolledHarpChordStarts(_ strands: [[WrittenNote]],
+                           rules: InterpretationRules? = nil) throws -> [Pitch: Number] {
+    let part = try renderingStrandedPart(strands)
+    var renderer = makeRenderer([part],
+                                rules: rules,
+                                harpNoteIDs: allNoteIDs(of: part))
+
+    renderer.rollHarpChords()
+
+    return Dictionary(uniqueKeysWithValues: zip(renderer.sources.map(\.startPitch), renderer.starts))
 }
 
 // A rolled chord tone, a thirty-second apart.
@@ -2234,6 +2339,17 @@ func storedScoreNote(_ pitch: Pitch,
     try #require(renderingPart([WrittenNote(0, 1, pitch, ornamentation)]).strands[0].noteTable.notes.first)
 }
 
+//
+// When a harp's pedals are set for this pitch at 0, D4 at 1/2, a strong beat, and C♯4 at 1.
+//
+func strongBeatEntryTimes(after pitch: Pitch) throws -> [ScoreTime] {
+    let notes = [quarterNote(0, pitch),
+                 quarterNote(frac(1, 2), .d4),
+                 quarterNote(1, "C♯4")]
+
+    return try makeHarpPedaler(notes) { $0 == scoreTime(frac(1, 2)) ? 4 : 0 }.entries().map(\.time)
+}
+
 func summary(of table: MeterTable) -> [String] {
     table.map { "\($0.meter.plain)@\($0.scoreTime.numberValue.simplified)" }
 }
@@ -2284,6 +2400,12 @@ func twoNotePart(_ fermata: Fermata<ScoreTime>? = nil) throws -> Part<ScoreTime,
                        WrittenNote(frac(1, 2), frac(1, 2), .d4)])
 }
 
+// The kinds of the playability issues of a violin part of these notes.
+func violinIssueKinds(_ notes: [WrittenNote]) throws -> [Work.PlayabilityIssue.Kind] {
+    try PlayabilityFixture.issues([PlayabilityFixture.part(notes,
+                                                           instrumentID: PlayabilityFixture.violin)]).map(\.kind)
+}
+
 // The violin's two strands: "Melody", then "Copies".
 func violinStrandIDs(_ work: Work) -> (StrandID, StrandID) {
     let strands = violinStrands(work)
@@ -2328,4 +2450,22 @@ func wallTime(_ milliseconds: UInt) -> WallTime {
 
 func workJSONObject(_ work: Work) throws -> [String: Any] {
     try #require(JSONSerialization.jsonObject(with: JSONEncoder().encode(work)) as? [String: Any])
+}
+
+//
+// How many players each part of a work is written for.
+//
+func players(in work: Work) -> [Players] {
+    func players(of body: some Work.Body) -> [Players] {
+        body.parts.map(\.players)
+    }
+
+    return players(of: work.content.body)
+}
+
+//
+// A mark that rolls its note with the others in `group`.
+//
+func rollMark(_ group: ArpeggioGroup = 1) -> ScoreNotes.Ornamentation? {
+    ScoreNotes.Ornamentation(arpeggio: ScoreNotes.Arpeggio(group: group))
 }

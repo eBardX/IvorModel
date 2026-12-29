@@ -177,6 +177,12 @@ extension ExtraIvorTests {
     }
 
     @Test
+    func heldSeconds() {
+        #expect(Extra.heldSeconds.name == "heldSeconds")
+        #expect(Extra.heldSeconds.values.isEmpty)
+    }
+
+    @Test
     func marcato() {
         #expect(Extra.marcato.name == "marcato")
         #expect(Extra.marcato.values.isEmpty)
@@ -263,6 +269,12 @@ extension ExtraIvorTests {
         }
 
         #expect(foundNoteNumber == 41)
+    }
+
+    @Test
+    func nonArpeggio() {
+        #expect(Extra.nonArpeggio.name == "nonArpeggio")
+        #expect(Extra.nonArpeggio.values.isEmpty)
     }
 
     @Test

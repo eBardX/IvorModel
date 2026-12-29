@@ -18,11 +18,13 @@ enum PlayabilityFixture {
     // MARK: Internal Type Properties
 
     static let clarinet = InstrumentID()
+    static let guitar = InstrumentID()
     static let harp = InstrumentID()
     static let piano = InstrumentID()
     static let trombone = InstrumentID()
     static let tuba = InstrumentID()
     static let vanilla = InstrumentID()
+    static let violin = InstrumentID()
 
     // MARK: Internal Type Methods
 
@@ -84,9 +86,11 @@ enum PlayabilityFixture {
     // MARK: Private Type Properties
 
     private static let instruments: [InstrumentID: Instrument] = [clarinet: InstrumentCatalog.Entry.clarinetInBFlat.instrument(),
+                                                                  guitar: InstrumentCatalog.Entry.guitar.instrument(),
                                                                   harp: InstrumentCatalog.Entry.harp.instrument(),
                                                                   piano: InstrumentCatalog.Entry.piano.instrument(),
                                                                   trombone: InstrumentCatalog.Entry.trombone.instrument(),
                                                                   tuba: InstrumentCatalog.Entry.tuba.instrument(),
-                                                                  vanilla: .vanilla]
+                                                                  vanilla: .vanilla,
+                                                                  violin: InstrumentCatalog.Entry.violin.instrument()]
 }

@@ -10,6 +10,21 @@ public enum WorkTime {
 
     /// A moment in a wall work.
     case wall(WallTime)
+
+    // MARK: Internal Initializers
+
+    //
+    // A time of either kind, or `nil` if it's neither.
+    //
+    internal init?(_ time: some TimeProtocol) {
+        if let scoreTime = time as? ScoreTime {
+            self = .score(scoreTime)
+        } else if let wallTime = time as? WallTime {
+            self = .wall(wallTime)
+        } else {
+            return nil
+        }
+    }
 }
 
 // MARK: - Hashable

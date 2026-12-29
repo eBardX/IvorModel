@@ -26,7 +26,8 @@ public struct Part<TimeType: TimeProtocol, PitchType: PitchProtocol> {
     // MARK: Public Initializers
 
     /// Creates a part with one strand, with the given name and optional note, map, instrument,
-    /// pedal, harp pedal, harp muffle and mark data, interpretation rules, and extras.
+    /// pedal, harp pedal, harp muffle and mark data, interpretation rules, target grade, players,
+    /// and extras.
     ///
     /// - Parameter name:                   The display name of the part. Its whitespace is
     ///                                     normalized to a single line.
@@ -52,6 +53,8 @@ public struct Part<TimeType: TimeProtocol, PitchType: PitchProtocol> {
     /// - Parameter targetGrade:            The players the part is written for, over the work’s
     ///                                     ``Work/targetGrade``, or `nil` to follow the work’s.
     ///                                     Defaults to `nil`.
+    /// - Parameter players:                How many players the part is written for. Defaults
+    ///                                     to ``Players/one``.
     /// - Parameter extras:                 Format-specific data about the part as a whole. Empty
     ///                                     extras are stored as `nil`. Defaults to `nil`.
     public init(name: String,
@@ -65,6 +68,7 @@ public struct Part<TimeType: TimeProtocol, PitchType: PitchProtocol> {
                 markTable: MarkTable<TimeType> = MarkTable(),
                 interpretationRules: InterpretationRules? = nil,
                 targetGrade: Instrument.TargetGrade? = nil,
+                players: Players = .one,
                 extras: Extras? = nil) {
         self.init(partID: PartID(),
                   name: name,
@@ -78,11 +82,12 @@ public struct Part<TimeType: TimeProtocol, PitchType: PitchProtocol> {
                   markTable: markTable,
                   interpretationRules: interpretationRules,
                   targetGrade: targetGrade,
+                  players: players,
                   extras: extras)
     }
 
     /// Creates a part with the given strands, name and optional map, instrument, pedal, harp pedal,
-    /// harp muffle and mark data, interpretation rules, and extras.
+    /// harp muffle and mark data, interpretation rules, target grade, players, and extras.
     ///
     /// - Parameter name:                   The display name of the part. Its whitespace is
     ///                                     normalized to a single line.
@@ -108,6 +113,8 @@ public struct Part<TimeType: TimeProtocol, PitchType: PitchProtocol> {
     /// - Parameter targetGrade:            The players the part is written for, over the work’s
     ///                                     ``Work/targetGrade``, or `nil` to follow the work’s.
     ///                                     Defaults to `nil`.
+    /// - Parameter players:                How many players the part is written for. Defaults
+    ///                                     to ``Players/one``.
     /// - Parameter extras:                 Format-specific data about the part as a whole. Empty
     ///                                     extras are stored as `nil`. Defaults to `nil`.
     ///
@@ -123,6 +130,7 @@ public struct Part<TimeType: TimeProtocol, PitchType: PitchProtocol> {
                 markTable: MarkTable<TimeType> = MarkTable(),
                 interpretationRules: InterpretationRules? = nil,
                 targetGrade: Instrument.TargetGrade? = nil,
+                players: Players = .one,
                 extras: Extras? = nil) {
         precondition(Self.strandError(in: strands) == nil,
                      "A part needs at least one strand, with distinct strand IDs.")
@@ -139,6 +147,7 @@ public struct Part<TimeType: TimeProtocol, PitchType: PitchProtocol> {
                   markTable: markTable,
                   interpretationRules: interpretationRules,
                   targetGrade: targetGrade,
+                  players: players,
                   extras: extras)
     }
 
@@ -203,6 +212,12 @@ public struct Part<TimeType: TimeProtocol, PitchType: PitchProtocol> {
         didSet { pedals = Self._normalized(pedals) }
     }
 
+    /// How many players this part is written for: one, unless it’s set. It decides how many notes
+    /// the part can sound at once (see ``Work/playabilityIssues(context:)``).
+    ///
+    /// It’s time-neutral, so no transform or conversion changes it.
+    public var players: Players
+
     /// The part’s strands, in score order: never empty, and no two sharing a ``StrandID``.
     ///
     /// To change one, use ``modifyStrand(_:_:)``.
@@ -234,6 +249,7 @@ public struct Part<TimeType: TimeProtocol, PitchType: PitchProtocol> {
                   markTable: MarkTable<TimeType> = MarkTable(),
                   interpretationRules: InterpretationRules? = nil,
                   targetGrade: Instrument.TargetGrade? = nil,
+                  players: Players = .one,
                   extras: Extras? = nil) {
         self.dynamicMap = dynamicMap
         self.extras = Self._normalized(extras)
@@ -249,6 +265,7 @@ public struct Part<TimeType: TimeProtocol, PitchType: PitchProtocol> {
         self.panMap = panMap
         self.partID = partID
         self.pedals = Self._normalized(pedals)
+        self.players = players
         self.strands = strands
         self.targetGrade = targetGrade
     }
@@ -303,7 +320,8 @@ extension Part {
         }
     }
 
-    /// An arpeggio group no note in this part belongs to: one past the largest in use, or the
+    /// An arpeggio group no note in this part belongs to, as a roll or a bracket (see
+    /// ``Extra/nonArpeggio``): one past the largest in use, or the
     /// first group if there are none.
     public var unusedArpeggioGroup: ArpeggioGroup {
         let largest = arpeggioGroups.max()?.uintValue ?? 0
@@ -325,7 +343,7 @@ extension Part {
     }
 
     /// Returns a copy of this part with the same content, ``interpretationRules``,
-    /// ``targetGrade`` and ``extras`` but a distinct, freshly minted ``PartID``.
+    /// ``targetGrade``, ``players`` and ``extras`` but a distinct, freshly minted ``PartID``.
     ///
     /// The copy’s strands are the same strands under fresh ``StrandID``s, and its notes the same
     /// notes under fresh identities, so the copy can join the original in one work, where no two
@@ -345,6 +363,7 @@ extension Part {
              markTable: markTable,
              interpretationRules: interpretationRules,
              targetGrade: targetGrade,
+             players: players,
              extras: extras)
     }
 
@@ -567,6 +586,9 @@ extension Part: Codable {
         let pedals = try container.decode([Pedal: PedalTable<TimeType>].self,
                                           forKey: .pedals)
 
+        let players = try container.decodeIfPresent(Players.self,
+                                                    forKey: .players)
+
         let strands = try container.decode([Strand<TimeType, PitchType>].self,
                                            forKey: .strands)
 
@@ -591,14 +613,15 @@ extension Part: Codable {
                   markTable: markTable ?? MarkTable(),
                   interpretationRules: interpretationRules,
                   targetGrade: targetGrade,
+                  players: players ?? .one,
                   extras: extras)
     }
 
     // MARK: Public Instance Methods
 
     /// Encodes this part into the provided encoder. An empty harp pedal table, an empty harp
-    /// muffle table, an empty mark table, `nil` interpretation rules and a `nil` target grade
-    /// are left out, like `nil` extras.
+    /// muffle table, an empty mark table, `nil` interpretation rules, a `nil` target grade
+    /// and players that are ``Players/one`` are left out, like `nil` extras.
     ///
     /// - Parameter encoder:    The encoder to write to.
     ///
@@ -651,6 +674,11 @@ extension Part: Codable {
         try container.encodeIfPresent(targetGrade,
                                       forKey: .targetGrade)
 
+        if players != .one {
+            try container.encode(players,
+                                 forKey: .players)
+        }
+
         try container.encodeIfPresent(extras,
                                       forKey: .extras)
     }
@@ -669,6 +697,7 @@ extension Part: Codable {
         case panMap
         case partID
         case pedals
+        case players
         case strands
         case targetGrade
     }

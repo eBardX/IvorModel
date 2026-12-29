@@ -386,13 +386,14 @@ extension HarpPedalChecker {
 
     //
     // For each pedal an entry moves, each gut or nylon string of its letter whose last note before
-    // the entry rings under `gutRingTime` before it, unless the first notes at or after the entry
+    // the entry is under its ring time before it, unless the first notes at or after the entry
     // replay that string or a muffle damps it in between; from the lowest string up.
     //
     private func _gutStringsRinging() -> [Found] {
         var found: [Found] = []
-        let wireTop = HarpString(rules.wireStringTop)
-        let limit = rules.gutRingTime.duration.numberValue
+        let longest = max(rules.midLowRingTime.duration.numberValue,
+                          rules.midRingTime.duration.numberValue,
+                          rules.highRingTime.duration.numberValue)
 
         for (entry, changes) in changes {
             let seconds = entrySeconds[entry.entryID] ?? 0
@@ -405,20 +406,21 @@ extension HarpPedalChecker {
 
                 //
                 // From the latest note back, so each string's last attack comes first, until the
-                // notes are too old to ring.
+                // notes are too old for any of these strings to ring.
                 //
                 for index in notes[..<after].indices.reversed() {
                     let elapsed = seconds - noteSeconds[index]
 
-                    guard elapsed < limit
+                    guard elapsed < longest
                     else { break }
 
                     let pitch = notes[index].note.startPitch
                     let string = HarpString(pitch)
 
                     guard pitch.letter == letter,
-                          string > wireTop,
+                          rules.register(of: string) != .wire,
                           seen.insert(string).inserted,
+                          elapsed < rules.ringTime(of: string).duration.numberValue,
                           !replayed.contains(where: { HarpString($0.note.startPitch) == string }),
                           !muffles.damps(string, after: noteSeconds[index], through: seconds, wireStringTop: rules.wireStringTop)
                     else { continue }
@@ -428,7 +430,7 @@ extension HarpPedalChecker {
 
                 for (string, index) in ringing.sorted(by: { $0.string < $1.string }) {
                     let timing = WallDuration(numberValue: seconds - noteSeconds[index]).map { elapsed in
-                        Work.HarpPedalIssue.Timing(elapsed: elapsed, recommended: rules.gutRingTime.duration)
+                        Work.HarpPedalIssue.Timing(elapsed: elapsed, recommended: rules.ringTime(of: string).duration)
                     }
 
                     found.append(_entryIssue(.gutStringRinging, entry, note: notes[index], timing: timing, ringingString: string))

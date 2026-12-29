@@ -8,8 +8,9 @@ internal import XestiTools
 /// The built-in defaults rendering falls back on when neither an ornament’s own execution nor
 /// the part’s or work’s interpretation rules say how to play it.
 ///
-/// Most are MuseScore’s. The trill rate and the main-note start are Ivor’s own: most files give
-/// no start note, and modern practice starts on the main note.
+/// Most are MuseScore’s. The trill rate, the main-note start and the light rolling of harp chords
+/// (``harpChords`` and ``lightRollShare``) are Ivor’s own: most files give no start note, and
+/// modern practice starts on the main note; and harpists seldom play a chord flat.
 public enum RenderingDefaults {
 }
 
@@ -64,6 +65,14 @@ extension RenderingDefaults {
 
     /// Where a grace figure before its note falls: on the beat, delaying the main note.
     public static let gracePlacement = GracePlacement.onBeat
+
+    /// How a harp’s chords with no arpeggio sign are played: lightly rolled.
+    public static let harpChords = ArpeggioRules.HarpChords.lightlyRolled(nil)
+
+    /// How far apart a lightly rolled harp chord’s notes start, as a share of what a marked roll of
+    /// the same chord has by default: a quarter, so at most 15 milliseconds.
+    public static let lightRollShare = Proportion(numberValue: Number(numerator: 1,
+                                                                      denominator: 4)).require()
 
     /// The most of its main note a mordent’s alternation may take: half.
     public static let mordentMaximumShare = Proportion(numberValue: Number(numerator: 1,

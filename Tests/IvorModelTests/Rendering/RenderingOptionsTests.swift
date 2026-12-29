@@ -20,6 +20,8 @@ extension RenderingOptionsTests {
     func inequality() {
         #expect(RenderingOptions(fermataMode: .notRealized) != RenderingOptions())
         #expect(RenderingOptions(letsHarpStringsRing: true) != RenderingOptions())
+        #expect(RenderingOptions(rollsHarpChords: true) != RenderingOptions())
+        #expect(RenderingOptions(soundsHarpHarmonics: true) != RenderingOptions())
     }
 
     @Test
@@ -33,8 +35,28 @@ extension RenderingOptionsTests {
     }
 
     @Test
+    func init_doesNotRollHarpChords() {
+        #expect(!RenderingOptions().rollsHarpChords)
+    }
+
+    @Test
+    func init_doesNotSoundHarpHarmonics() {
+        #expect(!RenderingOptions().soundsHarpHarmonics)
+    }
+
+    @Test
     func init_storesLetsHarpStringsRing() {
         #expect(RenderingOptions(letsHarpStringsRing: true).letsHarpStringsRing)
+    }
+
+    @Test
+    func init_storesRollsHarpChords() {
+        #expect(RenderingOptions(rollsHarpChords: true).rollsHarpChords)
+    }
+
+    @Test
+    func init_storesSoundsHarpHarmonics() {
+        #expect(RenderingOptions(soundsHarpHarmonics: true).soundsHarpHarmonics)
     }
 
     @Test

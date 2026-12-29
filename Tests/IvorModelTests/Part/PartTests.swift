@@ -15,6 +15,8 @@ struct PartTests {
 // MARK: -
 
 extension PartTests {
+    private typealias PartSB = Part<ScoreTime, Pitch>
+
     @Test
     func aggregates_spanEveryStrand() {
         let part = makeTwoHandPiano()
@@ -204,6 +206,21 @@ extension PartTests {
         #expect(Array(decoded.pedals.keys) == [.sustain])
         #expect(decoded.pedals[.sustain]?.map(\.time) == [1, 3, 3])
         #expect(decoded.pedals[.sustain]?.map(\.level) == [.down, .up, .down])
+    }
+
+    @Test
+    func codable_playersEncodedOnlyWhenNotOne() throws {
+        var part = Part<ScoreTime, Pitch>(name: "P")
+        let plain = try #require(JSONSerialization.jsonObject(with: JSONEncoder().encode(part)) as? [String: Any])
+
+        #expect(part.players == .one)
+        #expect(plain["players"] == nil)
+
+        part.players = .section
+
+        let decoded = try JSONDecoder().decode(Part<ScoreTime, Pitch>.self, from: JSONEncoder().encode(part))
+
+        #expect(decoded.players == .section)
     }
 
     @Test
@@ -579,6 +596,4 @@ extension PartTests {
         #expect(part.unusedArpeggioGroup == 6)
         #expect(Part<ScoreTime, Pitch>(name: "Empty").unusedArpeggioGroup == 1)
     }
-
-    private typealias PartSB = Part<ScoreTime, Pitch>
 }

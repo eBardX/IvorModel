@@ -70,6 +70,16 @@ extension RenderingDefaultsTests {
     }
 
     @Test
+    func harpChords() {
+        #expect(RenderingDefaults.harpChords == .lightlyRolled(nil))
+    }
+
+    @Test
+    func lightRollShare() {
+        #expect(RenderingDefaults.lightRollShare == proportion(1, 4))
+    }
+
+    @Test
     func mordentMaximumShare() {
         #expect(RenderingDefaults.mordentMaximumShare == proportion(1, 2))
     }

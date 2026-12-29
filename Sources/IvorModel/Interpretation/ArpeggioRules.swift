@@ -15,11 +15,14 @@ public struct ArpeggioRules {
     /// - Parameter direction:  Which way arpeggios whose signs give no direction roll.
     /// - Parameter anchor:     Which tone of a roll falls on the beat.
     /// - Parameter spread:     How far apart a roll’s tones start.
+    /// - Parameter harpChords: How a harp’s chords with no arpeggio sign are played.
     public init(direction: ArpeggioDirection? = nil,
                 anchor: ArpeggioAnchor? = nil,
-                spread: Spread? = nil) {
+                spread: Spread? = nil,
+                harpChords: HarpChords? = nil) {
         self.anchor = anchor
         self.direction = direction
+        self.harpChords = harpChords
         self.spread = spread
     }
 
@@ -30,6 +33,10 @@ public struct ArpeggioRules {
 
     /// Which way arpeggios whose signs give no direction roll, or `nil` for the default (up).
     public let direction: ArpeggioDirection?
+
+    /// How a harp’s chords with no arpeggio sign are played, or `nil` for the default (lightly
+    /// rolled). None of the other fields apply to them.
+    public let harpChords: HarpChords?
 
     /// How far apart a roll’s tones start, or `nil` for the default.
     public let spread: Spread?
@@ -43,7 +50,7 @@ extension ArpeggioRules {
 
     /// A Boolean value indicating whether every field is `nil`.
     public var isEmpty: Bool {
-        anchor == nil && direction == nil && spread == nil
+        anchor == nil && direction == nil && spread == nil && harpChords == nil
     }
 
     // MARK: Public Instance Methods
@@ -59,7 +66,8 @@ extension ArpeggioRules {
 
         return Self(direction: other.direction ?? direction,
                     anchor: other.anchor ?? anchor,
-                    spread: other.spread ?? spread)
+                    spread: other.spread ?? spread,
+                    harpChords: other.harpChords ?? harpChords)
     }
 }
 

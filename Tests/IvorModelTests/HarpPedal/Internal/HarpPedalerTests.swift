@@ -74,12 +74,22 @@ extension HarpPedalerTests {
         let notes = [WrittenNote(0, frac(1, 4), .c4),
                      WrittenNote(frac(1, 2), frac(1, 4), .d4),
                      WrittenNote(1, frac(1, 4), "C♯4")]
-        let rules = HarpPedalRules(gutRingTime: positiveSeconds(1))
+        let rules = HarpPedalRules(midLowRingTime: positiveSeconds(1))
         let plain = try makeHarpPedaler(notes, rules: rules)
         let strong = try makeHarpPedaler(notes, rules: rules) { $0 == scoreTime(frac(1, 2)) ? 4 : 0 }
 
         #expect(plain.entries().map(\.time) == [scoreTime(0), scoreTime(1)])
         #expect(strong.entries().map(\.time) == [scoreTime(0), scoreTime(frac(1, 2))])
+    }
+
+    @Test
+    func entries_beatStrength_waitsForAStringStillRinging() throws {
+        //
+        // The strong beat at 1/2 draws the C♯ move, 2 seconds after the C: long enough for a C5,
+        // but not for a C4.
+        //
+        #expect(try strongBeatEntryTimes(after: .c5) == [scoreTime(0), scoreTime(frac(1, 2))])
+        #expect(try strongBeatEntryTimes(after: .c4) == [scoreTime(0), scoreTime(1)])
     }
 
     @Test

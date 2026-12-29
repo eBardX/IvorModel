@@ -6,6 +6,7 @@ import IvorTiming
 import IvorTuning
 import Testing
 import XestiNumbers
+import XestiTools
 
 // Harp strings ringing in a rendered work, at ♩ = 60, so a whole note is 4 seconds. Times are in
 // whole notes.
@@ -52,8 +53,16 @@ extension WorkHarpRingingTests {
     }
 
     @Test
-    func gutString_ringsForTheGutRingTime() throws {
-        #expect(try ringingReleases([WrittenNote(0, frac(1, 4), .c4)])[.c4] == [1])
+    func gutAndNylonStrings_ringForTheirRegistersTime() throws {
+        let releases = try ringingReleases([WrittenNote(0, frac(1, 8), .c4),
+                                            WrittenNote(0, frac(1, 8), .d4),
+                                            WrittenNote(0, frac(1, 8), .c6),
+                                            WrittenNote(0, frac(1, 8), .d6)])
+
+        #expect(releases[.c4] == [1])
+        #expect(releases[.d4] == [frac(1, 2)])
+        #expect(releases[.c6] == [frac(1, 2)])
+        #expect(releases[.d6] == [frac(1, 4)])
     }
 
     @Test
@@ -74,7 +83,7 @@ extension WorkHarpRingingTests {
     @Test
     func muffle_endsTheRing() throws {
         var part = try harpPart([WrittenNote(0, frac(1, 4), .c4),
-                                 WrittenNote(0, frac(1, 4), .e4)],
+                                 WrittenNote(0, frac(1, 4), .e3)],
                                 entries: [(0, "")])
 
         part.harpMuffles.insert(time: scoreTime(frac(1, 2)), muffle: .strings([HarpString(.c4)]))
@@ -82,7 +91,7 @@ extension WorkHarpRingingTests {
         let releases = try ringingReleases(part)
 
         #expect(releases[.c4] == [frac(1, 2)])
-        #expect(releases[.e4] == [1])
+        #expect(releases[.e3] == [1])
     }
 
     @Test
@@ -111,11 +120,11 @@ extension WorkHarpRingingTests {
     @Test
     func pedalMoveOfItsLetter_endsTheRing() throws {
         let releases = try ringingReleases([WrittenNote(0, frac(1, 4), .c4),
-                                            WrittenNote(0, frac(1, 4), .d4)],
+                                            WrittenNote(0, frac(1, 4), .d3)],
                                            entries: [(0, ""), (frac(1, 2), "C♯"), (frac(3, 4), "D♭")])
 
         #expect(releases[.c4] == [frac(1, 2)])
-        #expect(releases[.d4] == [frac(3, 4)])
+        #expect(releases[.d3] == [frac(3, 4)])
     }
 
     @Test
@@ -125,7 +134,23 @@ extension WorkHarpRingingTests {
                                             WrittenNote(frac(1, 2), frac(1, 4), .c5)])
 
         #expect(releases[.c4] == [frac(1, 2), frac(3, 2)])
-        #expect(releases[.c5] == [frac(3, 2)])
+        #expect(releases[.c5] == [1])
+    }
+
+    @Test
+    func ringingNote_saysHowLongItWasHeld() throws {
+        //
+        // At ♩ = 120, a quarter note is held for half a second; the second C4 is held past its
+        // ring time, so it doesn't ring on.
+        //
+        let part = try harpPart([WrittenNote(0, frac(1, 4), .c4),
+                                 WrittenNote(1, 4, .c4)],
+                                entries: [(0, "")])
+        let work = Work(content: .standardScore([part], TempoMap(defaultTempo: Tempo(120)), MeterTable(), KeyTable()))
+        let rendered = try work.rendered(options: RenderingOptions(letsHarpStringsRing: true)).work
+        let table = try #require(rendered.part(part.partID, as: Part<ScoreTime, Pitch>.self)).strands[0].noteTable
+
+        #expect(table.map { extraValues(.heldSeconds, in: $0.extras) } == [[.double(0.5)], nil])
     }
 
     @Test
@@ -136,7 +161,7 @@ extension WorkHarpRingingTests {
         let harpID = InstrumentID()
 
         harp.profile.isPedalHarp = true
-        harp.profile.harpPedalRules = HarpPedalRules(gutRingTime: positiveSeconds(2))
+        harp.profile.harpPedalRules = HarpPedalRules(midLowRingTime: positiveSeconds(2))
         part.instrumentTable.insert(time: 0, instrumentID: harpID)
 
         let work = Work(content: .standardScore([part], TempoMap(defaultTempo: Tempo(60)), MeterTable(), KeyTable()),
@@ -167,11 +192,11 @@ extension WorkHarpRingingTests {
     @Test
     func strandOfAnotherInstrument_isLeftAlone() throws {
         //
-        // The violin's E4 has a channel of its own, so it doesn't end the harp's.
+        // The violin's E3 has a channel of its own, so it doesn't end the harp's.
         //
         var part = try renderingStrandedPart([[WrittenNote(0, frac(1, 4), .c4),
-                                               WrittenNote(frac(1, 2), frac(1, 4), .e4)],
-                                              [WrittenNote(0, frac(1, 4), .e4)]])
+                                               WrittenNote(frac(1, 2), frac(1, 4), .e3)],
+                                              [WrittenNote(0, frac(1, 4), .e3)]])
         let harpID = InstrumentID()
         let violinID = InstrumentID()
         var harp = InstrumentCatalog.Entry.harp.instrument()
@@ -189,7 +214,7 @@ extension WorkHarpRingingTests {
         let releases = try ringingReleases(of: work.rendered(options: RenderingOptions(letsHarpStringsRing: true)).work)
 
         #expect(releases[.c4] == [frac(1, 4)])
-        #expect(releases[.e4] == [1, frac(3, 4)])
+        #expect(releases[.e3] == [1, frac(3, 4)])
     }
 
     @Test

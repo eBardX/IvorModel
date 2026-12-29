@@ -112,6 +112,19 @@ extension WorkPartEditingTests {
     }
 
     @Test
+    func duplicatePart_keepsPlayers() throws {
+        var part = try renderingPart([WrittenNote(0, 1, "C4")])
+
+        part.players = .section
+
+        var work = Work(content: .standardScore([part], TempoMap(), MeterTable(), KeyTable()))
+
+        try work.duplicatePart(part.partID)
+
+        #expect(players(in: work) == [.section, .section])
+    }
+
+    @Test
     func duplicatePart_keepsTargetGrade() throws {
         var part = try renderingPart([WrittenNote(0, 1, "C4")])
 

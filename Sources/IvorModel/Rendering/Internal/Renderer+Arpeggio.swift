@@ -8,6 +8,17 @@ extension Renderer {
     // MARK: Internal Instance Methods
 
     //
+    // How far apart a roll's tones start when nothing says: the chord's shortest tone divided by its
+    // number of tones, at most 60 milliseconds.
+    //
+    internal func defaultRollSpread(shortest: Number,
+                                    toneCount: Int,
+                                    at attack: Number) -> Number {
+        min(shortest / Number(toneCount),
+            clock.length(RenderingDefaults.arpeggioMaximumPerTone.duration.numberValue, attack))
+    }
+
+    //
     // Rolls each arpeggio: the tones of one part, in any of its strands, that share an attack and
     // a group — a roll spans one performer's hands, never two performers. They're ordered up, or
     // down, by pitch, and each next one starts a spread later — after the first, which stays on
@@ -30,6 +41,23 @@ extension Renderer {
 
         for (key, tones) in rolls where tones.count > 1 {
             _roll(tones, at: key.time)
+        }
+    }
+
+    //
+    // How far apart a roll's tones start by a rule's `spread`. A total spread is shared among the
+    // gaps between tones.
+    //
+    internal func rollSpread(_ spread: ArpeggioRules.Spread,
+                             shortest: Number,
+                             toneCount: Int,
+                             at attack: Number) -> Number {
+        switch spread {
+        case let .perTone(seconds):
+            clock.length(seconds.duration.numberValue, attack)
+
+        case let .total(share):
+            share.numberValue * shortest / Number(toneCount - 1)
         }
     }
 
@@ -75,9 +103,8 @@ extension Renderer {
     }
 
     //
-    // How far apart a roll's tones start: its execution's spread, else the rules', else the chord's
-    // shortest tone divided by its number of tones, at most 60 milliseconds. A total spread is
-    // shared among the gaps between tones.
+    // How far apart a roll's tones start: its execution's spread, else the rules', else the default.
+    // A total spread is shared among the gaps between tones.
     //
     private func _spread(_ tones: [Int],
                          of arpeggio: NoteTable<TimeType, PitchType>.Arpeggio,
@@ -97,16 +124,16 @@ extension Renderer {
             break
         }
 
-        switch rules?.spread {
-        case let .perTone(seconds):
-            return clock.length(seconds.duration.numberValue, attack)
-
-        case let .total(share):
-            return share.numberValue * shortest / gaps
-
-        case nil:
-            return min(shortest / Number(tones.count),
-                       clock.length(RenderingDefaults.arpeggioMaximumPerTone.duration.numberValue, attack))
+        guard let spread = rules?.spread
+        else {
+            return defaultRollSpread(shortest: shortest,
+                                     toneCount: tones.count,
+                                     at: attack)
         }
+
+        return rollSpread(spread,
+                          shortest: shortest,
+                          toneCount: tones.count,
+                          at: attack)
     }
 }

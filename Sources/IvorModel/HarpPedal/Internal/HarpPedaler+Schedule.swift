@@ -126,17 +126,16 @@ extension HarpPedaler {
 
     //
     // Whether moving `letter`'s pedal at a candidate would bend a gut or nylon string of that letter
-    // still ringing, as the checks judge it: its last attack before then is under `gutRingTime`
-    // earlier, the first notes at or after then don't replay it, and no muffle damps it between.
+    // still ringing, as the checks judge it: its last attack before then is under its ring
+    // time earlier, the first notes at or after then don't replay it, and no muffle damps it between.
     //
     private func _gutRings(_ letter: Pitch.Letter,
                            at candidate: Int) -> Bool {
         let after = timeline.nextNotes[candidate]
-        let wireTop = HarpString(rules.wireStringTop)
         var seen: Set<HarpString> = []
 
         for index in notes[..<after].indices.reversed() {
-            guard timeline.gutRingEnds[index] > candidate
+            guard timeline.lastGutRingEnd(at: index) > candidate
             else { break }
 
             guard startPitches[index].letter == letter
@@ -144,8 +143,11 @@ extension HarpPedaler {
 
             let string = HarpString(startPitches[index])
 
-            guard string > wireTop,
-                  seen.insert(string).inserted
+            let register = rules.register(of: string)
+
+            guard register != .wire,
+                  seen.insert(string).inserted,
+                  timeline.ringEnd(at: index, in: register) > candidate
             else { continue }
 
             if !_replays(string, from: after),

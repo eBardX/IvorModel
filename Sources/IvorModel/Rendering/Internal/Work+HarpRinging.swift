@@ -4,34 +4,37 @@ internal import IvorInstrument
 internal import IvorTiming
 internal import IvorTuning
 internal import XestiNumbers
+internal import XestiTools
 
 extension Work {
 
     // MARK: Internal Instance Methods
 
     //
-    // Lets harp notes ring as a harp's strings do (see `RenderingOptions.letsHarpStringsRing`). In
-    // a standard-pitch part that plays a pedal harp, those are the notes whose own strand is
-    // playing one at their attack, so a violin strand beside a harp strand is left alone; in a
-    // part that plays none but has harp pedal entries or muffles, all of them. Each note's release
+    // Lets a standard-pitch work's harp notes (see `harpNoteTest(for:)`) ring as a harp's strings
+    // do (see `RenderingOptions.letsHarpStringsRing`). Each note's release
     // moves later, never earlier, to the first of: the next attack on its string, or of the same
     // sounding pitch on another string (a player sending both to one key couldn't hold them
     // apart); a muffle that damps its string after its attack; an entry after its attack that
-    // moves its letter's pedal; and the end of its string's ring time from the part's rules,
-    // `wireRingTime` for a bass wire string and `gutRingTime` for any other. Times are measured in
-    // seconds, through the tempo map in a score-time work.
+    // moves its letter's pedal; and the end of its string's ring time from the part's rules
+    // (see `HarpPedalRules.ringTime(of:)`). Times are measured in seconds, through the tempo map
+    // in a score-time work. A note that rings on keeps how long it was held (see
+    // `Extra.heldSeconds`). With `soundsHarmonics`, a harp note marked as a harmonic sounds an
+    // octave above its string (see `soundHarpHarmonics()`, which goes after this).
     //
-    internal mutating func letHarpStringsRing() throws(Error) {
+    internal mutating func letHarpStringsRing(soundsHarmonics: Bool = false) throws(Error) {
         switch content.cases {
         case let .standardScore(parts, tempoMap, _, _):
             let converter = TimeConverter(tempoMap: tempoMap)
 
             try _letHarpStringsRing(parts,
+                                    soundsHarmonics: soundsHarmonics,
                                     seconds: { converter.wallTime(at: $0).numberValue },
                                     time: { WallTime(numberValue: $0).map(converter.scoreTime(at:)) })
 
         case let .standardWall(parts, _):
             try _letHarpStringsRing(parts,
+                                    soundsHarmonics: soundsHarmonics,
                                     seconds: { $0.numberValue },
                                     time: { WallTime(numberValue: $0) })
 
@@ -52,27 +55,30 @@ extension Work {
     //
     private static func _ringingReleases<TimeType: TimeProtocol>(of part: Part<TimeType, Pitch>,
                                                                  rules: HarpPedalRules,
+                                                                 soundsHarmonics: Bool,
                                                                  rings: (Strand<TimeType, Pitch>, TimeType) -> Bool,
                                                                  seconds: (TimeType) -> Number,
                                                                  time: (Number) -> TimeType?) -> [NoteID: TimeType] {
         let notes = part.strands
             .flatMap { strand in
                 strand.noteTable.map { note in
-                    (noteID: note.noteID,
-                     attack: note.attack,
-                     release: note.release,
-                     pitch: note.startPitch,
-                     rings: rings(strand, note.attack),
-                     tableOwner: strand.instrumentTable == nil ? nil : strand.strandID)
+                    let rings = rings(strand, note.attack)
+
+                    return (noteID: note.noteID,
+                            attack: note.attack,
+                            release: note.release,
+                            pitch: note.startPitch,
+                            semitones: note.startPitch.soundingSemitones + (soundsHarmonics && rings && note.extras?.isHarmonic == true ? 12 : 0),
+                            rings: rings,
+                            tableOwner: strand.instrumentTable == nil ? nil : strand.strandID)
                 }
             }
             .sorted { $0.attack < $1.attack }
-        let wireTop = HarpString(rules.wireStringTop)
         var releases: [NoteID: TimeType] = [:]
 
         for (index, note) in notes.enumerated() where note.rings {
             let string = HarpString(note.pitch)
-            let ringTime = string <= wireTop ? rules.wireRingTime : rules.gutRingTime
+            let ringTime = rules.ringTime(of: string)
 
             guard var end = time(seconds(note.attack) + ringTime.duration.numberValue)
             else { continue }
@@ -90,7 +96,7 @@ extension Work {
                 guard next.attack < end
                 else { break }
 
-                let isSamePitch = next.pitch.soundingSemitones == note.pitch.soundingSemitones
+                let isSamePitch = next.semitones == note.semitones
                 let endsRing = next.rings
                     ? isSamePitch || HarpString(next.pitch) == string
                     : isSamePitch && next.tableOwner == note.tableOwner
@@ -112,25 +118,17 @@ extension Work {
     // MARK: Private Instance Methods
 
     private mutating func _letHarpStringsRing<TimeType: TimeProtocol>(_ parts: [Part<TimeType, Pitch>],
+                                                                      soundsHarmonics: Bool,
                                                                       seconds: (TimeType) -> Number,
                                                                       time: (Number) -> TimeType?) throws(Error) {
-        func isPedalHarp(_ instrumentID: InstrumentID) -> Bool {
-            instruments[instrumentID]?.profile.isPedalHarp == true
-        }
-
         for part in parts {
-            let playsHarp = playsPedalHarp(part.partID)
-
-            guard playsHarp || !part.harpPedals.isEmpty || !part.harpMuffles.isEmpty
+            guard let isHarpNote = harpNoteTest(for: part)
             else { continue }
 
             let releases = Self._ringingReleases(of: part,
                                                  rules: harpPedalRules(partID: part.partID),
-                                                 rings: { strand, attack in
-                                                     !playsHarp || isPedalHarp(instrumentID(in: part,
-                                                                                            strand: strand,
-                                                                                            at: attack))
-                                                 },
+                                                 soundsHarmonics: soundsHarmonics,
+                                                 rings: isHarpNote,
                                                  seconds: seconds,
                                                  time: time)
 
@@ -139,13 +137,9 @@ extension Work {
 
             _ = try modifyPart(part.partID, as: Part<TimeType, Pitch>.self) { part in
                 for index in part.strands.indices {
-                    for note in part.strands[index].noteTable {
-                        guard let release = releases[note.noteID],
-                              let span = note.attack.duration(to: release)
-                        else { continue }
-
-                        part.strands[index].noteTable.moveDuration(noteID: note.noteID,
-                                                                   to: span.duration)
+                    part.strands[index].noteTable = part.strands[index].noteTable.releasing(at: releases) {
+                        Extra(name: Extra.heldSeconds.name,
+                              values: [.double((seconds($0.release) - seconds($0.attack)).doubleValue)])
                     }
                 }
             }

@@ -12,9 +12,10 @@ extension Work {
     ///
     /// Like ``warped(appliesFermataHolds:)``, the new work has a fresh ``Work/workID``, is
     /// unlocked, and keeps this work’s ``Work/name``, ``Work/smpteStartTime``, ``Work/info``,
-    /// ``Work/extras``, ``Work/interpretationRules``, ``Work/targetGrade``, ``Work/instruments``,
-    /// ``Work/defaultInstrumentID`` and ``Work/realizations``; its parts keep their IDs, extras,
-    /// interpretation rules and target grades. Marks and ornamentation convert with the notes: a
+    /// ``Work/extras``, ``Work/interpretationRules``, ``Work/targetGrade``,
+    /// ``Work/instrumentChangeTime``, ``Work/instruments``, ``Work/defaultInstrumentID`` and
+    /// ``Work/realizations``; its parts keep their IDs, extras, interpretation rules, target
+    /// grades and players. Marks and ornamentation convert with the notes: a
     /// time-basis conversion converts each written length at the tempo where it starts, and a
     /// pitch-notation conversion converts grace and written partner pitches with the note’s own.
     /// With `dropsUnconvertibleNotes`, a grace figure or ornament with a pitch that can’t be
@@ -116,6 +117,7 @@ extension Work {
                     extras: extras,
                     interpretationRules: interpretationRules,
                     targetGrade: targetGrade,
+                    instrumentChangeTime: instrumentChangeTime,
                     instruments: instruments,
                     defaultInstrumentID: defaultInstrumentID,
                     realizations: realizations)
@@ -176,6 +178,7 @@ extension Work {
              markTable: part.markTable.convertedTimes(timeConverter.wallTime(at:)),
              interpretationRules: part.interpretationRules,
              targetGrade: part.targetGrade,
+             players: part.players,
              extras: part.extras)
     }
 
@@ -198,6 +201,7 @@ extension Work {
              markTable: part.markTable.convertedTimes(timeConverter.scoreTime(at:)),
              interpretationRules: part.interpretationRules,
              targetGrade: part.targetGrade,
+             players: part.players,
              extras: part.extras)
     }
 
@@ -562,6 +566,7 @@ extension Work {
                     markTable: part.markTable,
                     interpretationRules: part.interpretationRules,
                     targetGrade: part.targetGrade,
+                    players: part.players,
                     extras: part.extras)
     }
 
