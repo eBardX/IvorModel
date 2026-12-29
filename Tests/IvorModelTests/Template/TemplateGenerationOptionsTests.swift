@@ -115,8 +115,8 @@ extension TemplateGenerationOptionsTests {
                                          seed: 99)
         let generation = try #require(work.generation)
 
-        #expect(generation.templateID == tmpl.templateID)
-        #expect(generation.templateName == tmpl.name)
+        #expect(generation.templates.map(\.templateID) == [tmpl.templateID])
+        #expect(generation.templates.map(\.templateName) == [tmpl.name])
         #expect(generation.options == .standardScore(options))
         #expect(generation.seed == 99)
         #expect(work.duplicated().generation == generation)

@@ -103,9 +103,10 @@ extension Renderer {
 
     //
     // The extras a piece of a main note keeps. One piece keeps them all. Otherwise every piece
-    // keeps the attack velocity and the mark of a harmonic, which both say how it sounds; the first keeps the rest, such as a slur's start and
-    // articulations, but the last takes what belongs to the note's end: a slur's end, a breath
-    // mark and the release velocity. Grace notes get none. An ornament note is flagged too.
+    // keeps the attack velocity and the mark of a harmonic, which both say how it sounds; the first
+    // keeps the rest, such as a slur's start and articulations, but the last takes what belongs to
+    // the note's end: a slur's end, a breath mark and the release velocity. Grace notes get none.
+    // An ornament note is flagged too.
     //
     private static func _extras(_ extras: Extras?,
                                 isFirst: Bool,

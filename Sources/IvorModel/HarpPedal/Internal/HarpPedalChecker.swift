@@ -442,11 +442,11 @@ extension HarpPedalChecker {
     }
 
     //
-    // Whether `fix`, made at `time`, would have a foot move one of its pedals together with another,
-    // adjacent or not, or move one of them as the third pedal at once: at `time`, or at the next
-    // entry, which keeps its setting and so may have to move them back. The checks only warn of two
-    // adjacent pedals, but that's for a player to choose, never for a fix to suggest. The first
-    // entry is no change: a harpist sets the pedals before playing.
+    // Whether `fix`, made at `time`, would have a foot move one of its pedals together with
+    // another, adjacent or not, or move one of them as the third pedal at once: at `time`, or at
+    // the next entry, which keeps its setting and so may have to move them back. The checks only
+    // warn of two adjacent pedals, but that's for a player to choose, never for a fix to suggest.
+    // The first entry is no change: a harpist sets the pedals before playing.
     //
     private func _pairsPedals(_ fix: HarpPedals.Changes,
                               at time: TimeType) -> Bool {

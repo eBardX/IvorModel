@@ -124,4 +124,26 @@ extension TemplateVocabularyTests {
 
         #expect(vocabulary.pitchRange == Pitch.c4...Pitch.g4)
     }
+
+    @Test
+    func removingValues_dropsWhatNoRemainingStateHas() {
+        let first = NoteEvent<ScoreTime, Pitch>(pitches: [.a4], duration: scoreDuration(3))
+        let vocabulary = Template.Vocabulary<ScoreTime, Pitch>(durations: [scoreDuration(1): 2, scoreDuration(3): 1],
+                                                               pitches: [.a4: 1, .c4: 2],
+                                                               first: first,
+                                                               durationMembers: [scoreDuration(1): [scoreDuration(1): 2],
+                                                                                 scoreDuration(3): [scoreDuration(3): 1]],
+                                                               pitchMembers: [.a4: [.a4: 1], .c4: [.b3: 2]])
+        let result = vocabulary.removingValues(of: [makeExactState(.a4, 3), makeExactState(.c4, 3)],
+                                               notIn: [makeExactState(.c4, 1)])
+
+        //
+        // C4 stays, since a remaining state has it, and so does the first event.
+        //
+        #expect(result == Template.Vocabulary(durations: [scoreDuration(1): 2],
+                                              pitches: [.c4: 2],
+                                              first: first,
+                                              durationMembers: [scoreDuration(1): [scoreDuration(1): 2]],
+                                              pitchMembers: [.c4: [.b3: 2]]))
+    }
 }

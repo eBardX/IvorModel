@@ -7,8 +7,8 @@ extension Template {
 
     // MARK: Public Nested Types
 
-    /// The analysis data of a template — its ``Template/Model`` — at the template’s pitch notation and
-    /// time basis.
+    /// The analysis data of a template — its ``Template/Model`` — at the template’s pitch notation
+    /// and time basis.
     public enum Content {
         /// Score-time analysis data using absolute (frequency) pitch notation.
         case absoluteScore(Model<ScoreTime, Frequency>)

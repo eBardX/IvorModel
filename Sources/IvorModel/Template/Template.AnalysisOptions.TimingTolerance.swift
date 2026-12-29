@@ -13,8 +13,8 @@ extension Template.AnalysisOptions {
         case grid(factors: [Int])
 
         /// A merging of attack and release times that lie within the given window of the first
-        /// time in their group: each moves to that first time. A note that would then have no length
-        /// keeps one window’s length. For wall-time works only.
+        /// time in their group: each moves to that first time. A note that would then have no
+        /// length keeps one window’s length. For wall-time works only.
         case window(WallDuration)
     }
 }

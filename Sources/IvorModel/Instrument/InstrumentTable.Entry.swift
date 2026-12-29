@@ -9,8 +9,8 @@ extension InstrumentTable {
     /// A snapshot of an entry in an ``InstrumentTable``.
     ///
     /// There is deliberately no public initializer. Values of this type come only from an
-    /// ``InstrumentTable``, so the ``entryID`` of one identifies an entry in that table — until that
-    /// entry is removed — and can be passed back to methods such as
+    /// ``InstrumentTable``, so the ``entryID`` of one identifies an entry in that table — until
+    /// that entry is removed — and can be passed back to methods such as
     /// ``InstrumentTable/remove(entryID:)``.
     public struct Entry {
 

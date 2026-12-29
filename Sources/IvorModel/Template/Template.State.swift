@@ -46,8 +46,8 @@ extension Template {
         // MARK: Internal Initializers
 
         //
-        // Joins a separated template's halves: the duration half's duration and rest flag, and — for
-        // a sounding event — the pitch half's pitches.
+        // Joins a separated template's halves: the duration half's duration and rest flag, and —
+        // for a sounding event — the pitch half's pitches.
         //
         internal init(durationHalf: Self,
                       pitchHalf: Self?) {
@@ -63,6 +63,26 @@ extension Template {
 extension Template.State {
 
     // MARK: Internal Instance Properties
+
+    //
+    // The duration itself, if that's what the state records.
+    //
+    internal var absoluteDuration: TimeType.DurationType? {
+        guard case let .absolute(duration) = duration
+        else { return nil }
+
+        return duration
+    }
+
+    //
+    // The pitches themselves, if that's what the state records; otherwise none.
+    //
+    internal var absolutePitches: [PitchType] {
+        guard case let .absolute(tones) = pitches
+        else { return [] }
+
+        return tones.map(\.value)
+    }
 
     //
     // What a separated template's duration chain learns of this state: its duration and rest flag.

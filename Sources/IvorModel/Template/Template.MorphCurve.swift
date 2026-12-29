@@ -18,8 +18,8 @@ extension Template {
         /// Higher steepness makes the middle faster. Must be positive and finite.
         case logistic(steepness: Double)
 
-        /// A curve proportional to a power of the progress: above 1 starts slow and ends fast, below 1
-        /// starts fast and ends slow. Must be positive and finite.
+        /// A curve proportional to a power of the progress: above 1 starts slow and ends fast,
+        /// below 1 starts fast and ends slow. Must be positive and finite.
         case power(Double)
     }
 }

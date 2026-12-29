@@ -15,7 +15,7 @@ public struct Work {
 
     /// Creates a new work with the given name, content, SMPTE start time, descriptive information,
     /// extras, interpretation rules, target grade, instrument change time, instrument
-    /// definitions, realizations and generation record.
+    /// definitions, realizations and generation records.
     ///
     /// - Parameter name:                   The display name of the work. Its whitespace is
     ///                                     normalized to a single line. Defaults to an empty
@@ -50,8 +50,11 @@ public struct Work {
     ///                                     Part tables for parts not in `content` are dropped.
     ///                                     Defaults to a single, empty realization named
     ///                                     ``defaultRealizationName``.
-    /// - Parameter generation:             How the work was generated from a template, or `nil` if
+    /// - Parameter generation:             How the work was generated from templates, or `nil` if
     ///                                     it wasn’t. Defaults to `nil`.
+    /// - Parameter strandGenerations:      How strands of the work were generated from templates
+    ///                                     (see ``strandGenerations``). Records that don’t suit
+    ///                                     `content` are dropped. Defaults to none.
     ///
     /// - Precondition: `realizations` must be non-empty, with distinct realization IDs.
     /// - Precondition: `defaultInstrumentID`, if given, must be a key of `instruments`, and every
@@ -68,7 +71,8 @@ public struct Work {
                 instruments: [InstrumentID: Instrument] = [:],
                 defaultInstrumentID: InstrumentID? = nil,
                 realizations: [Realization] = [Realization(name: Self.defaultRealizationName)],
-                generation: Generation? = nil) {
+                generation: Generation? = nil,
+                strandGenerations: [StrandGeneration] = []) {
         precondition(Self.firstRealizationError(in: realizations) == nil,
                      "Realizations must be non-empty, with distinct realization IDs.")
 
@@ -109,20 +113,23 @@ public struct Work {
         self.name = name.normalizingWhitespace()
         self.realizations = realizations
         self.smpteStartTime = smpteStartTime
+        self.strandGenerations = strandGenerations
         self.targetGrade = targetGrade
         self.workID = WorkID()
         self.version = Self.currentVersion
 
         removeOrphanedTables()
+        removeOrphanedStrandGenerations()
     }
 
     // MARK: Public Instance Properties
 
-    /// How this work was generated from a template, or `nil` if it wasn’t.
+    /// How this work was generated from templates, or `nil` if it wasn’t.
     ///
     /// It records how the work began: editing the work leaves it in place, and
     /// ``duplicated()`` keeps it. Methods that return a work with converted content, such as
-    /// ``warped(appliesFermataHolds:)``, leave it out, since the recipe no longer reproduces that content.
+    /// ``warped(appliesFermataHolds:)``, leave it out, since the recipe no longer reproduces that
+    /// content.
     public let generation: Generation?
 
     /// The file format version of the work.
@@ -179,11 +186,12 @@ public struct Work {
     /// A Boolean value indicating whether this work is locked.
     ///
     /// A locked work cannot be modified until it is unlocked. Every method that would change its
-    /// ``content``, ``extras``, ``info``, ``instruments``, ``instrumentChangeTime``, ``defaultInstrumentID``,
-    /// ``interpretationRules``, ``name``, ``smpteStartTime`` or ``targetGrade`` throws ``Work/Error/workIsLocked`` instead,
-    /// and ``Project/removeWork(_:)`` refuses to remove it. The lock protects the music only: a
-    /// locked work’s ``realizations`` can still be changed. Methods that return a new work, such
-    /// as ``duplicated()`` or ``warped(appliesFermataHolds:)``, leave this work untouched and so are always permitted.
+    /// ``content``, ``extras``, ``info``, ``instruments``, ``instrumentChangeTime``,
+    /// ``defaultInstrumentID``, ``interpretationRules``, ``name``, ``smpteStartTime`` or
+    /// ``targetGrade`` throws ``Work/Error/workIsLocked`` instead, and ``Project/removeWork(_:)``
+    /// refuses to remove it. The lock protects the music only: a locked work’s ``realizations`` can
+    /// still be changed. Methods that return a new work, such as ``duplicated()`` or
+    /// ``warped(appliesFermataHolds:)``, leave this work untouched and so are always permitted.
     /// Setting `isLocked` itself is always permitted, so a locked work can always be unlocked.
     public var isLocked: Bool
 
@@ -208,6 +216,16 @@ public struct Work {
     /// lost if the content is converted to score time and back. To change it, use
     /// ``setSMPTEStartTime(_:)``.
     public internal(set) var smpteStartTime: SMPTETime
+
+    /// How strands of this work were generated from templates, one record for each that was, in the
+    /// order they were generated.
+    ///
+    /// Editing or moving a strand leaves its record in place (see
+    /// ``strandMatchesGeneration(_:from:)``), and removing the strand drops it. ``duplicated()``
+    /// keeps the records. A copy of a strand within a work has none, and neither does a work with
+    /// converted content, such as ``warped(appliesFermataHolds:)`` returns, since a recipe’s
+    /// pitches and times are of the original kind.
+    public internal(set) var strandGenerations: [StrandGeneration]
 
     /// The players this work is written for: what its notes are checked against beyond the
     /// possible range (see ``playabilityIssues(context:)``). A part’s own
@@ -265,6 +283,7 @@ extension Work {
             unsafeContent = newValue
 
             removeOrphanedTables()
+            removeOrphanedStrandGenerations()
         }
     }
 
@@ -331,7 +350,8 @@ extension Work {
     /// Returns a copy of this work with the same content, ``smpteStartTime``, ``info``,
     /// ``extras``, ``interpretationRules``, ``targetGrade``, ``instrumentChangeTime``,
     /// ``instruments``, ``defaultInstrumentID``,
-    /// ``realizations`` and ``generation`` but a distinct, freshly minted ``WorkID``.
+    /// ``realizations``, ``generation`` and ``strandGenerations`` but a distinct, freshly minted
+    /// ``WorkID``.
     ///
     /// The copy’s parts, instruments and realizations keep their IDs, which are unique only
     /// within a work.
@@ -349,7 +369,8 @@ extension Work {
              instruments: instruments,
              defaultInstrumentID: defaultInstrumentID,
              realizations: realizations,
-             generation: generation)
+             generation: generation,
+             strandGenerations: strandGenerations)
     }
 
     /// Edits the extras of this work in place.
@@ -406,7 +427,8 @@ extension Work {
 
     /// Replaces the musical content of this work.
     ///
-    /// Any realization’s patch table for a part not in `content` is dropped.
+    /// Any realization’s patch table for a part not in `content` is dropped, as is any record in
+    /// ``strandGenerations`` for a strand not in it, or that no longer suits it.
     ///
     /// - Parameter content:    The new ``Work/Content``.
     ///
@@ -559,7 +581,8 @@ extension Work: Codable {
     /// - Parameter decoder:    The decoder to read from.
     ///
     /// - Throws:   `DecodingError` if the encoded data is invalid or corrupted;
-    ///             otherwise, ``Work/Error/unsupportedVersion(_:)`` if the version is not supported.
+    ///             otherwise, ``Work/Error/unsupportedVersion(_:)`` if the version is not
+    ///             supported.
     public init(from decoder: any Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
 
@@ -600,6 +623,9 @@ extension Work: Codable {
                                                  forKey: .realizations)
 
         self.smpteStartTime = try Self._decodeSMPTEStartTime(from: container)
+
+        self.strandGenerations = try container.decode([StrandGeneration].self,
+                                                      forKey: .strandGenerations)
 
         self.targetGrade = try container.decode(Instrument.TargetGrade.self,
                                                 forKey: .targetGrade)
@@ -653,6 +679,9 @@ extension Work: Codable {
         try container.encodeIfPresent(generation,
                                       forKey: .generation)
 
+        try container.encode(strandGenerations,
+                             forKey: .strandGenerations)
+
         try container.encodeIfPresent(interpretationRules,
                                       forKey: .interpretationRules)
 
@@ -696,6 +725,7 @@ extension Work: Codable {
         case name
         case realizations
         case smpteStartTime
+        case strandGenerations
         case targetGrade
         case version
         case workID
@@ -797,6 +827,17 @@ extension Work: Codable {
             throw DecodingError.dataCorruptedError(forKey: .realizations,
                                                    in: container,
                                                    debugDescription: "Patch assignment for unknown instrument: \(instrumentID.stringValue)")
+        }
+
+        var strandIDs = Set(content.body.strandIDs)
+
+        for record in strandGenerations {
+            guard strandIDs.remove(record.strandID) != nil,
+                  record.suits(timeBasis: timeBasis,
+                               pitchNotation: pitchNotation)
+            else { throw DecodingError.dataCorruptedError(forKey: .strandGenerations,
+                                                          in: container,
+                                                          debugDescription: "Invalid record for strand: \(record.strandID.stringValue)") }
         }
     }
 }

@@ -6,7 +6,8 @@ internal import IvorTuning
 internal import XestiNumbers
 
 //
-// Works out a harp part's pedal settings (see `Work.pedalHarpPart(_:from:rules:addingMuffles:allowingRespelling:)`).
+// Works out a harp part's pedal settings (see
+// `Work.pedalHarpPart(_:from:rules:addingMuffles:allowingRespelling:)`).
 //
 // With the spelling fixed, which pedal moves happen isn't a choice: each letter moves exactly
 // when the position its notes need switches. What's chosen is when each move falls, within its

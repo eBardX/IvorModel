@@ -335,8 +335,8 @@ extension Project {
 
     //
     // A template that can't be read is left out, rather than failing the whole project: it can be
-    // analyzed again from its work, and the format changes freely before 1.0.  It's dropped from the
-    // project the next time the project is saved.
+    // analyzed again from its work, and the format changes freely before 1.0.  It's dropped from
+    // the project the next time the project is saved.
     //
     private static func _fetchTemplates(from file: FileWrapper,
                                         in manifest: Manifest) -> ([Template], [SkippedTemplate]) {

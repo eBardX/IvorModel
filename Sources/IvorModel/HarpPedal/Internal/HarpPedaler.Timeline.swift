@@ -9,9 +9,9 @@ extension HarpPedaler {
     // MARK: Internal Nested Types
 
     //
-    // How a part's notes and the candidates for its pedal moves lie in time, by index into each. The
-    // spelling doesn't change any of it, so it's worked out once: the times are exact fractions,
-    // too slow to compare again for every spelling tried.
+    // How a part's notes and the candidates for its pedal moves lie in time, by index into each.
+    // The spelling doesn't change any of it, so it's worked out once: the times are exact
+    // fractions, too slow to compare again for every spelling tried.
     //
     internal struct Timeline {
 
@@ -62,8 +62,8 @@ extension HarpPedaler {
         internal let nextNotes: [Int]
 
         //
-        // For each candidate, the first one that a foot's change there would come too soon after: the
-        // same pedal's change, and any.
+        // For each candidate, the first one that a foot's change there would come too soon after:
+        // the same pedal's change, and any.
         //
         internal let samePedalStarts: [Int]
         internal let tooSoonStarts: [Int]

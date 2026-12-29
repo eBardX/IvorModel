@@ -14,8 +14,8 @@ extension Work {
     // where each fermata's span starts in the new timeline, for markers.
     //
     // The holds of all parts that start at one moment become one: the longest (in seconds), with
-    // the longest pause after. In tempo-changes mode a score-time work slows its tempo over each held
-    // span, and over the stretch from the latest attack before each pause (in any part) to the
+    // the longest pause after. In tempo-changes mode a score-time work slows its tempo over each
+    // held span, and over the stretch from the latest attack before each pause (in any part) to the
     // pause, so the bar grid stays; a pause with no attack before it inserts time instead.
     // Otherwise — stretched-notes mode, or any wall work — time is inserted: a held span spreads
     // out, and everything after it moves later. Not-realized mode changes no times.

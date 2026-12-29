@@ -43,8 +43,9 @@ extension Work {
     ///
     /// - Parameter timeBasis:                  The time basis to which to convert.
     /// - Parameter pitchNotation:              The pitch notation to which to convert. Use
-    ///                                         `PitchNotation.isConversionSupported(to:)` to check that
-    ///                                         converting this work’s pitch notation to it is supported.
+    ///                                         `PitchNotation.isConversionSupported(to:)` to check
+    ///                                         that converting this work’s pitch notation to it is
+    ///                                         supported.
     /// - Parameter context:                    The conversion dependencies. Defaults to `.default`
     ///                                         (piano layout, 12-EDO, A4 = 440 Hz).
     /// - Parameter dropsUnconvertibleNotes:    Whether to leave out of the new work any note

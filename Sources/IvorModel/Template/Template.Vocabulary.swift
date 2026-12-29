@@ -103,6 +103,23 @@ extension Template.Vocabulary {
              pitchMembers: pitchMembers.merging(other.pitchMembers) { $0.merging($1, uniquingKeysWith: +) })
     }
 
+    //
+    // This vocabulary without the pitches and durations that `removed` states recorded as they
+    // are and none of the `remaining` states does. The first event stays: only relative states
+    // are generated from it.
+    //
+    internal func removingValues(of removed: Set<Template.State<TimeType, PitchType>>,
+                                 notIn remaining: [Template.State<TimeType, PitchType>]) -> Self {
+        let goneDurations = Set(removed.compactMap(\.absoluteDuration)).subtracting(remaining.compactMap(\.absoluteDuration))
+        let gonePitches = Set(removed.flatMap(\.absolutePitches)).subtracting(remaining.flatMap(\.absolutePitches))
+
+        return Self(durations: durations.filter { !goneDurations.contains($0.key) },
+                    pitches: pitches.filter { !gonePitches.contains($0.key) },
+                    first: first,
+                    durationMembers: durationMembers.filter { !goneDurations.contains($0.key) },
+                    pitchMembers: pitchMembers.filter { !gonePitches.contains($0.key) })
+    }
+
     // MARK: Private Type Methods
 
     private static func _commonest<Value: Comparable>(in counts: [Value: Int]) -> Value? {

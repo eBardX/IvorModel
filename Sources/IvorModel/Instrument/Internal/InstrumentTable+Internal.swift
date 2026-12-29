@@ -108,8 +108,8 @@ extension InstrumentTable {
 
     //
     // A copy with every entry that refers to `oldID` referring to `newID` instead. Entries that
-    // become exact duplicates collapse, keeping the first, as `update(entryID:instrumentID:extras:)`
-    // does.
+    // become exact duplicates collapse, keeping the first, as
+    // `update(entryID:instrumentID:extras:)` does.
     //
     internal func replacingInstrumentID(_ oldID: InstrumentID,
                                         with newID: InstrumentID?) -> Self {

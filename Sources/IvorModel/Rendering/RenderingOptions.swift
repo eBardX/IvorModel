@@ -42,8 +42,8 @@ public struct RenderingOptions {
     /// dies away. So each note’s release moves later, never earlier, to the first of: the next
     /// attack on its string (or of the same sounding pitch on another, which a MIDI player can’t
     /// hold apart from it); a muffle that damps its string; an entry that moves its letter’s
-    /// pedal; and its string’s ring time, `HarpPedalRules.ringTime(of:)`, from the part’s rules (see
-    /// ``Work/harpPedalRules(partID:)``), measured in seconds after fermata holds. A note that
+    /// pedal; and its string’s ring time, `HarpPedalRules.ringTime(of:)`, from the part’s rules
+    /// (see ``Work/harpPedalRules(partID:)``), measured in seconds after fermata holds. A note that
     /// rings on says how long it was held before that, as ``Extra/heldSeconds``.
     public let letsHarpStringsRing: Bool
 

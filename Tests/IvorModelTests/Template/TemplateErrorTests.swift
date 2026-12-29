@@ -21,7 +21,7 @@ extension TemplateErrorTests {
 
     @Test
     func message_incompatibleTemplates() {
-        #expect(Template.Error.incompatibleTemplates.message.hasPrefix("Templates mixed together"))
+        #expect(Template.Error.incompatibleTemplates.message.hasPrefix("Templates used together"))
     }
 
     @Test
@@ -61,6 +61,11 @@ extension TemplateErrorTests {
     }
 
     @Test
+    func message_invalidPruning() {
+        #expect(Template.Error.invalidPruning.message.hasPrefix("Pruning must keep transitions"))
+    }
+
+    @Test
     func message_invalidStateRecipe() {
         #expect(Template.Error.invalidStateRecipe.message.hasPrefix("A template must learn pitches, durations or both"))
     }
@@ -87,9 +92,13 @@ extension TemplateErrorTests {
     }
 
     @Test
+    func message_optionsNotShareable() {
+        #expect(Template.Error.optionsNotShareable.message.hasPrefix("Parts generated together can’t share"))
+    }
+
+    @Test
     func message_source() {
         #expect(!Template.Error.sourceIsEmpty.message.isEmpty)
-        #expect(!Template.Error.sourceSpansParts.message.isEmpty)
     }
 
     @Test
@@ -101,7 +110,7 @@ extension TemplateErrorTests {
     func message_templateNotFound() {
         let templateID = TemplateID()
 
-        #expect(Template.Error.templateNotFound(templateID).message.contains("\(templateID)"))
+        #expect(Template.Error.templateNotFound(templateID).message == "Template \(templateID) wasn’t found")
     }
 
     @Test

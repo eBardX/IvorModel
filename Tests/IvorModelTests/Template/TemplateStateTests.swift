@@ -16,6 +16,25 @@ struct TemplateStateTests {
 
 extension TemplateStateTests {
     @Test
+    func absoluteDuration_onlyWhenRecordedAsItIs() {
+        #expect(makeExactState(.c4, 2).absoluteDuration == scoreDuration(2))
+        #expect(StandardScoreState(isRest: false, duration: .relative(2), pitches: nil).absoluteDuration == nil)
+        #expect(StandardScoreState(isRest: true, duration: nil, pitches: nil).absoluteDuration == nil)
+    }
+
+    @Test
+    func absolutePitches_onlyWhenRecordedAsTheyAre() {
+        let relative = StandardScoreState(isRest: false,
+                                          duration: nil,
+                                          pitches: .interval(bass: DirectedInterval(interval: .major2, direction: .ascending),
+                                                             shape: []))
+
+        #expect(makeExactState(.c4).absolutePitches == [.c4])
+        #expect(relative.absolutePitches.isEmpty)
+        #expect(StandardScoreState(isRest: true, duration: nil, pitches: nil).absolutePitches.isEmpty)
+    }
+
+    @Test
     func codable() throws {
         let original = StandardScoreState(isRest: false,
                                           duration: .absolute(scoreDuration(1)),

@@ -9,15 +9,16 @@ extension Pedal.Level {
 
     // MARK: Public Nested Types
 
-    /// A format style that produces an attributed string representation of a ``IvorInstrument/Pedal/Level``
-    /// value.
+    /// A format style that produces an attributed string representation of a
+    /// ``IvorInstrument/Pedal/Level`` value.
     public struct FormatStyle {
 
         // MARK: Public Initializers
 
         /// Creates a format style with the given locale.
         ///
-        /// - Parameter locale: The locale to use for formatting. Defaults to `.autoupdatingCurrent`.
+        /// - Parameter locale: The locale to use for formatting. Defaults to
+        ///                     `.autoupdatingCurrent`.
         public init(locale: Locale = .autoupdatingCurrent) {
             self.baseStyle = Number.FormatStyle(locale: locale)
                 .decimalPrecision(0...3)

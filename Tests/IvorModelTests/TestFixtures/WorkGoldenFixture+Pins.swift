@@ -23,6 +23,7 @@ extension WorkGoldenFixture {
            (remarks ())))
          (extras
           ((entries (sample (sample work)))))
+         (strandGenerations ())
          (interpretationRules
           ((grace
             ((maximumShare 1/2)
@@ -152,6 +153,7 @@ extension WorkGoldenFixture {
            (remarks ())))
          (extras
           ((entries (sample (sample work)))))
+         (strandGenerations ())
          (interpretationRules
           ((grace
             ((maximumShare 1/2)
@@ -268,6 +270,7 @@ extension WorkGoldenFixture {
            (remarks ())))
          (extras
           ((entries (sample (sample work)))))
+         (strandGenerations ())
          (interpretationRules
           ((grace
             ((maximumShare 1/2)
@@ -397,6 +400,7 @@ extension WorkGoldenFixture {
            (remarks ())))
          (extras
           ((entries (sample (sample work)))))
+         (strandGenerations ())
          (interpretationRules
           ((grace
             ((maximumShare 1/2)
@@ -513,6 +517,7 @@ extension WorkGoldenFixture {
            (remarks ())))
          (extras
           ((entries (sample (sample work)))))
+         (strandGenerations ())
          (interpretationRules
           ((grace
             ((maximumShare 1/2)
@@ -661,6 +666,7 @@ extension WorkGoldenFixture {
            (remarks ())))
          (extras
           ((entries (sample (sample work)))))
+         (strandGenerations ())
          (interpretationRules
           ((grace
             ((maximumShare 1/2)

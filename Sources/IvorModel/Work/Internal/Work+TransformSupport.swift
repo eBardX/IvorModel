@@ -99,8 +99,8 @@ extension Work {
     }
 
     //
-    // The three JohnnySonic ramp extras on an entry, in start, end, duration order, or `nil` unless all three
-    // are present.
+    // The three JohnnySonic ramp extras on an entry, in start, end, duration order, or `nil` unless
+    // all three are present.
     //
     internal static func rampExtras(in extras: Extras?) -> [Extra]? {
         let names = [Extra.rampStartTempo.name, Extra.rampEndTempo.name, Extra.rampDuration.name]

@@ -15,8 +15,8 @@ extension Work {
     /// one’s execution says, else as its part’s and then its work’s interpretation rules say,
     /// else by the built-in ``RenderingDefaults``. Grace notes before the first beat, or a chord
     /// rolled into it, would start before time zero, so everything then moves later by a
-    /// ``Rendering/LeadIn``: in a score-time work the pickup grows by that much, or one is created (a
-    /// pickup reaching a full bar adds a bar).
+    /// ``Rendering/LeadIn``: in a score-time work the pickup grows by that much, or one is created
+    /// (a pickup reaching a full bar adds a bar).
     ///
     /// Then each fermata — on a note, over a span in a mark — holds every part: the holds
     /// of all parts starting at one moment become the longest of them, as do the pauses (after a

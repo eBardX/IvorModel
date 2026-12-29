@@ -23,8 +23,10 @@ extension NoteEvent {
         /// Creates a tied pitch from a pitch and tie flags.
         ///
         /// - Parameter pitch:      The pitch.
-        /// - Parameter startsTie:  A Boolean value indicating whether this pitch starts a tie to the following note. Defaults to `false`.
-        /// - Parameter endsTie:    A Boolean value indicating whether this pitch ends a tie from the preceding note. Defaults to `false`.
+        /// - Parameter startsTie:  A Boolean value indicating whether this pitch starts a tie to
+        ///                         the following note. Defaults to `false`.
+        /// - Parameter endsTie:    A Boolean value indicating whether this pitch ends a tie from
+        ///                         the preceding note. Defaults to `false`.
         public init(pitch: PitchType,
                     startsTie: Bool = false,
                     endsTie: Bool = false) {

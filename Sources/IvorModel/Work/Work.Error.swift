@@ -92,12 +92,15 @@ extension Work {
         /// transform.
         case pedalTableTransformFailure(kind: TransformKind, partID: PartID, pedal: Pedal, detail: String)
 
-        /// The requested operation requires a pitch notation that the work, or the work being copied
-        /// from, does not use.
+        /// The requested operation requires a pitch notation that the work, or the work or template
+        /// being copied or generated from, does not use.
         case pitchNotationMismatch(expected: PitchNotation)
 
         /// A strand operation’s scope names notes outside the strand it works on.
         case scopeOutsideStrand(StrandID)
+
+        /// The strand wasn’t generated from a template, so it can’t be generated again.
+        case strandNotGenerated(StrandID)
 
         /// The strands must all be in one part.
         case strandsInDifferentParts
@@ -106,8 +109,8 @@ extension Work {
         /// whole-work transform.
         case tempoMapTransformFailure(kind: TransformKind, detail: String)
 
-        /// The requested operation requires a time basis that the work, or the work being copied
-        /// from, does not use.
+        /// The requested operation requires a time basis that the work, the work or template being
+        /// copied or generated from, or the time to start at, does not use.
         case timeBasisMismatch(expected: TimeBasis)
 
         /// A failure that occurred in the note table of one of a part’s strands while applying a
@@ -234,6 +237,9 @@ extension Work.Error: EnhancedError {
 
         case let .scopeOutsideStrand(strandID):
             "The scope names notes outside strand \(strandID.stringValue)."
+
+        case let .strandNotGenerated(strandID):
+            "Strand \(strandID.stringValue) wasn’t generated from a template."
 
         case .strandsInDifferentParts:
             "The strands must all be in one part."

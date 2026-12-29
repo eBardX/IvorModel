@@ -110,8 +110,7 @@ extension Template {
                                                            seed: seed),
                         instruments: [defaultInstrumentID: sourceContext.instrument],
                         defaultInstrumentID: defaultInstrumentID,
-                        generation: Work.Generation(templateID: templateID,
-                                                    templateName: self.name,
+                        generation: Work.Generation(templates: [OtherTemplate(self)],
                                                     options: options,
                                                     seed: seed))
     }
@@ -203,10 +202,8 @@ extension Template {
         try options.validate(maximumOrder: model.chains.maximumOrder,
                              isSeparated: isSeparated)
 
-        let topOrder = max(options.mainChain.topOrder, options.pitchChain?.topOrder ?? 0)
-
         guard others.count == options.templateMix?.otherTemplates.count ?? 0,
-              others.allSatisfy({ $0.chains.maximumOrder >= topOrder && $0.chains.roles == model.chains.roles })
+              others.allSatisfy({ $0.chains.maximumOrder >= options.topOrder && $0.chains.roles == model.chains.roles })
         else { throw Error.incompatibleTemplates }
 
         var rng = SeededRandomNumberGenerator(seed: seed)

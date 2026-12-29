@@ -28,9 +28,10 @@ extension Work {
     ///
     /// - Throws:   ``Work/Error/workIsLocked`` if this work is locked;
     ///             ``Work/Error/pitchNotationMismatch(expected:)`` if this work does not use
-    ///             absolute (frequency) pitch notation; an unknown-ID case if `scope` names something not
-    ///             in this work; otherwise, ``Work/Error/transformFailure(kind:partID:detail:)``
-    ///             naming the part that failed.
+    ///             absolute (frequency) pitch notation; an unknown-ID case if `scope` names
+    ///             something not in this work; otherwise,
+    ///             ``Work/Error/transformFailure(kind:partID:detail:)`` naming the part that
+    ///             failed.
     public mutating func transpose(by directedInterval: DirectedInterval<Ratio>,
                                    movesKeys: Bool = true,
                                    alsoCarry: TransformTargets = [],
@@ -42,13 +43,14 @@ extension Work {
                        scope: scope) { $0.transposed(by: directedInterval) }
     }
 
-    /// Transposes note pitches by a directed note distance across the notes of this work that `scope`
-    /// takes.
+    /// Transposes note pitches by a directed note distance across the notes of this work that
+    /// `scope` takes.
     ///
     /// The work’s keys move too, when they’re carried, unless `movesKeys` is
     /// `false`.
     ///
-    /// - Parameter directedInterval:   The directed note distance by which to transpose the pitches.
+    /// - Parameter directedInterval:   The directed note distance by which to transpose the
+    ///                                 pitches.
     /// - Parameter movesKeys:          Whether to transpose the work’s keys too, when the
     ///                                 transform carries them: with the whole work, or when
     ///                                 `alsoCarry` contains ``TransformTargets/key``. Defaults to
@@ -60,9 +62,10 @@ extension Work {
     ///
     /// - Throws:   ``Work/Error/workIsLocked`` if this work is locked;
     ///             ``Work/Error/pitchNotationMismatch(expected:)`` if this work does not use
-    ///             keyboard (MIDI note number) pitch notation; an unknown-ID case if `scope` names something not
-    ///             in this work; otherwise, ``Work/Error/transformFailure(kind:partID:detail:)``
-    ///             naming the part that failed.
+    ///             keyboard (MIDI note number) pitch notation; an unknown-ID case if `scope` names
+    ///             something not in this work; otherwise,
+    ///             ``Work/Error/transformFailure(kind:partID:detail:)`` naming the part that
+    ///             failed.
     public mutating func transpose(by directedInterval: DirectedInterval<NoteDistance>,
                                    movesKeys: Bool = true,
                                    alsoCarry: TransformTargets = [],

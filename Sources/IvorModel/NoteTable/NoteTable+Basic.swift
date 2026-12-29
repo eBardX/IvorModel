@@ -159,15 +159,15 @@ extension NoteTable {
     ///
     /// Unlike moving an entry of a time-keyed map or `InstrumentTable`, there is no “merges into a
     /// pre-existing duplicate” case to account for here — a note table allows exact duplicates (see
-    /// ``insert(attack:duration:startPitch:endPitch:extras:)``), so `noteID` always keeps naming this
-    /// same note after the move, regardless of whether another, unrelated note happens to already
-    /// share every field with it.
+    /// ``insert(attack:duration:startPitch:endPitch:extras:)``), so `noteID` always keeps naming
+    /// this same note after the move, regardless of whether another, unrelated note happens to
+    /// already share every field with it.
     ///
     /// - Parameter noteID: The identity of the note to move.
     /// - Parameter attack: The new attack time for the note.
     ///
-    /// - Returns:  `true` if `noteID` identified a note and it was moved; `false` if `noteID` did not
-    ///             identify any note and nothing moved.
+    /// - Returns:  `true` if `noteID` identified a note and it was moved; `false` if `noteID` did
+    ///             not identify any note and nothing moved.
     @discardableResult
     public mutating func moveAttack(noteID: NoteID,
                                     to attack: TimeType) -> Bool {
@@ -192,8 +192,8 @@ extension NoteTable {
     /// Moves the note with the given identity to a new duration, keeping its attack, pitches,
     /// extras, and ornamentation, and re-sorts it into place.
     ///
-    /// See ``moveAttack(noteID:to:)`` for why this reorders rather than updating in place, and why `noteID`
-    /// always keeps naming the same note afterward.
+    /// See ``moveAttack(noteID:to:)`` for why this reorders rather than updating in place, and why
+    /// `noteID` always keeps naming the same note afterward.
     ///
     /// - Parameter noteID:     The identity of the note to move.
     /// - Parameter duration:   The new duration for the note.
@@ -224,8 +224,8 @@ extension NoteTable {
     /// Moves the note with the given identity to a new end pitch, keeping its attack, duration,
     /// start pitch, extras, and ornamentation, and re-sorts it into place.
     ///
-    /// See ``moveAttack(noteID:to:)`` for why this reorders rather than updating in place, and why `noteID`
-    /// always keeps naming the same note afterward.
+    /// See ``moveAttack(noteID:to:)`` for why this reorders rather than updating in place, and why
+    /// `noteID` always keeps naming the same note afterward.
     ///
     /// - Parameter noteID:     The identity of the note to move.
     /// - Parameter endPitch:   The new end pitch for the note.
@@ -256,8 +256,8 @@ extension NoteTable {
     /// Moves the note with the given identity to a new start pitch, keeping its attack, duration,
     /// end pitch, extras, and ornamentation, and re-sorts it into place.
     ///
-    /// See ``moveAttack(noteID:to:)`` for why this reorders rather than updating in place, and why `noteID`
-    /// always keeps naming the same note afterward.
+    /// See ``moveAttack(noteID:to:)`` for why this reorders rather than updating in place, and why
+    /// `noteID` always keeps naming the same note afterward.
     ///
     /// The new start pitch must keep the ornament’s written partner, if any, strictly on its side
     /// (see ``insert(attack:duration:startPitch:endPitch:extras:ornamentation:)``); otherwise the

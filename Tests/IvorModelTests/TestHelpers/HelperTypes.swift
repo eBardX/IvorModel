@@ -34,6 +34,35 @@ struct BeginCountVisitor: Template.ContentVisitor {
 }
 
 //
+// Records one more derivation in whatever model it's given, or throws `error` instead.
+//
+struct DerivationAdder: Template.ModelTransformer {
+    let error: Template.Error?
+
+    init(error: Template.Error? = nil) {
+        self.error = error
+    }
+
+    func transform<T, P>(_ model: Template.Model<T, P>) throws(Template.Error) -> Template.Model<T, P> where T.DurationType: TemplateDuration {
+        if let error {
+            throw error
+        }
+
+        return Template.Model(chains: model.chains,
+                              vocabulary: model.vocabulary,
+                              derivations: model.derivations + [.init(kind: .pruned(minimumCount: 2, lowestOrder: 2),
+                                                                      transitionCount: 0,
+                                                                      sourceCount: 1)])
+    }
+}
+
+struct DerivationCountVisitor: Template.ContentVisitor {
+    func visit<TimeType>(_ model: Template.Model<TimeType, some Any>) -> Int where TimeType.DurationType: TemplateDuration {
+        model.derivations.count
+    }
+}
+
+//
 // Where a grid case’s time should fall: its bar, beat, offset and beat length.
 //
 struct ExpectedPosition {

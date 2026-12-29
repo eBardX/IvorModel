@@ -17,8 +17,8 @@ extension InstrumentTable {
     ///                         entry in the table.
     ///
     /// - Throws:   ``InstrumentTable/Error/invalidAugmentationFactor(_:)`` if `factor` is not a
-    ///             rational number ≥ 1; ``InstrumentTable/Error/invalidAnchor`` if `anchor` is later
-    ///             than the low bound of the entries being augmented; otherwise,
+    ///             rational number ≥ 1; ``InstrumentTable/Error/invalidAnchor`` if `anchor` is
+    ///             later than the low bound of the entries being augmented; otherwise,
     ///             ``InstrumentTable/Error/augmentFailure(_:)`` if an entry cannot be augmented.
     public mutating func augment(by factor: Number,
                                  anchor: TimeType? = nil,
@@ -70,8 +70,8 @@ extension InstrumentTable {
     ///                         every entry in the table.
     ///
     /// - Throws:   ``InstrumentTable/Error/invalidDiminutionFactor(_:)`` if `factor` is not a
-    ///             rational number ≥ 1; ``InstrumentTable/Error/invalidAnchor`` if `anchor` is later
-    ///             than the low bound of the entries being diminished; otherwise,
+    ///             rational number ≥ 1; ``InstrumentTable/Error/invalidAnchor`` if `anchor` is
+    ///             later than the low bound of the entries being diminished; otherwise,
     ///             ``InstrumentTable/Error/diminishFailure(_:)`` if an entry cannot be diminished.
     public mutating func diminish(by factor: Number,
                                   anchor: TimeType? = nil,
@@ -154,9 +154,9 @@ extension InstrumentTable {
     /// 4, reversed within 0…8, gives piccolo at 0 and flute at 4. The stretch before the first
     /// selected entry, which holds the instrument in effect before it (the work’s default
     /// unless an unselected entry precedes it), moves to the end of the range, and a new entry
-    /// begins it there — a `nil` entry, if that stretch was a gap. Entries that share a time swap order, so a step keeps its order. The
-    /// instrument after the range isn’t restored, just as the interpolating maps don’t restore
-    /// their values after it.
+    /// begins it there — a `nil` entry, if that stretch was a gap. Entries that share a time swap
+    /// order, so a step keeps its order. The instrument after the range isn’t restored, just as the
+    /// interpolating maps don’t restore their values after it.
     ///
     /// - Parameter timeRange:  The time range to mirror entry times around. `nil` resolves to the
     ///                         table’s own time range, or — when `entryIDs` is non-`nil` — the

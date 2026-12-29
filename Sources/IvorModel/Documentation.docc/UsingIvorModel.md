@@ -75,7 +75,8 @@ span. It also has:
   ``XestiTools/Extra/midiTimeCode`` of the Standard MIDI File it came from, edited with
   ``Work/modifyExtras(_:)``;
 - its ``Work/realizations``; and
-- a ``Work/Generation`` record, if it was generated from a template.
+- a ``Work/Generation`` record, if it was generated from templates, and
+  ``Work/strandGenerations``, a record for each strand that was generated into it.
 
 Every work, part, strand, note, map entry, instrument definition, realization,
 and template has a unique identity — ``WorkID``, ``PartID``, ``StrandID``,
@@ -784,18 +785,19 @@ part.
 
 ## Templates
 
-A ``Template`` is an analysis of a part, or some of it, as Markov chains of note
+A ``Template`` is an analysis of a work, or some of it, as Markov chains of note
 events, from which new, derived works can be generated.
 
 ### Analyzing
 
-``Template/analyzeNoteEvents(in:scope:options:name:)`` analyzes the notes a
-``Work/Scope`` chooses within one part of a work: the whole part, some of its
-strands, or some of their notes (bars 5–12 of the right hand, say, found with
+``Template/analyzeNoteEvents(in:scope:startingWith:options:name:)`` analyzes the
+notes a ``Work/Scope`` chooses of a work: a whole part, some of its strands, or
+some of their notes (bars 5–12 of the right hand, say, found with
 ``Work/scope(matching:within:)``). The chosen notes are merged, from every strand,
 into one sequence before analysis, so a chordal texture is learned as
 sonorities, and a rest is wherever none of the chosen strands sounds. A scope
-that reaches into more than one part is an error. The template’s
+that reaches into several parts pools them: each is merged and analyzed as a
+sequence of its own, and one template learns them all. The template’s
 ``Template/sources`` record each part it learned from, with its strands and
 whether it learned from a selection of notes (``Template/Source``).
 
@@ -819,6 +821,19 @@ longest pattern the template remembers — and can also:
 with no tolerances. ``Template/adding(_:of:name:)`` returns a template that has
 learned another source as well. Each takes the new template’s name from the
 caller; IvorModel never makes up names.
+
+### Refining
+
+Two methods derive a new template from another, leaving the original as it was:
+
+- ``Template/pruning(minimumCount:lowestOrder:name:)`` removes the transitions
+  seen too rarely, so that generation follows the source’s habits. Preview it with
+  ``Template/pruningPreview(minimumCount:lowestOrder:)``.
+- ``Template/removingStates(_:from:name:)`` removes chosen states, such as a wrong
+  note. ``Template/Model/removalPreview(of:from:)`` finds the states it would
+  leave with no way on.
+
+Each is recorded in the new model’s ``Template/Model/derivations``.
 
 ### Generating
 
@@ -870,6 +885,35 @@ Its main settings are:
   templates to blend or morph with (``Template/GenerationOptions/TemplateMix``),
   passed to ``Template/generateWork(name:partName:options:seed:mixingWith:)``.
 
+``Template/generateWork(name:partName:options:seed:alongside:)`` generates a part
+from each of several templates with one recipe — the four voices of a chorale,
+say, each in its own style. The recipe’s length must then be a duration, and it
+can’t limit pitches.
+
+To generate into a work that’s already there, use
+``Work/generateStrand(from:into:startingAt:options:seed:mixingWith:)``, which adds a new
+part, or a new strand of a part, and records its recipe:
+
+```swift
+let strandID = try work.generateStrand(from: template,
+                                       into: .newPart(name: "Left Hand"),
+                                       startingAt: .score(.zero),
+                                       options: .standardScore(options),
+                                       seed: 42)
+
+if try work.strandMatchesGeneration(strandID, from: [template]) {
+    try work.regenerateStrand(strandID,
+                              from: [template],
+                              options: .standardScore(options),
+                              seed: 43)
+}
+```
+
+Generating again replaces the strand’s notes, so
+``Work/strandMatchesGeneration(_:from:)`` tells whether any edits would be lost.
+``Work/pitches(_:playableOn:context:)`` finds which pitches an instrument can play,
+for a recipe’s pitch range.
+
 ## Projects
 
 A ``Project`` holds works, templates, and the user’s own instrument
@@ -914,7 +958,7 @@ Thrown errors conform to `EnhancedError` (from
  ``HarpMuffleTable/Error`` | Moving and scaling a harp muffle table’s entries
  ``PedalTable/Error``            | Re-pedaling, moving, and scaling a pedal table’s entries
  ``MarkTable/Error``             | Moving and scaling a mark table’s entries
- ``Template/Error``              | Analysis, generation, and renaming a locked template
+ ``Template/Error``              | Analysis, refining, generation, and renaming a locked template
  ``Project/Error``               | Loading, saving, and removing locked works and templates
 
 Methods that look something up by ID return `nil`, or `false`, when nothing has

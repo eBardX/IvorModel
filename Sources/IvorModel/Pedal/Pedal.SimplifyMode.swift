@@ -10,14 +10,14 @@ extension Pedal {
     public enum SimplifyMode {
         /// A simplification that keeps a level only where it differs from the last kept level by
         /// at least `tolerance`, where it crosses the threshold at which the pedal counts as down
-        /// (``IvorInstrument/Pedal/Level/isDown``), or where it is exactly ``IvorInstrument/Pedal/Level/up`` or
-        /// ``IvorInstrument/Pedal/Level/down``. A gradual sweep keeps a step for about every `tolerance` of
-        /// travel.
+        /// (``IvorInstrument/Pedal/Level/isDown``), or where it is exactly
+        /// ``IvorInstrument/Pedal/Level/up`` or ``IvorInstrument/Pedal/Level/down``. A gradual
+        /// sweep keeps a step for about every `tolerance` of travel.
         case merge(tolerance: Pedal.Level)
 
-        /// A simplification that snaps every level to ``IvorInstrument/Pedal/Level/down`` if the pedal counts as
-        /// down (``IvorInstrument/Pedal/Level/isDown``) and to ``IvorInstrument/Pedal/Level/up`` otherwise, leaving a plain
-        /// down/up switch.
+        /// A simplification that snaps every level to ``IvorInstrument/Pedal/Level/down`` if the
+        /// pedal counts as down (``IvorInstrument/Pedal/Level/isDown``) and to
+        /// ``IvorInstrument/Pedal/Level/up`` otherwise, leaving a plain down/up switch.
         case snap
     }
 }

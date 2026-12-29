@@ -16,9 +16,9 @@ extension Work {
     /// `keepingInstrumentAndDynamics` gives each new strand its own: those its notes follow in
     /// `source`, cut to the span of the notes copied from their part, along with the strand’s
     /// balance and extras. Instruments are matched, and slurs split, as
-    /// ``copyNotesToNewParts(_:from:movedBy:)-(_,_,DirectedDuration<ScoreDuration>)`` describes. Rolled copies get fresh
-    /// arpeggio groups in the part. Pan, pedals, harp pedals, harp muffles and marks belong to a
-    /// whole part, so they stay behind.
+    /// ``copyNotesToNewParts(_:from:movedBy:)-(_,_,DirectedDuration<ScoreDuration>)`` describes.
+    /// Rolled copies get fresh arpeggio groups in the part. Pan, pedals, harp pedals, harp muffles
+    /// and marks belong to a whole part, so they stay behind.
     ///
     /// - Parameter noteIDs:    The IDs of the notes to copy, wherever they are in `source`. If
     ///                         there are none, nothing is added.
@@ -59,9 +59,9 @@ extension Work {
     /// `keepingInstrumentAndDynamics` gives each new strand its own: those its notes follow in
     /// `source`, cut to the span of the notes copied from their part, along with the strand’s
     /// balance and extras. Instruments are matched, and slurs split, as
-    /// ``copyNotesToNewParts(_:from:movedBy:)-(_,_,DirectedDuration<WallDuration>)`` describes. Rolled copies get fresh
-    /// arpeggio groups in the part. Pan, pedals, harp pedals, harp muffles and marks belong to a
-    /// whole part, so they stay behind.
+    /// ``copyNotesToNewParts(_:from:movedBy:)-(_,_,DirectedDuration<WallDuration>)`` describes.
+    /// Rolled copies get fresh arpeggio groups in the part. Pan, pedals, harp pedals, harp muffles
+    /// and marks belong to a whole part, so they stay behind.
     ///
     /// - Parameter noteIDs:    The IDs of the notes to copy, wherever they are in `source`. If
     ///                         there are none, nothing is added.

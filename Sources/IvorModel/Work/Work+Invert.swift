@@ -28,9 +28,10 @@ extension Work {
     ///
     /// - Throws:   ``Work/Error/workIsLocked`` if this work is locked;
     ///             ``Work/Error/pitchNotationMismatch(expected:)`` if this work does not use
-    ///             absolute (frequency) pitch notation; an unknown-ID case if `scope` names something not
-    ///             in this work; otherwise, ``Work/Error/transformFailure(kind:partID:detail:)``
-    ///             naming the part that failed.
+    ///             absolute (frequency) pitch notation; an unknown-ID case if `scope` names
+    ///             something not in this work; otherwise,
+    ///             ``Work/Error/transformFailure(kind:partID:detail:)`` naming the part that
+    ///             failed.
     public mutating func invert(around pitchRange: ClosedRange<Frequency>? = nil,
                                 movesKeys: Bool = true,
                                 alsoCarry: TransformTargets = [],
@@ -71,9 +72,10 @@ extension Work {
     ///
     /// - Throws:   ``Work/Error/workIsLocked`` if this work is locked;
     ///             ``Work/Error/pitchNotationMismatch(expected:)`` if this work does not use
-    ///             keyboard (MIDI note number) pitch notation; an unknown-ID case if `scope` names something not
-    ///             in this work; otherwise, ``Work/Error/transformFailure(kind:partID:detail:)``
-    ///             naming the part that failed.
+    ///             keyboard (MIDI note number) pitch notation; an unknown-ID case if `scope` names
+    ///             something not in this work; otherwise,
+    ///             ``Work/Error/transformFailure(kind:partID:detail:)`` naming the part that
+    ///             failed.
     public mutating func invert(around pitchRange: ClosedRange<NoteNumber>? = nil,
                                 movesKeys: Bool = true,
                                 alsoCarry: TransformTargets = [],

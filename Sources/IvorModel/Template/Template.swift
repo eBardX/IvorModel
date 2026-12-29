@@ -176,6 +176,21 @@ extension Template {
         self.name = name.normalizingWhitespace()
     }
 
+    // MARK: Internal Instance Methods
+
+    //
+    // A new template beside this one, unlocked, whose model `transformer` makes from this one's.
+    //
+    internal func derived(name: String,
+                          by transformer: some ModelTransformer) throws(Error) -> Self {
+        try Self(name: name,
+                 content: content.transformed(by: transformer),
+                 analysisOptions: analysisOptions,
+                 analysisSummary: analysisSummary,
+                 sources: sources,
+                 sourceContext: sourceContext)
+    }
+
     // MARK: Private Nested Types
 
     private struct ChainRolesVisitor: ContentVisitor {

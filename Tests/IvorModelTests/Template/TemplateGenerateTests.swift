@@ -14,6 +14,42 @@ struct TemplateGenerateTests {
 // MARK: -
 
 extension TemplateGenerateTests {
+    //
+    // What a seed generates mustn't change when analysis or generation is reworked: a saved work's
+    // recipe and seed should give the same notes again.
+    //
+    @Test
+    func generateWork_aSeedAlwaysGivesTheSameNotes() throws {
+        let work = makeNamedStandardScoreWork("Tune", Fixtures.seedMelody)
+        let separated = Template.AnalysisOptions.StateRecipe(pitch: .interval,
+                                                             duration: .absolute,
+                                                             separatesPitchAndDuration: true)
+        let inverts = Template.AnalysisOptions.Variants(inverts: true)
+
+        let exact = """
+        C♮4 0–1, E♮4 1–2, G♮4 2–4, C♮4 4–5, E♮4 5–6, C♮4 6–7, \
+        E♮4 7–8, A♮4 8–9, G♮4 9–10, C♮4 10–11, G♮4 11–13, E♮4 13–14
+        """
+        let intervals = """
+        C♮4 0–1, E♮4 1–2, G♮4 2–3, C♮4 3–4, E♮4 4–6, A♮4 6–7, \
+        G♮4 7–8, C♮4 8–10, G♮4 10–11, E♮4 11–12, C♮4 12–14, E♮4 14–15
+        """
+        let pooled = """
+        C♮4 0–1, E♮4 1–2, G♮4 2–4, C♮4 4–5, E♮4 5–6, C♮4 6–7, \
+        E♮4 7–8, G♮4 8–10, C♮4 10–11, E♮4 11–12, G♮4 12–14, C♮4 14–15
+        """
+
+        #expect(try generatedNotes(from: analyzeAddingTemplate(work)) == exact)
+        #expect(try generatedNotes(from: analyzeAddingTemplate(work, states: separated)) == intervals)
+        #expect(try generatedNotes(from: analyzeAddingTemplate(work, variants: inverts)) == exact)
+
+        let added = try analyzeAddingTemplate(work).adding(.all,
+                                                           of: makeNamedStandardScoreWork("Other", Fixtures.threeNoteMelody),
+                                                           name: "Added")
+
+        #expect(try generatedNotes(from: added) == pooled)
+    }
+
     @Test
     func generateWork_everyContentKind_keepsTheTemplatesNotationAndBasis() throws {
         let works = try [WorkGoldenFixture.absoluteScoreWork(),

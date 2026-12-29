@@ -6,8 +6,8 @@ extension Work {
 
     // MARK: Public Nested Types
 
-    /// The body of score-time content, whatever its pitch notation: its parts and key table, and the
-    /// tempo map and meter table that only score time has.
+    /// The body of score-time content, whatever its pitch notation: its parts and key table, and
+    /// the tempo map and meter table that only score time has.
     ///
     /// ``Work/ScoreBody`` is the one conforming type. Code for every score-time work casts a
     /// content’s body to `any Work.ScoreTimeBody` and opens that, so it is written once for all

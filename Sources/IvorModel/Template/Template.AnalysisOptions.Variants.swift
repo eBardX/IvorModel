@@ -16,8 +16,8 @@ extension Template.AnalysisOptions {
     ///
     /// Each variant is made from the part’s note table, after the timing tolerance: inverted
     /// around the part’s own pitch range, then transposed, then reversed within the part’s own time
-    /// range, then scaled in time from the part’s start. It is then sliced into note events like the
-    /// original, and becomes a sequence of its own. A variant whose states are the same as an
+    /// range, then scaled in time from the part’s start. It is then sliced into note events like
+    /// the original, and becomes a sequence of its own. A variant whose states are the same as an
     /// earlier one’s isn’t trained again, and one that can’t be made — a transposition out of
     /// range, say — is left out; ``Template/analysisSummary`` records both.
     public struct Variants {

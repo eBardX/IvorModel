@@ -179,6 +179,10 @@ func beginCount(of template: Template,
     try #require(template.accept(BeginCountVisitor(role: role)))
 }
 
+func derivations(of template: Template) throws -> [Template.Model<ScoreTime, Pitch>.Derivation] {
+    try standardScoreModel(of: template).derivations
+}
+
 func blendOptions(with other: Template,
                   weight: Double = 0.4,
                   stopsAtEnd: Bool = false) -> Template.AnyGenerationOptions {
@@ -554,6 +558,19 @@ func fullOrnamentation() throws -> ScoreNotes.Ornamentation {
                                                                execution: ScoreNotes.ArpeggioExecution(spread: .perTone(positiveDur(1, 64)))),
                                  fermata: Fermata(shape: .long,
                                                   execution: FermataExecution(hold: .added(positiveDur(1, 4)))))
+}
+
+//
+// The notes that twelve steps from `template` give at order 2 with a fixed seed, as text.
+//
+func generatedNotes(from template: Template) throws -> String {
+    let options = StandardScoreOptions(order: 2, length: .noteCount(12), stopsAtEnd: false, backsOff: true)
+    let work = try template.generateWork(name: "New", partName: "New", options: options, seed: 42)
+    let part = try #require(work.part(work.partIDs[0], as: Part<ScoreTime, Pitch>.self))
+
+    return part.strands[0].noteTable
+        .map { "\($0.startPitch) \($0.attack)–\($0.release)" }
+        .joined(separator: ", ")
 }
 
 // A grace event of these pitches, which must be valid.
@@ -983,6 +1000,16 @@ func makeChannelExtras(_ channel: Int) -> Extras {
                             values: [.int(channel)])])
 }
 
+//
+// The state that an exact analysis records of one note.
+//
+func makeExactState(_ pitch: Pitch,
+                    _ duration: Number = 1) -> StandardScoreState {
+    StandardScoreState(isRest: false,
+                       duration: .absolute(scoreDuration(duration)),
+                       pitches: .absolute([Template.Tone(value: pitch, startsTie: false, endsTie: false)]))
+}
+
 func makeExactStates<T, P>(_ noteEvents: [NoteEvent<T, P>]) -> [Template.State<T, P>] where T.DurationType: TemplateDuration {
     noteEvents.map { noteEvent in
         Template.State(isRest: noteEvent.tiedPitches.isEmpty,
@@ -993,6 +1020,26 @@ func makeExactStates<T, P>(_ noteEvents: [NoteEvent<T, P>]) -> [Template.State<T
                                          endsTie: $0.endsTie)
                        }))
     }
+}
+
+//
+// A work with a strand generated into a new part at 4 with seed 5.
+//
+func makeGeneratedStrandWork() throws -> (work: Work, strandID: StrandID, template: Template) {
+    let template = try makeBranchingTemplate()
+    var work = Work(name: "Tune")
+
+    try work.addPart(name: "Empty")
+
+    let partID = work.partIDs[0]
+
+    let strandID = try work.generateStrand(from: template,
+                                           into: .newStrand(name: "", partID: partID),
+                                           startingAt: .score(4),
+                                           options: makeStrandOptions(),
+                                           seed: 5)
+
+    return (work, strandID, template)
 }
 
 //
@@ -1053,6 +1100,22 @@ func makeInstrumentGapWork() -> Work {
     return Work(content: .standardScore([part], TempoMap(), MeterTable(), KeyTable()),
                 instruments: Fixtures.instruments,
                 defaultInstrumentID: Fixtures.vanilla)
+}
+
+//
+// A template learned from the seed melody, whose source plays `instrument`.
+//
+func makeInstrumentedTemplate(_ name: String,
+                              playing instrument: Instrument = .vanilla) throws -> Template {
+    let instrumentID = InstrumentID()
+
+    return try Template.analyzeNoteEvents(in: Work(name: name,
+                                                   content: makeNamedStandardScoreWork(name, Fixtures.seedMelody).content,
+                                                   instruments: [instrumentID: instrument],
+                                                   defaultInstrumentID: instrumentID),
+                                          scope: .all,
+                                          maximumOrder: 1,
+                                          name: name)
 }
 
 //
@@ -1165,6 +1228,13 @@ func makeLockedWorkSB() -> (work: Work, partID: PartID) {
 func makeMeteredSourceWork(_ meterTable: MeterTable) -> Work {
     Work(name: "Metered",
          content: .standardScore([makePlainSourcePart()], TempoMap(), meterTable, KeyTable()))
+}
+
+//
+// One note of length 1 after another, from 0.
+//
+func makeMelodyWork(_ pitches: [Pitch]) -> Work {
+    makeNamedStandardScoreWork("Tune", pitches.enumerated().map { (Number($0), 1, $1) })
 }
 
 func makeMeterTable(_ entries: [(Number, String)],
@@ -1330,6 +1400,13 @@ func makeOrnamentedWallWork(graceBefore: Frequency,
 }
 
 //
+// A recipe that several parts can share.
+//
+func makePartOptions(order: Int = 1) -> Template.AnyGenerationOptions {
+    .standardScore(.init(order: order, length: .duration(24), stopsAtEnd: false, backsOff: true))
+}
+
+//
 // Two parts holding the same notes, identities and all, which no work may contain.
 //
 func makePartsSharingNotes() -> (Part<ScoreTime, Pitch>, Part<ScoreTime, Pitch>) {
@@ -1359,6 +1436,18 @@ func makePlainSourcePart() -> Part<ScoreTime, Pitch> {
 func makePlainSourceWork() -> Work {
     Work(name: "Plain",
          content: .standardScore([makePlainSourcePart()], TempoMap(), MeterTable(), KeyTable()))
+}
+
+//
+// A part for each list of durations, all of repeated C4s.
+//
+func makePoolWork(_ durations: [[ScoreDuration]]) -> Work {
+    let parts = durations.map { durations in
+        Part(name: "Part",
+             noteTable: assembleNoteTable(durations.map { NoteEvent(pitches: [.c4], duration: $0) }))
+    }
+
+    return Work(content: .standardScore(parts, TempoMap(), MeterTable(), KeyTable()))
 }
 
 func makePosition(beat: Int?) -> MeterTable.Position {
@@ -1485,6 +1574,10 @@ func makeStandardScoreWork(_ notes: [(Number, Number, Pitch)]) -> Work {
     }
 
     return Work(content: .standardScore([Part(name: "Piano", noteTable: noteTable)], TempoMap(), MeterTable(), KeyTable()))
+}
+
+func makeStrandOptions(order: Int = 1) -> Template.AnyGenerationOptions {
+    .standardScore(.init(order: order, length: .noteCount(12), stopsAtEnd: false, backsOff: true))
 }
 
 //
@@ -1763,6 +1856,13 @@ func ornament(_ sign: ScoreNotes.Ornament.Sign?,
     try #require(ScoreNotes.Ornament(sign: sign,
                                      partner: partner,
                                      execution: execution))
+}
+
+//
+// The pitches of each part's first strand.
+//
+func partPitches(of work: Work) -> [[Pitch]] {
+    standardScoreParts(of: work).map { $0.strands[0].noteTable.map(\.startPitch) }
 }
 
 //
@@ -2106,6 +2206,21 @@ func sampleExtras(_ value: String) -> Extras {
     Extras(elements: [Extra(name: "sample", values: [.string(value)])])
 }
 
+func setStandardScoreNotes(of strandID: StrandID,
+                           in work: inout Work,
+                           _ edit: (inout NoteTable<ScoreTime, Pitch>) throws -> Void) throws {
+    guard case let .standardScore(originalParts, tempoMap, meterTable, keyTable) = work.content.cases
+    else { throw Work.Error.pitchNotationMismatch(expected: .standard) }
+
+    var parts = originalParts
+
+    for index in parts.indices {
+        try parts[index].modifyStrand(strandID) { strand in Result { try edit(&strand.noteTable) } }?.get()
+    }
+
+    try work.replaceContent(with: .standardScore(parts, tempoMap, meterTable, keyTable))
+}
+
 // An ornamentation of one slashed grace note of this pitch.
 func slashedGrace(_ pitch: Pitch) throws -> ScoreNotes.Ornamentation {
     try ScoreNotes.Ornamentation(graceBefore: graceFigure([pitch], isSlashed: true))
@@ -2229,6 +2344,13 @@ func standardScoreChain(of template: Template,
     }
 }
 
+func standardScoreModel(of template: Template) throws -> Template.Model<ScoreTime, Pitch> {
+    guard case let .standardScore(model) = template.content
+    else { throw Template.Error.incompatibleOptions }
+
+    return model
+}
+
 func standardScoreNoteEvents(of work: Work) throws -> [NoteEvent<ScoreTime, Pitch>] {
     try standardScoreNoteTable(of: work).extractNoteEvents()
 }
@@ -2273,6 +2395,11 @@ func standardScoreStates(of template: Template,
     try standardScoreChain(of: template, role).states
 }
 
+func standardScoreStrand(_ strandID: StrandID,
+                         in work: Work) throws -> Strand<ScoreTime, Pitch> {
+    try #require(standardScoreParts(of: work).lazy.compactMap { $0.strand(strandID) }.first)
+}
+
 //
 // Each transition of the chain with `role`, by its source and target, with its weight.
 //
@@ -2295,6 +2422,15 @@ func standardScoreVocabulary(of template: Template) throws -> Template.Vocabular
     else { throw Template.Error.incompatibleOptions }
 
     return model.vocabulary
+}
+
+func transitions(of template: Template,
+                 _ role: Template.ChainRole) throws -> [MarkovChain<StandardScoreState>.Transition] {
+    var result: [MarkovChain<StandardScoreState>.Transition] = []
+
+    try #require(standardScoreModel(of: template).chains.chain(for: role)).forEach { result.append($0) }
+
+    return result
 }
 
 //

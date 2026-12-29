@@ -27,9 +27,9 @@ extension Work {
     /// tuning system and pitch standard, keyboard pitches through its keyboard layout. A pitch is
     /// in range if it’s less than half a 12-TET semitone outside it. A note that can’t be
     /// converted, or whose instrument has no ranges or a range `context` can’t convert, isn’t
-    /// checked. Each written note gives at most one range issue, the most serious, reported at what’s
-    /// written: the written note, at its written attack, with the octaves that would bring it
-    /// into range, if any (see ``PlayabilityIssue/octaveShift``).
+    /// checked. Each written note gives at most one range issue, the most serious, reported at
+    /// what’s written: the written note, at its written attack, with the octaves that would bring
+    /// it into range, if any (see ``PlayabilityIssue/octaveShift``).
     ///
     /// The pedal check compares each entry in a part’s pedal tables with the instrument in force
     /// at its time in the part’s own instrument table (pedals belong to the part, not a strand),
@@ -124,28 +124,6 @@ extension Work {
         }
 
         return nil
-    }
-
-    //
-    // How each kind of pitch converts to a frequency through `context`, or `nil` if it can't.
-    //
-    private static func _frequencyConverter<PitchType: PitchProtocol>(for type: PitchType.Type,
-                                                                      context: ConvertContext) -> ((PitchType) -> Frequency?)? {
-        if PitchType.self == Frequency.self {
-            return { $0 as? Frequency }
-        }
-
-        if PitchType.self == NoteNumber.self {
-            guard let convert = try? makeKeyboardToAbsolutePitchConverter(with: context)
-            else { return nil }
-
-            return { pitch in (pitch as? NoteNumber).flatMap { convert([$0])[0] } }
-        }
-
-        guard let convert = try? makeStandardToAbsolutePitchConverter(with: context)
-        else { return nil }
-
-        return { pitch in (pitch as? Pitch).flatMap { convert([$0])[0] } }
     }
 
     //
@@ -386,15 +364,15 @@ extension Work {
     }
 
     //
-    // The range issues of each part, with each one's written time; `nil` if nothing can be checked (no conversion, or no instrument with ranges),
-    // so the work isn't rendered for nothing.
+    // The range issues of each part, with each one's written time; `nil` if nothing can be checked
+    // (no conversion, or no instrument with ranges), so the work isn't rendered for nothing.
     //
     private func _rangeIssues<TimeType: TimeProtocol,
                               PitchType: PitchProtocol>(in parts: [Part<TimeType, PitchType>],
                                                         context: ConvertContext) throws(Error) -> [PartID: [TimedIssue<TimeType>]]? {
         guard let checker = RangeChecker(context: context),
-              let frequency = Self._frequencyConverter(for: PitchType.self,
-                                                       context: context)
+              let frequency = Self.frequencyConverter(for: PitchType.self,
+                                                      context: context)
         else { return nil }
 
         let move = Self.octaveMover(for: PitchType.self,

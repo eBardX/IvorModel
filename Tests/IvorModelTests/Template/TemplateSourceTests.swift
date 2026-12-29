@@ -90,7 +90,7 @@ extension TemplateSourceTests {
     func initWorkSource_someStrands() throws {
         let work = TemplateSourceFixture.work()
         let (rightHand, _) = TemplateSourceFixture.hands(work)
-        let scope = try Template.SourceScope(Work.Scope(strands: [rightHand]), in: work)
+        let scope = try #require(Template.SourceScope.resolve(Work.Scope(strands: [rightHand]), in: work).first)
         let source = try #require(Template.Source(work: work, source: scope))
 
         #expect(source.partStrandCount == 2)

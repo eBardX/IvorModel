@@ -139,8 +139,8 @@ extension Strand {
     // MARK: Internal Instance Methods
 
     //
-    // This strand, keeping its identity, name, own tables, balance and extras, with `noteTable` in place
-    // of its notes.
+    // This strand, keeping its identity, name, own tables, balance and extras, with `noteTable` in
+    // place of its notes.
     //
     internal func replacingNoteTable<NewTime, NewPitch>(with noteTable: NoteTable<NewTime, NewPitch>,
                                                         instrumentTable: InstrumentTable<NewTime>?,

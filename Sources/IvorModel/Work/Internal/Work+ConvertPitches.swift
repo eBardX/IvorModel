@@ -45,10 +45,10 @@ extension Work {
         //
         // A context-aware pitch speller needs the pitches in performance order: by onset, then
         // from low to high within a chord, whatever part or strand each note is in (ties go to
-        // the earlier table, then the earlier note, so the order is always the same). A note with portamento contributes its
-        // end pitch right after its start pitch. A note’s grace figure before it comes just
-        // before its own pitches, its ornament’s written partner pitches just after them, and its
-        // figure after it last.
+        // the earlier table, then the earlier note, so the order is always the same). A note with
+        // portamento contributes its end pitch right after its start pitch. A note’s grace figure
+        // before it comes just before its own pitches, its ornament’s written partner pitches just
+        // after them, and its figure after it last.
         //
         let order = refs.sorted { lhs, rhs in
             let left = oldNotes[lhs.table][lhs.note]

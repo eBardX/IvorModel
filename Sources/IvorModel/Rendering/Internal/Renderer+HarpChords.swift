@@ -9,8 +9,8 @@ extension Renderer {
 
     //
     // Lightly rolls each chord a harp plays with no arpeggio sign, unless its part's rules want it
-    // flat: three or more of `harpNoteIDs`' notes, at different pitches, that share an attack in one
-    // part, in any of its strands. A chord with a sign on any of its notes, or under a bracket
+    // flat: three or more of `harpNoteIDs`' notes, at different pitches, that share an attack in
+    // one part, in any of its strands. A chord with a sign on any of its notes, or under a bracket
     // (see `Extra.nonArpeggio`), is left alone.
     //
     // It always rolls up, with the first note on the beat, whatever the rules for marked rolls say.

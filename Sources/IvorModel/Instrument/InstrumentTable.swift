@@ -367,8 +367,8 @@ extension InstrumentTable: RandomAccessCollection {
         Index(entries.endIndex)
     }
 
-    /// The position of the first entry in this instrument table, or ``endIndex`` if this instrument table is
-    /// empty.
+    /// The position of the first entry in this instrument table, or ``endIndex`` if this instrument
+    /// table is empty.
     public var startIndex: Index {
         Index(entries.startIndex)
     }

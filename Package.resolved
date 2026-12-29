@@ -1,5 +1,5 @@
 {
-  "originHash" : "a63c66b4eee4982803183cce9fd31a437bdd682184fa9a1cf317bdef47cf40df",
+  "originHash" : "298424ef4558db73cf720bbb5e4e60904e82da794ad652937ab8b9c6fdd7752c",
   "pins" : [
     {
       "identity" : "bigint",
@@ -69,8 +69,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/eBardX/XestiMarkov.git",
       "state" : {
-        "revision" : "e433803de67fa99ed74192a6cd8640cf31f0cb1d",
-        "version" : "4.0.1"
+        "revision" : "d926528a762b5940f515e047792e96363d8402b5",
+        "version" : "4.0.2"
       }
     },
     {

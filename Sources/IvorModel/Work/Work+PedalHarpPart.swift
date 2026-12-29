@@ -50,9 +50,9 @@ extension Work {
     ///
     /// With `allowingRespelling`, notes may also be spelled another way (E♯ for F, C♭ for B), which
     /// plays them on another string, where that covers a note, avoids a warning or saves a pedal
-    /// move. Notes are respelled only as far as they help: all those, one after another, that keep a
-    /// pedal in one position, or none. A respelled pitch names the same piano key, so in 12-TET the
-    /// part sounds as it did, but not in every tuning. A note’s grace notes and written partner
+    /// move. Notes are respelled only as far as they help: all those, one after another, that keep
+    /// a pedal in one position, or none. A respelled pitch names the same piano key, so in 12-TET
+    /// the part sounds as it did, but not in every tuning. A note’s grace notes and written partner
     /// pitches can be respelled too; a note with an ornament whose partner isn’t written keeps its
     /// spelling, since that decides the partner. Times, durations, extras and note IDs are
     /// untouched.

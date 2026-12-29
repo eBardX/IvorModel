@@ -8,8 +8,8 @@ extension NoteTable.StoredNote where PitchType == Pitch {
 
     //
     // Whether this note can take `spelling`, the new spellings of its pitches: its pitches stay as
-    // many as they were, a written partner stays on its side, and no partner is left to a rule, which
-    // would work it out from the spelling.
+    // many as they were, a written partner stays on its side, and no partner is left to a rule,
+    // which would work it out from the spelling.
     //
     internal func accepts(spelling: [Pitch: Pitch]) -> Bool {
         if case .step(_, written: nil) = ornamentation?.ornament?.partner {

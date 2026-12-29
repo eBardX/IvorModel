@@ -19,8 +19,8 @@ extension NoteTable.GraceFigure {
         /// ascending, and free of duplicates.
         ///
         /// - Parameter pitches:    The pitches of the event; more than one is a grace chord.
-        /// - Parameter length:     The written value in a score-time work, or the performed length in
-        ///                         a wall work, or `nil` if none is given. Defaults to `nil`.
+        /// - Parameter length:     The written value in a score-time work, or the performed length
+        ///                         in a wall work, or `nil` if none is given. Defaults to `nil`.
         /// - Parameter execution:  How this event is played, or `nil` to follow the figure.
         ///                         Defaults to `nil`.
         public init?(pitches: [PitchType],

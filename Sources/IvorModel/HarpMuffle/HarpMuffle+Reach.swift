@@ -15,10 +15,10 @@ extension HarpMuffle {
     /// `preferred` strings, then the most strings, then the lowest, since those ring longest.
     ///
     /// - Parameter strings:    The strings to muffle.
-    /// - Parameter held:       Strings the same hand muffles already, which the group must fit with.
+    /// - Parameter held:       Strings the same hand muffles already, which the group must fit
+    ///                         with. Defaults to none.
+    /// - Parameter preferred:  The strings that matter most, such as the bass wire strings.
     ///                         Defaults to none.
-    /// - Parameter preferred:  The strings that matter most, such as the bass wire strings. Defaults
-    ///                         to none.
     ///
     /// - Returns:  The strings of the group, without those in `held`: empty if none fits.
     public static func reachableStrings(_ strings: Set<HarpString>,
@@ -56,9 +56,9 @@ extension HarpMuffle {
     /// A Boolean value indicating whether a harpist can play this muffle.
     ///
     /// Strings muffled by name are damped by the fingers of one hand, which leaves out the little
-    /// finger and stretches a tenth: so there can be four at most, from the lowest to the highest no
-    /// more than ten strings (C4 to E5). `C4 E4 G4 C5` can be played, `C4 C5 C6` can’t. Every other
-    /// muffle, made with the flat of the hands, can be.
+    /// finger and stretches a tenth: so there can be four at most, from the lowest to the highest
+    /// no more than ten strings (C4 to E5). `C4 E4 G4 C5` can be played, `C4 C5 C6` can’t. Every
+    /// other muffle, made with the flat of the hands, can be.
     public var isPlayable: Bool {
         guard case let .strings(strings) = self,
               let lowest = strings.min(),

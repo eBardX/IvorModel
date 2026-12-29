@@ -5,8 +5,8 @@ public import XestiTools
 /// The total subdivision of a measured tremolo, as a number of strokes from `1` through `8`.
 ///
 /// A tremolo with `n` strokes divides its note into notes of a whole note divided by 2^(`n` + 2):
-/// one stroke is eighths, two are sixteenths, three are thirty-seconds. The count includes the flags or
-/// beams of the written note, which MusicXML’s mark count excludes.
+/// one stroke is eighths, two are sixteenths, three are thirty-seconds. The count includes the
+/// flags or beams of the written note, which MusicXML’s mark count excludes.
 public struct TremoloStrokes {
 
     // MARK: Public Initializers

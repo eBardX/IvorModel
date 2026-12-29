@@ -19,10 +19,10 @@ extension Template {
     /// separates pitch and duration generates from its two chains in step: the duration chain
     /// chooses each event’s duration and whether it is a rest, and the pitch chain chooses the
     /// pitches of each sounding event. Each chain gets its own stack of generators, so back-off
-    /// and looping apply to each chain on its own, and either chain stopping stops generation. Generation stops
-    /// when ``length`` is reached, or at the ``cadence`` once its minimum length is reached,
-    /// whichever comes first; it may also stop earlier, at the end of a source sequence or at a
-    /// dead end, unless ``stopsAtEnd`` is `false` or ``backsOff`` is `true`.
+    /// and looping apply to each chain on its own, and either chain stopping stops generation.
+    /// Generation stops when ``length`` is reached, or at the ``cadence`` once its minimum length
+    /// is reached, whichever comes first; it may also stop earlier, at the end of a source sequence
+    /// or at a dead end, unless ``stopsAtEnd`` is `false` or ``backsOff`` is `true`.
     public struct GenerationOptions<TimeType: TimeProtocol, PitchType: PitchProtocol> {
 
         // MARK: Public Type Aliases

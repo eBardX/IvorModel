@@ -17,14 +17,16 @@ extension Work {
     /// keep their IDs, extras, interpretation rules, target grades and players. Marks and
     /// ornamentation convert with the notes, each written length at the tempo where it starts.
     ///
-    /// Unlike ``Work/convert(timeBasis:pitchNotation:context:dropsUnconvertibleNotes:appliesFermataHolds:)``’s own
-    /// wall-to-score conversion, which always produces content backed by a fresh, empty tempo map,
-    /// the score-time content this method returns carries `tempoMap` itself forward as its own tempo
-    /// map — the point of this method is to hand back editable score-time content that stays
-    /// coherent with the very tempo curve used to derive its score positions. Its key table converts
-    /// with the notes, and its meter table starts out empty.
+    /// Unlike
+    /// ``Work/convert(timeBasis:pitchNotation:context:dropsUnconvertibleNotes:appliesFermataHolds:)``’s
+    /// own wall-to-score conversion, which always produces content backed by a fresh, empty tempo
+    /// map, the score-time content this method returns carries `tempoMap` itself forward as its own
+    /// tempo map — the point of this method is to hand back editable score-time content that stays
+    /// coherent with the very tempo curve used to derive its score positions. Its key table
+    /// converts with the notes, and its meter table starts out empty.
     ///
-    /// Always succeeds, even on a locked work — see ``warped(appliesFermataHolds:)``’s doc comment for why.
+    /// Always succeeds, even on a locked work — see ``warped(appliesFermataHolds:)``’s doc comment
+    /// for why.
     ///
     /// - Parameter tempoMap:   The tempo map to convert wall times to score times with.
     ///
@@ -174,8 +176,8 @@ extension Work {
 
     //
     // `content` converted to score time with `tempoMap`, or `nil` if it's already in score time.
-    // `convert(timeBasis:pitchNotation:context:dropsUnconvertibleNotes:appliesFermataHolds:)` uses it too, with a
-    // fresh, empty tempo map.
+    // `convert(timeBasis:pitchNotation:context:dropsUnconvertibleNotes:appliesFermataHolds:)` uses
+    // it too, with a fresh, empty tempo map.
     //
     internal static func unwarpedContent(_ content: Content,
                                          using tempoMap: TempoMap) -> Content? {
@@ -188,7 +190,8 @@ extension Work {
 
     //
     // `content` converted to wall time with its own tempo map, or `nil` if it's already in wall
-    // time. `convert(timeBasis:pitchNotation:context:dropsUnconvertibleNotes:appliesFermataHolds:)` uses it too.
+    // time. `convert(timeBasis:pitchNotation:context:dropsUnconvertibleNotes:appliesFermataHolds:)`
+    // uses it too.
     //
     internal static func warpedContent(_ content: Content) -> Content? {
         guard let body = content.body as? any ScoreTimeBody

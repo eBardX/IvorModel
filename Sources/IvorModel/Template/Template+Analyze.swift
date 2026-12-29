@@ -10,14 +10,14 @@ extension Template {
 
     // MARK: Public Type Methods
 
-    /// Creates a template by analyzing the note events of some or all of a part of a work,
+    /// Creates a template by analyzing the note events of some or all of a work,
     /// exactly.
     ///
-    /// The same as ``analyzeNoteEvents(in:scope:options:name:)`` with
+    /// The same as ``analyzeNoteEvents(in:scope:startingWith:options:name:)`` with
     /// `AnalysisOptions(maximumOrder: maximumOrder)`.
     ///
     /// - Parameter work:           The ``Work`` containing the notes to analyze.
-    /// - Parameter scope:          The notes to analyze, which must lie within one part.
+    /// - Parameter scope:          The notes to analyze, of one part or several.
     /// - Parameter maximumOrder:   The maximum pattern depth for the analysis.
     /// - Parameter name:           The display name of the new template. Its whitespace is
     ///                             normalized to a single line.
@@ -25,8 +25,8 @@ extension Template {
     /// - Returns:  A new ``Template`` capturing the musical character of the chosen notes.
     ///
     /// - Throws:   ``Template/Error/invalidMaximumOrder`` if `maximumOrder` is not positive;
-    ///             otherwise, the errors ``analyzeNoteEvents(in:scope:options:name:)`` throws
-    ///             for `scope`.
+    ///             otherwise, the errors ``analyzeNoteEvents(in:scope:startingWith:options:name:)``
+    ///             throws for `scope`.
     public static func analyzeNoteEvents(in work: Work,
                                          scope: Work.Scope,
                                          maximumOrder: Int,
@@ -37,23 +37,33 @@ extension Template {
                               name: name)
     }
 
-    /// Creates a template by analyzing the note events of some or all of a part of a work, with
-    /// the given tolerances.
+    /// Creates a template by analyzing the note events of some or all of a work, with the
+    /// given tolerances.
     ///
-    /// `scope` names the part, the strands of it, or the notes of them to learn from — all of
-    /// the part’s strands, for a scope naming the part. Every note it chooses, from every strand,
-    /// is merged into one note sequence before it’s sliced into note events, so a rest is
-    /// wherever none of the chosen strands sounds. ``Work/Scope/all`` names the whole of a
-    /// one-part work.
+    /// `scope` names the parts, the strands of them, or the notes of those to learn from — all of
+    /// a part’s strands, for a scope naming the part. Every note it chooses of a part, from every
+    /// strand, is merged into one note sequence before it’s sliced into note events, so a rest is
+    /// wherever none of the part’s chosen strands sounds.
     ///
-    /// The work is not changed. The template records `options`, and the source (see
-    /// ``Template/Source``).
+    /// Several parts are pooled: each is a sequence of its own, with its own start, end and
+    /// variants, and one template learns them all, so it still generates one line. Parts that
+    /// `scope` takes no notes of are left out. Learning parts together is the same as adding them
+    /// one at a time with ``adding(_:of:name:)``, except that a duration tolerance groups the
+    /// durations of all the parts together, so that a duration is grouped alike in each.
     ///
-    /// - Parameter work:       The ``Work`` containing the notes to analyze.
-    /// - Parameter scope:      The notes to analyze, which must lie within one part.
-    /// - Parameter options:    The analysis recipe.
-    /// - Parameter name:       The display name of the new template. Its whitespace is
-    ///                         normalized to a single line.
+    /// The work is not changed. The template records `options`, and a source for each part, the
+    /// starting part’s first (see ``Template/Source``).
+    ///
+    /// - Parameter work:           The ``Work`` containing the notes to analyze.
+    /// - Parameter scope:          The notes to analyze, of one part or several.
+    /// - Parameter startingPartID: The part whose first event and setting (see
+    ///                             ``Template/SourceContext``) generation starts from. It must be
+    ///                             one that `scope` reaches into; if it has no notes there, or is
+    ///                             `nil`, the first part in score order that has some is used.
+    ///                             Defaults to `nil`.
+    /// - Parameter options:        The analysis recipe.
+    /// - Parameter name:           The display name of the new template. Its whitespace is
+    ///                             normalized to a single line.
     ///
     /// - Returns:  A new ``Template`` capturing the musical character of the chosen notes.
     ///
@@ -61,35 +71,35 @@ extension Template {
     ///             ``Template/Error/invalidTolerance`` if a tolerance’s value or the rest split’s
     ///             is invalid; ``Template/Error/partNotFound(_:)``,
     ///             ``Template/Error/strandNotFound(_:)`` or ``Template/Error/noteNotFound(_:)``
-    ///             if `scope` names something that isn’t in `work`;
-    ///             ``Template/Error/sourceIsEmpty`` if it names nothing;
-    ///             ``Template/Error/sourceSpansParts`` if it reaches into more than one part;
-    ///             otherwise, ``Template/Error/incompatibleOptions`` if a tolerance or the rest
-    ///             split doesn’t suit the work’s time basis or pitch notation.
+    ///             if `scope` names something that isn’t in `work`, or doesn’t reach into
+    ///             `startingPartID`; ``Template/Error/sourceIsEmpty`` if it names nothing, or
+    ///             several parts without a note among them; otherwise,
+    ///             ``Template/Error/incompatibleOptions`` if a tolerance or the rest split doesn’t
+    ///             suit the work’s time basis or pitch notation.
     public static func analyzeNoteEvents(in work: Work,
                                          scope: Work.Scope,
+                                         startingWith startingPartID: PartID? = nil,
                                          options: AnalysisOptions,
                                          name: String) throws(Error) -> Self {
         try options.validate()
 
-        let source = try SourceScope(scope, in: work)
+        let sources = try SourceScope.resolve(scope, in: work, startingWith: startingPartID)
         let (content, summary) = try _analyzeNoteEvents(in: work.content,
-                                                        source: source,
+                                                        sources: sources,
                                                         options: options)
 
         return Self(name: name,
                     content: content,
                     analysisOptions: options,
                     analysisSummary: summary,
-                    sources: Source(work: work,
-                                    source: source).map { [$0] } ?? [],
+                    sources: sources.compactMap { Source(work: work, source: $0) },
                     sourceContext: SourceContext(work: work,
-                                                 source: source,
+                                                 source: sources[0],
                                                  keepsKey: options.variants.keepsKeys))
     }
 
-    /// Returns how many sequences analyzing some or all of a part of a work with the given
-    /// recipe would learn from, without analyzing it.
+    /// Returns how many sequences analyzing some or all of a work with the given recipe
+    /// would learn from, without analyzing it.
     ///
     /// The count is of every variant that can be made, each split at its long rests (see
     /// ``AnalysisOptions/restSplit``), before any variant is merged because its states repeat an
@@ -97,89 +107,89 @@ extension Template {
     /// Nothing is trained, so it is much cheaper than analyzing.
     ///
     /// - Parameter work:       The ``Work`` containing the notes.
-    /// - Parameter scope:      The notes, which must lie within one part.
+    /// - Parameter scope:      The notes, of one part or several.
     /// - Parameter options:    The analysis recipe.
     ///
     /// - Returns:  The number of sequences.
     ///
-    /// - Throws:   The same errors as ``analyzeNoteEvents(in:scope:options:name:)``.
+    /// - Throws:   The same errors as ``analyzeNoteEvents(in:scope:startingWith:options:name:)``.
     public static func sequenceCount(in work: Work,
                                      scope: Work.Scope,
                                      options: AnalysisOptions) throws(Error) -> Int {
         try options.validate()
 
-        let source = try SourceScope(scope, in: work)
+        let sources = try SourceScope.resolve(scope, in: work)
 
         switch work.content.cases {
         case let .absoluteScore(parts, _, _, _):
             return try _splitForms(of: parts,
-                                   source: source,
+                                   sources: sources,
                                    options: options,
                                    aligning: _scoreAligning(options.timing),
                                    splitting: _scoreSplitting(options.restSplit),
-                                   transposing: _ratioTransposing).forms.reduce(0) { $0 + $1.count }
+                                   transposing: _ratioTransposing).flatMap(\.forms).reduce(0) { $0 + $1.count }
 
         case let .absoluteWall(parts, _):
             return try _splitForms(of: parts,
-                                   source: source,
+                                   sources: sources,
                                    options: options,
                                    aligning: _wallAligning(options.timing),
                                    splitting: _wallSplitting(options.restSplit),
-                                   transposing: _ratioTransposing).forms.reduce(0) { $0 + $1.count }
+                                   transposing: _ratioTransposing).flatMap(\.forms).reduce(0) { $0 + $1.count }
 
         case let .keyboardScore(parts, _, _, _):
             return try _splitForms(of: parts,
-                                   source: source,
+                                   sources: sources,
                                    options: options,
                                    aligning: _scoreAligning(options.timing),
                                    splitting: _scoreSplitting(options.restSplit),
-                                   transposing: _noteDistanceTransposing).forms.reduce(0) { $0 + $1.count }
+                                   transposing: _noteDistanceTransposing).flatMap(\.forms).reduce(0) { $0 + $1.count }
 
         case let .keyboardWall(parts, _):
             return try _splitForms(of: parts,
-                                   source: source,
+                                   sources: sources,
                                    options: options,
                                    aligning: _wallAligning(options.timing),
                                    splitting: _wallSplitting(options.restSplit),
-                                   transposing: _noteDistanceTransposing).forms.reduce(0) { $0 + $1.count }
+                                   transposing: _noteDistanceTransposing).flatMap(\.forms).reduce(0) { $0 + $1.count }
 
         case let .standardScore(parts, _, _, _):
             return try _splitForms(of: parts,
-                                   source: source,
+                                   sources: sources,
                                    options: options,
                                    aligning: _scoreAligning(options.timing),
                                    splitting: _scoreSplitting(options.restSplit),
-                                   transposing: _intervalTransposing).forms.reduce(0) { $0 + $1.count }
+                                   transposing: _intervalTransposing).flatMap(\.forms).reduce(0) { $0 + $1.count }
 
         case let .standardWall(parts, _):
             return try _splitForms(of: parts,
-                                   source: source,
+                                   sources: sources,
                                    options: options,
                                    aligning: _wallAligning(options.timing),
                                    splitting: _wallSplitting(options.restSplit),
-                                   transposing: _intervalTransposing).forms.reduce(0) { $0 + $1.count }
+                                   transposing: _intervalTransposing).flatMap(\.forms).reduce(0) { $0 + $1.count }
         }
     }
 
     // MARK: Public Instance Methods
 
-    /// Returns a new template that has learned some or all of a part of a work as well as
-    /// everything this template has.
+    /// Returns a new template that has learned some or all of a work as well as everything
+    /// this template has.
     ///
-    /// `scope` is read as ``analyzeNoteEvents(in:scope:options:name:)`` reads it, and the notes
-    /// it chooses are analyzed with this template’s own ``analysisOptions``, unchanged; their
-    /// chains are merged with this template’s. Each source keeps its own start and end: merging
-    /// adds sequences, and never joins them. This template is unchanged, and may be locked.
+    /// `scope` is read as ``analyzeNoteEvents(in:scope:startingWith:options:name:)`` reads it, and
+    /// the notes it chooses are analyzed with this template’s own ``analysisOptions``, unchanged;
+    /// their chains are merged with this template’s. Each source keeps its own start and end:
+    /// merging adds sequences, and never joins them. This template is unchanged, and may be locked.
     ///
     /// The new template’s vocabulary and ``analysisSummary`` add the two together, and its
-    /// ``sources`` are this template’s with the new source appended. Its vocabulary’s first
-    /// event and its ``sourceContext`` are this template’s, so generation still starts where,
+    /// ``sources`` are this template’s with the new ones appended, in score order. Its vocabulary’s
+    /// first event and its ``sourceContext`` are this template’s, so generation still starts where,
     /// and as, this template’s first source did.
     ///
     /// A proportional duration tolerance groups each analysis’s durations on their own, so the
     /// same duration can be grouped differently in each.
     ///
-    /// - Parameter scope:  The notes to add, which must lie within one part.
+    /// - Parameter scope:  The notes to add, of one part or several.
     /// - Parameter work:   The ``Work`` containing the notes.
     /// - Parameter name:   The display name of the new template. Its whitespace is normalized to
     ///                     a single line.
@@ -188,7 +198,7 @@ extension Template {
     ///
     /// - Throws:   ``Template/Error/incompatibleOptions`` if `work`’s pitch notation or time
     ///             basis isn’t this template’s; otherwise, the errors
-    ///             ``analyzeNoteEvents(in:scope:options:name:)`` throws for `scope`.
+    ///             ``analyzeNoteEvents(in:scope:startingWith:options:name:)`` throws for `scope`.
     public func adding(_ scope: Work.Scope,
                        of work: Work,
                        name: String) throws(Error) -> Self {
@@ -196,9 +206,9 @@ extension Template {
               work.timeBasis == timeBasis
         else { throw Error.incompatibleOptions }
 
-        let source = try SourceScope(scope, in: work)
+        let addedSources = try SourceScope.resolve(scope, in: work)
         let (added, summary) = try Self._analyzeNoteEvents(in: work.content,
-                                                           source: source,
+                                                           sources: addedSources,
                                                            options: analysisOptions)
 
         return try Self(name: name,
@@ -206,8 +216,7 @@ extension Template {
                                              with: added),
                         analysisOptions: analysisOptions,
                         analysisSummary: analysisSummary.adding(summary),
-                        sources: sources + (Source(work: work,
-                                                   source: source).map { [$0] } ?? []),
+                        sources: sources + addedSources.compactMap { Source(work: work, source: $0) },
                         sourceContext: sourceContext)
     }
 
@@ -220,12 +229,12 @@ extension Template {
     // MARK: Private Type Methods
 
     private static func _analyzeNoteEvents(in content: Work.Content,
-                                           source: SourceScope,
+                                           sources: [SourceScope],
                                            options: AnalysisOptions) throws(Error) -> (Self.Content, AnalysisSummary) {
         switch content.cases {
         case let .absoluteScore(parts, _, _, _):
             let (model, summary) = try _analyzeNoteEvents(in: parts,
-                                                          source: source,
+                                                          sources: sources,
                                                           options: options,
                                                           aligning: _scoreAligning(options.timing),
                                                           splitting: _scoreSplitting(options.restSplit),
@@ -237,7 +246,7 @@ extension Template {
 
         case let .absoluteWall(parts, _):
             let (model, summary) = try _analyzeNoteEvents(in: parts,
-                                                          source: source,
+                                                          sources: sources,
                                                           options: options,
                                                           aligning: _wallAligning(options.timing),
                                                           splitting: _wallSplitting(options.restSplit),
@@ -249,7 +258,7 @@ extension Template {
 
         case let .keyboardScore(parts, _, _, _):
             let (model, summary) = try _analyzeNoteEvents(in: parts,
-                                                          source: source,
+                                                          sources: sources,
                                                           options: options,
                                                           aligning: _scoreAligning(options.timing),
                                                           splitting: _scoreSplitting(options.restSplit),
@@ -261,7 +270,7 @@ extension Template {
 
         case let .keyboardWall(parts, _):
             let (model, summary) = try _analyzeNoteEvents(in: parts,
-                                                          source: source,
+                                                          sources: sources,
                                                           options: options,
                                                           aligning: _wallAligning(options.timing),
                                                           splitting: _wallSplitting(options.restSplit),
@@ -273,7 +282,7 @@ extension Template {
 
         case let .standardScore(parts, _, _, _):
             let (model, summary) = try _analyzeNoteEvents(in: parts,
-                                                          source: source,
+                                                          sources: sources,
                                                           options: options,
                                                           aligning: _scoreAligning(options.timing),
                                                           splitting: _scoreSplitting(options.restSplit),
@@ -285,7 +294,7 @@ extension Template {
 
         case let .standardWall(parts, _):
             let (model, summary) = try _analyzeNoteEvents(in: parts,
-                                                          source: source,
+                                                          sources: sources,
                                                           options: options,
                                                           aligning: _wallAligning(options.timing),
                                                           splitting: _wallSplitting(options.restSplit),
@@ -298,22 +307,24 @@ extension Template {
     }
 
     //
-    // `aligning` adjusts the source's times before it's sliced; `grouping` maps each duration to its
-    // representative (a duration it leaves out stays as it is); `rounding` maps each pitch to its
-    // representative; and `transposing` gives a transposition's interval, or `nil` if it doesn't
-    // suit the pitch notation.  The vocabulary records the representatives, and — where a
+    // `aligning` adjusts the source's times before it's sliced; `grouping` maps each duration to
+    // its representative (a duration it leaves out stays as it is); `rounding` maps each pitch to
+    // its representative; and `transposing` gives a transposition's interval, or `nil` if it
+    // doesn't suit the pitch notation.  The vocabulary records the representatives, and — where a
     // tolerance grouped them — the members of each; the chain learns states of the
     // representatives.
     //
     // Each variant is made from the aligned note table and sliced into note events of its own,
     // then split into sequences at each rest that `splitting` says is long enough — the rest
     // itself dropped.  Durations are grouped over the events of every variant together, so that a
-    // group is the same in each.  A variant whose states repeat an earlier one's is merged — not trained, and
-    // not counted in the vocabulary — and one that can't be made is skipped.  The original is
-    // always first, so the vocabulary's first event is the original's.
+    // group is the same in each, and over every source together too.  A variant whose states repeat
+    // an earlier one's of the same source is merged — not trained, and not counted in the
+    // vocabulary — and one that can't be made is skipped.  Sources that repeat one another aren't
+    // merged: two parts in unison count twice.  The first source's original comes first of all, so
+    // the vocabulary's first event is its own.
     //
     private static func _analyzeNoteEvents<T, P>(in parts: [Part<T, P>],
-                                                 source: SourceScope,
+                                                 sources: [SourceScope],
                                                  options: AnalysisOptions,
                                                  aligning: (NoteTable<T, P>) -> NoteTable<T, P>,
                                                  splitting: (T.DurationType) -> Bool,
@@ -321,13 +332,14 @@ extension Template {
                                                  rounding: (P) -> P,
                                                  transposing: Transposing<P.IntervalType>) throws(Error) -> (Model<T, P>, AnalysisSummary)
         where T.DurationType: TemplateDuration {
-        let (splitForms, skippedVariants) = try _splitForms(of: parts,
-                                                            source: source,
-                                                            options: options,
-                                                            aligning: aligning,
-                                                            splitting: splitting,
-                                                            transposing: transposing)
-        let representatives = grouping(splitForms.flatMap { $0.flatMap { $0.map(\.duration) } })
+        let splitSources = try _splitForms(of: parts,
+                                           sources: sources,
+                                           options: options,
+                                           aligning: aligning,
+                                           splitting: splitting,
+                                           transposing: transposing)
+        let numberedForms = splitSources.enumerated().flatMap { index, source in source.forms.map { (index, $0) } }
+        let representatives = grouping(numberedForms.flatMap { $1.flatMap { $0.map(\.duration) } })
 
         var durationMembers: [T.DurationType: [T.DurationType: Int]] = [:]
         var durations: [T.DurationType: Int] = [:]
@@ -335,10 +347,10 @@ extension Template {
         var mergedCount = 0
         var pitchMembers: [P: [P: Int]] = [:]
         var pitches: [P: Int] = [:]
-        var seen: Set<[[State<T, P>]]> = []
+        var seen: [Int: Set<[[State<T, P>]]>] = [:]
         var sequences: [[State<T, P>]] = []
 
-        for form in splitForms {
+        for (sourceIndex, form) in numberedForms {
             let tolerated = form.map { noteEvents in
                 noteEvents.map {
                     NoteEvent<T, P>(tiedPitches: roundedPitches($0.tiedPitches,
@@ -356,7 +368,7 @@ extension Template {
                 return noteEvents.map { builder.state(for: $0) }
             }
 
-            guard seen.insert(formStates).inserted
+            guard seen[sourceIndex, default: []].insert(formStates).inserted
             else {
                 mergedCount += 1
                 continue
@@ -397,7 +409,7 @@ extension Template {
 
         return (model, AnalysisSummary(sequenceCount: sequences.count,
                                        mergedCount: mergedCount,
-                                       skippedVariants: skippedVariants))
+                                       skippedVariants: splitSources.flatMap(\.skipped)))
     }
 
     //
@@ -519,7 +531,8 @@ extension Template {
         }
 
         return Model(chains: chains,
-                     vocabulary: model.vocabulary.adding(other.vocabulary))
+                     vocabulary: model.vocabulary.adding(other.vocabulary),
+                     derivations: model.derivations)
     }
 
     private static func _noteDistanceTransposing(_ transposition: AnalysisOptions.Transposition) -> DirectedInterval<NoteDistance>? {
@@ -633,21 +646,27 @@ extension Template {
     }
 
     //
-    // Each variant that can be made, as its sequences — split at its long rests, which are
-    // dropped — and the variants that can't.
+    // For each source, each variant that can be made, as its sequences — split at its long rests,
+    // which are dropped — and the variants that can't.
     //
     private static func _splitForms<T, P>(of parts: [Part<T, P>],
-                                          source: SourceScope,
+                                          sources: [SourceScope],
                                           options: AnalysisOptions,
                                           aligning: (NoteTable<T, P>) -> NoteTable<T, P>,
                                           splitting: (T.DurationType) -> Bool,
-                                          transposing: Transposing<P.IntervalType>) throws(Error) -> SplitForms<T, P> {
-        let (forms, skippedVariants) = try _forms(of: aligning(_noteTable(in: parts,
-                                                                          source: source)),
-                                                  variants: options.variants,
-                                                  transposing: transposing)
+                                          transposing: Transposing<P.IntervalType>) throws(Error) -> [SplitForms<T, P>] {
+        var result: [SplitForms<T, P>] = []
 
-        return (forms.map { _split($0, at: splitting) }, skippedVariants)
+        for source in sources {
+            let (forms, skippedVariants) = try _forms(of: aligning(_noteTable(in: parts,
+                                                                              source: source)),
+                                                      variants: options.variants,
+                                                      transposing: transposing)
+
+            result.append((forms.map { _split($0, at: splitting) }, skippedVariants))
+        }
+
+        return result
     }
 
     private static func _wallAligning<P>(_ timing: TimingTolerance?) throws(Error) -> (NoteTable<WallTime, P>) -> NoteTable<WallTime, P> {

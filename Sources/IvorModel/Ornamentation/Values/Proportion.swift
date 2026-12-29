@@ -4,10 +4,10 @@ public import XestiNumbers
 
 /// A share of a note, as a rational number greater than `0` and at most `1`.
 ///
-/// Executions and interpretation rules give amounts of time as proportions wherever they can, because a
-/// share of a note survives every transform and time-basis conversion unchanged: how much of the main
-/// note a grace figure takes, how much of the note an ornament fills, or how much of the shortest tone
-/// an arpeggio spreads over.
+/// Executions and interpretation rules give amounts of time as proportions wherever they can,
+/// because a share of a note survives every transform and time-basis conversion unchanged: how much
+/// of the main note a grace figure takes, how much of the note an ornament fills, or how much of
+/// the shortest tone an arpeggio spreads over.
 public struct Proportion {
 
     // MARK: Public Initializers
@@ -49,7 +49,8 @@ extension Proportion {
     ///
     /// - Parameter numberValue:    The number to validate.
     ///
-    /// - Returns:  `true` if `numberValue` is rational and greater than `0` and at most `1`; otherwise, `false`.
+    /// - Returns:  `true` if `numberValue` is rational and greater than `0` and at most `1`;
+    ///             otherwise, `false`.
     public static func isValid(_ numberValue: Number) -> Bool {
         numberValue.isRational && numberValue > 0 && numberValue <= 1
     }

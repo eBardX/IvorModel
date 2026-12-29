@@ -8,8 +8,8 @@ extension Renderer {
     // MARK: Internal Instance Methods
 
     //
-    // How far apart a roll's tones start when nothing says: the chord's shortest tone divided by its
-    // number of tones, at most 60 milliseconds.
+    // How far apart a roll's tones start when nothing says: the chord's shortest tone divided by
+    // its number of tones, at most 60 milliseconds.
     //
     internal func defaultRollSpread(shortest: Number,
                                     toneCount: Int,
@@ -103,8 +103,8 @@ extension Renderer {
     }
 
     //
-    // How far apart a roll's tones start: its execution's spread, else the rules', else the default.
-    // A total spread is shared among the gaps between tones.
+    // How far apart a roll's tones start: its execution's spread, else the rules', else the
+    // default.  A total spread is shared among the gaps between tones.
     //
     private func _spread(_ tones: [Int],
                          of arpeggio: NoteTable<TimeType, PitchType>.Arpeggio,

@@ -120,8 +120,9 @@ extension Work {
 
     // MARK: Internal Instance Methods
 
-    // The segments `detectedScoreKeys(options:)` reads, with their starts, for an evaluation harness
-    // that scores key detection against a corpus. `nil` if the pitch type isn’t `PitchType`.
+    // The segments `detectedScoreKeys(options:)` reads, with their starts, for an evaluation
+    // harness that scores key detection against a corpus. `nil` if the pitch type isn’t
+    // `PitchType`.
     internal func keyDetectionSegments<PitchType: PitchProtocol>(scope: Scope = .all,
                                                                  as _: PitchType.Type) throws(Error) -> KeyDetectionSegments<PitchType>? {
         guard let body = content.body as? any ScoreTimeBody

@@ -125,9 +125,10 @@ extension HarpPedaler {
     }
 
     //
-    // Whether moving `letter`'s pedal at a candidate would bend a gut or nylon string of that letter
-    // still ringing, as the checks judge it: its last attack before then is under its ring
-    // time earlier, the first notes at or after then don't replay it, and no muffle damps it between.
+    // Whether moving `letter`'s pedal at a candidate would bend a gut or nylon string of that
+    // letter still ringing, as the checks judge it: its last attack before then is under its ring
+    // time earlier, the first notes at or after then don't replay it, and no muffle damps it
+    // between.
     //
     private func _gutRings(_ letter: Pitch.Letter,
                            at candidate: Int) -> Bool {
@@ -294,9 +295,10 @@ extension HarpPedaler {
     }
 
     //
-    // Whether moving `letter`'s pedal at a candidate would buzz against a wire string of that letter
-    // still ringing, as the checks judge it: its last attack before then is under `wireRingTime`
-    // earlier, the first notes at or after then don't replay it, and no muffle damps it between.
+    // Whether moving `letter`'s pedal at a candidate would buzz against a wire string of that
+    // letter still ringing, as the checks judge it: its last attack before then is under
+    // `wireRingTime` earlier, the first notes at or after then don't replay it, and no muffle damps
+    // it between.
     //
     private func _wireRings(_ letter: Pitch.Letter,
                             at candidate: Int) -> Bool {

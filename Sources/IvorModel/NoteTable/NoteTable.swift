@@ -29,16 +29,19 @@ public struct NoteTable<TimeType: TimeProtocol, PitchType: PitchProtocol> {
     /// A Boolean value indicating whether any note in the note table carries ornamentation.
     public internal(set) var hasOrnamentation: Bool
 
-    /// A Boolean value indicating whether any note in the note table has portamento (differing start and end pitches).
+    /// A Boolean value indicating whether any note in the note table has portamento (differing
+    /// start and end pitches).
     public internal(set) var hasPortamento: Bool
 
     /// A Boolean value indicating whether the note table is monophonic.
     public internal(set) var isMonophonic: Bool
 
-    /// The closed range of pitches spanned by the notes in the note table, or `nil` if the table is empty.
+    /// The closed range of pitches spanned by the notes in the note table, or `nil` if the table is
+    /// empty.
     public internal(set) var pitchRange: ClosedRange<PitchType>?
 
-    /// The closed range of times spanned by the notes in the note table, or `nil` if the table is empty.
+    /// The closed range of times spanned by the notes in the note table, or `nil` if the table is
+    /// empty.
     public internal(set) var timeRange: ClosedRange<TimeType>?
 
     // MARK: Internal Initializers

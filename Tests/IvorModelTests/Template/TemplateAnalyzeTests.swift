@@ -10,6 +10,8 @@ import XestiMarkov
 import XestiNumbers
 import XestiTools
 
+// swiftlint:disable file_length
+
 struct TemplateAnalyzeTests {
 }
 
@@ -275,8 +277,6 @@ extension TemplateAnalyzeTests {
     @Test
     func analyzeNoteEvents_refusedScopes() throws {
         let work = TemplateSourceFixture.work()
-        let (rightHand, _) = TemplateSourceFixture.hands(work)
-        let fluteNote = try #require(work.part(work.partIDs[1], as: Part<ScoreTime, Pitch>.self)?.strands[0].noteTable.first?.noteID)
         let noteID = NoteID()
         let strandID = StrandID()
 
@@ -284,11 +284,88 @@ extension TemplateAnalyzeTests {
             _ = try Template.analyzeNoteEvents(in: work, scope: scope, maximumOrder: 1, name: "T")
         }
 
-        #expect(throws: Template.Error.sourceSpansParts) { try analyze(.all) }
-        #expect(throws: Template.Error.sourceSpansParts) { try analyze(Work.Scope(strands: [rightHand]).union(Work.Scope(notes: [fluteNote]))) }
         #expect(throws: Template.Error.sourceIsEmpty) { try analyze(Work.Scope(parts: [])) }
         #expect(throws: Template.Error.strandNotFound(strandID)) { try analyze(Work.Scope(strands: [strandID])) }
         #expect(throws: Template.Error.noteNotFound(noteID)) { try analyze(Work.Scope(notes: [noteID])) }
+    }
+
+    @Test
+    func analyzeNoteEvents_severalParts_everyContentKind() throws {
+        let works = try [WorkGoldenFixture.absoluteScoreWork(),
+                         WorkGoldenFixture.absoluteWallWork(),
+                         WorkGoldenFixture.keyboardScoreWork(),
+                         WorkGoldenFixture.keyboardWallWork(),
+                         WorkGoldenFixture.standardScoreWork(),
+                         WorkGoldenFixture.standardWallWork()]
+
+        for work in works {
+            var work = work
+            let copyID = try work.duplicatePart(work.partIDs[0])
+            let template = try Template.analyzeNoteEvents(in: work, scope: .all, maximumOrder: 1, name: "Pool")
+
+            #expect(template.sources.map(\.partID) == work.partIDs)
+            #expect(copyID == work.partIDs[1])
+            #expect(template.analysisSummary.sequenceCount == 2)
+            #expect(try Template.sequenceCount(in: work, scope: .all, options: template.analysisOptions) == 2)
+        }
+    }
+
+    @Test
+    func analyzeNoteEvents_severalParts_groupsTheirDurationsTogether() throws {
+        let short = scoreDuration(1)
+        let middle = scoreDuration(Number(27) / Number(25))
+        let long = scoreDuration(Number(29) / Number(25))
+        let work = makePoolWork([[short, middle], [middle, long]])
+        let options = Template.AnalysisOptions(maximumOrder: 1, durations: .proportional(0.1))
+        let pooled = try Template.analyzeNoteEvents(in: work, scope: .all, options: options, name: "Pool")
+        let added = try Template.analyzeNoteEvents(in: work,
+                                                   scope: Work.Scope(parts: [work.partIDs[0]]),
+                                                   options: options,
+                                                   name: "A")
+            .adding(Work.Scope(parts: [work.partIDs[1]]), of: work, name: "Both")
+
+        //
+        // Alone, each part's two durations are one group. Together, the middle one is the commonest
+        // of the first group, and the long one is too long for it.
+        //
+        #expect(try Set(standardScoreVocabulary(of: added).durations.keys) == [short, middle])
+        #expect(try Set(standardScoreVocabulary(of: pooled).durations.keys) == [middle, long])
+    }
+
+    //
+    // The oracle for pooling: without a duration tolerance, it's the same as adding part by part.
+    //
+    @Test
+    func analyzeNoteEvents_severalParts_sameAsAddingThem() throws {
+        let work = TemplateSourceFixture.work()
+        let options = Template.AnalysisOptions(maximumOrder: 2,
+                                               variants: Template.AnalysisOptions.Variants(inverts: true, retrogrades: true))
+        let pooled = try Template.analyzeNoteEvents(in: work, scope: .all, options: options, name: "Pool")
+        let added = try Template.analyzeNoteEvents(in: work,
+                                                   scope: Work.Scope(parts: [work.partIDs[0]]),
+                                                   options: options,
+                                                   name: "Piano")
+            .adding(Work.Scope(parts: [work.partIDs[1]]), of: work, name: "Both")
+
+        #expect(try standardScoreTransitions(of: pooled, .joint) == standardScoreTransitions(of: added, .joint))
+        #expect(try standardScoreVocabulary(of: pooled) == standardScoreVocabulary(of: added))
+        #expect(pooled.sources == added.sources)
+        #expect(pooled.sourceContext == added.sourceContext)
+        #expect(pooled.analysisSummary == added.analysisSummary)
+        #expect(pooled.analysisSummary.mergedCount > 0)
+    }
+
+    @Test
+    func analyzeNoteEvents_startingPart_givesTheFirstEventAndSetting() throws {
+        let work = TemplateSourceFixture.work()
+        let (pianoID, fluteID) = (work.partIDs[0], work.partIDs[1])
+        let options = Template.AnalysisOptions(maximumOrder: 1)
+        let pooled = try Template.analyzeNoteEvents(in: work, scope: .all, startingWith: fluteID, options: options, name: "Pool")
+        let flute = try Template.analyzeNoteEvents(in: work, scope: Work.Scope(parts: [fluteID]), options: options, name: "Flute")
+
+        #expect(pooled.sources.map(\.partID) == [fluteID, pianoID])
+        #expect(pooled.sourceContext == flute.sourceContext)
+        #expect(try standardScoreVocabulary(of: pooled).first == standardScoreVocabulary(of: flute).first)
     }
 
     @Test
@@ -326,6 +403,15 @@ extension TemplateAnalyzeTests {
 
         #expect(try jointNoteEvents(of: stranded) == jointNoteEvents(of: merged))
         #expect(try TemplateSourceFixture.pitches(of: stranded) == [.c3, .e4, .g4])
+    }
+
+    @Test
+    func analyzeNoteEvents_unisonParts_countTwice() throws {
+        let work = makePoolWork([[scoreDuration(1), scoreDuration(2)], [scoreDuration(1), scoreDuration(2)]])
+        let template = try Template.analyzeNoteEvents(in: work, scope: .all, maximumOrder: 1, name: "Pool")
+
+        #expect(try beginCount(of: template, .joint) == 2)
+        #expect(template.analysisSummary.mergedCount == 0)
     }
 
     @Test

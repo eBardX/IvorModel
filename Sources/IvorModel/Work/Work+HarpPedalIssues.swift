@@ -19,8 +19,9 @@ extension Work {
     ///
     /// The checks hear the work as it sounds: the part is rendered (see
     /// ``rendered(options:)``), so an ornament’s pitches are checked when they play, and the
-    /// timing checks measure seconds after fermata holds, through the tempo map in a score-time work.
-    /// Each issue is reported at what’s written: the written note, the entry, the written time.
+    /// timing checks measure seconds after fermata holds, through the tempo map in a score-time
+    /// work. Each issue is reported at what’s written: the written note, the entry, the written
+    /// time.
     ///
     /// - Parameter partID: The ID of the harp part.
     /// - Parameter rules:  The thresholds to check against, or `nil` for the part’s own (see

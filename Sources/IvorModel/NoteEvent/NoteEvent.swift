@@ -25,7 +25,8 @@ public struct NoteEvent<TimeType: TimeProtocol, PitchType: PitchProtocol> {
 
     /// Creates a note event from an array of tied pitches and a duration.
     ///
-    /// - Parameter tiedPitches:    The tie-annotated pitches sounding during this event. Defaults to empty.
+    /// - Parameter tiedPitches:    The tie-annotated pitches sounding during this event. Defaults
+    ///                             to empty.
     /// - Parameter duration:       The duration of the event.
     public init(tiedPitches: [TiedPitch] = [],
                 duration: DurationType) {

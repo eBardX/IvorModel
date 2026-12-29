@@ -99,12 +99,12 @@ extension Work {
     // The JohnnySonic ramp extras (`rampStartTempo`, `rampEndTempo` and `rampDuration`) describe
     // a ramp that starts at their entry and runs `rampDuration` whole notes, and the exporter
     // trusts them over the map. Reversing mirrors entry times, which leaves them where the ramp
-    // now *ends*, still running the old way. `TempoMap.reverse` only accepts a range that holds every
-    // entry, so every ramp starts within it. A ramp that also ends within it is mirrored whole:
-    // its extras move to the last entry at its new start, with the start and end tempos swapped,
-    // inserting an entry that holds the tempo already in effect if there's none there. A ramp
-    // that runs past the range's end is only partly reversed, so no extras can describe it: drop
-    // them, and the exporter rebuilds the ramp from the map. Incomplete ramp extras, which the
+    // now *ends*, still running the old way. `TempoMap.reverse` only accepts a range that holds
+    // every entry, so every ramp starts within it. A ramp that also ends within it is mirrored
+    // whole: its extras move to the last entry at its new start, with the start and end tempos
+    // swapped, inserting an entry that holds the tempo already in effect if there's none there. A
+    // ramp that runs past the range's end is only partly reversed, so no extras can describe it:
+    // drop them, and the exporter rebuilds the ramp from the map. Incomplete ramp extras, which the
     // exporter ignores, are left alone.
     //
     private static func _moveRampExtras(in tempoMap: inout TempoMap,

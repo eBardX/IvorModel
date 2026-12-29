@@ -9,8 +9,8 @@ extension Work {
     // MARK: Internal Nested Types
 
     //
-    // A score-time work's content once its fermatas and caesuras are turned into time, and where each
-    // fermata's span now starts.
+    // A score-time work's content once its fermatas and caesuras are turned into time, and where
+    // each fermata's span now starts.
     //
     internal struct ScoreTimeline<PitchType: PitchProtocol> {
 

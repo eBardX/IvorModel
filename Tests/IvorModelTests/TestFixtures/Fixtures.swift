@@ -141,6 +141,25 @@ enum Fixtures {
 
     static let slowTempo = Tempo(96)
 
+    //
+    // A melody that returns to its notes by different ways, so that a chain learned from it
+    // branches at orders 1 and 2.
+    //
+    static let seedMelody: [(Number, Number, Pitch)] = [(0, 1, .c4),
+                                                        (1, 1, .e4),
+                                                        (2, 2, .g4),
+                                                        (4, 1, .c4),
+                                                        (5, 1, .e4),
+                                                        (6, 1, .a4),
+                                                        (7, 1, .g4),
+                                                        (8, 1, .c4),
+                                                        (9, 2, .g4),
+                                                        (11, 1, .e4),
+                                                        (12, 1, .c4),
+                                                        (13, 1, .e4),
+                                                        (14, 1, .c4),
+                                                        (15, 2, .g4)]
+
     static let threeNoteMelody: [(Number, Number, Pitch)] = [(0, 1, .c4), (1, 1, .e4), (2, 2, .g4)]
 
     static let vanilla = instrumentID("Vanilla")

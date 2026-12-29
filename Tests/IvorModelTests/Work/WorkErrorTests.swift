@@ -201,6 +201,7 @@ extension WorkErrorTests {
 
         #expect(Work.Error.duplicateStrandID(strandID).message.contains(strandID.stringValue))
         #expect(Work.Error.partHasNoStrands(partID).message.contains(partID.stringValue))
+        #expect(Work.Error.strandNotGenerated(strandID).message.contains(strandID.stringValue))
     }
 
     @Test

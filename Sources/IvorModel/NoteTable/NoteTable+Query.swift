@@ -120,8 +120,8 @@ extension NoteTable {
 
     //
     // This table with each note that `releases` names released then instead, unless that's before
-    // its attack, and with the extra `extra` makes of the note as it was. Changing them one at a time with `moveDuration(noteID:to:)` would go over the
-    // whole table for each.
+    // its attack, and with the extra `extra` makes of the note as it was. Changing them one at a
+    // time with `moveDuration(noteID:to:)` would go over the whole table for each.
     //
     internal func releasing(at releases: [NoteID: TimeType],
                             markedWith extra: (StoredNote) -> Extra) -> Self {

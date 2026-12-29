@@ -87,7 +87,8 @@ extension Pedal.Level {
     ///
     /// - Parameter numberValue:    The number to validate.
     ///
-    /// - Returns:  `true` if `numberValue` is rational and in the range `[0, 1]`; otherwise, `false`.
+    /// - Returns:  `true` if `numberValue` is rational and in the range `[0, 1]`; otherwise,
+    ///             `false`.
     public static func isValid(_ numberValue: Number) -> Bool {
         numberValue.isRational && (0...1) ~= numberValue
     }

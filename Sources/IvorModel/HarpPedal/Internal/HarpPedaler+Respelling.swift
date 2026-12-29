@@ -50,10 +50,10 @@ extension HarpPedaler {
     // MARK: Private Type Properties
 
     //
-    // What a pedal move and a respelled note cost beside the schedule's own costs, all of them below
-    // any warning's: saving a move is worth respelling several notes, but nothing is respelled for
-    // no gain. A note respelled with a sharp costs more, since flats leave the strings open, where
-    // they ring more.
+    // What a pedal move and a respelled note cost beside the schedule's own costs, all of them
+    // below any warning's: saving a move is worth respelling several notes, but nothing is
+    // respelled for no gain. A note respelled with a sharp costs more, since flats leave the
+    // strings open, where they ring more.
     //
     private static var moveCost: Int {
         20
@@ -82,8 +82,8 @@ extension HarpPedaler {
     // MARK: Private Instance Methods
 
     //
-    // Whether any of the rendered notes at `indices`, respelled from `original`, now shares a string
-    // with a note it attacks with, when they had one each.
+    // Whether any of the rendered notes at `indices`, respelled from `original`, now shares a
+    // string with a note it attacks with, when they had one each.
     //
     private func _collides(_ indices: [Int],
                            from original: Self) -> Bool {

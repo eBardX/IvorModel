@@ -40,6 +40,20 @@ extension TemplateModelTests {
     }
 
     @Test
+    func init_storesDerivations() throws {
+        let markovChain = try #require(MarkovChain<StandardScoreState>(maximumOrder: 1))
+        let derivation = Template.Model<ScoreTime, Pitch>.Derivation(kind: .pruned(minimumCount: 2, lowestOrder: 2),
+                                                                     transitionCount: 3,
+                                                                     sourceCount: 1)
+        let model = Template.Model(chains: .joint(markovChain),
+                                   derivations: [derivation])
+
+        #expect(model.derivations == [derivation])
+        #expect(Template.Model<ScoreTime, Pitch>(chains: .joint(markovChain)).derivations.isEmpty)
+        #expect(try codingRoundTrip(model).derivations == [derivation])
+    }
+
+    @Test
     func init_storesVocabulary() throws {
         let markovChain = try #require(MarkovChain<StandardScoreState>(maximumOrder: 1))
         let vocabulary = Template.Vocabulary<ScoreTime, Pitch>(pitches: [.c4: 1])

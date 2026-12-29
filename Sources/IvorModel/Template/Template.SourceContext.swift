@@ -87,8 +87,8 @@ extension Template {
         // MARK: Internal Initializers
 
         //
-        // The setting of `source` in `work` at its first attack — or the defaults, if its part isn't
-        // there. The key is left out unless `keepsKey` is set.
+        // The setting of `source` in `work` at its first attack — or the defaults, if its part
+        // isn't there. The key is left out unless `keepsKey` is set.
         //
         internal init(work: Work,
                       source: Template.SourceScope,

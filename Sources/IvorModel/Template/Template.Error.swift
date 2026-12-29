@@ -8,12 +8,14 @@ extension Template {
 
     /// An error thrown by ``Template`` operations.
     public enum Error {
-        /// The generation options don’t match the template’s pitch notation and time basis, or
-        /// the analysis options don’t match the work’s.
+        /// The generation options don’t match the template’s pitch notation and time basis, the
+        /// analysis options don’t match the work’s, or the template has no such chain, or none
+        /// with states of those types, to remove states from.
         case incompatibleOptions
 
-        /// Templates mixed in generation differ in pitch notation, time basis or state recipe, or
-        /// can’t generate at the recipe’s orders.
+        /// Templates mixed or used side by side in generation differ in pitch notation or time
+        /// basis, or can’t generate with the recipe’s orders and chains; or templates mixed differ
+        /// in state recipe.
         case incompatibleTemplates
 
         /// The generation contrast is not positive and finite.
@@ -35,6 +37,9 @@ extension Template {
         /// The phrase to continue has no note events.
         case invalidPhrase
 
+        /// The pruning’s minimum count is less than 2, or its lowest order less than 1.
+        case invalidPruning
+
         /// The state recipe records neither pitch nor duration, or separates pitch and duration
         /// without recording both.
         case invalidStateRecipe
@@ -50,14 +55,16 @@ extension Template {
         /// A note that the source scope names isn’t in the work.
         case noteNotFound(NoteID)
 
-        /// A part that the source scope names isn’t in the work.
+        /// Parts generated side by side can’t share a recipe that limits the number of notes,
+        /// limits or chooses pitches, continues a phrase, ends on a cadence, or mixes in templates.
+        case optionsNotShareable
+
+        /// A part that the source scope names isn’t in the work, or the part to start from isn’t
+        /// one that the scope reaches into.
         case partNotFound(PartID)
 
-        /// The source scope names nothing.
+        /// The source scope names nothing, or several parts without a note among them.
         case sourceIsEmpty
-
-        /// The source scope reaches into more than one part.
-        case sourceSpansParts
 
         /// A strand that the source scope names isn’t in the work.
         case strandNotFound(StrandID)
@@ -65,7 +72,8 @@ extension Template {
         /// The template is locked, so it cannot be modified.
         case templateIsLocked
 
-        /// A template that a generation recipe mixes in wasn’t supplied.
+        /// A template that a generation recipe mixes in, or that a strand was generated from,
+        /// wasn’t supplied.
         case templateNotFound(TemplateID)
 
         /// The template was encoded with an unsupported version number.
@@ -91,7 +99,7 @@ extension Template.Error: EnhancedError {
             "Options must match the pitch notation and time basis"
 
         case .incompatibleTemplates:
-            "Templates mixed together must share pitch notation, time basis and what they learn, and support the order"
+            "Templates used together must share pitch notation and time basis, support the order and, if mixed, learn the same things"
 
         case .invalidContrast:
             "Contrast must be positive (> 0)"
@@ -111,6 +119,9 @@ extension Template.Error: EnhancedError {
         case .invalidPhrase:
             "A phrase to continue must have at least one note or rest"
 
+        case .invalidPruning:
+            "Pruning must keep transitions seen a minimum of 2 or more times, at orders from 1 or higher"
+
         case .invalidStateRecipe:
             "A template must learn pitches, durations or both; to learn them separately, it must learn both"
 
@@ -123,14 +134,14 @@ extension Template.Error: EnhancedError {
         case let .noteNotFound(noteID):
             "No note in the work has ID \(noteID.stringValue)"
 
+        case .optionsNotShareable:
+            "Parts generated together can’t share a number of notes, pitch limits, a start pitch, a phrase, a cadence or a template mix"
+
         case let .partNotFound(partID):
             "No part in the work has ID \(partID.stringValue)"
 
         case .sourceIsEmpty:
             "A template source must name a part, strands or notes"
-
-        case .sourceSpansParts:
-            "A template source must lie within one part"
 
         case let .strandNotFound(strandID):
             "No strand in the work has ID \(strandID.stringValue)"
@@ -139,7 +150,7 @@ extension Template.Error: EnhancedError {
             "The template is locked and cannot be modified."
 
         case let .templateNotFound(templateID):
-            "Template \(templateID) to mix in wasn’t found"
+            "Template \(templateID) wasn’t found"
 
         case let .unsupportedVersion(version):
             "Unsupported Ivor template version: \(version)"
