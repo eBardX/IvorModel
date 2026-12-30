@@ -10,6 +10,7 @@ struct MeterTableSpanTests {
     // Three bars of 3/4 from 0, cut off at 2, so the last bar is short.
     //
     private let closed = MeterTable.Span(barCount: 3,
+                                         customPulse: nil,
                                          end: 2,
                                          entryIndex: 0,
                                          firstBarNumber: 1,
@@ -17,6 +18,7 @@ struct MeterTableSpanTests {
                                          start: 0)
 
     private let free = MeterTable.Span(barCount: 1,
+                                       customPulse: nil,
                                        end: 3,
                                        entryIndex: 1,
                                        firstBarNumber: 4,
@@ -24,6 +26,7 @@ struct MeterTableSpanTests {
                                        start: 2)
 
     private let open = MeterTable.Span(barCount: nil,
+                                       customPulse: nil,
                                        end: nil,
                                        entryIndex: 2,
                                        firstBarNumber: 5,
@@ -50,6 +53,7 @@ extension MeterTableSpanTests {
     func barEnd_freeSpan_isSpanEnd() {
         #expect(free.barEnd(4) == 3)
         #expect(MeterTable.Span(barCount: nil,
+                                customPulse: nil,
                                 end: nil,
                                 entryIndex: 0,
                                 firstBarNumber: 1,
@@ -107,5 +111,20 @@ extension MeterTableSpanTests {
     func isOnBarline_freeSpan_onlyAtStart() {
         #expect(free.isOnBarline(2))
         #expect(!free.isOnBarline(scoreTime(frac(5, 2))))
+    }
+
+    @Test
+    func pulse_isCustomOrTheMeters() {
+        let pulsed = MeterTable.Span(barCount: nil,
+                                     customPulse: Fixtures.pulse223,
+                                     end: nil,
+                                     entryIndex: 0,
+                                     firstBarNumber: 1,
+                                     meter: meter("7/8"),
+                                     start: 0)
+
+        #expect(pulsed.pulse == Fixtures.pulse223)
+        #expect(closed.pulse == closed.meter.pulse)
+        #expect(free.pulse.isEmpty)
     }
 }

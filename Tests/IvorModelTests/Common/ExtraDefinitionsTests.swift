@@ -39,6 +39,7 @@ extension ExtraDefinitionsTests {
                                    .downBow,
                                    .dynamicMark,
                                    .dynamicWords,
+                                   .exportBeam,
                                    .exportClef,
                                    .exportStaff,
                                    .exportVoice,
@@ -83,6 +84,20 @@ extension ExtraDefinitionsTests {
             #expect(!definition.accepts([.int(1)]))
             #expect(!definition.accepts([]))
         }
+    }
+
+    @Test
+    func definitions_exportBeam() throws {
+        let definition = try #require(Extra.definition(named: Extra.exportBeam.name))
+
+        #expect(definition.accepts([.string("single")]))
+        #expect(definition.accepts([.string("begin")]))
+        #expect(definition.accepts([.string("continue"), .string("forwardHook"), .string("backwardHook")]))
+        #expect(definition.accepts(Array(repeating: .string("end"), count: 8)))
+        #expect(!definition.accepts([]))
+        #expect(!definition.accepts([.string("forwardHook")]))
+        #expect(!definition.accepts([.string("begin"), .string("single")]))
+        #expect(!definition.accepts(Array(repeating: .string("end"), count: 9)))
     }
 
     @Test
@@ -184,6 +199,7 @@ extension ExtraDefinitionsTests {
                                                 (.attackVelocity, .note),
                                                 (.dynamicMark, .dynamicEntry),
                                                 (.dynamicWords, .dynamicEntry),
+                                                (.exportBeam, .note),
                                                 (.exportClef, .strand),
                                                 (.exportStaff, .strand),
                                                 (.exportVoice, .note),

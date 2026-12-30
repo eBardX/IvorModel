@@ -54,4 +54,11 @@ extension MeterTableErrorTests {
 
         #expect(msg.contains("pickup"))
     }
+
+    @Test
+    func message_invalidPulse() {
+        let msg = MeterTable.Error.invalidPulse([1]).message
+
+        #expect(msg.contains("pulse"))
+    }
 }

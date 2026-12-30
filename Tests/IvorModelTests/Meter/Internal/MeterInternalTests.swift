@@ -13,7 +13,7 @@ struct MeterInternalTests {
 extension MeterInternalTests {
     @Test
     func beat_atOffset() throws {
-        let beat = try #require(meter("6/8").beat(at: scoreDuration(frac(1, 2))))
+        let beat = try #require(Meter.beat(at: scoreDuration(frac(1, 2)), in: meter("6/8").pulse))
 
         #expect(beat.index == 1)
         #expect(beat.length == scoreDuration(frac(3, 8)))
@@ -22,7 +22,7 @@ extension MeterInternalTests {
 
     @Test
     func beat_atStartOfIrregularBeat() throws {
-        let beat = try #require(meter("2+2+3/8").beat(at: scoreDuration(frac(1, 2))))
+        let beat = try #require(Meter.beat(at: scoreDuration(frac(1, 2)), in: meter("2+2+3/8").pulse))
 
         #expect(beat.index == 2)
         #expect(beat.length == scoreDuration(frac(3, 8)))
@@ -31,23 +31,23 @@ extension MeterInternalTests {
 
     @Test
     func beat_freeMeter_isNil() {
-        #expect(Meter.free.beat(at: .zero) == nil)
+        #expect(Meter.beat(at: .zero, in: Meter.free.pulse) == nil)
     }
 
     @Test
     func beat_pastEndOfBar_isNil() {
-        #expect(meter("6/8").beat(at: scoreDuration(frac(3, 4))) == nil)
+        #expect(Meter.beat(at: scoreDuration(frac(3, 4)), in: meter("6/8").pulse) == nil)
     }
 
     @Test
     func beatOffsets() {
-        #expect(meter("2+2+3/8").beatOffsets == [.zero, scoreDuration(frac(1, 4)), scoreDuration(frac(1, 2))])
-        #expect(meter("3/4").beatOffsets == [.zero, scoreDuration(frac(1, 4)), scoreDuration(frac(1, 2))])
+        #expect(Meter.beatOffsets(of: meter("2+2+3/8").pulse) == [.zero, scoreDuration(frac(1, 4)), scoreDuration(frac(1, 2))])
+        #expect(Meter.beatOffsets(of: meter("3/4").pulse) == [.zero, scoreDuration(frac(1, 4)), scoreDuration(frac(1, 2))])
     }
 
     @Test
     func beatOffsets_freeMeter_isEmpty() {
-        #expect(Meter.free.beatOffsets.isEmpty)
+        #expect(Meter.beatOffsets(of: Meter.free.pulse).isEmpty)
     }
 
     @Test

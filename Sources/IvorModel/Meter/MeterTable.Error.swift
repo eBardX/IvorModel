@@ -23,6 +23,10 @@ extension MeterTable {
         /// time 0, one not shorter than that entry’s bar length, or one that runs past the second
         /// entry — or an edit that would leave the current pickup in one of those states.
         case invalidPickup
+
+        /// A pulse set by hand that doesn’t fit its meter: it has a beat of no length, its beats
+        /// don’t add up to the bar, or the meter is free.
+        case invalidPulse([ScoreDuration])
     }
 }
 
@@ -51,6 +55,9 @@ extension MeterTable.Error: EnhancedError {
 
         case .invalidPickup:
             "Invalid pickup: needs a metered entry at time 0, and must be shorter than its bar and end by the next entry"
+
+        case let .invalidPulse(pulse):
+            "Invalid pulse, beats must have a length and add up to the bar: \(pulse)"
         }
     }
 }

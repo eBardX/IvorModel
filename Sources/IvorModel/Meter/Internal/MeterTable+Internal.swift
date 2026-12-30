@@ -13,6 +13,17 @@ extension MeterTable {
     }
 
     //
+    // Invariant 4: a pulse set by hand has beats, each with a length, that add up to the bar.
+    //
+    internal static func isValid(customPulse: [ScoreDuration]?,
+                                 for meter: Meter) -> Bool {
+        guard let customPulse
+        else { return true }
+
+        return !customPulse.contains(.zero) && customPulse.reduce(.zero, +) == meter.barLength
+    }
+
+    //
     // Invariants 2 and 3: a non-zero pickup needs a metered entry at 0, must be shorter than its
     // bar, and must end no later than the second entry.
     //
@@ -36,40 +47,40 @@ extension MeterTable {
     // MARK: Internal Instance Properties
 
     //
-    // The meter of the pickup bar, bar 0, if there is one.
+    // The entry that governs the pickup bar, bar 0, if there is one.
     //
-    internal var pickupMeter: Meter? {
+    internal var pickupEntry: StoredEntry? {
         guard !pickup.isZero
         else { return nil }
 
-        return entries.first?.meter
+        return entries.first
     }
 
     // MARK: Internal Instance Methods
 
     //
-    // The meter in effect at `scoreTime` and the distance from the start of the bar that contains
+    // The entry in effect at `scoreTime` and the distance from the start of the bar that contains
     // it, or `nil` before the first entry. The pickup bar counts as the tail of a full bar, so a
     // time in it is as far from the bar's start as it would be in a full bar. A free bar gives 0.
     //
-    internal func barOffset(at scoreTime: ScoreTime) -> (meter: Meter, offset: ScoreDuration)? {
+    internal func barOffset(at scoreTime: ScoreTime) -> (entry: StoredEntry, offset: ScoreDuration)? {
         guard let index = governingIndex(at: scoreTime)
         else { return nil }
 
-        let meter = entries[index].meter
+        let entry = entries[index]
 
-        guard let barLength = meter.barLength
-        else { return (meter, .zero) }
+        guard let barLength = entry.meter.barLength
+        else { return (entry, .zero) }
 
         if index == 0,
-           pickupMeter != nil,
+           pickupEntry != nil,
            scoreTime < .zero + pickup {
-            return (meter, barLength - pickup + (scoreTime - .zero))
+            return (entry, barLength - pickup + (scoreTime - .zero))
         }
 
         let span = spans()[index]
 
-        return (meter, scoreTime - span.barStart(span.barNumber(containing: scoreTime)))
+        return (entry, scoreTime - span.barStart(span.barNumber(containing: scoreTime)))
     }
 
     //
@@ -81,17 +92,18 @@ extension MeterTable {
 
         var result: [(bar: Bar, entryIndex: Int)] = []
 
-        if let meter = pickupMeter,
-           let barLength = meter.barLength,
+        if let entry = pickupEntry,
+           let barLength = entry.meter.barLength,
            range.lowerBound < .zero + pickup {
             let shift = barLength - pickup
-            let beatStarts = meter.beatOffsets
+            let beatStarts = Meter.beatOffsets(of: entry.pulse)
                 .filter { $0 >= shift }
                 .map { ScoreTime.zero + ($0 - shift) }
 
             result.append((Bar(number: 0,
                                range: .zero..<(.zero + pickup),
-                               meter: meter,
+                               meter: entry.meter,
+                               pulse: entry.pulse,
                                isPickup: true,
                                isShort: false,
                                beatStarts: beatStarts), 0))
@@ -115,6 +127,7 @@ extension MeterTable {
                 result.append((Bar(number: span.firstBarNumber,
                                    range: span.start..<(span.end ?? range.upperBound),
                                    meter: span.meter,
+                                   pulse: span.pulse,
                                    isPickup: false,
                                    isShort: false,
                                    beatStarts: []), span.entryIndex))
@@ -130,13 +143,14 @@ extension MeterTable {
                       let barEnd = span.barEnd(number)
                 else { break }
 
-                let beatStarts = span.meter.beatOffsets
+                let beatStarts = Meter.beatOffsets(of: span.pulse)
                     .map { barStart + $0 }
                     .filter { $0 < barEnd }
 
                 result.append((Bar(number: number,
                                    range: barStart..<barEnd,
                                    meter: span.meter,
+                                   pulse: span.pulse,
                                    isPickup: false,
                                    isShort: barEnd - barStart < barLength,
                                    beatStarts: beatStarts), span.entryIndex))
@@ -156,6 +170,13 @@ extension MeterTable {
 
     internal func firstIndex(entryID: EntryID) -> Int? {
         entries.firstIndex { $0.entryID == entryID }
+    }
+
+    //
+    // The entry in effect at `scoreTime`: the last at or before it.
+    //
+    internal func governingEntry(at scoreTime: ScoreTime) -> StoredEntry? {
+        governingIndex(at: scoreTime).map { entries[$0] }
     }
 
     //
@@ -256,6 +277,7 @@ extension MeterTable {
             }
 
             result.append(Span(barCount: barCount,
+                               customPulse: entry.customPulse,
                                end: end,
                                entryIndex: index,
                                firstBarNumber: number,

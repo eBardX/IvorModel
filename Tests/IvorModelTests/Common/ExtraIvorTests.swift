@@ -141,6 +141,12 @@ extension ExtraIvorTests {
     }
 
     @Test
+    func exportBeam() {
+        #expect(Extra.exportBeam.name == "exportBeam")
+        #expect(Extra.exportBeam.values.isEmpty)
+    }
+
+    @Test
     func exportClef() {
         #expect(Extra.exportClef.name == "exportClef")
         #expect(Extra.exportClef.values.isEmpty)

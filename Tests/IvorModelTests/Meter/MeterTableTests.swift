@@ -5,6 +5,7 @@ import Foundation
 import IvorTiming
 import Testing
 import XestiNumbers
+import XestiSexp
 import XestiTools
 
 struct MeterTableTests {
@@ -15,6 +16,17 @@ struct MeterTableTests {
 // MARK: -
 
 extension MeterTableTests {
+    @Test
+    func codable_customPulse_withAndWithoutExtras() throws {
+        var table = try makePulsedMeterTable("7/8", Fixtures.pulse223)
+
+        try table.insert(scoreTime: 7, meter: meter("7/8"), customPulse: Fixtures.pulse322, extras: makeChannelExtras(1))
+        try table.insert(scoreTime: 14, meter: meter("7/8"), extras: makeChannelExtras(1))
+
+        #expect(try JSONDecoder().decode(MeterTable.self, from: JSONEncoder().encode(table)) == table)
+        #expect(try SexpDecoder().decode(MeterTable.self, from: SexpEncoder().encode(table)) == table)
+    }
+
     @Test
     func codable_encodesEntriesAndPickup() throws {
         let table = try makeMeterTable([(0, "3/4")], pickup: frac(1, 4))
@@ -33,6 +45,9 @@ extension MeterTableTests {
                       #"{"entries":[["0","free"]],"pickup":"1/4"}"#,              // free at 0
                       #"{"entries":[["0","3/4"]],"pickup":"3/4"}"#,               // not shorter than the bar
                       #"{"entries":[["0","3/4"],["1/4","2/4"]],"pickup":"1/2"}"#, // past the second entry
+                      #"{"entries":[["0","7/8",null,["1/4","1/4"]]],"pickup":"0"}"#,     // pulse too short
+                      #"{"entries":[["0","3/4",null,["3/4","0"]]],"pickup":"0"}"#,       // beat of no length
+                      #"{"entries":[["0","free",null,[]]],"pickup":"0"}"#,        // pulse in a free meter
                       #"{"entries":[["0","3/4"]]}"#])                             // pickup missing
     func codable_rejectsInvalidTable(_ json: String) {
         #expect(throws: DecodingError.self) {
@@ -63,6 +78,16 @@ extension MeterTableTests {
     }
 
     @Test
+    func equality_comparesThePulse() throws {
+        let table = try makePulsedMeterTable("7/8", Fixtures.pulse223)
+
+        #expect(try table == makePulsedMeterTable("7/8", Fixtures.pulse223))
+        #expect(try table != makePulsedMeterTable("7/8", Fixtures.pulse322))
+        #expect(try table != makePulsedMeterTable("7/8", nil))
+        #expect(try Set([table, makePulsedMeterTable("7/8", Fixtures.pulse223), makePulsedMeterTable("7/8", Fixtures.pulse322)]).count == 2)
+    }
+
+    @Test
     func equality_ignoresIdentity() throws {
         let table1 = try makeMeterTable([(0, "3/4"), (1, "2/4")], pickup: frac(1, 4))
         let table2 = try makeMeterTable([(0, "3/4"), (1, "2/4")], pickup: frac(1, 4))
@@ -88,6 +113,19 @@ extension MeterTableTests {
     }
 
     @Test
+    func insert_invalidPulse_throws() throws {
+        for (plain, pulse) in [("3/4", Fixtures.pulse223),
+                               ("7/8", []),
+                               ("7/8", Fixtures.pulse223 + [.zero]),
+                               ("free", []),
+                               ("free", Fixtures.pulse223)] {
+            #expect(throws: MeterTable.Error.invalidPulse(pulse)) {
+                _ = try makePulsedMeterTable(plain, pulse)
+            }
+        }
+    }
+
+    @Test
     func insert_keepsEntriesSorted() throws {
         var table = MeterTable()
 
@@ -107,6 +145,14 @@ extension MeterTableTests {
             try table.insert(scoreTime: 0, meter: meter("3/4"))
         }
         #expect(table.count == 1)
+    }
+
+    @Test
+    func insert_pulseOfTheMeter_isNone() throws {
+        let table = try makePulsedMeterTable("6/8", meter("6/8").pulse)
+
+        #expect(table.first?.customPulse == nil)
+        #expect(table.first?.pulse == meter("6/8").pulse)
     }
 
     @Test
@@ -143,6 +189,17 @@ extension MeterTableTests {
             try table.move(entryID: entry.entryID, to: scoreTime(frac(1, 4)))
         }
         #expect(table.last?.scoreTime == 1)
+    }
+
+    @Test
+    func move_keepsThePulse() throws {
+        var table = try makePulsedMeterTable("7/8", Fixtures.pulse223)
+        let entryID = try #require(table.first?.entryID)
+
+        try table.move(entryID: entryID, to: 1)
+
+        #expect(table.pulse(at: 1) == Fixtures.pulse223)
+        #expect(table.pulse(at: 0).isEmpty)
     }
 
     @Test
@@ -284,6 +341,26 @@ extension MeterTableTests {
         #expect(updated.scoreTime == 1)
         #expect(updated.meter == meter("5/8"))
         #expect(table.hasExtras)
+    }
+
+    @Test
+    func update_setsAndClearsThePulse() throws {
+        var table = try makePulsedMeterTable("7/8", Fixtures.pulse223)
+        let entryID = try #require(table.first?.entryID)
+
+        try table.update(entryID: entryID, meter: meter("7/8"), customPulse: Fixtures.pulse322)
+
+        #expect(table.first?.customPulse == Fixtures.pulse322)
+
+        #expect(throws: MeterTable.Error.invalidPulse(Fixtures.pulse322)) {
+            try table.update(entryID: entryID, meter: meter("3/4"), customPulse: Fixtures.pulse322)
+        }
+
+        #expect(table.first?.customPulse == Fixtures.pulse322)
+
+        try table.update(entryID: entryID, meter: meter("7/8"))
+
+        #expect(table.first?.customPulse == nil)
     }
 
     @Test

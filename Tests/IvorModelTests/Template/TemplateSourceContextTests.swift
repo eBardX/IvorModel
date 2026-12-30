@@ -392,6 +392,19 @@ extension TemplateSourceContextTests {
     }
 
     @Test
+    func sourceContext_keepsThePulse() throws {
+        let table = try makePulsedMeterTable("7/8", Fixtures.pulse223)
+        let work = try makeMeterWork(meterTable: table, notes: [frac(1, 4), 1])
+        let partID = try #require(standardScoreParts(of: work).first?.partID)
+        let context = Template.SourceContext(work: work,
+                                             source: Template.SourceScope(partID: partID, selection: .whole))
+
+        #expect(context.customPulse == Fixtures.pulse223)
+        #expect(context.meterTable().first?.customPulse == Fixtures.pulse223)
+        #expect(try JSONDecoder().decode(Template.SourceContext.self, from: JSONEncoder().encode(context)) == context)
+    }
+
+    @Test
     func sourceContext_roundTripsThroughProject() throws {
         let template = try Template.analyzeNoteEvents(in: makeSourceContextWork(), scope: .all, maximumOrder: 1, name: "Test")
         var project = Project()
@@ -401,5 +414,17 @@ extension TemplateSourceContextTests {
         let loaded = try #require(Project.load(from: project.save()).fetchTemplate(template.templateID))
 
         #expect(loaded.sourceContext == template.sourceContext)
+    }
+
+    @Test
+    func sourceContext_withoutNotes_takesThePulseAtZero() throws {
+        let work = try makeMeterWork(meterTable: makePulsedMeterTable("7/8", Fixtures.pulse223), notes: [])
+        let partID = try #require(standardScoreParts(of: work).first?.partID)
+        let context = Template.SourceContext(work: work,
+                                             source: Template.SourceScope(partID: partID, selection: .whole))
+
+        #expect(context.meter == meter("7/8"))
+        #expect(context.customPulse == Fixtures.pulse223)
+        #expect(context.barPosition == .zero)
     }
 }

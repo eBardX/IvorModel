@@ -35,7 +35,11 @@ extension Extra {
 
     // MARK: Private Type Properties
 
+    private static let beam = ValueSpec.string(["begin", "continue", "end", "forwardHook", "backwardHook"])
+
     private static let clefs = ValueSpec.string(["treble", "bass", "alto", "tenor", "treble8vb", "percussion"])
+
+    private static let firstBeam = ValueSpec.string(["begin", "continue", "end", "single"])
 
     //
     // The bare flags, all on notes.
@@ -78,6 +82,11 @@ extension Extra {
                                                          Definition(name: dynamicWords.name,
                                                                     targets: [.dynamicEntry],
                                                                     values: [ValueSlot(.text, text)]),
+                                                         Definition(name: exportBeam.name,
+                                                                    targets: [.note],
+                                                                    values: [ValueSlot(.beam, firstBeam)]
+                                                                        + Array(repeating: ValueSlot(.beam, beam), count: 7),
+                                                                    minimumValueCount: 1),
                                                          Definition(name: exportClef.name,
                                                                     targets: [.strand],
                                                                     values: [ValueSlot(.clef, clefs)]),

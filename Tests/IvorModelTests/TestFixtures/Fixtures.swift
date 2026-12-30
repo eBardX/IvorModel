@@ -129,6 +129,16 @@ enum Fixtures {
                                                           (Number(numerator: 7, denominator: 2), 3, .b4)]
 
     //
+    // A bar of 7/8 felt as 2+2+3.
+    //
+    static let pulse223 = [frac(1, 4), frac(1, 4), frac(3, 8)].map(scoreDuration)
+
+    //
+    // A bar of 7/8 felt as 3+2+2.
+    //
+    static let pulse322 = [frac(3, 8), frac(1, 4), frac(1, 4)].map(scoreDuration)
+
+    //
     // Five rising pitches, each with its own duration.
     //
     static let risingScale: [(Number, Number, Pitch)] = [(0, 1, .c4),

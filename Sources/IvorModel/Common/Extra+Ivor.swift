@@ -39,7 +39,7 @@ extension Extra {
 
     /// The literal text of a dynamics mark that falls outside ``Dynamic``’s
     /// ten named levels (e.g. `"sfz"`, `"rfz"`), attached to a ``DynamicMap``
-    /// entry inserted at the previously-held level so the mark isn’t
+    /// entry inserted at the previously held level so the mark isn’t
     /// silently dropped. Payload: a single `.string`.
     public static let dynamicMark = Self(name: "dynamicMark")
 
@@ -47,6 +47,16 @@ extension Extra {
     /// attached to the ``DynamicMap`` entry it starts from. Without it, an exporter writes the
     /// change as a hairpin. The model stores it and never reads it. Payload: a single `.string`.
     public static let dynamicWords = Self(name: "dynamicWords")
+
+    /// How a ``NoteTable`` note is beamed, kept from import where the source’s beams differ from
+    /// those an exporter would work out, so that export can write them back. Payload: one to eight
+    /// `.string`s, what each of its beams does there, the eighths’ first: `"begin"`,
+    /// `"continue"`, `"end"`, `"forwardHook"` or `"backwardHook"`. A lone `"single"` is a note
+    /// written with flags, joined to no other. Every note of a chord has the same.
+    ///
+    /// The notes from a `"begin"` to the next `"end"` make one group. An exporter ignores a group
+    /// that no longer fits its notes, as after an edit. The model stores it and never reads it.
+    public static let exportBeam = Self(name: "exportBeam")
 
     /// The clef of the staff a ``Strand`` is written on, for the exporters that write staves
     /// (see ``exportStaff``): one of `"treble"`, `"bass"`, `"alto"`, `"tenor"`, `"treble8vb"`,

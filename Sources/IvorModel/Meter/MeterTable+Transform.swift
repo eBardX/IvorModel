@@ -13,11 +13,12 @@ extension MeterTable {
     /// and every note keeps its `bar:beat`.
     ///
     /// Entries before `anchor` don’t change. If `anchor` falls inside the grid and no entry sits
-    /// there, one is first inserted there with the meter in effect, splitting the bar that
-    /// contains `anchor` if it’s mid-bar (and shortening the pickup to end there if it falls
+    /// there, one is first inserted there with the meter and pulse in effect, splitting the bar
+    /// that contains `anchor` if it’s mid-bar (and shortening the pickup to end there if it falls
     /// inside the pickup bar). Then every entry at or after `anchor` moves to
     /// `anchor + (time − anchor) × factor` and its meter is re-notated with
-    /// `Meter.scaled(by:)`. With an anchor of 0, the pickup scales too.
+    /// `Meter.scaled(by:)`. A pulse set by hand is scaled with it. With an anchor of 0, the
+    /// pickup scales too.
     ///
     /// - Parameter factor: A rational number ≥ 1 by which to stretch the meter table.
     /// - Parameter anchor: The score time to stretch relative to. Defaults to 0.
@@ -107,18 +108,18 @@ extension MeterTable {
     /// music in that range is mirrored.
     ///
     /// The grid within the range — clipped to start no earlier than the first entry — is cut into
-    /// pieces, one per bar (clipped to the range), each with its meter and the extras of the entry
-    /// that governs it. The pieces are mirrored within the range, and the entries in it are
+    /// pieces, one per bar (clipped to the range), each with the meter, pulse and extras of the
+    /// entry that governs it. The pieces are mirrored within the range, and the entries in it are
     /// replaced by one at the start of each mirrored piece, leaving out any that would be
     /// redundant. Then:
     ///
     /// - **Leftover → pickup:** if the range starts at time 0 and the first mirrored piece is
     ///   shorter than its bar, it becomes the pickup.
     /// - **The grid after the range is kept:** if the range’s upper bound wasn’t a barline, an
-    ///   entry with the meter in effect there is inserted at it, and a restart at the first
-    ///   barline after it, so that every later barline stays where it was. If it was a barline,
-    ///   an entry with the meter in effect there is inserted at it, unless the reversed grid
-    ///   already has a barline there with that meter.
+    ///   entry with the meter and pulse in effect there is inserted at it, and a restart at the
+    ///   first barline after it, so that every later barline stays where it was. If it was a
+    ///   barline, an entry with the meter and pulse in effect there is inserted at it, unless the
+    ///   reversed grid already has a barline there with that meter and pulse.
     ///
     /// For example, bars of 3/4 then 2/4, reversed within 0…1 (the range ending 1/4 into the 2/4
     /// bar), give 2/4 at 0 with a pickup of 1/4, then 3/4 from 1/4.
@@ -135,7 +136,7 @@ extension MeterTable {
         let original = self
 
         //
-        // Each piece of the grid, mirrored: an entry at its new start (with the meter and extras of
+        // Each piece of the grid, mirrored: an entry at its new start (with the meter, pulse and extras of
         // the entry that governed it), and its new end.
         //
         let pieces: [(entry: StoredEntry, end: ScoreTime)] = original
@@ -147,6 +148,7 @@ extension MeterTable {
 
                 return (StoredEntry(scoreTime: Self._mirrored(end, within: lower...upper),
                                     meter: bar.meter,
+                                    customPulse: original.entries[index].customPulse,
                                     extras: original.entries[index].extras),
                         Self._mirrored(start, within: lower...upper))
             }
@@ -168,16 +170,14 @@ extension MeterTable {
                 continue
             }
 
-            guard !result._isRedundant(at: entry.scoreTime,
-                                       meter: entry.meter,
-                                       extras: entry.extras)
+            guard !result._isRedundant(entry)
             else { continue }
 
             result.entries.insert(entry,
                                   at: result.insertionIndex(for: entry.scoreTime))
         }
 
-        let meterAfter = original.meter(at: upper)
+        let entryAfter = original.governingEntry(at: upper)
 
         if original.isBarline(upper) {
             //
@@ -185,17 +185,21 @@ extension MeterTable {
             // so removed: restate its meter at `upper`, unless the reversed grid already draws a
             // barline there with the same meter.
             //
-            if result.meter(at: upper) != meterAfter || !result.isBarline(upper) {
+            let entryBefore = result.governingEntry(at: upper)
+
+            if entryBefore?.meter != entryAfter?.meter
+               || entryBefore?.customPulse != entryAfter?.customPulse
+               || !result.isBarline(upper) {
                 result._insertIfVacant(at: upper,
-                                       meter: meterAfter)
+                                       like: entryAfter)
             }
         } else {
             result._insertIfVacant(at: upper,
-                                   meter: meterAfter)
+                                   like: entryAfter)
 
             if let barline = original.nextBarline(after: upper) {
                 result._insertIfVacant(at: barline,
-                                       meter: original.meter(at: barline))
+                                       like: original.governingEntry(at: barline))
             }
         }
 
@@ -218,28 +222,33 @@ extension MeterTable {
 
     // MARK: Private Instance Methods
 
+    //
+    // Inserts an entry at `scoreTime` with the meter and pulse of `entry`, unless one is there.
+    //
     private mutating func _insertIfVacant(at scoreTime: ScoreTime,
-                                          meter: Meter?) {
-        guard let meter,
+                                          like entry: StoredEntry?) {
+        guard let entry,
               entryIndex(at: scoreTime) == nil
         else { return }
 
         entries.insert(StoredEntry(scoreTime: scoreTime,
-                                   meter: meter,
+                                   meter: entry.meter,
+                                   customPulse: entry.customPulse,
                                    extras: nil),
                        at: insertionIndex(for: scoreTime))
     }
 
     //
-    // Whether an entry at `scoreTime` would change nothing: the entry in effect there has the same
-    // meter and extras, and its grid draws a barline there anyway.
+    // Whether `entry` would change nothing: the entry in effect at its time has the same meter,
+    // pulse and extras, and its grid draws a barline there anyway.
     //
-    private func _isRedundant(at scoreTime: ScoreTime,
-                              meter: Meter,
-                              extras: Extras?) -> Bool {
+    private func _isRedundant(_ entry: StoredEntry) -> Bool {
+        let scoreTime = entry.scoreTime
+
         guard let index = governingIndex(at: scoreTime),
-              entries[index].meter == meter,
-              entries[index].extras == extras
+              entries[index].meter == entry.meter,
+              entries[index].customPulse == entry.customPulse,
+              entries[index].extras == entry.extras
         else { return false }
 
         let span = spans()[index]
@@ -302,13 +311,18 @@ extension MeterTable {
 
         if anchor >= first.scoreTime,
            entryIndex(at: anchor) == nil,
-           let meter = meter(at: anchor) {
+           let entry = governingEntry(at: anchor) {
             entries.insert(StoredEntry(scoreTime: anchor,
-                                       meter: meter,
+                                       meter: entry.meter,
+                                       customPulse: entry.customPulse,
                                        extras: nil),
                            at: insertionIndex(for: anchor))
         }
 
+        //
+        // A pulse set by hand is kept even if it's now what the meter gives anyway, so that scaling
+        // back gives what was there: 3/8 in three is still in three after ×2 and ÷2.
+        //
         entries = entries.map { entry in
             guard entry.scoreTime >= anchor
             else { return entry }
@@ -316,6 +330,7 @@ extension MeterTable {
             return StoredEntry(entryID: entry.entryID,
                                scoreTime: anchor + (entry.scoreTime - anchor) * factor,
                                meter: entry.meter.scaled(by: factor),
+                               customPulse: entry.customPulse?.map { $0 * factor },
                                extras: entry.extras)
         }
 

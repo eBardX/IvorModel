@@ -35,6 +35,20 @@ extension RenderingClockTests {
     }
 
     @Test
+    func initScore_isCompound_goesByTheSignature() throws {
+        var table = try makeMeterTable([(1, "6/8+3/8")])
+
+        try table.insert(scoreTime: 0,
+                         meter: meter("6/8"),
+                         customPulse: Array(repeating: scoreDuration(frac(1, 8)), count: 6))
+
+        let clock = scoreRenderingClock(meterTable: table)
+
+        #expect(clock.isCompound(0))
+        #expect(!clock.isCompound(1))
+    }
+
+    @Test
     func initScore_isCompoundWithNoMeter() {
         #expect(!scoreRenderingClock().isCompound(0))
     }

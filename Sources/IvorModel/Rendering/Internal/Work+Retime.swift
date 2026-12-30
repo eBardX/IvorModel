@@ -28,6 +28,7 @@ extension Work {
             return MeterTable.StoredEntry(entryID: entry.entryID,
                                           scoreTime: _scoreTime(map(entry.scoreTime.numberValue, false)) ?? entry.scoreTime,
                                           meter: entry.meter,
+                                          customPulse: entry.customPulse,
                                           extras: entry.extras)
         }
 

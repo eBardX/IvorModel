@@ -26,6 +26,18 @@ extension WorkRetimeTests {
     }
 
     @Test
+    func retimed_meterTableKeepsEachPulse() throws {
+        var meterTable = try makePulsedMeterTable("7/8", Fixtures.pulse223)
+
+        try meterTable.insert(scoreTime: scoreTime(frac(7, 8)), meter: meter("7/8"), customPulse: Fixtures.pulse322)
+
+        let retimed = Work.retimed(meterTable) { position, _ in position + 1 }
+
+        #expect(retimed.map(\.scoreTime) == [0, scoreTime(frac(15, 8))])
+        #expect(retimed.map(\.customPulse) == [Fixtures.pulse223, Fixtures.pulse322])
+    }
+
+    @Test
     func retimed_meterTableKeepsTheEntryAtZeroAndThePickup() throws {
         let meterTable = try makeMeterTable([(0, "3/4"), (frac(3, 4), "2/4")], pickup: frac(1, 4))
         let retimed = Work.retimed(meterTable) { position, _ in position + 1 }

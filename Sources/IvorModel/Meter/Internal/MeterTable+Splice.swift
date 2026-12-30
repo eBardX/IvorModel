@@ -33,7 +33,7 @@ extension MeterTable {
         var result = Self(entries: entries.filter { $0.scoreTime < first.scoreTime },
                           pickup: first.scoreTime == .zero ? arriving.pickup : pickup)
 
-        if first.extras != nil || !result._continues(first.meter, at: first.scoreTime) {
+        if first.extras != nil || !result._continues(first, at: first.scoreTime) {
             result.entries.append(first)
         }
 
@@ -44,10 +44,11 @@ extension MeterTable {
 
         if let resumption {
             if entryIndex(at: resumption) == nil,
-               let meter = meter(at: resumption),
-               !result._continues(meter, at: resumption) {
+               let entry = governingEntry(at: resumption),
+               !result._continues(entry, at: resumption) {
                 result.entries.append(StoredEntry(scoreTime: resumption,
-                                                  meter: meter,
+                                                  meter: entry.meter,
+                                                  customPulse: entry.customPulse,
                                                   extras: nil))
             }
 
@@ -64,11 +65,16 @@ extension MeterTable {
 
     //
     // Whether the bars in effect at `scoreTime` go on as they would from an entry there with
-    // `meter`.
+    // the meter and pulse of `entry`.
     //
-    private func _continues(_ meter: Meter,
+    private func _continues(_ entry: StoredEntry,
                             at scoreTime: ScoreTime) -> Bool {
-        self.meter(at: scoreTime) == meter && (meter.barLength == nil || isBarline(scoreTime))
+        guard let current = governingEntry(at: scoreTime)
+        else { return false }
+
+        return current.meter == entry.meter
+            && current.customPulse == entry.customPulse
+            && (entry.meter.isFree || isBarline(scoreTime))
     }
 
     //
@@ -97,16 +103,18 @@ extension MeterTable {
             return nil
         }
 
-        guard let meter = meter(at: first)
+        guard let entry = governingEntry(at: first)
         else { return nil }
 
         let opening = StoredEntry(scoreTime: start + (first - lower),
-                                  meter: meter,
-                                  extras: entryIndex(at: first).flatMap { entries[$0].extras })
+                                  meter: entry.meter,
+                                  customPulse: entry.customPulse,
+                                  extras: entry.scoreTime == first ? entry.extras : nil)
         let rest = entries
             .filter { $0.scoreTime > first && $0.scoreTime < range.upperBound }
             .map { StoredEntry(scoreTime: start + ($0.scoreTime - lower),
                                meter: $0.meter,
+                               customPulse: $0.customPulse,
                                extras: $0.extras)
             }
 

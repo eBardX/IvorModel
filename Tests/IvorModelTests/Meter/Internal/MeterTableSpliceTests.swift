@@ -47,6 +47,16 @@ extension MeterTableSpliceTests {
     }
 
     @Test
+    func replaceEntries_bringsThePulse_andResumesItsOwn() throws {
+        var table = try makePulsedMeterTable("7/8", Fixtures.pulse322)
+
+        try table.replaceEntries(within: 0..<scoreTime(frac(7, 4)), with: makePulsedMeterTable("7/8", Fixtures.pulse223), from: 0)
+
+        #expect(table.map(\.customPulse) == [Fixtures.pulse223, Fixtures.pulse322])
+        #expect(table.map(\.scoreTime) == [0, scoreTime(frac(7, 4))])
+    }
+
+    @Test
     func replaceEntries_freeMeter_beginsAndResumesAtTheEnds() throws {
         let free = try makeMeterTable([(0, "free")])
         let metered = try makeMeterTable([(0, "4/4")])

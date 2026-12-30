@@ -23,7 +23,7 @@ extension MeterTableInternalTests {
         let table = try makeMeterTable([(0, "free")])
         let barOffset = try #require(table.barOffset(at: 2))
 
-        #expect(barOffset.meter == .free)
+        #expect(barOffset.entry.meter == .free)
         #expect(barOffset.offset == .zero)
     }
 
@@ -40,7 +40,7 @@ extension MeterTableInternalTests {
         let table = try makeMeterTable([(0, "3/4")], pickup: frac(1, 4))
         let barOffset = try #require(table.barOffset(at: 0))
 
-        #expect(barOffset.meter == meter("3/4"))
+        #expect(barOffset.entry.meter == meter("3/4"))
         #expect(barOffset.offset == scoreDuration(frac(1, 2)))
     }
 
@@ -110,9 +110,11 @@ extension MeterTableInternalTests {
     func hasExtras_in() {
         let plain = MeterTable.StoredEntry(scoreTime: 0,
                                            meter: meter("4/4"),
+                                           customPulse: nil,
                                            extras: nil)
         let extended = MeterTable.StoredEntry(scoreTime: 1,
                                               meter: meter("4/4"),
+                                              customPulse: nil,
                                               extras: makeChannelExtras(1))
 
         #expect(!MeterTable.hasExtras(in: []))
@@ -152,6 +154,15 @@ extension MeterTableInternalTests {
 
         #expect(!table.isBarline(scoreTime(frac(1, 8))))
         #expect(table.isBarline(scoreTime(frac(1, 4))))
+    }
+
+    @Test
+    func isValid_customPulse() {
+        #expect(MeterTable.isValid(customPulse: nil, for: .free))
+        #expect(MeterTable.isValid(customPulse: Fixtures.pulse223, for: meter("7/8")))
+        #expect(!MeterTable.isValid(customPulse: Fixtures.pulse223, for: meter("3/4")))
+        #expect(!MeterTable.isValid(customPulse: Fixtures.pulse223 + [.zero], for: meter("7/8")))
+        #expect(!MeterTable.isValid(customPulse: [], for: .free))
     }
 
     @Test
@@ -229,9 +240,9 @@ extension MeterTableInternalTests {
     }
 
     @Test
-    func pickupMeter() throws {
-        #expect(try makeMeterTable([(0, "3/4")], pickup: frac(1, 4)).pickupMeter == meter("3/4"))
-        #expect(try makeMeterTable([(0, "3/4")]).pickupMeter == nil)
+    func pickupEntry() throws {
+        #expect(try makeMeterTable([(0, "3/4")], pickup: frac(1, 4)).pickupEntry?.meter == meter("3/4"))
+        #expect(try makeMeterTable([(0, "3/4")]).pickupEntry == nil)
     }
 
     @Test

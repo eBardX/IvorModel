@@ -36,6 +36,8 @@ extension Template {
         ///                             `nil`.
         /// - Parameter meter:          The meter, or `nil` for a source with no meter there.
         ///                             Defaults to `nil`.
+        /// - Parameter customPulse:    The beats set by hand for a bar of `meter`, or `nil` if they
+        ///                             follow from it. Defaults to `nil`.
         /// - Parameter key:            The key, or `nil` for a source with no key
         ///                             there. Defaults to `nil`.
         /// - Parameter barPosition:    The distance from the start of the bar to the first
@@ -45,9 +47,11 @@ extension Template {
                     pan: Pan = PanMap<ScoreTime>.defaultPan,
                     tempo: Tempo? = nil,
                     meter: Meter? = nil,
+                    customPulse: [ScoreDuration]? = nil,
                     key: Key? = nil,
                     barPosition: ScoreDuration = .zero) {
             self.barPosition = barPosition
+            self.customPulse = customPulse
             self.dynamic = dynamic
             self.instrument = instrument
             self.key = key
@@ -62,6 +66,10 @@ extension Template {
         /// to the attack itself. A pickup bar counts as the tail of a full bar. It’s 0 whenever
         /// ``meter`` is `nil` or free.
         public let barPosition: ScoreDuration
+
+        /// The beats set by hand for a bar of ``meter``, or `nil` if they follow from it (see
+        /// ``MeterTable/Entry/customPulse``).
+        public let customPulse: [ScoreDuration]?
 
         /// The dynamic level.
         public let dynamic: Dynamic
@@ -150,14 +158,14 @@ extension Template {
 
         //
         // `instrument` gives the definition an instrument table entry plays, `tempo` the tempo in
-        // effect at a time, `barOffset` the meter and the distance from the start of its bar, and
+        // effect at a time, `barOffset` the meter entry and the distance from the start of its bar, and
         // `key` the key; each of the last three gives `nil` in wall time.
         //
         private init<T>(parts: [Part<T, some Any>],
                         source: Template.SourceScope,
                         instrument: (InstrumentID?) -> Instrument,
                         tempo: (T) -> Tempo?,
-                        barOffset: (T) -> (meter: Meter, offset: ScoreDuration)?,
+                        barOffset: (T) -> (entry: MeterTable.StoredEntry, offset: ScoreDuration)?,
                         key: (T) -> Key?) {
             let notes = source.notes(in: parts)
             let time = notes?.noteTable.timeRange?.lowerBound ?? .zero
@@ -167,7 +175,8 @@ extension Template {
             else {
                 self.init(instrument: instrument(nil),
                           tempo: tempo(time),
-                          meter: meterContext?.meter,
+                          meter: meterContext?.entry.meter,
+                          customPulse: meterContext?.entry.customPulse,
                           key: key(time),
                           barPosition: meterContext?.offset ?? .zero)
                 return
@@ -179,7 +188,8 @@ extension Template {
                       instrument: instrument(notes.part.instrumentTable(for: leadingStrand)[time]),
                       pan: notes.part.panMap[time],
                       tempo: tempo(time),
-                      meter: meterContext?.meter,
+                      meter: meterContext?.entry.meter,
+                      customPulse: meterContext?.entry.customPulse,
                       key: key(time),
                       barPosition: meterContext?.offset ?? .zero)
         }
@@ -208,7 +218,7 @@ extension Template.SourceContext {
     }
 
     //
-    // A meter table that starts out in this setting's meter at 0, with a pickup that puts the
+    // A meter table that starts out in this setting's meter and pulse at 0, with a pickup that puts the
     // first attack as far into its bar as the source's was, or an empty one if it has no meter.
     // For example, a source that started on beat 3 of 3/4 gives a one-beat pickup.
     //
@@ -219,7 +229,8 @@ extension Template.SourceContext {
         else { return meterTable }
 
         _ = try? meterTable.insert(scoreTime: .zero,
-                                   meter: meter)
+                                   meter: meter,
+                                   customPulse: customPulse)
 
         if let barLength = meter.barLength,
            !barPosition.isZero {

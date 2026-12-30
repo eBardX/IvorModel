@@ -42,6 +42,16 @@ extension MeterTableGridTests {
     }
 
     @Test
+    func bars_followThePulse() throws {
+        let table = try makePulsedMeterTable("7/8", Fixtures.pulse223, pickup: frac(3, 8))
+        let bars = table.bars(overlapping: 0..<2)
+
+        #expect(bars.map(\.pulse) == [Fixtures.pulse223, Fixtures.pulse223, Fixtures.pulse223])
+        #expect(bars[0].beatStarts == [0])
+        #expect(bars[1].beatStarts == [frac(3, 8), frac(5, 8), frac(7, 8)].map(scoreTime))
+    }
+
+    @Test
     func bars_freeBarEndsAtNextEntry() throws {
         let table = try makeMeterTable([(0, "free"), (frac(5, 2), "4/4")])
         let bars = table.bars(overlapping: 0..<4)
@@ -57,6 +67,27 @@ extension MeterTableGridTests {
         let bars = table.bars(overlapping: scoreTime(frac(1, 2))..<scoreTime(frac(5, 4)))
 
         #expect(bars.map(\.range) == [0..<1, 1..<2])
+    }
+
+    @Test
+    func bars_shortBar_cutsOffBeats() throws {
+        var table = try makePulsedMeterTable("7/8", Fixtures.pulse223)
+
+        try table.insert(scoreTime: scoreTime(frac(1, 2)), meter: meter("3/4"))
+
+        #expect(table.bars(overlapping: 0..<scoreTime(frac(1, 2))).map(\.beatStarts) == [[0, scoreTime(frac(1, 4))]])
+    }
+
+    @Test
+    func isRestart_ignoresThePulse() throws {
+        var onBarline = try makePulsedMeterTable("7/8", Fixtures.pulse223)
+        var midBar = onBarline
+
+        try onBarline.insert(scoreTime: scoreTime(frac(7, 8)), meter: meter("7/8"), customPulse: Fixtures.pulse322)
+        try midBar.insert(scoreTime: scoreTime(frac(1, 2)), meter: meter("7/8"), customPulse: Fixtures.pulse322)
+
+        #expect(try !onBarline.isRestart(entryID: lastID(of: onBarline)))
+        #expect(try midBar.isRestart(entryID: lastID(of: midBar)))
     }
 
     @Test
@@ -128,6 +159,22 @@ extension MeterTableGridTests {
     }
 
     @Test
+    func position_customPulse_andScoreTime_roundTrip() throws {
+        let table = try makePulsedMeterTable("7/8", Fixtures.pulse223, pickup: frac(3, 8))
+
+        for (time, bar, beat, offset) in [(frac(1, 8), 0, 3, frac(1, 8)),
+                                          (frac(5, 8), 1, 2, 0),
+                                          (frac(9, 8), 1, 3, frac(1, 4))] {
+            let position = try #require(table.position(at: scoreTime(time)))
+
+            #expect(position.bar == bar)
+            #expect(position.beat == beat)
+            #expect(position.offset == scoreDuration(offset))
+            #expect(table.scoreTime(bar: bar, beat: beat, offset: scoreDuration(offset)) == scoreTime(time))
+        }
+    }
+
+    @Test
     func position_inexactEntryTime() throws {
         let table = try makeMeterTable([(0, "4/4"), (Number(1.5), "3/4")])
 
@@ -166,6 +213,21 @@ extension MeterTableGridTests {
         #expect(table.position(at: scoreTime(frac(1, 4)))?.bar == 1)
         #expect(table.position(at: scoreTime(frac(1, 4)))?.beatLength == scoreDuration(frac(1, 4)))
         #expect(table.position(at: scoreTime(frac(3, 4)))?.bar == 2)
+    }
+
+    @Test
+    func pulse_isThatOfTheEntryInEffect() throws {
+        var table = MeterTable()
+
+        try table.insert(scoreTime: 1, meter: meter("7/8"), customPulse: Fixtures.pulse223)
+        try table.insert(scoreTime: 8, meter: meter("6/8"))
+        try table.insert(scoreTime: 11, meter: .free)
+
+        #expect(table.pulse(at: 0).isEmpty)
+        #expect(table.pulse(at: 1) == Fixtures.pulse223)
+        #expect(table.pulse(at: 7) == Fixtures.pulse223)
+        #expect(table.pulse(at: 8) == meter("6/8").pulse)
+        #expect(table.pulse(at: 11).isEmpty)
     }
 
     @Test

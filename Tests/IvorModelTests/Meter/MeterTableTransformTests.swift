@@ -69,6 +69,15 @@ extension MeterTableTransformTests {
     }
 
     @Test
+    func augment_fromMidTable_keepsThePulseBefore() throws {
+        var table = try makePulsedMeterTable("7/8", Fixtures.pulse223)
+
+        try table.augment(by: 2, anchor: scoreTime(frac(7, 8)))
+
+        #expect(table.map(\.customPulse) == [Fixtures.pulse223, Fixtures.pulse223.map { $0 * 2 }])
+    }
+
+    @Test
     func augment_keepsExtras() throws {
         var table = MeterTable()
         let extras = Extras(elements: [Extra(name: Extra.midiTimeSignature.name,
@@ -78,6 +87,22 @@ extension MeterTableTransformTests {
         try table.augment(by: 2)
 
         #expect(table.first?.extras == extras)
+    }
+
+    @Test
+    func augment_scalesThePulse_andBack() throws {
+        let eighth = scoreDuration(frac(1, 8))
+        let original = try makePulsedMeterTable("3/8", [eighth, eighth, eighth])
+        var table = original
+
+        try table.augment(by: 2)
+
+        #expect(table.map(\.meter) == [meter("3/4")])
+        #expect(table.pulse(at: 0) == Array(repeating: scoreDuration(frac(1, 4)), count: 3))
+
+        try table.diminish(by: 2)
+
+        #expect(table == original)
     }
 
     @Test
@@ -219,6 +244,17 @@ extension MeterTableTransformTests {
     }
 
     @Test
+    func reverse_endingMidBar_restatesThePulse() throws {
+        var table = try makePulsedMeterTable("7/8", Fixtures.pulse223)
+
+        table.reverse(within: 0...scoreTime(frac(1, 2)))
+
+        #expect(table.map(\.scoreTime) == [0, scoreTime(frac(1, 2)), scoreTime(frac(7, 8))])
+        #expect(table.map(\.customPulse) == Array(repeating: Fixtures.pulse223, count: 3))
+        #expect(table.pickup == scoreDuration(frac(1, 2)))
+    }
+
+    @Test
     func reverse_endingOnBarline_restatesMeterAfter() throws {
         let original = try makeMeterTable([(0, "3/4"), (frac(3, 4), "2/4")])
         var table = original
@@ -228,6 +264,17 @@ extension MeterTableTransformTests {
         #expect(summary(of: table) == ["2/4@0", "3/4@1/2", "2/4@5/4"])
         #expect(table.pickup == .zero)
         expectSameBarlines(original, table, from: scoreTime(frac(5, 4)), to: 4)
+    }
+
+    @Test
+    func reverse_keepsBarsOfDifferentPulseApart() throws {
+        var table = try makePulsedMeterTable("7/8", Fixtures.pulse223)
+
+        try table.insert(scoreTime: scoreTime(frac(7, 8)), meter: meter("7/8"), customPulse: Fixtures.pulse322)
+
+        table.reverse(within: 0...scoreTime(frac(7, 4)))
+
+        #expect(table.bars(overlapping: 0..<scoreTime(frac(21, 8))).map(\.pulse) == [Fixtures.pulse322, Fixtures.pulse223, Fixtures.pulse322])
     }
 
     @Test

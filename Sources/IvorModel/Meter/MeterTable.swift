@@ -7,11 +7,13 @@ public import XestiTools
 /// full bar.
 ///
 /// Each entry starts a new bar with its `Meter`. Bars of that meter follow one another until the
-/// next entry; if the bar that the next entry falls in is cut off before it reaches its full
-/// length, it’s a *short bar*. An entry with the same meter as the one before it, which doesn’t
-/// fall on a barline the earlier entry would have drawn anyway, is a *restart*: it exists to make
-/// the bar before it short. A free meter’s whole span, up to the next entry, is one bar with no
-/// pulse. Before the first entry there are no bars.
+/// next entry, felt in the beats of the meter’s pulse, unless the entry has a pulse of its own, set
+/// by hand (``Entry/customPulse``): a plain 7/8 can be felt as 2+2+3. If the bar that the next
+/// entry falls in is cut off before it reaches its full length, it’s a *short bar*. An entry with
+/// the same meter as the one before it, which doesn’t fall on a barline the earlier entry would
+/// have drawn anyway, is a *restart*: it exists to make the bar before it short. A free meter’s
+/// whole span, up to the next entry, is one bar with no pulse. Before the first entry there are no
+/// bars.
 ///
 /// The ``pickup`` is the length of an opening part-bar, *bar 0*, when the first entry is a metered
 /// meter at time 0. Its beats are counted as the tail of a full bar: a one-beat pickup in 3/4 is
@@ -26,6 +28,8 @@ public import XestiTools
 /// 2. The pickup is 0 unless there’s an entry at time 0 with a metered meter.
 /// 3. The pickup is shorter than that meter’s bar length, and ends no later than the second
 ///    entry, if there is one.
+/// 4. A pulse set by hand has beats that all have a length and add up to the bar, so a free meter
+///    has none.
 public struct MeterTable {
 
     // MARK: Public Initializers
@@ -69,24 +73,30 @@ extension MeterTable {
 
     /// Inserts a meter entry into this meter table, starting a new bar at the given score time.
     ///
-    /// - Parameter scoreTime:  The score time at which the meter takes effect.
-    /// - Parameter meter:      The meter to insert.
-    /// - Parameter extras:     Optional extra data attached to the entry. Defaults to `nil`.
+    /// - Parameter scoreTime:      The score time at which the meter takes effect.
+    /// - Parameter meter:          The meter to insert.
+    /// - Parameter customPulse:    The beats of a bar, as their lengths in whole notes, or `nil` if
+    ///                             they follow from the meter. Beats that are the meter’s own
+    ///                             anyway are taken as `nil`. Defaults to `nil`.
+    /// - Parameter extras:         Optional extra data attached to the entry. Defaults to `nil`.
     ///
     /// - Returns:  The identity of the new entry.
     ///
     /// - Throws:   ``MeterTable/Error/entryExists(_:)`` if an entry already sits at `scoreTime`;
+    ///             ``MeterTable/Error/invalidPulse(_:)`` if `customPulse` doesn’t fit `meter`;
     ///             ``MeterTable/Error/invalidPickup`` if `scoreTime` falls inside the pickup bar.
     @discardableResult
     public mutating func insert(scoreTime: ScoreTime,
                                 meter: Meter,
+                                customPulse: [ScoreDuration]? = nil,
                                 extras: Extras? = nil) throws(Error) -> EntryID {
         guard entryIndex(at: scoreTime) == nil
         else { throw Error.entryExists(scoreTime) }
 
-        let entry = StoredEntry(scoreTime: scoreTime,
-                                meter: meter,
-                                extras: extras)
+        let entry = try StoredEntry(scoreTime: scoreTime,
+                                    meter: meter,
+                                    customPulse: Self._normalized(customPulse, for: meter),
+                                    extras: extras)
         var newEntries = entries
 
         newEntries.insert(entry,
@@ -106,7 +116,7 @@ extension MeterTable {
     }
 
     /// Moves the meter entry with the given identity to a new score time, keeping its identity,
-    /// meter and extras.
+    /// meter, pulse and extras.
     ///
     /// Moving the entry at time 0 elsewhere resets the pickup to zero, as removing it does.
     ///
@@ -193,32 +203,38 @@ extension MeterTable {
         self.pickup = pickup
     }
 
-    /// Replaces the meter and extras of the entry with the given identity, in place, keeping its
-    /// identity and score time.
+    /// Replaces the meter, pulse and extras of the entry with the given identity, in place, keeping
+    /// its identity and score time.
     ///
-    /// - Parameter entryID:    The identity of the entry to update.
-    /// - Parameter meter:      The new meter for the entry.
-    /// - Parameter extras:     The new optional extra data for the entry. Defaults to `nil`.
+    /// - Parameter entryID:        The identity of the entry to update.
+    /// - Parameter meter:          The new meter for the entry.
+    /// - Parameter customPulse:    The new beats of a bar, as their lengths in whole notes, or
+    ///                             `nil` if they follow from the meter. Beats that are the meter’s
+    ///                             own anyway are taken as `nil`. Defaults to `nil`.
+    /// - Parameter extras:         The new optional extra data for the entry. Defaults to `nil`.
     ///
     /// - Returns:  `true` if `entryID` identified an entry and it was updated, `false` if it named
     ///             no entry and nothing happened.
     ///
-    /// - Throws:   ``MeterTable/Error/invalidPickup`` if the entry is at time 0 and the new meter
+    /// - Throws:   ``MeterTable/Error/invalidPulse(_:)`` if `customPulse` doesn’t fit `meter`;
+    ///             ``MeterTable/Error/invalidPickup`` if the entry is at time 0 and the new meter
     ///             can’t hold the current pickup: it’s free, or its bar isn’t longer than the
     ///             pickup.
     @discardableResult
     public mutating func update(entryID: EntryID,
                                 meter: Meter,
+                                customPulse: [ScoreDuration]? = nil,
                                 extras: Extras? = nil) throws(Error) -> Bool {
         guard let position = firstIndex(entryID: entryID)
         else { return false }
 
         var newEntries = entries
 
-        newEntries[position] = StoredEntry(entryID: entryID,
-                                           scoreTime: entries[position].scoreTime,
-                                           meter: meter,
-                                           extras: extras)
+        newEntries[position] = try StoredEntry(entryID: entryID,
+                                               scoreTime: entries[position].scoreTime,
+                                               meter: meter,
+                                               customPulse: Self._normalized(customPulse, for: meter),
+                                               extras: extras)
 
         guard Self.isValid(pickup: pickup,
                            for: newEntries)
@@ -228,6 +244,23 @@ extension MeterTable {
         hasExtras = Self.hasExtras(in: entries)
 
         return true
+    }
+
+    // MARK: Private Type Methods
+
+    //
+    // `customPulse`, or `nil` if it's what `meter` gives anyway.
+    //
+    private static func _normalized(_ customPulse: [ScoreDuration]?,
+                                    for meter: Meter) throws(Error) -> [ScoreDuration]? {
+        guard let customPulse
+        else { return nil }
+
+        guard isValid(customPulse: customPulse,
+                      for: meter)
+        else { throw Error.invalidPulse(customPulse) }
+
+        return customPulse == meter.pulse ? nil : customPulse
     }
 }
 
@@ -243,7 +276,7 @@ extension MeterTable: Codable {
     ///
     /// - Throws:   `DecodingError` if the encoded data is invalid or corrupted, or if it describes
     ///             a meter table that breaks the table’s invariants: entries out of order or
-    ///             sharing a score time, or an invalid pickup.
+    ///             sharing a score time, a pulse that doesn’t fit its meter, or an invalid pickup.
     public init(from decoder: any Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
 
@@ -303,8 +336,8 @@ extension MeterTable: Equatable {
     // MARK: Public Type Methods
 
     /// Returns a Boolean value indicating whether two meter tables have the same content: the
-    /// same pickup, and the same entries — score times, meters and extras — in the same order.
-    /// Entry identities aren’t compared.
+    /// same pickup, and the same entries — score times, meters, pulses and extras — in the same
+    /// order. Entry identities aren’t compared.
     ///
     /// - Parameter lhs:    The left-hand meter table.
     /// - Parameter rhs:    The right-hand meter table.
@@ -322,8 +355,8 @@ extension MeterTable: Hashable {
 
     // MARK: Public Instance Methods
 
-    /// Hashes the content of this meter table — its pickup, and its entries’ score times and
-    /// meters — into the given hasher.
+    /// Hashes the content of this meter table — its pickup, and its entries’ score times,
+    /// meters and pulses — into the given hasher.
     ///
     /// - Parameter hasher: The hasher to use when combining the components of this meter table.
     public func hash(into hasher: inout Hasher) {
@@ -333,6 +366,7 @@ extension MeterTable: Hashable {
         for entry in entries {
             hasher.combine(entry.scoreTime)
             hasher.combine(entry.meter)
+            hasher.combine(entry.customPulse)
         }
     }
 }

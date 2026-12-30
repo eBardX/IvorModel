@@ -28,6 +28,10 @@ extension MeterTable {
         /// The bar number: 0 for the pickup bar, and counting from 1 after it.
         public let number: Int
 
+        /// The felt beats of a full bar like this one, as their lengths in whole notes, or an empty
+        /// array in a free bar (see ``MeterTable/Entry/pulse``).
+        public let pulse: [ScoreDuration]
+
         /// The actual extent of the bar; a short bar’s is cut off.
         ///
         /// A free bar that runs on forever, after the last entry, ends at the upper bound of the
@@ -39,6 +43,7 @@ extension MeterTable {
         internal init(number: Int,
                       range: Range<ScoreTime>,
                       meter: Meter,
+                      pulse: [ScoreDuration],
                       isPickup: Bool,
                       isShort: Bool,
                       beatStarts: [ScoreTime]) {
@@ -47,6 +52,7 @@ extension MeterTable {
             self.isShort = isShort
             self.meter = meter
             self.number = number
+            self.pulse = pulse
             self.range = range
         }
     }

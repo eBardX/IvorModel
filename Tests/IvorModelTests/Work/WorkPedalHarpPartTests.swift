@@ -418,6 +418,36 @@ extension WorkPedalHarpPartTests {
         #expect(table.last?.pedals[letter: .c] == .sharp)
     }
 
+    @Test(arguments: [(["3/8", "1/4", "1/4"], frac(3, 8)),
+                      (["1/4", "1/4", "3/8"], frac(3, 16))])
+    func meterTable_pulseSetByHand_drawsTheEarlierOfTwoMoves(pulse: [String],
+                                                             expected: Number) throws {
+        //
+        // C♯ and D♯ at 9/8 are both for the left foot, so one move has to come early. In a 7/8 felt as
+        // 3+2+2, it falls on the second beat, under the G; in one felt as 2+2+3, no beat falls there.
+        //
+        let part = try harpPart([WrittenNote(0, frac(1, 16), .c5),
+                                 WrittenNote(0, frac(1, 16), "D5"),
+                                 WrittenNote(frac(1, 8), frac(1, 16), "F5"),
+                                 WrittenNote(frac(3, 8), frac(1, 16), "G5"),
+                                 WrittenNote(frac(9, 8), frac(1, 16), "C♯5"),
+                                 WrittenNote(frac(9, 8), frac(1, 16), "D♯5")],
+                                entries: [(0, "")])
+        var meterTable = MeterTable()
+
+        try meterTable.insert(scoreTime: .zero,
+                              meter: #require(Meter(plain: "7/8")),
+                              customPulse: pulse.compactMap { ScoreDuration(plain: $0) })
+
+        var work = Work(content: .standardScore([part], TempoMap(defaultTempo: Tempo(60)), meterTable, KeyTable()))
+
+        try work.pedalHarpPart(part.partID)
+
+        let table = try #require(work.part(part.partID, as: Part<ScoreTime, Pitch>.self)).harpPedals
+
+        #expect(table.map(\.time) == [scoreTime(0), scoreTime(expected), scoreTime(frac(9, 8))])
+    }
+
     @Test
     func modulation_movesUnderTheFirstNoteThatNeedsIt() throws {
         let table = try pedaledHarpPart([WrittenNote(0, frac(1, 4), .c4),

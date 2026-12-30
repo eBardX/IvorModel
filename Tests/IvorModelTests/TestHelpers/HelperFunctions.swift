@@ -951,6 +951,7 @@ func makeBar(number: Int) -> MeterTable.Bar {
     MeterTable.Bar(number: number,
                    range: 0..<1,
                    meter: meter("4/4"),
+                   pulse: meter("4/4").pulse,
                    isPickup: false,
                    isShort: false,
                    beatStarts: [0])
@@ -1455,6 +1456,20 @@ func makePosition(beat: Int?) -> MeterTable.Position {
                         beat: beat,
                         offset: .zero,
                         beatLength: beat.map { _ in scoreDuration(frac(1, 4)) })
+}
+
+//
+// A meter table with one entry, at 0, whose pulse is set by hand unless `customPulse` is `nil`.
+//
+func makePulsedMeterTable(_ plain: String,
+                          _ customPulse: [ScoreDuration]?,
+                          pickup: Number = 0) throws -> MeterTable {
+    var table = MeterTable()
+
+    try table.insert(scoreTime: 0, meter: meter(plain), customPulse: customPulse)
+    try table.setPickup(scoreDuration(pickup))
+
+    return table
 }
 
 // A renderer of these standard score parts at ♩ = 60.

@@ -35,6 +35,7 @@ extension MeterTableBarTests {
         let bar = MeterTable.Bar(number: 3,
                                  range: 1..<scoreTime(frac(7, 4)),
                                  meter: meter("3/4"),
+                                 pulse: meter("3/4").pulse,
                                  isPickup: false,
                                  isShort: true,
                                  beatStarts: [1, scoreTime(frac(5, 4))])

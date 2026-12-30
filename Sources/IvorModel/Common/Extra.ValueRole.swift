@@ -10,6 +10,9 @@ extension Extra {
     /// ``Extra/ValueSlot``).
     public enum ValueRole {
 
+        /// What a beam does at a note, as of ``Extra/exportBeam``.
+        case beam
+
         /// The number of a bracket over a chord, as of ``Extra/nonArpeggio``.
         case bracket
 

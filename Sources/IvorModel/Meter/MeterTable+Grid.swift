@@ -25,8 +25,8 @@ extension MeterTable {
     /// barline the earlier entry’s grid would have drawn anyway, and so exists to make the bar
     /// before it short.
     ///
-    /// An entry with the same meter that does fall on such a barline is *redundant*: harmless,
-    /// but not a restart.
+    /// An entry with the same meter that does fall on such a barline isn’t a restart. If its pulse
+    /// is the same too, it’s *redundant*: harmless, but without effect on the grid.
     ///
     /// - Parameter entryID:    The identity of the entry.
     ///
@@ -47,7 +47,7 @@ extension MeterTable {
     ///
     /// - Returns:  The meter of the last entry at or before `scoreTime`, or `nil` if there’s none.
     public func meter(at scoreTime: ScoreTime) -> Meter? {
-        governingIndex(at: scoreTime).map { entries[$0].meter }
+        governingEntry(at: scoreTime)?.meter
     }
 
     /// Returns the position of the given score time as a bar, a beat within it, and an offset
@@ -62,10 +62,10 @@ extension MeterTable {
         else { return nil }
 
         if index == 0,
-           let meter = pickupMeter,
-           let barLength = meter.barLength,
+           let entry = pickupEntry,
+           let barLength = entry.meter.barLength,
            scoreTime < .zero + pickup {
-            return Self._position(in: meter,
+            return Self._position(in: entry.pulse,
                                   bar: 0,
                                   fullBarOffset: barLength - pickup + (scoreTime - .zero))
         }
@@ -80,9 +80,20 @@ extension MeterTable {
                                offset: barOffset,
                                beatLength: nil) }
 
-        return Self._position(in: span.meter,
+        return Self._position(in: span.pulse,
                               bar: bar,
                               fullBarOffset: barOffset)
+    }
+
+    /// Returns the felt beats of one full bar at the given score time, as their lengths in whole
+    /// notes: those set by hand, or else those of the meter.
+    ///
+    /// - Parameter scoreTime:  The score time at which to query the pulse.
+    ///
+    /// - Returns:  The ``Entry/pulse`` of the last entry at or before `scoreTime`, or an empty
+    ///             array if there’s none, or if its meter is free.
+    public func pulse(at scoreTime: ScoreTime) -> [ScoreDuration] {
+        governingEntry(at: scoreTime)?.pulse ?? []
     }
 
     /// Returns the score time of a position given as a bar, a beat within it, and an offset from
@@ -102,10 +113,10 @@ extension MeterTable {
                           beat: Int?,
                           offset: ScoreDuration) -> ScoreTime? {
         if bar == 0 {
-            guard let meter = pickupMeter,
-                  let barLength = meter.barLength,
+            guard let entry = pickupEntry,
+                  let barLength = entry.meter.barLength,
                   let beat,
-                  let fullBarOffset = Self._fullBarOffset(of: meter,
+                  let fullBarOffset = Self._fullBarOffset(in: entry.pulse,
                                                           beat: beat,
                                                           offset: offset)
             else { return nil }
@@ -131,7 +142,7 @@ extension MeterTable {
             result = barStart + offset
         } else {
             guard let beat,
-                  let fullBarOffset = Self._fullBarOffset(of: span.meter,
+                  let fullBarOffset = Self._fullBarOffset(in: span.pulse,
                                                           beat: beat,
                                                           offset: offset)
             else { return nil }
@@ -155,7 +166,7 @@ extension MeterTable {
     public func scoreTime(bar: Int,
                           plus: ScoreDuration) -> ScoreTime? {
         if bar == 0 {
-            guard pickupMeter != nil,
+            guard pickupEntry != nil,
                   plus < pickup
             else { return nil }
 
@@ -206,25 +217,24 @@ extension MeterTable {
     // MARK: Private Type Methods
 
     //
-    // The distance from the start of a full bar of `meter` to `offset` into beat `beat`, or `nil`
+    // The distance from the start of a full bar of `pulse` to `offset` into beat `beat`, or `nil`
     // if there's no such beat or `offset` isn't shorter than it.
     //
-    private static func _fullBarOffset(of meter: Meter,
+    private static func _fullBarOffset(in pulse: [ScoreDuration],
                                        beat: Int,
                                        offset: ScoreDuration) -> ScoreDuration? {
-        let pulse = meter.pulse
-
         guard pulse.indices.contains(beat - 1),
               offset < pulse[beat - 1]
         else { return nil }
 
-        return meter.beatOffsets[beat - 1] + offset
+        return Meter.beatOffsets(of: pulse)[beat - 1] + offset
     }
 
-    private static func _position(in meter: Meter,
+    private static func _position(in pulse: [ScoreDuration],
                                   bar: Int,
                                   fullBarOffset: ScoreDuration) -> Position? {
-        guard let beat = meter.beat(at: fullBarOffset)
+        guard let beat = Meter.beat(at: fullBarOffset,
+                                    in: pulse)
         else { return nil }
 
         return Position(bar: bar,

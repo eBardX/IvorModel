@@ -39,10 +39,14 @@ internal struct RenderingClock {
         self.isCompound = { position in
             guard let time = ScoreTime(numberValue: max(position, 0)),
                   let meter = meterTable.meter(at: time),
-                  meter.numerators.count == 1
+                  meter.terms.count == 1,
+                  meter.terms[0].numerators.count == 1
             else { return false }
 
-            let numerator = meter.numerators[0]
+            //
+            // By the signature, not the pulse: a slow 6/8 felt in six has the same ornaments.
+            //
+            let numerator = meter.terms[0].numerators[0]
 
             return numerator > 3 && numerator.isMultiple(of: 3)
         }

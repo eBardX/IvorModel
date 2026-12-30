@@ -19,6 +19,7 @@ extension MeterTable {
         // MARK: Internal Instance Properties
 
         internal let barCount: Int?          // nil when the span runs on for ever
+        internal let customPulse: [ScoreDuration]?
         internal let end: ScoreTime?         // nil when the span runs on for ever
         internal let entryIndex: Int
         internal let firstBarNumber: Int
@@ -30,6 +31,15 @@ extension MeterTable {
 // MARK: -
 
 extension MeterTable.Span {
+
+    // MARK: Internal Instance Properties
+
+    //
+    // Worked out only when asked for, since a lookup makes every span but needs the pulse of one.
+    //
+    internal var pulse: [ScoreDuration] {
+        customPulse ?? meter.pulse
+    }
 
     // MARK: Internal Instance Methods
 
