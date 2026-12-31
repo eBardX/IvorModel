@@ -13,6 +13,15 @@ struct RendererArpeggioTests {
 // MARK: -
 
 extension RendererArpeggioTests {
+    //
+    // At ♩ = 60, sixty milliseconds is three two-hundredths of a whole note.
+    //
+    @Test(arguments: [(frac(1, 4), frac(3, 200)), (frac(1, 64), frac(1, 128))])
+    func defaultRollSpread_isCapped(shortest: Number,
+                                    spread: Number) {
+        #expect(isClose(makeRenderer([]).defaultRollSpread(shortest: shortest, toneCount: 2, at: 0), spread))
+    }
+
     @Test
     func rollArpeggios_aTotalSpreadIsSharedAmongTheGaps() throws {
         let roll = ScoreNotes.Ornamentation(arpeggio: ScoreNotes.Arpeggio(group: 1,
@@ -96,5 +105,35 @@ extension RendererArpeggioTests {
         renderer.rollArpeggios()
 
         #expect(renderer.starts == [0, 0])
+    }
+
+    //
+    // A chord's notes are in order from the highest.
+    //
+    @Test
+    func rolls_groupsTonesAndLeavesOutALoneOne() throws {
+        let renderer = try makeRenderer([renderingPart([WrittenNote(0, frac(1, 4), .b4),
+                                                        WrittenNote(0, frac(1, 4), .g4, rollOrnamentation(group: 2)),
+                                                        WrittenNote(0, frac(1, 4), .e4, rollOrnamentation()),
+                                                        WrittenNote(0, frac(1, 4), .c4, rollOrnamentation())])])
+
+        #expect(renderer.rolls() == [Renderer<ScoreTime, Pitch>.RollKey(group: 1, part: 0, time: 0): [2, 3]])
+    }
+
+    @Test
+    func rollSpread_aTotalIsSharedAmongTheGaps() {
+        #expect(makeRenderer([]).rollSpread(.total(proportion(1, 2)), shortest: frac(1, 4), toneCount: 3, at: 0) == frac(1, 16))
+    }
+
+    @Test
+    func rollSpread_ofTonesFollowsTheirExecution() throws {
+        let renderer = try makeRenderer([renderingPart([WrittenNote(0, frac(1, 4), .c4, rollOrnamentation()),
+                                                        WrittenNote(0, frac(1, 4), .e4, rollOrnamentation()),
+                                                        WrittenNote(frac(1, 4), frac(1, 4), .c4),
+                                                        WrittenNote(frac(1, 4), frac(1, 4), .e4)])])
+
+        #expect(renderer.rollSpread(of: [0, 1]) == frac(1, 32))
+        #expect(renderer.rollSpread(of: [0]) == nil)
+        #expect(renderer.rollSpread(of: [2, 3]) == nil)
     }
 }

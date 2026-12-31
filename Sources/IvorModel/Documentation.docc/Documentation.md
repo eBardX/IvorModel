@@ -146,6 +146,8 @@ maps, pedals, harp pedals, meters, transforms, conversion, realizations, templat
 ### Rendering
 
 - ``Work/rendered(options:)``
+- ``Work/resolvingGraceTimes()``
+- ``Work/writeOutOrnaments(of:)``
 - ``Work/Rendering``
 - ``RenderingOptions``
 - ``RenderingDefaults``

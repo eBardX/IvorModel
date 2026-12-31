@@ -32,11 +32,11 @@ internal struct Renderer<TimeType: RenderableTime, PitchType: RenderablePitch> {
                                           endPitch: note.endPitch,
                                           extras: note.extras,
                                           noteID: note.noteID,
-                                          ornamentation: note.ornamentation,
                                           part: index,
                                           release: note.release.number,
                                           startPitch: note.startPitch,
-                                          strand: strandIndex))
+                                          strand: strandIndex,
+                                          ornamentation: note.ornamentation))
                 }
             }
         }
@@ -77,7 +77,6 @@ internal struct Renderer<TimeType: RenderableTime, PitchType: RenderablePitch> {
     internal let partCount: Int
     internal let releases: [Moment: [Int]]
     internal let rules: [InterpretationRules]
-    internal let sources: [Source]
 
     //
     // The number of strands of each part, in part order.
@@ -88,6 +87,7 @@ internal struct Renderer<TimeType: RenderableTime, PitchType: RenderablePitch> {
     internal var beforeEvents: [[GraceEvent]]
     internal var chordDelays: [Moment: Number]
     internal var ends: [Number]
+    internal var sources: [Source]
     internal var starts: [Number]
 }
 
@@ -97,7 +97,11 @@ extension Renderer {
 
     // MARK: Internal Instance Methods
 
-    internal func render() -> Output {
+    //
+    // This renderer with every note's span settled, ready to sound them (see
+    // `renderedNotes(of:extendingTo:)`).
+    //
+    internal func planned() -> Self {
         var renderer = self
 
         renderer.planGraceFiguresBefore()
@@ -106,7 +110,11 @@ extension Renderer {
         renderer.rollArpeggios()
         renderer.rollHarpChords()
 
-        return renderer._output()
+        return renderer
+    }
+
+    internal func render() -> Output {
+        planned()._output()
     }
 
     // MARK: Private Instance Methods

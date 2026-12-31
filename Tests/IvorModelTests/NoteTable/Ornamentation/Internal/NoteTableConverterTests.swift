@@ -75,6 +75,13 @@ extension NoteTableConverterTests {
     }
 
     @Test
+    func graceExecution_keepsThePlacement() throws {
+        let execution = ScoreNotes.GraceExecution(placement: .beforeBeat)
+
+        #expect(try swappingNoteConverter().graceExecution(execution) == execution)
+    }
+
+    @Test
     func graceFigure_keepsItsFlags() throws {
         let figure = try graceFigure([.c4, .d4],
                                      length: positiveDur(1, 16),

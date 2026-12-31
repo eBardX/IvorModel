@@ -594,6 +594,11 @@ func graceFigure(_ pitches: [Pitch],
                                         execution: execution))
 }
 
+// A slashed D5 before the beat, which takes a sixty-fourth from the note before.
+func graceBeforeTheBeat() throws -> ScoreNotes.GraceFigure {
+    try graceFigure([.d5], isSlashed: true, execution: ScoreNotes.GraceExecution(placement: .beforeBeat))
+}
+
 // A quarter note marked as a harmonic.
 func harmonicNote(_ attack: Number,
                   _ pitch: Pitch) -> WrittenNote {
@@ -895,6 +900,10 @@ func leadInRendering(pickup: Number?) throws -> Work.Rendering {
 func longFermataMark(_ span: ScoreDuration) -> Mark<ScoreTime> {
     // swiftlint:disable:next force_unwrapping
     .fermata(Fermata(shape: .long), span: PositiveDuration(span)!)
+}
+
+func loudVelocity() -> Extra {
+    Extra(name: Extra.attackVelocity.name, values: [.int(80)])
 }
 
 func lowerMordentOrnamentation(written: Pitch?) throws -> ScoreNotes.Ornamentation {
@@ -1810,6 +1819,20 @@ func markedTable() -> MarkTable<ScoreTime> {
     return table
 }
 
+// The markings a C4 with this ornamentation and these extras has.
+func markings(_ ornamentation: ScoreNotes.Ornamentation? = nil,
+              extras: Extras? = nil) throws -> Set<Work.Scope.Marking> {
+    let part = try renderingPart([WrittenNote(0, frac(1, 4), .c4, extras: extras, ornamentation)])
+    let note = try #require(part.strands[0].noteTable.first)
+
+    return Set(Work.Scope.Marking.allCases.filter { $0.isOn(note) })
+}
+
+// A tremolo of sixteenth notes on one pitch.
+func measuredTremolo() -> ScoreNotes.Ornamentation {
+    ScoreNotes.Ornamentation(ornament: ScoreNotes.Ornament(sign: .tremolo(.measured(2)), partner: .repeat))
+}
+
 func meter(_ plain: String) -> Meter {
     // swiftlint:disable:next force_unwrapping
     Meter(plain: plain)!
@@ -2079,6 +2102,11 @@ func renderingWork(_ parts: [Part<ScoreTime, Pitch>],
                    rules: InterpretationRules? = nil) -> Work {
     Work(content: .standardScore(parts, TempoMap(defaultTempo: Tempo(60)), meterTable, keyTable),
          interpretationRules: rules)
+}
+
+// A standard score-time work at ♩ = 60 of one part with these notes.
+func renderingWork(notes: [WrittenNote]) throws -> Work {
+    try renderingWork([renderingPart(notes)])
 }
 
 //

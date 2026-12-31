@@ -8,9 +8,9 @@ extension Work.Scope {
     // MARK: Public Nested Types
 
     /// What a note must satisfy to be found by ``Work/scope(matching:within:)``: any of a time
-    /// range, a duration range, and a pitch range, all of which must hold. A note that straddles
-    /// a time or pitch range’s bound counts or not as ``TimeMatch`` and ``PitchMatch`` say; a
-    /// note is never split at a bound.
+    /// range, a duration range, a pitch range, and a marking, all of which must hold. A note that
+    /// straddles a time or pitch range’s bound counts or not as ``TimeMatch`` and ``PitchMatch``
+    /// say; a note is never split at a bound.
     public struct Criteria<TimeType: TimeProtocol, PitchType: PitchProtocol> {
 
         // MARK: Public Initializers
@@ -27,12 +27,16 @@ extension Work.Scope {
         ///                             default) for any pitch.
         /// - Parameter pitchMatch:     Which of the note’s pitches to test. Defaults to
         ///                             ``Work/Scope/PitchMatch/either``.
+        /// - Parameter marking:        The marking a note must have, or `nil` (the default) for
+        ///                             any note.
         public init(timeRange: ClosedRange<TimeType>? = nil,
                     timeMatch: TimeMatch = .attack,
                     durationRange: ClosedRange<TimeType.DurationType>? = nil,
                     pitchRange: ClosedRange<PitchType>? = nil,
-                    pitchMatch: PitchMatch = .either) {
+                    pitchMatch: PitchMatch = .either,
+                    marking: Marking? = nil) {
             self.durationRange = durationRange
+            self.marking = marking
             self.pitchMatch = pitchMatch
             self.pitchRange = pitchRange
             self.timeMatch = timeMatch
@@ -43,6 +47,9 @@ extension Work.Scope {
 
         /// The range a note’s duration must fall within, or `nil` for any duration.
         public var durationRange: ClosedRange<TimeType.DurationType>?
+
+        /// The marking a note must have, or `nil` for any note.
+        public var marking: Marking?
 
         /// Which of a note’s pitches to test.
         public var pitchMatch: PitchMatch
@@ -68,7 +75,8 @@ extension Work.Scope.Criteria {
     ///
     /// - Parameter note:   The note to test.
     ///
-    /// - Returns:  `true` if the note satisfies the time, duration, and pitch ranges.
+    /// - Returns:  `true` if the note satisfies the time, duration, and pitch ranges, and has the
+    ///             marking.
     public func matches(_ note: NoteTable<TimeType, PitchType>.Note) -> Bool {
         if let timeRange {
             switch timeMatch {
@@ -90,6 +98,11 @@ extension Work.Scope.Criteria {
 
         if let durationRange,
            !durationRange.contains(note.duration) {
+            return false
+        }
+
+        if let marking,
+           !marking.isOn(note) {
             return false
         }
 

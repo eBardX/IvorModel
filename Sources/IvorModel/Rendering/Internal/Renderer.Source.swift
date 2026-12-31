@@ -19,11 +19,12 @@ extension Renderer {
         internal let endPitch: PitchType
         internal let extras: Extras?
         internal let noteID: NoteID
-        internal let ornamentation: NoteTable<TimeType, PitchType>.Ornamentation?
         internal let part: Int
         internal let release: Number
         internal let startPitch: PitchType
         internal let strand: Int
+
+        internal var ornamentation: NoteTable<TimeType, PitchType>.Ornamentation?
     }
 }
 

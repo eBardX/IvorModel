@@ -46,104 +46,19 @@ extension Work {
     // MARK: Internal Instance Methods
 
     //
-    // Renders this work as `rendered(options:)` does, and traces each rendered note back to the
-    // written note it came from.
-    //
-    internal func tracedRendering(options: RenderingOptions = RenderingOptions()) throws(Error) -> TracedRendering {
-        var work = self
-
-        work.isLocked = false
-
-        switch content.cases {
-        case let .absoluteScore(parts, tempoMap, meterTable, keyTable):
-            return try work._rendered(parts,
-                                      clock: RenderingClock(tempoMap: tempoMap,
-                                                            meterTable: meterTable,
-                                                            keyTable: keyTable),
-                                      options: options)
-
-        case let .absoluteWall(parts, keyTable):
-            return try work._rendered(parts,
-                                      clock: RenderingClock(keyTable: keyTable),
-                                      options: options)
-
-        case let .keyboardScore(parts, tempoMap, meterTable, keyTable):
-            return try work._rendered(parts,
-                                      clock: RenderingClock(tempoMap: tempoMap,
-                                                            meterTable: meterTable,
-                                                            keyTable: keyTable),
-                                      options: options)
-
-        case let .keyboardWall(parts, keyTable):
-            return try work._rendered(parts,
-                                      clock: RenderingClock(keyTable: keyTable),
-                                      options: options)
-
-        case let .standardScore(parts, tempoMap, meterTable, keyTable):
-            return try work._rendered(parts,
-                                      clock: RenderingClock(tempoMap: tempoMap,
-                                                            meterTable: meterTable,
-                                                            keyTable: keyTable),
-                                      options: options)
-
-        case let .standardWall(parts, keyTable):
-            return try work._rendered(parts,
-                                      clock: RenderingClock(keyTable: keyTable),
-                                      options: options)
-        }
-    }
-
-    // MARK: Private Type Methods
-
-    //
-    // The rendered notes as a note table, each moved later by `offset`, and the written note each
-    // one came from, by its new ID. A note that rounds to no length (possible in wall time, which
-    // counts whole microseconds) is left out.
-    //
-    private static func _noteTable<TimeType: RenderableTime,
-                                   PitchType: RenderablePitch>(_ notes: [Renderer<TimeType, PitchType>.Note],
-                                                               offset: Number) -> (table: NoteTable<TimeType, PitchType>,
-                                                                                   sourceNoteIDs: [NoteID: NoteID]) {
-        var sourceNoteIDs: [NoteID: NoteID] = [:]
-        var stored: [NoteTable<TimeType, PitchType>.StoredNote] = []
-
-        for note in notes {
-            guard let attack = TimeType(number: note.start + offset),
-                  let release = TimeType(number: note.end + offset),
-                  let span = attack.duration(to: release),
-                  span.direction == .forward,
-                  !span.duration.isZero
-            else { continue }
-
-            let noteID = NoteID()
-
-            sourceNoteIDs[noteID] = note.sourceID
-
-            stored.append(NoteTable<TimeType, PitchType>.StoredNote(noteID: noteID,
-                                                                    attack: attack,
-                                                                    duration: span.duration,
-                                                                    startPitch: note.startPitch,
-                                                                    endPitch: note.endPitch,
-                                                                    extras: note.extras,
-                                                                    ornamentation: nil))
-        }
-
-        return (NoteTable(notes: stored.sorted()), sourceNoteIDs)
-    }
-
-    // MARK: Private Instance Methods
-
-    //
     // Moves everything in this work later by `leadIn` (in the work's own numbers), so the
-    // rendered notes, placed after it, start at or after time zero.
+    // rendered notes, placed after it, start at or after time zero. Returns `nil`, and moves nothing,
+    // if there's no lead-in, or it rounds to nothing, which it can in wall time.
     //
-    private mutating func _applyLeadIn<TimeType: RenderableTime>(_ leadIn: Number,
-                                                                 of type: TimeType.Type) throws(Error) -> Rendering.LeadIn? {
+    @discardableResult
+    internal mutating func moveLater<TimeType: RenderableTime>(by leadIn: Number,
+                                                               of type: TimeType.Type) throws(Error) -> Rendering.LeadIn? {
         guard leadIn > 0
         else { return nil }
 
         if TimeType.self == ScoreTime.self,
-           let duration = ScoreDuration(numberValue: leadIn) {
+           let duration = ScoreDuration(numberValue: leadIn),
+           !duration.isZero {
             try move(by: DirectedDuration(duration: duration,
                                           direction: .forward))
 
@@ -151,7 +66,8 @@ extension Work {
         }
 
         if TimeType.self == WallTime.self,
-           let duration = WallDuration(numberValue: leadIn) {
+           let duration = WallDuration(numberValue: leadIn),
+           !duration.isZero {
             try move(by: DirectedDuration(duration: duration,
                                           direction: .forward))
 
@@ -161,17 +77,32 @@ extension Work {
         return nil
     }
 
-    private func _rendered<TimeType: RenderableTime,
-                           PitchType: RenderablePitch>(_ parts: [Part<TimeType, PitchType>],
-                                                       clock: RenderingClock,
-                                                       options: RenderingOptions) throws(Error) -> TracedRendering {
+    //
+    // Renders this work as `rendered(options:)` does, and traces each rendered note back to the
+    // written note it came from.
+    //
+    internal func tracedRendering(options: RenderingOptions = RenderingOptions()) throws(Error) -> TracedRendering {
+        var work = self
+
+        work.isLocked = false
+
+        return try content.visitRenderable(TracedRenderingVisitor(options: options,
+                                                                  work: work))
+    }
+
+    // MARK: Fileprivate Instance Methods
+
+    fileprivate func _rendered<TimeType: RenderableTime,
+                               PitchType: RenderablePitch>(_ parts: [Part<TimeType, PitchType>],
+                                                           clock: RenderingClock,
+                                                           options: RenderingOptions) throws(Error) -> TracedRendering {
         let output = Renderer(parts: parts,
                               workRules: interpretationRules,
                               clock: clock,
                               harpNoteIDs: options.rollsHarpChords ? harpNoteIDs(in: parts) : []).render()
         var work = self
-        let leadIn = try work._applyLeadIn(output.leadIn,
-                                           of: TimeType.self)
+        let leadIn = try work.moveLater(by: output.leadIn,
+                                        of: TimeType.self)
         let offset = leadIn == nil ? 0 : output.leadIn
         var sourceNoteIDs: [NoteID: NoteID] = [:]
 
@@ -212,5 +143,71 @@ extension Work {
                                                     leadIn: leadIn,
                                                     fermataTimes: timeline.fermataTimes),
                                sourceNoteIDs: sourceNoteIDs)
+    }
+
+    // MARK: Private Type Methods
+
+    //
+    // The rendered notes as a note table, each moved later by `offset`, and the written note each
+    // one came from, by its new ID. A note that rounds to no length (possible in wall time, which
+    // counts whole microseconds) is left out.
+    //
+    private static func _noteTable<TimeType: RenderableTime,
+                                   PitchType: RenderablePitch>(_ notes: [Renderer<TimeType, PitchType>.Note],
+                                                               offset: Number) -> (table: NoteTable<TimeType, PitchType>,
+                                                                                   sourceNoteIDs: [NoteID: NoteID]) {
+        var sourceNoteIDs: [NoteID: NoteID] = [:]
+        var stored: [NoteTable<TimeType, PitchType>.StoredNote] = []
+
+        for note in notes {
+            guard let attack = TimeType(number: note.start + offset),
+                  let release = TimeType(number: note.end + offset),
+                  let span = attack.duration(to: release),
+                  span.direction == .forward,
+                  !span.duration.isZero
+            else { continue }
+
+            let noteID = NoteID()
+
+            sourceNoteIDs[noteID] = note.sourceID
+
+            stored.append(NoteTable<TimeType, PitchType>.StoredNote(noteID: noteID,
+                                                                    attack: attack,
+                                                                    duration: span.duration,
+                                                                    startPitch: note.startPitch,
+                                                                    endPitch: note.endPitch,
+                                                                    extras: note.extras,
+                                                                    ornamentation: nil))
+        }
+
+        return (NoteTable(notes: stored.sorted()), sourceNoteIDs)
+    }
+}
+
+// MARK: - Private Types
+
+private struct TracedRenderingVisitor {
+
+    // MARK: Fileprivate Instance Properties
+
+    fileprivate let options: RenderingOptions
+    fileprivate let work: Work
+}
+
+// MARK: - RenderableContentVisitor
+
+extension TracedRenderingVisitor: Work.RenderableContentVisitor {
+
+    // MARK: Fileprivate Instance Methods
+
+    //
+    // Called only through its protocol, which swiftformat can’t see.
+    //
+    // swiftformat:disable:next unusedPrivateDeclarations
+    fileprivate func visit(_ parts: [Part<some RenderableTime, some RenderablePitch>],
+                           clock: RenderingClock) throws(Work.Error) -> Work.TracedRendering {
+        try work._rendered(parts,
+                           clock: clock,
+                           options: options)
     }
 }

@@ -80,7 +80,8 @@ extension NoteTable.Converter {
 
     internal func graceExecution(_ value: NoteTable.GraceExecution) throws -> Target.GraceExecution {
         try Target.GraceExecution(fromPrevious: value.fromPrevious.map(amount),
-                                  fromMain: value.fromMain.map(amount))
+                                  fromMain: value.fromMain.map(amount),
+                                  placement: value.placement)
     }
 
     internal func graceFigure(_ value: NoteTable.GraceFigure) throws -> Target.GraceFigure {

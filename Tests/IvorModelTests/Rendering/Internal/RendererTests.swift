@@ -56,6 +56,20 @@ extension RendererTests {
     }
 
     @Test
+    func planned_settlesTheSpansOfACopy() throws {
+        let figure = try graceFigure([.e4], execution: ScoreNotes.GraceExecution(fromPrevious: .duration(positiveDur(1, 16)),
+                                                                                 fromMain: .duration(positiveDur(1, 32))))
+        let renderer = try makeRenderer([renderingPart([WrittenNote(0, frac(1, 4), .c4),
+                                                        WrittenNote(frac(1, 4), frac(1, 4), .d4, ScoreNotes.Ornamentation(graceBefore: figure))])])
+        let planned = renderer.planned()
+
+        #expect(planned.starts == [0, frac(9, 32)])
+        #expect(planned.ends == [frac(3, 16), frac(1, 2)])
+        #expect(renderer.starts == [0, frac(1, 4)])
+        #expect(renderer.ends == [frac(1, 4), frac(1, 2)])
+    }
+
+    @Test
     func render_aFermataBecomesAMarkOverItsWrittenSpan() throws {
         let fermata = Fermata<ScoreTime>(shape: .long)
         let output = try makeRenderer([renderingPart([WrittenNote(1, frac(1, 2), .c4, ScoreNotes.Ornamentation(fermata: fermata))])]).render()

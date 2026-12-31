@@ -183,6 +183,31 @@ extension WorkRenderTests {
     }
 
     @Test
+    func extras_graceNotesTakeOnlyTheVelocity() throws {
+        let velocity = Extra(name: Extra.attackVelocity.name, values: [.int(90)])
+        let releaseVelocity = Extra(name: Extra.releaseVelocity.name, values: [.int(30)])
+        let work = try renderingWork([renderingPart([WrittenNote(0,
+                                                                 frac(1, 4),
+                                                                 .c4,
+                                                                 extras: Extras(elements: [Extra.staccato, velocity, releaseVelocity]),
+                                                                 ScoreNotes.Ornamentation(graceBefore: graceFigure([.d4]),
+                                                                                          graceAfter: graceFigure([.e4]))),
+                                                     WrittenNote(frac(1, 4),
+                                                                 frac(1, 4),
+                                                                 .c4,
+                                                                 ScoreNotes.Ornamentation(graceBefore: graceFigure([.d4])))])])
+
+        guard case let .standardScore(parts, _, _, _) = try work.rendered().work.content.cases
+        else { Issue.record("Expected standard score content"); return }
+
+        let graces = try #require(parts.first).strands[0].noteTable.filter { $0.startPitch != .c4 }
+
+        #expect(graces.map(\.extras) == [Extras(elements: [velocity, .ornamentNote]),
+                                         Extras(elements: [velocity, .ornamentNote]),
+                                         Extras(elements: [.ornamentNote])])
+    }
+
+    @Test
     func fermata_explicitHoldAndPauseAfter() throws {
         let execution = FermataExecution<ScoreTime>(hold: .seconds(positiveSeconds(1)), pauseAfter: .seconds(positiveSeconds(1)))
         let options = RenderingOptions(fermataMode: .stretchedNotes)
@@ -643,6 +668,38 @@ extension WorkRenderTests {
         #expect(notes == [RenderedNote(0, frac(1, 32), .c4),
                           RenderedNote(frac(1, 32), frac(1, 32), "B♭3"),
                           RenderedNote(frac(1, 16), frac(3, 16), .c4)])
+    }
+
+    @Test
+    func moveLater_byNothingLeavesTheWorkAlone() throws {
+        var work = try renderingWork(notes: [WrittenNote(0, frac(1, 4), .c4)])
+        let original = work
+        let leadIn = try work.moveLater(by: 0, of: ScoreTime.self)
+
+        #expect(leadIn == nil)
+        #expect(work == original)
+    }
+
+    @Test
+    func moveLater_movesTheNotes() throws {
+        var work = try renderingWork(notes: [WrittenNote(0, frac(1, 4), .c4)])
+        let leadIn = try work.moveLater(by: frac(1, 8), of: ScoreTime.self)
+
+        #expect(leadIn == .score(scoreDuration(frac(1, 8))))
+        #expect(try firstStrandNotes(of: work).map(\.attack.numberValue) == [frac(1, 8)])
+    }
+
+    //
+    // Wall time counts whole microseconds.
+    //
+    @Test
+    func moveLater_wallTimeThatRoundsToNothingLeavesTheWorkAlone() throws {
+        var work = makeC4WallWork([(0, 1)])
+        let original = work
+        let leadIn = try work.moveLater(by: frac(1, 10_000_000), of: WallTime.self)
+
+        #expect(leadIn == nil)
+        #expect(work == original)
     }
 
     @Test

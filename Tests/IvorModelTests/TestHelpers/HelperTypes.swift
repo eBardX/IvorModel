@@ -126,6 +126,30 @@ struct PedaledTable {
     }
 }
 
+//
+// Records what it's handed: the names of the time and pitch types, the parts' IDs and the clock; or
+// throws `error` instead.
+//
+struct RenderableContentRecorder: Work.RenderableContentVisitor {
+    typealias Result = (typeNames: String, partIDs: [PartID], clock: RenderingClock)
+
+    let error: Work.Error?
+
+    init(error: Work.Error? = nil) {
+        self.error = error
+    }
+
+    func visit<TimeType: RenderableTime,
+               PitchType: RenderablePitch>(_ parts: [Part<TimeType, PitchType>],
+                                           clock: RenderingClock) throws(Work.Error) -> Result {
+        if let error {
+            throw error
+        }
+
+        return ("\(TimeType.self) \(PitchType.self)", parts.map(\.partID), clock)
+    }
+}
+
 // A rendered note: start and length in whole notes (or seconds), and pitches.
 struct RenderedNote {
     let start: Number

@@ -17,11 +17,21 @@ extension Renderer {
     // a partner pitch other than the main pitch, is an ornament note (see `Extra.ornamentNote`);
     // every piece on the main pitch, a repeated tremolo's included, is not.
     //
-    internal func renderedNotes(of index: Int) -> [Note] {
+    // With `start` or `end`, the first piece then reaches back to `start`, or the last on to
+    // `end`: writing out a note's ornament gives back the time a figure that stays will take from
+    // it again (see `OrnamentWriter`).
+    //
+    internal func renderedNotes(of index: Int,
+                                extendingTo span: (start: Number?, end: Number?) = (nil, nil)) -> [Note] {
         let source = sources[index]
         var before = beforeEvents[index]
         var after = afterEvents[index]
         var pieces = starts[index] < ends[index] ? pieces(of: index, from: starts[index], to: ends[index]) : []
+
+        if !pieces.isEmpty {
+            pieces[0].start = span.start ?? pieces[0].start
+            pieces[pieces.count - 1].end = span.end ?? pieces[pieces.count - 1].end
+        }
 
         if source.ornamentation?.graceBefore?.isTiedToMainNote ?? false,
            let first = pieces.first,
@@ -60,11 +70,13 @@ extension Renderer {
             }
         }
 
+        let graceExtras = Self._graceExtras(source.extras)
+
         for event in before + after where event.start < event.end {
             for pitch in event.pitches {
                 notes.append(Note(end: event.end,
                                   endPitch: pitch,
-                                  extras: Self.ornamentNoteExtras,
+                                  extras: graceExtras,
                                   sourceID: source.noteID,
                                   start: event.start,
                                   startPitch: pitch))
@@ -72,12 +84,6 @@ extension Renderer {
         }
 
         return notes
-    }
-
-    // MARK: Private Type Properties
-
-    private static var ornamentNoteExtras: Extras {
-        Extras(elements: [.ornamentNote])
     }
 
     // MARK: Private Type Methods
@@ -105,8 +111,8 @@ extension Renderer {
     // The extras a piece of a main note keeps. One piece keeps them all. Otherwise every piece
     // keeps the attack velocity and the mark of a harmonic, which both say how it sounds; the first
     // keeps the rest, such as a slur's start and articulations, but the last takes what belongs to
-    // the note's end: a slur's end, a breath mark and the release velocity. Grace notes get none.
-    // An ornament note is flagged too.
+    // the note's end: a slur's end, a breath mark and the release velocity. An ornament note is
+    // flagged too.
     //
     private static func _extras(_ extras: Extras?,
                                 isFirst: Bool,
@@ -120,5 +126,14 @@ extension Renderer {
         else { return kept }
 
         return (kept ?? Extras()).inserting(.ornamentNote)
+    }
+
+    //
+    // A grace note is as loud as its main note, so it takes the attack velocity, but nothing else.
+    //
+    private static func _graceExtras(_ extras: Extras?) -> Extras {
+        let kept = (extras?.elements ?? []).filter { $0.name == Extra.attackVelocity.name }
+
+        return Extras(elements: kept).inserting(.ornamentNote)
     }
 }

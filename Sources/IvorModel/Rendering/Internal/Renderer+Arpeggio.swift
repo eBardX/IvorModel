@@ -27,6 +27,15 @@ extension Renderer {
     // takes its direction and execution from its first tone (first strand, then lowest pitch).
     //
     internal mutating func rollArpeggios() {
+        for (key, tones) in rolls() {
+            _roll(tones, at: key.time)
+        }
+    }
+
+    //
+    // The tones of each roll.
+    //
+    internal func rolls() -> [RollKey: [Int]] {
         var rolls: [RollKey: [Int]] = [:]
 
         for (index, source) in sources.enumerated() {
@@ -39,9 +48,7 @@ extension Renderer {
                   default: []].append(index)
         }
 
-        for (key, tones) in rolls where tones.count > 1 {
-            _roll(tones, at: key.time)
-        }
+        return rolls.filter { $0.value.count > 1 }
     }
 
     //
@@ -61,11 +68,33 @@ extension Renderer {
         }
     }
 
+    //
+    // How far apart the tones of a roll with a sign start; `nil` if they aren't one.
+    //
+    internal func rollSpread(of tones: [Int]) -> Number? {
+        guard tones.count > 1,
+              let first = _firstTone(of: tones),
+              let arpeggio = sources[first].ornamentation?.arpeggio
+        else { return nil }
+
+        return _spread(tones,
+                       of: arpeggio,
+                       rules: rules[sources[first].part].arpeggio,
+                       at: sources[first].attack)
+    }
+
     // MARK: Private Instance Methods
+
+    //
+    // The tone whose arpeggio a roll follows: first strand, then lowest pitch.
+    //
+    private func _firstTone(of tones: [Int]) -> Int? {
+        tones.min { (sources[$0].strand, sources[$0].startPitch) < (sources[$1].strand, sources[$1].startPitch) }
+    }
 
     private mutating func _roll(_ tones: [Int],
                                 at attack: Number) {
-        guard let first = tones.min(by: { (sources[$0].strand, sources[$0].startPitch) < (sources[$1].strand, sources[$1].startPitch) }),
+        guard let first = _firstTone(of: tones),
               let arpeggio = sources[first].ornamentation?.arpeggio
         else { return }
 

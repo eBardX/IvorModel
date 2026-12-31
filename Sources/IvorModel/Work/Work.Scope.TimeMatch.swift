@@ -4,7 +4,7 @@ extension Work.Scope {
 
     // MARK: Public Nested Types
 
-    /// Which of a note’s times a criteria’s time range tests.
+    /// Which of a note’s times the criteria’s time range tests.
     public enum TimeMatch {
         /// The note’s attack falls within the range.
         case attack

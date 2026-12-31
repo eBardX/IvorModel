@@ -548,6 +548,11 @@ part’s and work’s interpretation rules say, else by the built-in
 it, move everything later by a ``Work/Rendering/LeadIn``; in a score-time work the
 pickup grows to make room.
 
+A grace figure before a note falls before or on the beat. Its execution can say
+which (``GracePlacement``), or give amounts of time to take from the notes on
+either side, which win over a placement; otherwise the rules say, by whether the
+figure is slashed.
+
 Then each fermata holds every part — the longest hold at each moment wins — and
 each caesura pauses them. ``RenderingOptions/FermataMode`` says how: by slowing
 the tempo over the held span, so the bar grid stays (the default, in a score-time
@@ -586,6 +591,11 @@ strand attacks, grace notes whose timings can’t be played in order, and rolled
 chords whose tones disagree. Each ``Work/Problem`` is an error or a warning,
 with its part, note, and time where it has them. Problems are worked out each
 time, never stored, and rendering goes ahead regardless.
+
+To edit what an ornament plays, ``Work/writeOutOrnaments(of:)`` replaces the
+ornaments of some notes with plain notes that sound the same.
+``Work/resolvingGraceTimes()`` keeps the figures, but gives each grace note its own
+share of the time its figure takes, for a format that can say no more than that.
 
 ## Meters
 
@@ -716,6 +726,8 @@ the old release was.
 ``Work/scope(matching:within:)`` finds notes for a scope: those in a time range,
 by attack, by sounding, or contained wholly within it, in a duration range, and
 in a pitch range, by start pitch, end pitch, or either (``Work/Scope/Criteria``).
+Criteria can also ask for a ``Work/Scope/Marking``, such as an accent, a trill, or
+any ornament.
 
 ## Converting a work
 

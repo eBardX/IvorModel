@@ -37,6 +37,7 @@ extension WorkScopeCriteriaTests {
         let criteria = Work.Scope.Criteria<ScoreTime, Pitch>()
 
         #expect(criteria.durationRange == nil)
+        #expect(criteria.marking == nil)
         #expect(criteria.timeRange == nil)
         #expect(criteria.timeMatch == .attack)
         #expect(criteria.pitchRange == nil)
@@ -87,6 +88,19 @@ extension WorkScopeCriteriaTests {
                                                        durationRange: scoreDuration(2)...scoreDuration(2)).matches(note))
         #expect(!Work.Scope.Criteria<ScoreTime, Pitch>(durationRange: scoreDuration(2)...scoreDuration(2),
                                                        pitchRange: Pitch.d4...Pitch.d4).matches(note))
+    }
+
+    @Test
+    func matches_markingWithTheRanges() throws {
+        let trill = try #require(ScoreNotes.Ornament(sign: .trill, partner: .step(.above, written: nil)))
+        let part = try renderingPart([WrittenNote(0, frac(1, 4), .c4, ScoreNotes.Ornamentation(ornament: trill)),
+                                      WrittenNote(frac(1, 4), frac(1, 4), .c4),
+                                      WrittenNote(frac(1, 2), frac(1, 4), .c5, ScoreNotes.Ornamentation(ornament: trill))])
+        let trills = Work.Scope.Criteria<ScoreTime, Pitch>(marking: .trill)
+        let lowTrills = Work.Scope.Criteria<ScoreTime, Pitch>(pitchRange: Pitch.c3...Pitch.b4, marking: .trill)
+
+        #expect(part.strands[0].noteTable.map(trills.matches) == [true, false, true])
+        #expect(part.strands[0].noteTable.map(lowTrills.matches) == [true, false, false])
     }
 
     @Test

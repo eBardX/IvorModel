@@ -19,11 +19,11 @@ extension RendererSourceTests {
                                                        endPitch: .c4,
                                                        extras: nil,
                                                        noteID: NoteID(),
-                                                       ornamentation: nil,
                                                        part: 0,
                                                        release: frac(3, 4),
                                                        startPitch: .c4,
-                                                       strand: 0)
+                                                       strand: 0,
+                                                       ornamentation: nil)
 
         #expect(source.duration == frac(1, 2))
     }
@@ -36,11 +36,11 @@ extension RendererSourceTests {
                                                        endPitch: .e4,
                                                        extras: sampleExtras("x"),
                                                        noteID: noteID,
-                                                       ornamentation: ornamentation,
                                                        part: 2,
                                                        release: 2,
                                                        startPitch: .c4,
-                                                       strand: 1)
+                                                       strand: 1,
+                                                       ornamentation: ornamentation)
 
         #expect(source.attack == 1)
         #expect(source.endPitch == .e4)

@@ -36,6 +36,18 @@ extension RendererNotesTests {
     }
 
     @Test
+    func renderedNotes_extendingToGivesBackTheTime() throws {
+        var renderer = try makeRenderer([renderingPart([WrittenNote(0, frac(1, 2), .c4)])])
+
+        renderer.starts[0] = frac(1, 8)
+        renderer.ends[0] = frac(3, 8)
+
+        #expect(plainNotes(renderer.renderedNotes(of: 0)) == [RenderedNote(frac(1, 8), frac(1, 4), .c4)])
+        #expect(plainNotes(renderer.renderedNotes(of: 0, extendingTo: (0, nil))) == [RenderedNote(0, frac(3, 8), .c4)])
+        #expect(plainNotes(renderer.renderedNotes(of: 0, extendingTo: (nil, frac(1, 2)))) == [RenderedNote(frac(1, 8), frac(3, 8), .c4)])
+    }
+
+    @Test
     func renderedNotes_graceNotesFollowTheirPlan() throws {
         var renderer = try makeRenderer([renderingPart([WrittenNote(0, frac(1, 2), .c4, ScoreNotes.Ornamentation(graceBefore: graceFigure([.d4])))])])
 

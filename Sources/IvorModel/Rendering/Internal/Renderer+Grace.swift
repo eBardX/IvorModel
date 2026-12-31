@@ -21,6 +21,24 @@ extension Renderer {
     }
 
     //
+    // How the figure before (or after) a note shares its time, by the notes as they're written;
+    // `nil` if there's no such figure, or it takes no time.
+    //
+    internal func gracePlan(of index: Int,
+                            isBefore: Bool) -> GracePlan? {
+        let source = sources[index]
+
+        guard let figure = isBefore ? source.ornamentation?.graceBefore : source.ornamentation?.graceAfter
+        else { return nil }
+
+        return _plan(figure,
+                     of: source,
+                     neighbor: _neighbor(of: source,
+                                         isBefore: isBefore),
+                     isBefore: isBefore)
+    }
+
+    //
     // Plans each figure after a note: its events end where they take time from — the end of the
     // main note (inside), or the start of the notes that follow it in the same part (outside).
     // The notes of its chord that end with it end earlier; the notes after it start later.
@@ -29,17 +47,12 @@ extension Renderer {
         for index in sources.indices {
             let source = sources[index]
 
-            guard let figure = source.ornamentation?.graceAfter
+            guard let figure = source.ornamentation?.graceAfter,
+                  let plan = gracePlan(of: index,
+                                       isBefore: false)
             else { continue }
 
             let successors = attacks[Moment(part: source.part, time: source.release)] ?? []
-            let neighbor = successors.map { sources[$0].duration }.min()
-
-            guard let plan = _plan(figure,
-                                   of: source,
-                                   neighbor: neighbor,
-                                   isBefore: false)
-            else { continue }
 
             for other in attacks[Moment(part: source.part, time: source.attack)] ?? [] where sources[other].release == source.release {
                 ends[other] = min(ends[other], source.release - plan.inside)
@@ -65,18 +78,13 @@ extension Renderer {
         for index in sources.indices {
             let source = sources[index]
 
-            guard let figure = source.ornamentation?.graceBefore
+            guard let figure = source.ornamentation?.graceBefore,
+                  let plan = gracePlan(of: index,
+                                       isBefore: true)
             else { continue }
 
             let moment = Moment(part: source.part, time: source.attack)
             let predecessors = releases[moment] ?? []
-            let neighbor = predecessors.map { sources[$0].duration }.min()
-
-            guard let plan = _plan(figure,
-                                   of: source,
-                                   neighbor: neighbor,
-                                   isBefore: true)
-            else { continue }
 
             chordDelays[moment] = max(chordDelays[moment] ?? 0, plan.inside)
 
@@ -88,6 +96,50 @@ extension Renderer {
                                                from: source.attack - plan.outside,
                                                lengths: plan.lengths)
         }
+    }
+
+    //
+    // The figure before (or after) a note with the time it takes said outright: each event gets
+    // its own amounts, as shares of the notes the time comes from, or as durations. It plays as
+    // the figure does now. `nil` if there's no such figure, or it takes no time.
+    //
+    internal func resolvedGraceFigure(of index: Int,
+                                      isBefore: Bool,
+                                      asDurations: Bool) -> NoteTable<TimeType, PitchType>.GraceFigure? {
+        typealias Notes = NoteTable<TimeType, PitchType>
+
+        let source = sources[index]
+
+        guard let figure = isBefore ? source.ornamentation?.graceBefore : source.ornamentation?.graceAfter,
+              let plan = gracePlan(of: index,
+                                   isBefore: isBefore)
+        else { return nil }
+
+        let main = source.duration
+        let neighbor = _neighbor(of: source,
+                                 isBefore: isBefore) ?? main
+
+        func amount(_ time: Number,
+                    of reference: Number) -> Notes.Amount? {
+            if asDurations {
+                return TimeType.duration(fromNumber: time).flatMap(PositiveDuration.init).map { .duration($0) }
+            }
+
+            return Proportion(numberValue: min(1, (time / reference).exact)).map { .share($0) }
+        }
+
+        let events = zip(figure.events, plan.amounts(isBefore: isBefore)).compactMap { event, amounts in
+            let execution = Notes.GraceExecution(fromPrevious: amount(amounts.outside, of: neighbor),
+                                                 fromMain: amount(amounts.inside, of: main))
+
+            return Notes.GraceFigure.Event(pitches: event.pitches,
+                                           length: event.length,
+                                           execution: execution.isEmpty ? nil : execution)
+        }
+
+        return Notes.GraceFigure(events: events,
+                                 isSlashed: figure.isSlashed,
+                                 isTiedToMainNote: figure.isTiedToMainNote)
     }
 
     // MARK: Private Type Methods
@@ -141,8 +193,8 @@ extension Renderer {
     // events say (MuseScore's sizes): a lone appoggiatura takes half its main note (two-thirds in
     // compound meter, when the main note is longer than an eighth); acciaccaturas and longer
     // figures take a sixty-fourth (or 40 milliseconds, in a wall work) per note, capped at half
-    // the note the time comes from. The rules can set the placement, the time per note and the
-    // cap.
+    // the note the time comes from. A figure before its note falls where its execution places it.
+    // The rules can set the placement of the others, the time per note and the cap.
     //
     private func _defaultTime(of figure: NoteTable<TimeType, PitchType>.GraceFigure,
                               events count: Int,
@@ -152,7 +204,7 @@ extension Renderer {
         let graceRules = rules[source.part].grace
         let main = source.duration
         let rulePlacement = figure.isSlashed ? graceRules?.slashedPlacement : graceRules?.unslashedPlacement
-        let placement = isBefore ? rulePlacement ?? RenderingDefaults.gracePlacement : .onBeat
+        let placement = isBefore ? figure.execution?.placement ?? rulePlacement ?? RenderingDefaults.gracePlacement : .onBeat
         let isOutside = placement == .beforeBeat
         let reference = isOutside ? neighbor ?? main : main
 
@@ -168,6 +220,21 @@ extension Renderer {
         let maximum = (graceRules?.maximumShare ?? RenderingDefaults.graceMaximumShare).numberValue * reference
 
         return (min(perNote * Number(count), maximum), isOutside)
+    }
+
+    //
+    // The length of the note on a figure's side that it can take time from: the shortest of those
+    // that end at its main note's attack, or, for a figure after, attack at its release.
+    //
+    private func _neighbor(of source: Source,
+                           isBefore: Bool) -> Number? {
+        let neighbors = if isBefore {
+            releases[Moment(part: source.part, time: source.attack)]
+        } else {
+            attacks[Moment(part: source.part, time: source.release)]
+        }
+
+        return neighbors?.map { sources[$0].duration }.min()
     }
 
     //
@@ -191,7 +258,7 @@ extension Renderer {
 
         for (index, event) in events.enumerated() {
             guard let execution = event.execution,
-                  !execution.isEmpty
+                  execution.hasAmounts
             else { shared.append(index); continue }
 
             let eventOutside = Self._amount(execution.fromPrevious, of: outsideReference) ?? 0
@@ -207,7 +274,7 @@ extension Renderer {
             var sharedInside: Number = 0
 
             if let execution = figure.execution,
-               !execution.isEmpty {
+               execution.hasAmounts {
                 sharedOutside = Self._amount(execution.fromPrevious, of: outsideReference) ?? 0
                 sharedInside = Self._amount(execution.fromMain, of: main) ?? 0
             } else {

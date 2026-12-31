@@ -22,6 +22,21 @@ extension NoteTableGraceExecutionTests {
     }
 
     @Test
+    func codable_placement() throws {
+        let execution = Execution(placement: .beforeBeat)
+
+        #expect(try codingRoundTrip(execution) == execution)
+    }
+
+    @Test
+    func hasAmounts() {
+        #expect(!Execution().hasAmounts)
+        #expect(!Execution(placement: .onBeat).hasAmounts)
+        #expect(Execution(fromMain: .share(proportion(1, 2))).hasAmounts)
+        #expect(Execution(fromPrevious: .share(proportion(1, 2))).hasAmounts)
+    }
+
+    @Test
     func hashable() {
         #expect(Set([Execution(), Execution(), Execution(fromMain: .share(proportion(1, 2)))]).count == 2)
     }
@@ -30,6 +45,7 @@ extension NoteTableGraceExecutionTests {
     func isEmpty() {
         #expect(Execution().isEmpty)
         #expect(!Execution(fromMain: .share(proportion(1, 2))).isEmpty)
+        #expect(!Execution(placement: .onBeat).isEmpty)
     }
 
     @Test
@@ -40,6 +56,11 @@ extension NoteTableGraceExecutionTests {
         #expect(execution.scaled(by: 2) == Execution(fromPrevious: .share(proportion(1, 4)),
                                                      fromMain: .duration(positiveDur(1, 4))))
         #expect(execution.scaled(by: 0) == nil)
+    }
+
+    @Test
+    func scaled_keepsThePlacement() {
+        #expect(Execution(placement: .beforeBeat).scaled(by: 2) == Execution(placement: .beforeBeat))
     }
 
     @Test
